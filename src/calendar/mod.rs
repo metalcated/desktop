@@ -5,7 +5,8 @@
 //!
 //! - `layout`, `form`, `words`: where events go, what the editor makes, and how it is all
 //!   said; none of them draws.
-//! - `net`, `signin`: the way to the network, and signing in on Microsoft's or Google's page.
+//! - `net`, `signin`, `keys`: the way to the network, signing in on Microsoft's or Google's
+//!   page, and the system's keychain.
 //! - `grids`, `side`: the views, and the column with the small month and the calendars.
 //! - `sheets`, `editor`, `popup`: an event's card, the questions, the event editor, adding
 //!   an account, and the menus they open.
@@ -14,6 +15,7 @@ mod desk;
 mod editor;
 mod form;
 mod grids;
+mod keys;
 mod layout;
 mod net;
 mod pane;

@@ -808,3 +808,27 @@ fn a_copy_nobody_registered_offers_no_page() {
     assert!(!open.has("Button", "Google Calendar"));
     open.sees("Button", "Another account");
 }
+
+#[test]
+fn an_accounts_own_password_syncs_from_the_keychain() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.desk(|desk, _| desk.use_keychain());
+    let soon = SignedDuration::from_hours(2);
+    let server = open.server.clone();
+    server.write(&format!("{WORK}a.ics"), &event("a", "Lunch", soon, ""));
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Another account");
+    open.fill("ann", "secret");
+    open.press("Button", "Add");
+    open.sees("Button", "Synced at");
+    open.keys("a");
+    open.sees("ListItem", "Lunch");
+    // The next sync reads it from there again.
+    server.write(&format!("{WORK}b.ics"), &event("b", "Dinner", soon, ""));
+    open.keys("secondary-r");
+    open.synced();
+    open.sees("ListItem", "Dinner");
+    assert!(!open.has("Button", "Sign in"));
+}

@@ -2167,6 +2167,7 @@ impl Nimbra {
         self.wipe_account(&account, cx);
         nimbra_core::accounts::remove(&mut self.settings, &account);
         crate::gmail_sorting::set(&account, false);
+        self.set_account_images(&account, false, cx);
         self.detach_account(&account, cx);
         self.save_settings(cx);
         // Every account's mailboxes kept so far still have its mail.
@@ -2391,6 +2392,7 @@ impl Nimbra {
         self.settings.muted_accounts.remove(&account);
         self.settings.off_accounts.remove(&account);
         crate::gmail_sorting::set(&account, false);
+        self.set_account_images(&account, false, cx);
         // The last account on gone, the first one turned off comes on (and is shown below),
         // rather than Nimbra signing out with accounts still here.
         let none_on = self.settings.on_accounts().next().is_none();

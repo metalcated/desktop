@@ -544,17 +544,19 @@ fn any_changeable(mail: &Mail) -> bool {
     changeable(&mail.header) || mail.earlier.iter().any(|e| changeable(&e.header))
 }
 
-/// Whether the remote images of a message of `mail` load without being asked for: as Load
-/// remote images says (`images_wait`), or its sender's always do (`sender_trusted`, `own`:
-/// in Drafts), never in Spam or Trash.
+/// Whether the remote images of a message of `mail` load without being asked for: its
+/// account's do (`on`, `Nimbra::account_loads_images`) and nothing makes them wait
+/// (`images_wait`), or its sender's always do (`sender_trusted`, `own`: in Drafts), never in
+/// Spam or Trash, nor in an email from a file, whose sender no one vouches for.
 fn loads_unasked(
-    settings: &nimbra_core::settings::Settings,
+    on: bool,
+    images_from: &[String],
     mail: &Mail,
     header: &Header,
     own: bool,
 ) -> bool {
-    settings.load_images && !images_wait(mail)
-        || sender_trusted(&settings.images_from, header, own || in_bin(mail))
+    !crate::eml_files::is_file_mail(mail)
+        && (on && !images_wait(mail) || sender_trusted(images_from, header, own || in_bin(mail)))
 }
 
 /// What the strip over a message with its images held back offers besides loading them
@@ -1358,7 +1360,7 @@ impl Nimbra {
         let bin = in_bin(mail);
         let shown = (thread.clone(), any_changeable(mail));
         if self.html_shown.as_ref() != Some(&shown) {
-            self.original_images = self.settings.load_images && !images_wait(mail);
+            self.original_images = self.loads_images(self.account_of(mail), mail);
             self.html_shown = Some(shown);
         }
         // Each message's images load as the thread's setting says, or by its sender's.
@@ -1655,7 +1657,7 @@ impl Nimbra {
             let shown = if open == Some(&self.original_thread(mail)) {
                 self.original_images
             } else {
-                self.settings.load_images && !images_wait(mail)
+                self.loads_images(self.account_of(mail), mail)
             };
             shown
                 || messages
@@ -2173,6 +2175,43 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// Whether the remote images of `account`'s mail load by themselves: every account's
+    /// with Load remote images on, else those of the accounts it is on for (`image_prefs`).
+    pub(super) fn account_loads_images(&self, account: &str) -> bool {
+        self.settings.load_images || self.image_prefs.is_on(account)
+    }
+
+    /// Whether those of `mail`, a conversation of `account`, do: never where they always
+    /// wait (`images_wait`).
+    pub(super) fn loads_images(&self, account: &str, mail: &Mail) -> bool {
+        self.account_loads_images(account) && !images_wait(mail)
+    }
+
+    /// Settings › Reading: Load remote images on or off, for every account.
+    pub(super) fn toggle_load_images(&mut self, cx: &mut Context<Self>) {
+        self.settings.load_images = !self.settings.load_images;
+        self.save_settings(cx);
+        self.images_setting_changed(cx);
+    }
+
+    /// Settings › Reading: whether `account`'s mail loads its remote images although Load
+    /// remote images is off.
+    pub(super) fn set_account_images(&mut self, account: &str, on: bool, cx: &mut Context<Self>) {
+        if self.image_prefs.set(account, on) {
+            crate::image_prefs::save(&self.image_prefs);
+            self.images_setting_changed(cx);
+        }
+    }
+
+    /// The open conversation's images follow what Settings now says, at once.
+    pub(super) fn images_setting_changed(&mut self, cx: &mut Context<Self>) {
+        self.original_images = match self.mails.get(self.selected) {
+            Some(mail) => self.loads_images(self.account_of(mail), mail),
+            None => self.account_loads_images(&self.account_id),
+        };
+        cx.notify();
+    }
+
     /// Images in the reader off, or on again (`Settings::reader_images`), kept. Turning
     /// them off forgets a conversation shown with them, so it is left plain too.
     pub(super) fn toggle_reader_images(&mut self, cx: &mut Context<Self>) {
@@ -2363,7 +2402,7 @@ impl Nimbra {
     /// several messages are on screen.
     /// A message's text, selectable where it is drawn (`selectable`).
     /// `header` is its message's. Remote images load as in the message's own formatting:
-    /// by themselves when Settings loads them (`load_images`) or the sender's always do
+    /// by themselves when Settings loads them (`account_loads_images`) or the sender's always do
     /// (`sender_trusted`), otherwise, and always in Spam and Trash (`mail`, the conversation it is
     /// of), with the button. With images left out of the reader
     /// (`Settings::reader_images` off), none is fetched or drawn, and a strip offers its
@@ -2387,7 +2426,9 @@ impl Nimbra {
         let asked = shown && !self.settings.reader_images;
         let mut pending = shown && sources.iter().any(|src| self.image_waits(src));
         let drafts = self.in_drafts();
-        if pending && (asked || loads_unasked(&self.settings, mail, header, drafts)) {
+        let on = self.account_loads_images(account);
+        let unasked = loads_unasked(on, &self.settings.images_from, mail, header, drafts);
+        if pending && (asked || unasked) {
             // Fetched as the button would, once this frame is drawn (drawing cannot).
             let sources = sources.clone();
             cx.spawn(async move |this, cx| {
@@ -2398,7 +2439,10 @@ impl Nimbra {
             pending = false;
         }
         let always = pending
-            .then(|| self.always_from(header, drafts || in_bin(mail), cx))
+            .then(|| {
+                let file = crate::eml_files::is_file_mail(mail);
+                self.always_from(header, drafts || file || in_bin(mail), cx)
+            })
             .flatten();
         // A strip only where the images are not as usual: hidden (by Settings or ⋯ Hide
         // images), or shown against Settings, with the way back. Never with the privacy
@@ -8746,7 +8790,8 @@ mod tests {
         let mut mail = crate::data::inbox().remove(0);
         mail.header = from("news@shop.com", Pass);
         let loads = |settings: &nimbra_core::settings::Settings, mail: &Mail| {
-            loads_unasked(settings, mail, &mail.header, false)
+            let (on, from) = (settings.load_images, &settings.images_from);
+            loads_unasked(on, from, mail, &mail.header, false)
         };
         mail.row.labels = vec!["INBOX".into()];
         assert!(loads(&settings, &mail));
@@ -8774,6 +8819,10 @@ mod tests {
         assert!(always_offer(&mail.header, in_bin(&mail)).is_none());
         mail.row.labels = vec!["INBOX".into()];
         assert!(loads(&settings, &mail));
+        // An email from a file, whose sender no one vouches for.
+        settings.load_images = true;
+        mail.row.id = Some(crate::eml_files::key_for_path("/tmp/a.eml".as_ref()));
+        assert!(!loads(&settings, &mail));
     }
 
     #[test]

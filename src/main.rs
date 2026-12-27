@@ -24,6 +24,7 @@ mod csd;
 mod data;
 mod daylight;
 mod dedup;
+mod image_prefs;
 // How the interface follows the system's text size and contrast (Settings › Appearance).
 mod display_prefs;
 // Windows' accessibility display settings, read and watched.

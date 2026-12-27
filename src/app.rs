@@ -2240,6 +2240,9 @@ pub struct Nimbra {
     swipes: crate::swipe::Swipes,
     /// The desktop's own sidebar preferences (`sidebar_prefs`).
     pub(super) sidebar_prefs: crate::sidebar_prefs::SidebarPrefs,
+    /// The accounts whose mail loads remote images with Load remote images off
+    /// (`image_prefs`).
+    pub(super) image_prefs: crate::image_prefs::ImagePrefs,
     swiping: swiping::Swiping,
     list_grab: Option<(f32, f32)>,
     /// Dragging the sidebar's right edge: where the pointer started, and the width then.
@@ -2359,7 +2362,8 @@ impl Nimbra {
         let (mail_views, mail_events) = crate::mail_views::MailViews::new();
         let (print_events, print_incoming) = futures::channel::mpsc::unbounded();
         let (wake_pictures, pictures_noted) = futures::channel::mpsc::unbounded();
-        let mut settings = crate::settings::load();
+        let (mut settings, read) = crate::settings::load_checked();
+        let image_prefs = crate::image_prefs::start(&mut settings, read);
         // A switch to JMAP that a quit or crash cut short: the account it left behind goes.
         if !sample {
             add_account::finish_interrupted_switch(&settings);
@@ -3041,6 +3045,7 @@ impl Nimbra {
             composer_place: crate::composer_place::load(),
             swipes: crate::swipe::load(),
             sidebar_prefs: crate::sidebar_prefs::load(),
+            image_prefs,
             swiping: Default::default(),
             list_grab: None,
             sidebar_grab: None,
@@ -3275,7 +3280,7 @@ impl Nimbra {
         // Mail opens in its original formatting by default; NIMBRA_READER=1 starts in the
         // native reader instead. Messages without HTML always use the reader.
         this.original = this.settings.original_view && std::env::var_os("NIMBRA_READER").is_none();
-        this.original_images = this.settings.load_images;
+        this.original_images = this.account_loads_images(&this.account_id);
         // The print view's pages loading, and their answers (`print_event`).
         cx.spawn(async move |this, cx| {
             use futures::StreamExt as _;

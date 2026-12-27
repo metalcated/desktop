@@ -17,6 +17,8 @@ CORE="$ROOT/../core"
 CRATE="$CORE/crates/nimbra-core"
 MARKER="# Written by scripts/local-core.sh"
 GIT_SOURCE='source = "git+https://github.com/nimbra-mail/core?'
+# This fork's own engine (the end of Cargo.toml), when it is in use.
+FORK_SOURCE='source = "git+https://github.com/metalcated/core?'
 
 ours() { [[ -f "$CONFIG" && "$(head -n 1 "$CONFIG")" == "$MARKER" ]]; }
 
@@ -77,10 +79,13 @@ EOF
     if ours; then
       echo "local: ../core/crates/nimbra-core (scripts/local-core.sh off to go back)"
     else
+      if grep -q '^nimbra-core = .*github.com/metalcated/core' "$ROOT/Cargo.toml"; then
+        echo "this fork's engine, from github.com/metalcated/core (the end of Cargo.toml)"
+      fi
       echo "release: $(sed -n 's/^nimbra-core = .*tag = "\([^"]*\)".*/\1/p' "$ROOT/Cargo.toml" | head -n 1) from github.com/nimbra-mail/core"
     fi
     source_line="$(lock_source)"
-    if [[ "$source_line" == "$GIT_SOURCE"* ]]; then
+    if [[ "$source_line" == "$GIT_SOURCE"* || "$source_line" == "$FORK_SOURCE"* ]]; then
       echo "Cargo.lock: ${source_line#source = }"
     else
       echo "Cargo.lock: local path (not committable)"

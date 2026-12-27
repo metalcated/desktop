@@ -30,7 +30,7 @@ struct Open<'a> {
 impl<'a> Open<'a> {
     fn new(app: &'a mut gpui::TestAppContext) -> Self {
         let mail = server_with("me@example.com", "t1");
-        let (_one, _, nimbra, cx) = launched_with(app, &[mail.clone()]);
+        let (_one, _, nimbra, cx) = launched_with(app, std::slice::from_ref(&mail));
         screen_reader_on(cx);
         let server = Arc::new(fake::Fake::new(Default::default()));
         let passwords = Arc::new(Passwords::default());

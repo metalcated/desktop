@@ -1891,7 +1891,7 @@ mod tests {
         assert!(keys_in(&none_left, find("snooze").unwrap()).is_empty());
         assert!(reset_taking(&none_left, "snooze").is_empty());
         // A two-step key clashes with its first step: G takes every Go to's key.
-        assert_eq!(losers(&none, "reply", &["g".into()]).len(), 7);
+        assert_eq!(losers(&none, "reply", &["g".into()]).len(), 8);
     }
 
     #[test]

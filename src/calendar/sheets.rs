@@ -906,7 +906,7 @@ impl Pane {
         self.push_sheet(Sheet::Add(add), focus, window, cx);
     }
 
-    fn to_step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
+    fn go_to_step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(Sheet::Add(add)) = self.sheets.last_mut() {
             add.step = step;
             add.error = None;
@@ -1182,7 +1182,7 @@ impl Pane {
                     rows.push(
                         kind_row(("calendar-kind", n), name, label, about, t)
                             .on_click(cx.listener(move |this, _, window, cx| {
-                                this.to_step(step.clone(), window, cx)
+                                this.go_to_step(step.clone(), window, cx)
                             }))
                             .into_any_element(),
                     );

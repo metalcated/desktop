@@ -18,6 +18,7 @@ use nimbra_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
 use nimbra_calendar::object::{Change, Object};
 use nimbra_core::store::Store;
 
+use super::keys::{Keychain, Keys};
 use super::net::{self, Net, Search};
 use super::signin::{self, Access, Client, Provider, SignIn, Tokens, Trouble};
 
@@ -48,11 +49,6 @@ pub(super) fn kept_book(store: &Store) -> Book {
     Book::new(index, files, &here())
 }
 
-/// The name a calendar account's own password is under in the system's keychain.
-fn secret(source: &str) -> String {
-    format!("calendar-{source}")
-}
-
 pub enum DeskEvent {
     /// These are due now.
     Remind(Vec<Seen>),
@@ -73,30 +69,6 @@ pub enum State {
 fn knows(source: &Source, event: &Event) -> bool {
     let has = |m: &String| event.guests.iter().any(|g| g.person.is(m));
     source.emails.iter().any(has)
-}
-
-/// Where passwords are kept, by the name each is under. Blocking: the keychain may ask.
-pub(super) trait Keys: Send + Sync {
-    fn password(&self, name: &str) -> anyhow::Result<Option<String>>;
-    fn keep(&self, name: &str, password: &str) -> anyhow::Result<()>;
-    fn forget(&self, name: &str);
-}
-
-/// The system's keychain, where the mail accounts' passwords are too.
-struct Keychain;
-
-impl Keys for Keychain {
-    fn password(&self, name: &str) -> anyhow::Result<Option<String>> {
-        nimbra_core::servers::stored_password(name)
-    }
-
-    fn keep(&self, name: &str, password: &str) -> anyhow::Result<()> {
-        nimbra_core::servers::store_password(name, password)
-    }
-
-    fn forget(&self, name: &str) {
-        nimbra_core::servers::forget_password(name);
-    }
 }
 
 pub struct Desk {
@@ -145,9 +117,8 @@ impl SignIns {
     /// The sign-in of an account: its own password or its mail account's, or access given
     /// for the sign-in on its provider's page. Blocking.
     fn auth(&self, source: &Source, transport: &dyn Transport) -> Result<Auth, Failure> {
-        let own = secret(&source.id);
-        let kept = |name: &str| {
-            let kept = self.keys.password(name).map_err(|why| {
+        let kept = |found: anyhow::Result<Option<String>>| {
+            let kept = found.map_err(|why| {
                 eprintln!("nimbra: the calendar's sign-in could not be read: {why:#}");
                 Failure::SignIn
             })?;
@@ -155,9 +126,13 @@ impl SignIns {
             kept.ok_or(Failure::SignIn)
         };
         if let Kind::Dav { user, mail, .. } = &source.kind {
+            let password = kept(match mail {
+                Some(account) => self.keys.of_mail(account),
+                None => self.keys.password(&source.id),
+            })?;
             return Ok(Auth::Password {
                 user: user.clone(),
-                password: kept(mail.as_deref().unwrap_or(&own))?,
+                password,
             });
         }
         let Some(provider) = Provider::of(&source.kind) else {
@@ -173,10 +148,10 @@ impl SignIns {
             return Ok(Auth::Token(access.token));
         }
         let client = (self.client)(provider).ok_or(Failure::SignIn)?;
-        let refresh = kept(&own)?;
+        let refresh = kept(self.keys.password(&source.id))?;
         let tokens = signin::renew(transport, provider, &client, &refresh)?;
         if let Some(new) = tokens.refresh.as_ref().filter(|new| **new != refresh)
-            && let Err(why) = self.keys.keep(&own, new)
+            && let Err(why) = self.keys.keep(&source.id, new)
         {
             // The one there is stays good for weeks.
             eprintln!("nimbra: the calendar's sign-in was not kept: {why:#}");
@@ -534,11 +509,10 @@ impl Desk {
 
     fn keep_password(&mut self, source: &str, password: String, cx: &mut Context<Self>) {
         let source = source.to_string();
-        let name = secret(&source);
-        let keys = self.sign_ins.keys.clone();
+        let (id, keys) = (source.clone(), self.sign_ins.keys.clone());
         cx.spawn(async move |this, cx| {
             let kept = cx
-                .background_spawn(async move { keys.keep(&name, &password) })
+                .background_spawn(async move { keys.keep(&id, &password) })
                 .await;
             this.update(cx, |this, cx| {
                 if let Err(why) = kept {
@@ -557,8 +531,8 @@ impl Desk {
         self.changed(dirty, None, cx);
         if !self.sample {
             self.sign_ins.drop_access(id);
-            let (name, keys) = (secret(id), self.sign_ins.keys.clone());
-            cx.background_spawn(async move { keys.forget(&name) })
+            let (id, keys) = (id.to_string(), self.sign_ins.keys.clone());
+            cx.background_spawn(async move { keys.forget(&id) })
                 .detach();
         }
     }

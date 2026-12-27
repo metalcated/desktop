@@ -214,6 +214,80 @@ fn the_accounts_can_be_left_to_it_and_come_back_without_it() {
 }
 
 #[test]
+fn the_calendar_is_above_settings_only_without_it() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    screen_reader_on(cx);
+    let name = t!("calendar-name");
+    // Its row in the sidebar, and the keyboard's stop on it.
+    let in_sidebar = |cx: &mut gpui::VisualTestContext| {
+        let tree = A11yTree::of(cx);
+        let all = tree
+            .all()
+            .into_iter()
+            .filter(|n| n.role() == "Button" && n.label() == Some(&*name))
+            .count();
+        let slim = names(cx).iter().filter(|n| **n == *name).count();
+        let stop = nimbra.read_with(cx, |n, _| {
+            n.sidebar_now().rows().contains(&SidebarRow::Calendar)
+        });
+        (all - slim, stop)
+    };
+    let shown = |cx: &mut gpui::VisualTestContext| nimbra.read_with(cx, |n, _| n.calendar.shown);
+    assert_eq!(in_sidebar(cx), (0, false));
+
+    // G then C still opens it, and the keyboard then starts on the mail under it.
+    cx.simulate_keystrokes("g c");
+    past_the_slide(cx);
+    assert!(shown(cx));
+    assert_eq!(in_sidebar(cx), (0, false));
+    nimbra.update(cx, |n, cx| {
+        n.focus_sidebar(cx);
+        assert_eq!(
+            n.sidebar_now().rows()[n.sidebar_cursor],
+            n.sidebar_now().here()
+        );
+        n.open_sidebar_row(cx);
+    });
+    past_the_slide(cx);
+    assert!(!shown(cx), "Return on it goes back to the mail");
+
+    // The command palette leads there, as to the accounts left to the slim sidebar.
+    prefer(&nimbra, cx, |prefs| prefs.accounts = false);
+    nimbra.update(cx, |n, cx| {
+        n.open_palette(palette::PaletteMode::Commands, cx);
+        let goes = |to: fn(&SidebarRow) -> bool| {
+            n.palette_rows
+                .iter()
+                .any(|r| matches!(&r.run, palette::PaletteRun::Go(row) if to(row)))
+        };
+        assert!(goes(|row| *row == SidebarRow::Calendar));
+        assert!(goes(|row| matches!(row, SidebarRow::Account(_))));
+        n.close_palette(cx);
+    });
+
+    // Without the slim sidebar it is back, and opens the calendar.
+    prefer(&nimbra, cx, |prefs| prefs.slim = false);
+    assert_eq!(in_sidebar(cx), (1, true));
+    let row = A11yTree::of(cx).expect("Button", &name);
+    press(cx, &row);
+    assert!(shown(cx));
+    nimbra.update(cx, |n, cx| {
+        n.focus_sidebar(cx);
+        assert_eq!(
+            n.sidebar_now().rows()[n.sidebar_cursor],
+            SidebarRow::Calendar
+        );
+        n.leave_sidebar(cx);
+    });
+    // And goes with it on again, the calendar still open.
+    prefer(&nimbra, cx, |prefs| prefs.slim = true);
+    assert_eq!(in_sidebar(cx), (0, false));
+    assert!(shown(cx));
+    assert_eq!(lit(cx), [&*name]);
+}
+
+#[test]
 fn the_sidebar_and_the_panes_start_right_of_it() {
     use gpui::{Pixels, px};
     let mut app = gpui::TestAppContext::single();

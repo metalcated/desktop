@@ -495,7 +495,12 @@ impl Nimbra {
             }
         }
         let (own, every) = (self.label_holders(false), self.label_holders(true));
-        let sidebar = self.sidebar_now();
+        // The accounts and the calendar too, when the sidebar leaves them to the slim one.
+        let sidebar = crate::keyboard::Sidebar {
+            lists_accounts: true,
+            lists_calendar: true,
+            ..self.sidebar_now()
+        };
         let places = if words.is_empty() {
             sidebar.rows()
         } else {

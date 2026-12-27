@@ -417,6 +417,7 @@ impl Nimbra {
                 .map(|a| a.id.clone())
                 .collect(),
             lists_accounts: self.sidebar_prefs.lists_accounts(),
+            lists_calendar: self.sidebar_prefs.lists_calendar(),
             shown: &self.account_id,
             mailbox: self.mailbox,
             every,
@@ -687,7 +688,8 @@ impl Nimbra {
             self.sidebar_for_keys = true;
         }
         let sidebar = self.sidebar_now();
-        let here = if self.calendar.shown {
+        // The calendar has no row while the slim sidebar has it: then on the mailbox under it.
+        let here = if self.calendar.shown && sidebar.lists_calendar {
             SidebarRow::Calendar
         } else {
             sidebar.here()
@@ -2938,7 +2940,8 @@ impl Nimbra {
             .children(update)
             .children(updated)
             .children(downloading)
-            .child({
+            // The slim sidebar has the calendar, while there is one.
+            .children(self.sidebar_prefs.lists_calendar().then(|| {
                 let open = self.calendar.shown;
                 nav(t, "calendar-days", &t!("calendar-name"), None, open, None)
                     .id("open-calendar")
@@ -2952,7 +2955,7 @@ impl Nimbra {
                     .map(|row| {
                         self.cursor_on(row, t, &cursor, SidebarRow::Calendar, open, NAV_RADIUS)
                     })
-            })
+            }))
             // The whole row opens Settings: the profile, its name and the gear. Light and
             // dark live in Settings › Appearance (and ⌘⇧L), not here.
             .child({

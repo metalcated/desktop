@@ -62,6 +62,8 @@ scripts/local-core.sh off     # back to the release tag
 
 `on` writes a gitignored `.cargo/config.toml` with a `[patch]` for the git dependency; `Cargo.toml` stays as it is. While it is on, `Cargo.lock` points nimbra-core at the local path: run `off` before committing (CI rejects a `Cargo.lock` without the GitHub source). To take up a new engine release, change the tag in `Cargo.toml` (both entries) and run `cargo update -p nimbra-core`.
 
+This fork builds the engine from [its own copy](https://github.com/metalcated/core), at the commit in the `[patch]` at the end of `Cargo.toml`, whatever tag the entries name. When a Nimbra release brings a newer tag, merge that tag into the fork's core, move the `rev` to the merged commit, and run `cargo update -p nimbra-core`.
+
 ## Layout
 
 The mail engine (providers, MIME, discovery, the encrypted store, sending, contacts, signatures, snooze) is not in

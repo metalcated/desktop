@@ -263,7 +263,6 @@ settings-custom-icons-plain = 單色
 settings-sidebar-transparency = 側邊欄透明度
 settings-sidebar-transparency-detail = 桌面會透過側邊欄顯示，除非增強了對比度或系統降低了透明度。關閉後，側邊欄與主題顏色完全一致。
 settings-custom-accent = 強調色
-settings-custom-gradient-end = 漸層終點
 settings-custom-alert = 刪除和提醒
 settings-custom-star = 星號和提醒事項
 settings-custom-done = 完成

@@ -260,7 +260,6 @@ settings-custom-icons-plain = 単色
 settings-sidebar-transparency = サイドバーの透明度
 settings-sidebar-transparency-detail = コントラストを高くしているとき、またはシステムが透明度を下げているときを除き、サイドバーの後ろにデスクトップが透けて見えます。オフにすると、サイドバーはテーマの色そのままになります。
 settings-custom-accent = アクセント
-settings-custom-gradient-end = グラデーションの終点
 settings-custom-alert = 削除と警告
 settings-custom-star = スターとリマインダー
 settings-custom-done = 完了

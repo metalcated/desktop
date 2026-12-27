@@ -23,7 +23,7 @@ use crate::rich::{self, Block, Kind};
 use crate::scheduled::{self, Scheduled, SendReport};
 use crate::sending::{Job, QueuedMail, Stage};
 use crate::settings::AliasSource;
-use crate::theme::{Theme, Tone, c, fade, gradient};
+use crate::theme::{Theme, Tone, c};
 use crate::toast::{self, Toast};
 use crate::ui::{
     Attached, ButtonKind, OwnPress, Press, attachment_pill, avatar, button, dp, from_screen, icon,
@@ -5511,7 +5511,7 @@ impl Nimbra {
                 element
             }
         };
-        let icon = welcome.then(|| enter(0, welcome_icon(t, motion, layout.welcome_icon())));
+        let icon = welcome.then(|| enter(0, welcome_icon(t, layout.welcome_icon())));
         // Narrow (a tiling window manager's tile): the buttons one above the other, as wide
         // as each other; a little wider, side by side and wrapping when they must.
         let stacked = !welcome && StatusLayout::at(self.status_width()).stacked;
@@ -5741,8 +5741,8 @@ impl Nimbra {
         }
     }
 
-    /// The status screen past the welcome: as an empty Space's pane, a wash and a glowing
-    /// tile over the headline and its line, then what to do. It fits any width a tiling
+    /// The status screen past the welcome: as an empty Space's pane, a tile over the
+    /// headline and its line, then what to do. It fits any width a tiling
     /// window manager gives it: the tile and headline step down, the buttons stack, and
     /// the pane scrolls when it is shorter than what it holds.
     fn status_pane(
@@ -5764,7 +5764,7 @@ impl Nimbra {
         let face = match hero.face {
             StatusFace::Icon(name) => (
                 empty_space::Face::Tinted,
-                icon(name, glyph, empty_space::hero_ink(color)).into_any_element(),
+                icon(name, glyph, crate::theme::ink_on(color)).into_any_element(),
             ),
             StatusFace::Google => (
                 empty_space::Face::Raised,
@@ -5801,14 +5801,7 @@ impl Nimbra {
                     Duration::from_millis(1100),
                 ))
         });
-        let tile = empty_space::hero_tile(t, color, (side, radius), !layout.small, face.0, face.1)
-            .children(badge);
-        // The wash: from the top, gone at 55% of the height.
-        let wash = div().absolute().inset_0().bg(gpui::linear_gradient(
-            180.,
-            gpui::linear_color_stop(color.opacity(if t.dark { 0.05 } else { 0.10 }), 0.),
-            gpui::linear_color_stop(color.opacity(0.), 0.55),
-        ));
+        let tile = empty_space::hero_tile(t, color, (side, radius), face.0, face.1).children(badge);
         let heading = title_text(&title, title_size, t.text)
             .id("status-title")
             .role(gpui::Role::Heading)
@@ -5852,7 +5845,6 @@ impl Nimbra {
             .h_full()
             .overflow_hidden()
             .bg(t.surface)
-            .child(wash)
             .child(
                 div()
                     .id("status-scroll")
@@ -5885,7 +5877,7 @@ enum StatusFace {
     Microsoft,
 }
 
-/// The status screen's tile: its face, its colour (the halo and the wash), and whether a
+/// The status screen's tile: its face, its colour, and whether a
 /// turning badge says it waits on something.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct StatusHero {
@@ -5971,44 +5963,15 @@ fn welcome_entrance(part: usize, element: AnyElement) -> AnyElement {
         .into_any_element()
 }
 
-/// The app icon over a soft glow that slowly breathes (still when the Mac asks for less
-/// motion).
-fn welcome_icon(t: &Theme, motion: bool, size: f32) -> AnyElement {
-    let scale = size / 112.;
+/// The app icon over the welcome's words.
+fn welcome_icon(t: &Theme, size: f32) -> AnyElement {
     let image = gpui::img(if t.dark {
         settings_window::APP_ICON_DARK.clone()
     } else {
         settings_window::APP_ICON.clone()
     })
-    .size_full();
-    let glow = move |level: f32| {
-        shadow(
-            c(crate::theme::primary().0, 0.28 + 0.2 * level),
-            16. * scale,
-            (40. + 16. * level) * scale,
-            -8. * scale,
-        )
-    };
-    let icon = div()
-        .size(dp(size))
-        .rounded(dp(size / 4.))
-        .shadow(vec![glow(0.)])
-        .child(image);
-    let icon = if motion {
-        icon.with_animation(
-            "welcome-glow",
-            Animation::new(Duration::from_millis(4200)).repeat(),
-            move |d, delta| {
-                // Up and down once a cycle, smoothly.
-                let level = 0.5 - 0.5 * (delta * std::f32::consts::TAU).cos();
-                d.shadow(vec![glow(level)])
-            },
-        )
-        .into_any_element()
-    } else {
-        icon.into_any_element()
-    };
-    div().pb(dp(10.)).child(icon).into_any_element()
+    .size(dp(size));
+    div().pb(dp(10.)).child(image).into_any_element()
 }
 
 impl Render for Nimbra {

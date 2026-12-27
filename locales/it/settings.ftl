@@ -277,7 +277,6 @@ settings-custom-icons-plain = Un colore
 settings-sidebar-transparency = Trasparenza della barra laterale
 settings-sidebar-transparency-detail = La scrivania si vede attraverso la barra laterale, a meno che il contrasto sia aumentato o il sistema riduca la trasparenza. Se disattivata, la barra laterale ha esattamente il colore del tema.
 settings-custom-accent = Accento
-settings-custom-gradient-end = Fine del gradiente
 settings-custom-alert = Eliminazione e avvisi
 settings-custom-star = Stelle e promemoria
 settings-custom-done = Fatto

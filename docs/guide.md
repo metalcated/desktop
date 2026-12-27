@@ -78,7 +78,7 @@ The list groups mail by when it came: Today, Yesterday, This Week and Last Week,
 }
 ```
 
-Each side takes `background`, `text`, `sidebar`, `sidebar_text`, `accent`, `gradient_end`, `alert`, `star` and `done`, and `sidebar_icons_plain` (`true` for sidebar icons in one color). A color left out is Nimbra's own, and the sidebar's text follows the text. Copy a set to have every color to start from.
+Each side takes `background`, `text`, `sidebar`, `sidebar_text`, `accent`, `alert`, `star` and `done`, and `sidebar_icons_plain` (`true` for sidebar icons in one color). `gradient_end`, from other versions of Nimbra, is kept but not used: everything is drawn in flat colors. A color left out is Nimbra's own, and the sidebar's text follows the text. Copy a set to have every color to start from.
 
 **Sidebar icons**, under the colors, gives folders and labels each their own color (**Multicolor**) or the sidebar text's (**One color**); one you gave a color keeps it. It is one choice for every set, except that Custom keeps its own for light and for dark. Until you choose, Mono has one color and the others have several.
 

@@ -277,7 +277,6 @@ settings-custom-icons-plain = En färg
 settings-sidebar-transparency = Genomskinligt sidofält
 settings-sidebar-transparency-detail = Skrivbordet syns genom sidofältet, om inte kontrasten är ökad eller systemet minskar genomskinlighet. Avstängt har sidofältet exakt temats färg.
 settings-custom-accent = Accent
-settings-custom-gradient-end = Toningens slut
 settings-custom-alert = Radera och varningar
 settings-custom-star = Stjärnor och påminnelser
 settings-custom-done = Klar

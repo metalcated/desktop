@@ -282,7 +282,6 @@ settings-sidebar-transparency = Sidebar transparency
 settings-sidebar-transparency-detail = Your desktop shows through the sidebar, unless contrast is increased or your system reduces transparency. Off, the sidebar is exactly your theme's color.
 settings-custom-text = Text
 settings-custom-accent = Accent
-settings-custom-gradient-end = Gradient end
 settings-custom-alert = Delete & alerts
 settings-custom-star = Stars & reminders
 settings-custom-done = Done

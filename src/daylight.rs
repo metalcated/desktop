@@ -175,13 +175,6 @@ impl Rise {
         let left = 1. - self.progress();
         1. - left.powi(5)
     }
-
-    /// How bright its glow is: it swells a little past full as it arrives, then settles.
-    pub fn glow(self) -> f32 {
-        let p = ((self.progress() - 0.15) / 0.85).clamp(0., 1.);
-        let ease = 1. - (1. - p).powi(3);
-        ease * (1. + 0.35 * (PI * p).sin())
-    }
 }
 
 /// The clock above the date, fading in while the pointer is on the sun or the moon and
@@ -311,10 +304,8 @@ mod tests {
         let done = Rise::settled();
         assert!(!done.rising());
         assert_eq!(done.up(), 1.);
-        assert!((done.glow() - 1.).abs() < 1e-4);
         let waiting = Rise::after(Duration::from_secs(60));
         assert!(waiting.rising());
         assert_eq!(waiting.up(), 0.);
-        assert_eq!(waiting.glow(), 0.);
     }
 }

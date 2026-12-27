@@ -253,7 +253,7 @@ fn a_windows_contrast_theme_draws_the_interface_in_its_colours() {
         });
         let shown = Theme::of(!dark);
         assert_eq!(shown.surface, t.surface);
-        assert_eq!(primary_button(), (colors.highlight, colors.highlight));
+        assert_eq!(primary_button(), colors.highlight);
         assert_eq!(primary_words(), c(colors.highlight_text, 1.));
         assert_eq!(shown.link(), c(colors.link, 1.));
         set_display_options_for_tests(DisplayOptions::default());

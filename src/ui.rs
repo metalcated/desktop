@@ -328,7 +328,7 @@ pub fn apply_zoom(window: &mut Window) {
     window.set_rem_size(px(16. * zoom()));
 }
 
-use crate::theme::{MONO, Theme, Tone, c, gradient};
+use crate::theme::{MONO, Theme, Tone, c};
 
 /// Nimbra's name as its logo: Instrument Serif's letters, outlined (so the font is not
 /// shipped for it), as the About page shows it.
@@ -594,6 +594,7 @@ pub fn measure_capitals(cx: &gpui::App) {
 pub fn avatar(tone: Tone, initials: &str, size: f32) -> Div {
     let font_size = size * 0.37;
     let below = f32::from_bits(CAPITALS_BELOW.load(std::sync::atomic::Ordering::Relaxed));
+    let fill = c(tone.color(), 1.);
     div()
         .relative()
         .flex_none()
@@ -605,9 +606,7 @@ pub fn avatar(tone: Tone, initials: &str, size: f32) -> Div {
                 .left_0()
                 .size(dp(size))
                 .rounded_full()
-                .bg(tone.gradient())
-                .border_1()
-                .border_color(c(0xffffff, 0.18)),
+                .bg(fill),
         )
         .child(
             div()
@@ -620,7 +619,7 @@ pub fn avatar(tone: Tone, initials: &str, size: f32) -> Div {
                 .text_center()
                 .whitespace_nowrap()
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_color(gpui::white())
+                .text_color(crate::theme::ink_on(fill))
                 .child(initials.to_string()),
         )
 }
@@ -973,37 +972,30 @@ pub fn button(t: &Theme, kind: ButtonKind, label: &str, key: Option<&str>) -> Di
     }
 }
 
-/// The primary button's gradient, from at rest (0) to hovered (1): deeper on hover, so its
+/// The primary button's colour, from at rest (0) to hovered (1): deeper on hover, so its
 /// white words read better, inside the button. (A glow around it would spill onto whatever
 /// is behind.)
-pub fn primary_fill(level: f32) -> gpui::Background {
-    let mix = |rest: u32| {
-        crate::theme::mixed(
-            c(rest, 1.),
-            gpui::black(),
-            crate::theme::PRIMARY_HOVER_DARKEN * level,
-        )
-    };
-    let (from, to) = crate::theme::primary_button();
-    gradient(90., mix(from), mix(to))
+pub fn primary_fill(level: f32) -> Hsla {
+    crate::theme::mixed(
+        c(crate::theme::primary_button(), 1.),
+        gpui::black(),
+        crate::theme::PRIMARY_HOVER_DARKEN * level,
+    )
 }
 
-/// A progress bar's fill: the primary buttons' gradient; in Custom, its accent alone; in
-/// Mono, whose buttons are dark grey, the text colour, so the bar shows on a dark card as
-/// on a light one.
-pub fn bar_fill(t: &Theme) -> gpui::Background {
+/// A progress bar's fill: the brand's colour; in Mono, where that is dark grey, the text
+/// colour, so the bar shows on a dark card as on a light one.
+pub fn bar_fill(t: &Theme) -> Hsla {
     match crate::theme::colors() {
-        crate::theme::Colors::Mono => t.text.into(),
-        crate::theme::Colors::Custom => c(crate::theme::primary().0, 1.).into(),
+        crate::theme::Colors::Mono => t.text,
         _ => brand_fill(),
     }
 }
 
-/// The brand's gradient (`theme::primary`), for what carries it without words (a tile, the
+/// The brand's colour (`theme::primary`), for what carries it without words (a tile, the
 /// progress bar): the primary button's is deeper, for its white words (`primary_fill`).
-pub fn brand_fill() -> gpui::Background {
-    let (from, to) = crate::theme::primary();
-    gradient(90., c(from, 1.), c(to, 1.))
+pub fn brand_fill() -> Hsla {
+    c(crate::theme::primary(), 1.)
 }
 
 /// A progress bar `height` tall, its fill moving smoothly from `from` to `to` (each done of
@@ -1376,14 +1368,7 @@ impl LoadingLine {
         };
         let until = self.until;
         let border = strip.unwrap_or(gpui::transparent_black());
-        // Fading in from its tail: the primary colours, or in Mono, whose primary is dark
-        // grey, the text colour, so it shows in dark mode as in light (`bar_fill`).
-        let (from, to) = if crate::theme::colors() == crate::theme::Colors::Mono {
-            (t.text.opacity(0.), t.text)
-        } else {
-            let (from, to) = crate::theme::primary();
-            (c(from, 0.), c(to, 1.))
-        };
+        let fill = bar_fill(t);
         line.child(div().absolute().inset_0().with_animation(
             id,
             // Only asks for a frame each time: where the bar is and how much the strip
@@ -1406,7 +1391,7 @@ impl LoadingLine {
                         .h_full()
                         .w(gpui::relative(BAR))
                         .rounded_full()
-                        .bg(gradient(90., from, to))
+                        .bg(fill)
                         .left(gpui::relative(Self::bar_left(shown, now))),
                 )
             },

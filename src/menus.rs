@@ -665,14 +665,17 @@ impl Nimbra {
         let max = from_screen(scroll.max_offset().x);
         let raised = t.raised;
         let edge = move |left: bool| {
-            let clear = Hsla { a: 0., ..raised };
             div()
                 .absolute()
                 .top_0()
                 .bottom_0()
                 .w(dp(40.))
-                .when(left, |d| d.left_0().bg(gradient(90., raised, clear)))
-                .when(!left, |d| d.right_0().bg(gradient(270., raised, clear)))
+                .when(left, |d| {
+                    d.left_0().bg(crate::theme::edge_fade(90., raised, 0.))
+                })
+                .when(!left, |d| {
+                    d.right_0().bg(crate::theme::edge_fade(270., raised, 0.))
+                })
         };
         let dragging = self
             .pill_drag

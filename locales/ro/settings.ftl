@@ -285,7 +285,6 @@ settings-custom-icons-plain = O culoare
 settings-sidebar-transparency = Transparența barei laterale
 settings-sidebar-transparency-detail = Desktopul se vede prin bara laterală, cu excepția cazului în care contrastul este mărit sau sistemul reduce transparența. Dezactivată, bara laterală are exact culoarea temei.
 settings-custom-accent = Accent
-settings-custom-gradient-end = Sfârșitul degradeului
 settings-custom-alert = Ștergere și alerte
 settings-custom-star = Stele și mementouri
 settings-custom-done = Gata

@@ -279,7 +279,6 @@ settings-custom-icons-plain = Une couleur
 settings-sidebar-transparency = Transparence de la barre latérale
 settings-sidebar-transparency-detail = Le bureau se voit à travers la barre latérale, sauf si le contraste est augmenté ou si le système réduit la transparence. Désactivée, la barre latérale a exactement la couleur du thème.
 settings-custom-accent = Accent
-settings-custom-gradient-end = Fin du dégradé
 settings-custom-alert = Suppression et alertes
 settings-custom-star = Étoiles et rappels
 settings-custom-done = Terminé

@@ -277,7 +277,6 @@ settings-custom-icons-plain = Eén kleur
 settings-sidebar-transparency = Doorzichtige zijbalk
 settings-sidebar-transparency-detail = Het bureaublad schijnt door de zijbalk, tenzij het contrast verhoogd is of het systeem doorzichtigheid vermindert. Uit heeft de zijbalk precies de kleur van het thema.
 settings-custom-accent = Accent
-settings-custom-gradient-end = Einde van verloop
 settings-custom-alert = Verwijderen en meldingen
 settings-custom-star = Sterren en herinneringen
 settings-custom-done = Klaar

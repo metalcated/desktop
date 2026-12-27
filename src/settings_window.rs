@@ -6007,7 +6007,7 @@ impl SettingsWindow {
                     .rounded(dp(10.))
                     .border_1()
                     .border_color(t.border)
-                    .child(custom_preview(&th, (hexes[4], hexes[5]))),
+                    .child(custom_preview(&th, hexes[4])),
             )
             .child(div().flex_none().w(dp(2. * 150. + 6.)).child(chips));
         // Others to choose from: each preset's for this colour, then the label colours.
@@ -9596,14 +9596,17 @@ impl SettingsWindow {
         let offset = from_screen(-scroll.offset().x);
         let max = from_screen(scroll.max_offset().x);
         let edge = |left: bool| {
-            let clear = Hsla { a: 0., ..t.raised };
             div()
                 .absolute()
                 .top_0()
                 .bottom_0()
                 .w(dp(40.))
-                .when(left, |d| d.left_0().bg(gradient(90., t.raised, clear)))
-                .when(!left, |d| d.right_0().bg(gradient(270., t.raised, clear)))
+                .when(left, |d| {
+                    d.left_0().bg(crate::theme::edge_fade(90., t.raised, 0.))
+                })
+                .when(!left, |d| {
+                    d.right_0().bg(crate::theme::edge_fade(270., t.raised, 0.))
+                })
         };
         let chips_row = div()
             .relative()
@@ -12390,14 +12393,6 @@ impl SettingsWindow {
                         .aria_level(1)
                         .aria_label("Nimbra")
                         .size(dp(ABOUT_ICON))
-                        // The glow follows the icon's own shape, which the image brings.
-                        .rounded(dp(ABOUT_ICON / 4.))
-                        .shadow(vec![shadow(
-                            c(crate::theme::primary().0, 0.45),
-                            14.,
-                            40.,
-                            -6.,
-                        )])
                         // The icon as macOS shows it in the same appearance.
                         .child(
                             gpui::img(if t.dark {
@@ -12640,7 +12635,6 @@ fn custom_role_names() -> [SharedString; crate::theme::CUSTOM_ROLES] {
         t!("settings-custom-sidebar"),
         t!("settings-custom-sidebar-text"),
         t!("settings-custom-accent"),
-        t!("settings-custom-gradient-end"),
         t!("settings-custom-alert"),
         t!("settings-custom-star"),
         t!("settings-custom-done"),
@@ -12666,8 +12660,8 @@ fn contrast(a: u32, b: u32) -> f32 {
 
 /// A picture of the custom colours being edited, with what shows only now and then: the
 /// loading bar moving, a selected row, a star, a done check, a reminder and Send.
-fn custom_preview(th: &Theme, (from, to): (u32, u32)) -> Div {
-    use crate::theme::{c, gradient};
+fn custom_preview(th: &Theme, accent: u32) -> Div {
+    let accent = crate::theme::c(accent, 1.);
     let line = |w: f32, color| bar(color).w(gpui::relative(w));
     let list_row = |selected: bool, w: f32, mark: AnyElement| {
         div()
@@ -12695,7 +12689,7 @@ fn custom_preview(th: &Theme, (from, to): (u32, u32)) -> Div {
             .top_0()
             .h_full()
             .w(gpui::relative(0.4))
-            .bg(gradient(90., c(from, 0.), c(to, 1.)))
+            .bg(accent)
             .with_animation(
                 "custom-loading",
                 gpui::Animation::new(std::time::Duration::from_millis(1600)).repeat(),
@@ -12799,7 +12793,7 @@ fn custom_preview(th: &Theme, (from, to): (u32, u32)) -> Div {
                                     .px(dp(12.))
                                     .py(dp(4.))
                                     .rounded(dp(6.))
-                                    .bg(gradient(90., c(from, 1.), c(to, 1.)))
+                                    .bg(accent)
                                     .text_color(th.on_accent())
                                     .font_weight(FontWeight::MEDIUM)
                                     .child(t!("settings-custom-send")),
@@ -12857,9 +12851,9 @@ fn bar(color: gpui::Hsla) -> Div {
 /// its sky, the date over the sun or the moon (as the clock puts it now) or Classic's
 /// headline, the horizon, and the line of the day under it.
 fn zero_picture(zero: ZeroLook) -> Div {
-    use super::list::{AURORA, SKY, classic_text, horizon_line, starlight, sun_face};
+    use super::list::{SKY, SUN, classic_text, horizon_line, starlight};
     use crate::daylight::Body;
-    use crate::theme::{c, fade};
+    use crate::theme::c;
     let (body, height) = crate::daylight::place(chrono::Local::now().time());
     let night = starlight(zero, body, height);
     let stars = [
@@ -12885,34 +12879,23 @@ fn zero_picture(zero: ZeroLook) -> Div {
     let middle = match (zero, body) {
         (ZeroLook::Classic, _) => classic_text(18.).px(dp(8.)).text_center(),
         // Lower in the sky the lower it is, as on the screen.
-        (ZeroLook::Daylight, Body::Sun) => div().pt(dp(10. * (1. - height))).child(
-            div()
-                .size(dp(16.))
-                .rounded_full()
-                .bg(sun_face())
-                .shadow(vec![shadow(c(0xffc98a, 0.35), 0., 10., 0.)]),
-        ),
+        (ZeroLook::Daylight, Body::Sun) => div()
+            .pt(dp(10. * (1. - height)))
+            .child(div().size(dp(16.)).rounded_full().bg(c(SUN, 1.))),
         (ZeroLook::Daylight, Body::Moon) => {
             div()
                 .pt(dp(10. * (1. - height)))
                 .child(icon("crescent", 16., c(0xf5f3ef, 1.)))
         }
     };
-    // GPUI clips to a rectangle, not to the rounded tile: the sky and each glow over it
-    // round their own corners to fit inside the border, as the other pictures do.
+    // GPUI clips to a rectangle, not to the rounded tile: the sky rounds its own corners to
+    // fit inside the border, as the other pictures do.
     div()
         .relative()
         .size_full()
         .overflow_hidden()
         .rounded(dp(INNER))
         .bg(c(SKY, 1.))
-        .children(AURORA.map(|(_, angle, color, alpha, end)| {
-            div()
-                .absolute()
-                .inset_0()
-                .rounded(dp(INNER))
-                .bg(fade(angle, color, alpha, end))
-        }))
         .children(stars)
         .child(
             div()

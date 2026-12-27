@@ -73,7 +73,7 @@ modules, brought in by name in `src/main.rs`. Changes to how mail is fetched, ke
 
 **The Mac app** (`src/`, GPUI):
 
-- `src/theme.rs`: colours for dark and light, fonts, gradients
+- `src/theme.rs`: colours for dark and light (flat ones: no gradients, but for the fades where something scrolls out of sight), fonts
 - `src/theme_json.rs`: a theme as JSON, copied and pasted in Settings › Appearance
 - `src/usage.rs`: the anonymous usage count
 - `src/update.rs`: the app's own updates (the feed, the download and its checks)

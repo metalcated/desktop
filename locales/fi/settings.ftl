@@ -277,7 +277,6 @@ settings-custom-icons-plain = Yksi väri
 settings-sidebar-transparency = Sivupalkin läpinäkyvyys
 settings-sidebar-transparency-detail = Työpöytä näkyy sivupalkin läpi, ellei kontrastia ole lisätty tai järjestelmä vähennä läpinäkyvyyttä. Kun tämä on pois päältä, sivupalkki on täsmälleen teeman värinen.
 settings-custom-accent = Korostus
-settings-custom-gradient-end = Liukuvärin loppu
 settings-custom-alert = Poistot ja hälytykset
 settings-custom-star = Tähdet ja muistutukset
 settings-custom-done = Valmis

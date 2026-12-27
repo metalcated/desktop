@@ -81,67 +81,24 @@ fn glyph(space: &crate::settings::Space, size: f32, letter: f32, ink: Hsla) -> A
     }
 }
 
-/// The hero tile's glyph colour on a tile of `color`: white where it reads at 3:1, else
-/// the Space's colour deepened until it does (`readable_on`, as the switcher's items).
-fn tile_ink(color: Hsla) -> Hsla {
-    let white = gpui::white();
-    let mid = crate::theme::mixed(color, gpui::black(), 0.05);
-    if crate::theme::contrast(white, mid) >= crate::theme::NON_TEXT_CONTRAST {
-        white
-    } else {
-        crate::theme::readable_on(color, mid, false)
-    }
-}
-
-/// What a hero tile is drawn on: its colour, lit from the top (a Space's tile, the status
-/// screen's icons), or the raised surface (a provider's logo, in its own colours).
+/// What a hero tile is drawn on: its colour (a Space's tile, the status screen's icons), or
+/// the raised surface (a provider's logo, in its own colours).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Face {
     Tinted,
     Raised,
 }
 
-/// A big tile over an empty pane's headline, `(side, radius)`, lifted on a shadow and a
-/// soft halo in `color` behind it: an empty Space's, and the status screen's. `wide` gives
-/// the halo its larger size.
+/// A big tile over an empty pane's headline, `(side, radius)`, in `color` and lifted on a
+/// shadow: an empty Space's, and the status screen's.
 pub(super) fn hero_tile(
     t: &Theme,
     color: Hsla,
     (side, radius): (f32, f32),
-    wide: bool,
     face: Face,
     glyph: AnyElement,
 ) -> Div {
-    let white = gpui::white();
-    let lift = if t.dark {
-        shadow(color.opacity(0.45), 12., 40., -6.)
-    } else {
-        shadow(
-            crate::theme::mixed(color, gpui::black(), 0.2).opacity(0.40),
-            12.,
-            36.,
-            -8.,
-        )
-    };
-    // A soft light behind the tile: GPUI has no blur, so a wide shadow of a shape that
-    // draws nothing, centred on the tile.
-    let (halo_w, halo_h) = if wide { (360., 140.) } else { (300., 120.) };
-    let halo = div()
-        .absolute()
-        .left(dp(side / 2. - halo_w / 2.))
-        .top(dp(side / 2. - halo_h / 2.))
-        .w(dp(halo_w))
-        .h(dp(halo_h))
-        .rounded_full()
-        // Tuned against the frame's 120 pt layer blur (a shadow's blur spreads its colour
-        // thinner, so it starts stronger).
-        .shadow(vec![shadow(
-            color.opacity(if t.dark { 0.34 } else { 0.42 }),
-            0.,
-            140.,
-            70.,
-        )]);
-    let tile = div()
+    div()
         .relative()
         .flex()
         .flex_none()
@@ -150,29 +107,17 @@ pub(super) fn hero_tile(
         .size(dp(side))
         .rounded(dp(radius))
         .border_1()
-        .shadow(vec![lift])
+        .shadow(vec![shadow(
+            gpui::black().opacity(if t.dark { 0.4 } else { 0.16 }),
+            8.,
+            24.,
+            -6.,
+        )])
         .map(|d| match face {
-            Face::Tinted => d
-                .bg(gpui::linear_gradient(
-                    180.,
-                    gpui::linear_color_stop(crate::theme::mixed(color, white, 0.22), 0.),
-                    gpui::linear_color_stop(crate::theme::mixed(color, gpui::black(), 0.12), 1.),
-                ))
-                .border_color(if t.dark {
-                    white.opacity(0.22)
-                } else {
-                    gpui::black().opacity(0.06)
-                }),
+            Face::Tinted => d.bg(color).border_color(color),
             Face::Raised => d.bg(t.raised).border_color(t.border_strong),
         })
-        .child(glyph);
-    div().relative().flex_none().child(halo).child(tile)
-}
-
-/// The colour of a glyph on a tinted hero tile of `color`: white where it reads at 3:1,
-/// else the colour deepened until it does.
-pub(super) fn hero_ink(color: Hsla) -> Hsla {
-    tile_ink(color)
+        .child(glyph)
 }
 
 impl Nimbra {
@@ -244,9 +189,8 @@ impl Nimbra {
             .into_any_element()
     }
 
-    /// The list and the reader of an empty Space, as one pane `width` wide: the wash and
-    /// the halo in the Space's colour, its tile, what it is for, then Add an account and
-    /// Move one here.
+    /// The list and the reader of an empty Space, as one pane `width` wide: its
+    /// tile in the Space's colour, what it is for, then Add an account and Move one here.
     pub(super) fn empty_space(&self, t: &Theme, width: f32, cx: &mut Context<Self>) -> AnyElement {
         let id = self.settings.active_space_id().to_string();
         let Some(space) = self.settings.spaces.iter().find(|s| s.id == id).cloned() else {
@@ -254,12 +198,6 @@ impl Nimbra {
         };
         let layout = Layout::at(width);
         let color = space_color(t, &space);
-        // The wash: from the top, gone at 55% of the height.
-        let wash = div().absolute().inset_0().bg(gpui::linear_gradient(
-            180.,
-            gpui::linear_color_stop(color.opacity(if t.dark { 0.05 } else { 0.10 }), 0.),
-            gpui::linear_color_stop(color.opacity(0.), 0.55),
-        ));
         let hero = self.empty_hero(t, &space, color, layout);
         let lede = div()
             .id("empty-space-line")
@@ -320,7 +258,6 @@ impl Nimbra {
             .h_full()
             .overflow_hidden()
             .bg(t.surface)
-            .child(wash)
             .child(
                 div()
                     .id("empty-space-scroll")
@@ -353,7 +290,7 @@ impl Nimbra {
             .into_any_element()
     }
 
-    /// The tile (with its halo) and the headline.
+    /// The tile and the headline.
     fn empty_hero(
         &self,
         t: &Theme,
@@ -370,9 +307,8 @@ impl Nimbra {
             t,
             color,
             (side, radius),
-            layout.wide,
             Face::Tinted,
-            glyph(space, glyph_size, letter, tile_ink(color)),
+            glyph(space, glyph_size, letter, crate::theme::ink_on(color)),
         );
         div()
             .flex()
@@ -660,9 +596,7 @@ mod tests {
     fn the_tiles_glyph_reads_on_every_colour() {
         for (name, hex) in nimbra_core::label_colors::PALETTE {
             let color = crate::theme::hex_color(hex).unwrap();
-            let ink = tile_ink(color);
-            let behind = crate::theme::mixed(color, gpui::black(), 0.05);
-            let ratio = crate::theme::contrast(ink, behind);
+            let ratio = crate::theme::contrast(crate::theme::ink_on(color), color);
             assert!(
                 ratio >= crate::theme::NON_TEXT_CONTRAST - 0.01,
                 "{name}: {ratio}"

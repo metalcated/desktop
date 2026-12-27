@@ -13,7 +13,8 @@ use nimbra_calendar::object::{Change, Scope};
 use nimbra_calendar::time::When;
 use nimbra_core::store::Store;
 
-use super::desk::{Desk, Keys, kept_book};
+use super::desk::{Desk, kept_book};
+use super::keys::{Keychain, Keys};
 
 /// Passwords in memory: no test asks the system's keychain.
 #[derive(Default)]
@@ -42,6 +43,10 @@ impl Keys for Passwords {
 
     fn forget(&self, name: &str) {
         self.0.lock().unwrap().remove(name);
+    }
+
+    fn of_mail(&self, account: &str) -> anyhow::Result<Option<String>> {
+        self.password(account)
     }
 }
 
@@ -105,6 +110,12 @@ impl Desk {
         self.sign_ins.keys = passwords;
         self.reminded = Some(Timestamp::now());
         cx.notify();
+    }
+
+    /// Keeps passwords as the app does, in the tests' keychain.
+    pub(crate) fn use_keychain(&mut self) {
+        crate::folders::sandbox();
+        self.sign_ins.keys = Arc::new(Keychain);
     }
 
     /// As if the app were registered with Microsoft and Google.

@@ -383,7 +383,7 @@ settings-contacts-try-again = Δοκιμάστε ξανά
 settings-contacts-allow = Παραχώρηση πρόσβασης
 settings-contacts-open-settings = Άνοιγμα Ρυθμίσεων συστήματος
 settings-encrypted-dns = Κρυπτογραφημένο DNS
-settings-encrypted-dns-detail = Οι αναζητήσεις εικόνων γίνονται μέσω 1.1.1.1 με HTTPS.
+settings-encrypted-dns-detail = Το δίκτυό σας δεν βλέπει τίνος οι εικόνες αναζητούνται.
 
 # Settings › Reading
 

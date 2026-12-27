@@ -383,7 +383,7 @@ settings-contacts-try-again = Erneut versuchen
 settings-contacts-allow = Zugriff erlauben
 settings-contacts-open-settings = Systemeinstellungen öffnen
 settings-encrypted-dns = Verschlüsseltes DNS
-settings-encrypted-dns-detail = Bildabfragen gehen per HTTPS an 1.1.1.1.
+settings-encrypted-dns-detail = So sieht dein Netzwerk nicht, wessen Bilder abgefragt werden.
 
 # Settings › Reading
 

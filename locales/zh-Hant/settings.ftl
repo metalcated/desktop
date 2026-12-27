@@ -369,7 +369,7 @@ settings-contacts-try-again = 再試一次
 settings-contacts-allow = 允許存取
 settings-contacts-open-settings = 打開系統設定
 settings-encrypted-dns = 加密 DNS
-settings-encrypted-dns-detail = 圖片查詢會透過 HTTPS 傳送至 1.1.1.1。
+settings-encrypted-dns-detail = 讓你的網路看不到正在查詢誰的圖片。
 
 # Settings › Reading
 

@@ -383,7 +383,7 @@ settings-contacts-try-again = Försök igen
 settings-contacts-allow = Tillåt åtkomst
 settings-contacts-open-settings = Öppna Systeminställningar
 settings-encrypted-dns = Krypterad DNS
-settings-encrypted-dns-detail = Bildsökningar går till 1.1.1.1 via HTTPS.
+settings-encrypted-dns-detail = Då ser ditt nätverk inte vems bilder som söks upp.
 
 # Settings › Reading
 

@@ -371,7 +371,7 @@ settings-contacts-try-again = Újra
 settings-contacts-allow = Hozzáférés engedélyezése
 settings-contacts-open-settings = Rendszerbeállítások megnyitása
 settings-encrypted-dns = Titkosított DNS
-settings-encrypted-dns-detail = A képek keresése HTTPS-en keresztül az 1.1.1.1 címre megy.
+settings-encrypted-dns-detail = Így a hálózata nem látja, kinek a képeit keresi.
 
 # Settings › Reading
 

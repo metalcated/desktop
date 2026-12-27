@@ -383,7 +383,7 @@ settings-contacts-try-again = Probeer opnieuw
 settings-contacts-allow = Sta toegang toe
 settings-contacts-open-settings = Open Systeeminstellingen
 settings-encrypted-dns = Versleutelde DNS
-settings-encrypted-dns-detail = Opzoekingen van afbeeldingen gaan via HTTPS naar 1.1.1.1.
+settings-encrypted-dns-detail = Zo ziet je netwerk niet van wie er afbeeldingen worden opgezocht.
 
 # Settings › Reading
 

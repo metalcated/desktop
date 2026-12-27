@@ -383,7 +383,7 @@ settings-contacts-try-again = Tentar novamente
 settings-contacts-allow = Permitir acesso
 settings-contacts-open-settings = Abrir Definições do Sistema
 settings-encrypted-dns = DNS encriptado
-settings-encrypted-dns-detail = As pesquisas de imagens vão para 1.1.1.1 através de HTTPS.
+settings-encrypted-dns-detail = Impede que a sua rede veja de quem são as imagens pesquisadas.
 
 # Settings › Reading
 

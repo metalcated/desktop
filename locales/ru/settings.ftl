@@ -399,7 +399,7 @@ settings-contacts-try-again = Повторить
 settings-contacts-allow = Разрешить доступ
 settings-contacts-open-settings = Открыть Системные настройки
 settings-encrypted-dns = Зашифрованный DNS
-settings-encrypted-dns-detail = Запросы изображений идут на 1.1.1.1 по HTTPS.
+settings-encrypted-dns-detail = Ваша сеть не видит, чьи изображения запрашиваются.
 
 # Settings › Reading
 

@@ -383,7 +383,7 @@ settings-contacts-try-again = Yritä uudelleen
 settings-contacts-allow = Salli pääsy
 settings-contacts-open-settings = Avaa Järjestelmäasetukset
 settings-encrypted-dns = Salattu DNS
-settings-encrypted-dns-detail = Kuvahaut menevät osoitteeseen 1.1.1.1 HTTPS:n kautta.
+settings-encrypted-dns-detail = Verkkosi ei näe, kenen kuvia haetaan.
 
 # Settings › Reading
 

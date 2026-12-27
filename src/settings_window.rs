@@ -56,6 +56,9 @@ mod settings_spaces_intro;
 // Settings › AI: writing help and where its requests go (`crate::ai`).
 #[path = "settings_ai.rs"]
 pub(super) mod settings_ai;
+// Settings › Privacy & Security › Profile Pictures: encrypted DNS and its server.
+#[path = "settings_dns.rs"]
+mod settings_dns;
 // Settings › Composing: a signature made by writing help (`Action::Signature`).
 #[path = "settings_signature_ai.rs"]
 mod settings_signature_ai;
@@ -466,6 +469,8 @@ pub(super) struct SettingsWindow {
     assistants_loading: bool,
     /// Settings › AI's fields and what it read (`settings_ai`).
     ai: settings_ai::AiPane,
+    /// Privacy & Security › Encrypted DNS: the custom server's field (`settings_dns`).
+    dns: settings_dns::DnsPane,
     /// Privacy & Security › Blocked senders: each account's blocked addresses (account id,
     /// address, its senders), read from the account's store when the section shows (and
     /// again whenever this window is brought forward); `None` until read.
@@ -732,6 +737,7 @@ impl SettingsWindow {
         let ai_base = field(cx, || crate::ai::settings::OLLAMA.into());
         let ai_key = field(cx, || t!("settings-ai-key-placeholder"));
         ai_key.update(cx, |input, _| input.set_secret(true));
+        let dns_address = field(cx, || "https://dns.example.com/dns-query".into());
         let sidebar_focus = cx.focus_handle().tab_stop(true);
         let mut subscriptions = subscriptions;
         let record_focus = cx.focus_handle();
@@ -834,6 +840,14 @@ impl SettingsWindow {
                 this.ai_save_key(cx);
             }
         }));
+        subscriptions.push(cx.subscribe(
+            &dns_address,
+            |this, _, event: &InputEvent, cx| match event {
+                InputEvent::Enter => this.save_dns(cx),
+                InputEvent::Changed => this.dns_address_changed(cx),
+                _ => {}
+            },
+        ));
         subscriptions.push(
             cx.subscribe(
                 &template_name,
@@ -960,6 +974,7 @@ impl SettingsWindow {
             assistants: None,
             assistants_loading: false,
             ai: settings_ai::AiPane::new(ai_base, ai_key),
+            dns: settings_dns::DnsPane::new(dns_address),
             confirm_remove: asking,
             unsent: Default::default(),
             dialog_focus,
@@ -6445,25 +6460,6 @@ impl SettingsWindow {
             );
         }
         out
-    }
-
-    /// Settings › Privacy & Security › Profile Pictures: how picture requests leave this Mac
-    /// (`private_net`).
-    fn picture_privacy(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        let secure_dns = self.owner.read(cx).settings.secure_dns;
-        let rows = vec![self.toggle(
-            t,
-            setting!(
-                Privacy,
-                "secure-dns",
-                "settings-encrypted-dns",
-                "settings-encrypted-dns-detail"
-            ),
-            secure_dns,
-            cx,
-            |n| n.settings.secure_dns = !n.settings.secure_dns,
-        )];
-        group(t, Some(&t!("settings-pictures")), rows)
     }
 
     /// Where sender pictures come from: one row per source, each with its switch, in the

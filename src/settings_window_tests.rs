@@ -3522,3 +3522,104 @@ fn a_new_filters_account_is_picked_in_the_field_composing_has() {
         })
         .expect("the Settings window is open");
 }
+
+#[test]
+fn encrypted_dns_asks_the_server_picked_or_the_users_own_once_its_address_is_saved() {
+    use super::settings_dns::tests::{ANSWER, ASKED};
+    use nimbra_core::private_net::{BadAddress, NoAnswer, Provider, Server};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@example.com", "t1")]);
+    let settings = open_settings(&nimbra, cx);
+    settings
+        .update(cx, |settings, _, cx| settings.show(Tab::Privacy, None, cx))
+        .unwrap();
+    cx.run_until_parked();
+    let asked = || ASKED.take();
+    let pick = |provider: Option<Provider>, cx: &mut VisualTestContext| {
+        settings
+            .update(cx, |settings, _, cx| settings.pick_dns(provider, cx))
+            .unwrap();
+        cx.run_until_parked();
+    };
+    let route = |cx: &mut VisualTestContext| {
+        nimbra
+            .read_with(cx, |n, _| n.settings.picture_route())
+            .dns
+            .map(|server| server.address())
+    };
+    let cloudflare = Some("https://1.1.1.1/dns-query".to_string());
+    assert_eq!(route(cx), cloudflare, "as before there was a choice");
+    assert!(asked().is_empty(), "looking at the page asks nothing");
+
+    pick(Some(Provider::Quad9), cx);
+    assert_eq!(asked(), ["tls://dns.quad9.net"]);
+    assert_eq!(saved().picture_route().dns, Some(Provider::Quad9.server()));
+
+    // Custom, with no address yet: the one before is asked until there is one.
+    pick(None, cx);
+    assert_eq!(route(cx).as_deref(), Some("tls://dns.quad9.net"));
+    assert!(asked().is_empty());
+    for (typed, why) in [
+        ("", BadAddress::Empty),
+        ("http://dns.example.com/dns-query", BadAddress::NotEncrypted),
+        ("quic://dns.example.com", BadAddress::NotSupported),
+        ("example", BadAddress::Invalid),
+    ] {
+        keys(settings, cx, "secondary-a backspace");
+        cx.cx.simulate_input(settings.into(), typed);
+        keys(settings, cx, "enter");
+        let refused = settings.read_with(cx, |s, _| s.dns.refused()).unwrap();
+        assert_eq!(refused, Some(why), "{typed}");
+        assert_eq!(route(cx).as_deref(), Some("tls://dns.quad9.net"), "{typed}");
+    }
+    assert!(asked().is_empty());
+    keys(settings, cx, "secondary-a backspace");
+    cx.cx
+        .simulate_input(settings.into(), "dns.example.com/mine");
+    cx.run_until_parked();
+    assert_eq!(
+        settings.read_with(cx, |s, _| s.dns.refused()).unwrap(),
+        None
+    );
+    ANSWER.set(Err(NoAnswer::NotDns));
+    keys(settings, cx, "enter");
+    // Kept, though it did not answer: it may, on another network.
+    let own = "https://dns.example.com/mine";
+    assert_eq!(asked(), [own]);
+    assert_eq!(route(cx).as_deref(), Some(own));
+    assert_eq!(
+        saved().picture_route().dns,
+        Some(Server::parse(own).unwrap())
+    );
+    let field = |cx: &mut VisualTestContext| {
+        settings
+            .read_with(cx, |s, cx| s.dns.address.read(cx).text())
+            .unwrap()
+    };
+    assert_eq!(field(cx), own, "written as it is kept");
+
+    // Another, then back: the address is still there, and asked at once.
+    ANSWER.set(Ok(()));
+    pick(Some(Provider::Google), cx);
+    assert_eq!(route(cx).as_deref(), Some("https://dns.google/dns-query"));
+    pick(None, cx);
+    assert_eq!(asked(), ["https://dns.google/dns-query", own]);
+    assert_eq!(route(cx).as_deref(), Some(own));
+
+    // Off: the system's own again, and on: the one picked.
+    press(settings, cx, "secure-dns", "space");
+    assert_eq!(saved().picture_route().dns, None);
+    press(settings, cx, "secure-dns", "space");
+    assert_eq!(route(cx).as_deref(), Some(own));
+    assert!(asked().is_empty());
+
+    // A backup with another address: the field follows.
+    nimbra.update(cx, |n, cx| {
+        let other = Server::parse("tls://dns.example.net").unwrap();
+        n.settings.set_dns_custom(&other);
+        cx.notify();
+    });
+    settings.update(cx, |_, _, cx| cx.notify()).unwrap();
+    cx.run_until_parked();
+    assert_eq!(field(cx), "tls://dns.example.net");
+}

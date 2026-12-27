@@ -366,7 +366,7 @@ settings-contacts-try-again = 다시 시도
 settings-contacts-allow = 접근 허용
 settings-contacts-open-settings = 시스템 설정 열기
 settings-encrypted-dns = 암호화된 DNS
-settings-encrypted-dns-detail = 사진 조회는 HTTPS를 통해 1.1.1.1로 전송됩니다.
+settings-encrypted-dns-detail = 누구의 사진을 조회하는지 네트워크에서 볼 수 없습니다.
 
 # Settings › Reading
 

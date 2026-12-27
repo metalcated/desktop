@@ -390,7 +390,28 @@ settings-contacts-try-again = Try Again
 settings-contacts-allow = Allow Access
 settings-contacts-open-settings = Open System Settings
 settings-encrypted-dns = Encrypted DNS
-settings-encrypted-dns-detail = Picture lookups go to 1.1.1.1 over HTTPS.
+settings-encrypted-dns-detail = Keeps your network from seeing whose pictures are looked up.
+# Which server answers those lookups: a list of companies by name, and Custom.
+settings-dns-server = DNS server
+settings-dns-server-detail = It answers these lookups in place of your network's.
+settings-dns-custom = Custom
+settings-dns-address = Server address
+settings-dns-address-detail = https:// for DNS over HTTPS, or tls:// for DNS over TLS.
+settings-dns-save = Save
+# Under the list. $server: the server's name ("Quad9") or its host ("dns.example.com").
+settings-dns-not-saved = { $server } is asked until you save an address.
+settings-dns-asking = Checking { $server }…
+settings-dns-answers = { $server } answers.
+settings-dns-unreachable = { $server } can't be reached. Until it can, new pictures don't load.
+settings-dns-certificate = { $server } has no valid certificate, so nothing is asked there. New pictures don't load.
+settings-dns-no-answer = { $server } gave no DNS answer. Until it does, new pictures don't load.
+# HTTP/2: a version of HTTP some servers insist on.
+settings-dns-no-answer-https = { $server } gave no DNS answer. Check the address, or try tls:// in case it takes only HTTP/2.
+# Under the address, when it can't be saved.
+settings-dns-address-empty = Enter the server's address.
+settings-dns-address-plain = That address isn't encrypted. Use https:// or tls://.
+settings-dns-address-unsupported = Only https:// and tls:// addresses work here.
+settings-dns-address-invalid = That isn't a server's address.
 
 # Settings › Reading
 

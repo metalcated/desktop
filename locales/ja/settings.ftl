@@ -366,7 +366,7 @@ settings-contacts-try-again = もう一度試す
 settings-contacts-allow = アクセスを許可
 settings-contacts-open-settings = システム設定を開く
 settings-encrypted-dns = 暗号化DNS
-settings-encrypted-dns-detail = 画像の検索はHTTPS経由で1.1.1.1に送られます。
+settings-encrypted-dns-detail = 誰の画像を検索しているかがネットワークから見えなくなります。
 
 # Settings › Reading
 

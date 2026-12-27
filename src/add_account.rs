@@ -3065,7 +3065,7 @@ fn provider_fan(t: &Theme) -> AnyElement {
             .border_color(t.border_strong)
             .child(logo);
         let tile = if front {
-            tile.bg(crate::ui::brand_fill()).shadow(vec![shadow(
+            tile.bg(crate::ui::primary_fill(0.)).shadow(vec![shadow(
                 c(0x000000, if t.dark { 0.45 } else { 0.2 }),
                 10.,
                 28.,
@@ -3100,7 +3100,7 @@ fn provider_fan(t: &Theme) -> AnyElement {
         .child(tile(
             step,
             0.,
-            icon("mail", 28., gpui::white()).into_any_element(),
+            icon("mail", 28., crate::theme::primary_words()).into_any_element(),
             true,
         ))
         .into_any_element()

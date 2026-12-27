@@ -754,9 +754,9 @@ pub fn set_dark(dark: bool) {
 
 static SHOWN_DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// The brand's colour, as `0xRRGGBB` (a tile, the progress bar): a preset's in both
-/// themes, the custom one's in the theme shown. The primary button's is deeper
-/// (`primary_button`).
+/// The brand's colour, as `0xRRGGBB` (the progress bar): a preset's in both themes, the
+/// custom one's in the theme shown. The primary button's, and that of a tile with a white
+/// glyph, is deeper (`primary_button`).
 pub fn primary() -> u32 {
     match colors() {
         Colors::Custom => {

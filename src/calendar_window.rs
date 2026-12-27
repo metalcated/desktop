@@ -74,8 +74,8 @@ fn logins(settings: &nimbra_core::settings::Settings) -> Vec<Login> {
         let on = match account.kind() {
             AccountKind::Gmail => Some(Provider::Google),
             AccountKind::Microsoft => Some(Provider::Microsoft),
-            AccountKind::Imap => None,
-            AccountKind::Jmap => return None,
+            AccountKind::Imap if account.oauth.is_none() => None,
+            AccountKind::Imap | AccountKind::Jmap => return None,
         };
         let (mut user, mut hosts) = (account.email.clone(), Vec::new());
         if on.is_none() {

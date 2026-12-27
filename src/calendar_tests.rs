@@ -705,9 +705,18 @@ fn a_microsoft_account_signs_in_on_its_page_and_syncs_both_ways() {
     open.press("Button", "Edit");
     open.keys("secondary-a");
     open.types("Plan the month");
+    // One reminder is all there is there, so another takes its place.
+    assert!(!open.has("Button", "Add a reminder"));
+    open.press("Button", "Change the reminder");
+    open.press("MenuItem", "1 hour before");
     open.keys("secondary-enter");
     open.synced();
-    assert_eq!(graph.state.lock().unwrap().events.len(), 1);
+    {
+        let state = graph.state.lock().unwrap();
+        assert_eq!(state.events.len(), 1);
+        let (_, event) = state.events.values().next().unwrap();
+        assert_eq!(event["reminderMinutesBeforeStart"], 60);
+    }
     open.sees("ListItem", "Plan the month");
     // One access did for all of it.
     assert_eq!(provided.forms.lock().unwrap().len(), 1);

@@ -259,6 +259,8 @@ calendar-guests-sent = Your calendar’s server sends them the invitation.
 calendar-guests-not-sent = This calendar sends no invitations: they are only listed.
 calendar-reminder = Reminder
 calendar-add-reminder = Add a reminder
+# Where an event has one reminder at most, and it has it.
+calendar-change-reminder = Change the reminder
 calendar-notes = Notes
 calendar-notes-hint = Add notes
 calendar-event-link = Link

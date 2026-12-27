@@ -67,6 +67,11 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Whether an event there has one reminder at most, and none once it began.
+    pub fn one_alarm(&self) -> bool {
+        matches!(self, Kind::Microsoft { .. })
+    }
+
     /// Who signs in to it.
     pub fn user(&self) -> Option<&str> {
         match self {

@@ -23,7 +23,7 @@ Nimbra speaks English, German, French, Spanish, Italian, Portuguese (Brazil and 
 - **One key for everything.** `E` done, `H` snooze, `V` move, `R` reply, `S` star, `/` search, `Z` undo, and `⌘K` finds any action by typing it. Hints show the key only while it would do something, `?` lists them all, and any of them can be changed in Settings › Shortcuts.
 - **Inbox categories.** People, Notifications and Newsletters, or Important and Other, each with its unread count: off until you pick them in **Settings › Accounts**, on the account's page. Gmail's own categories are shown as they are; **Sort on Gmail too**, off until you turn it on, also moves automated mail out of Primary in Gmail itself. Plus Starred, Important, Snoozed, Reminders, Drafts, Sent, Done, All Mail, Spam, Trash and your labels. In the sidebar, a mailbox, label or account that holds unread mail has its name in bold; Drafts, Sent and Trash stay as they are.
 - **Snooze and reminders.** Quick times, or any day and time from the calendar; “Only if nobody replies” turns a snooze into a reminder. Works on every account.
-- **Your calendar, beside your mail.** Month, week, day and agenda views of the calendars on CalDAV servers (iCloud, Fastmail, Nextcloud and others), of calendars shared by link, and of ones kept only on your computer. Answer an invitation from the email it came in; see [Calendar](#calendar).
+- **Your calendar, beside your mail.** Month, week, day and agenda views of the calendars of Microsoft 365, Outlook.com and Google, of those on CalDAV servers (iCloud, Fastmail, Nextcloud and others), of calendars shared by link, and of ones kept only on your computer. Answer an invitation from the email it came in; see [Calendar](#calendar).
 - **Block senders.** Their mail goes straight to a Blocked label and never notifies. It uses the same label as Spark, so a list kept there carries on.
 - **Every account in one place.** Several Gmail, Microsoft, IMAP and JMAP accounts, All inboxes merged newest first, one search across every account (or just the ones you pick), and replies that go out from the right address. Nimbra opens again on the account and mailbox you left.
 - **Spaces.** Group your accounts into Spaces, such as Work and Personal, each with its own sidebar, All inboxes, search and From menu, and switch between them with a click, a two-finger swipe or ⌃1 to ⌃9. A muted Space stays quiet; see [Spaces](#spaces).
@@ -177,16 +177,19 @@ Offline, archive, star, read and the like still work: changes are kept (encrypte
 
 **Calendar**, above Settings in the sidebar (or `G` then `C`), shows your calendars where the list and the conversation are; any mailbox, or `G` then `I`, goes back to your mail.
 
-**Add a calendar** has four kinds:
+**Add a calendar** has these kinds:
 
-- **A mail account's.** An account that signs in with a password often has calendars under the same one. Its row looks for them on its provider's servers.
+- **A mail account's.** An account that signs in with a password often has calendars under the same one. Its row looks for them on its provider's servers. The row of a Google or Microsoft account opens that provider's page, as the next two do.
+- **Microsoft 365 or Outlook.com,** and **Google Calendar.** Your browser opens the provider's own page, where you let Nimbra use your calendars. This sign-in is for the calendars alone, whether or not the account's mail is in Nimbra too. A work or school account may need its administrator to allow Nimbra first. A build shows them once it [has a client](accounts.md#calendars-of-google-and-microsoft) of that provider's.
 - **Another account,** on any CalDAV server: iCloud, Fastmail, Nextcloud, mailbox.org and others. Many want an app password, made in the account's security settings. Nimbra finds the server from your address; type it when it can't. If the server sends the sign-in on to another site, Nimbra names that site and asks before your password goes there.
-- **By link.** A calendar someone shares as an `.ics` or `webcal` link, to read. Google and Outlook calendars can be added this way: their settings have a secret or published link.
+- **By link.** A calendar someone shares as an `.ics` or `webcal` link, to read. Google and Outlook calendars can be added this way too: their settings have a secret or published link.
 - **On this device.** Kept on this computer alone.
 
 The views are a day, three days, the work week, a week, a month and an agenda, picked at the top or with `1` to `6`. Click an event for its card, double-click it to edit it, or right-click it for everything else. Click an empty place twice, or drag over it, for a new event there. Drag an event to move it, or its lower edge to make it longer; **Undo** (`Z`) puts it back. In an event that repeats, Nimbra asks whether you mean this one, this and the following, or all of them.
 
 An event can have guests, a place, a link, notes, categories, reminders, a repeat, a time zone of its own, and be shown as free or private. Reminders come as notifications while Nimbra is running, and a click on one opens its event.
+
+A Microsoft calendar keeps a little less of an event: one reminder, and no link of its own, so a link you add becomes the last line of the notes. Google shows Nimbra the calendars picked on [its sync page](https://calendar.google.com/calendar/syncselect), and new ones are made on Google's own site.
 
 Changes work offline: they show at once, and go to the server when it can be reached. If the server has a newer version of the event, your change is made on top of it. If it refuses one, Nimbra says so and shows the event as the server has it. Calendars sync every 10 minutes, when your computer wakes, and with `⌘R` while the calendar is open.
 

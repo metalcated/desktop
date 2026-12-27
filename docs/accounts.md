@@ -65,6 +65,15 @@ An IMAP account signed in with a password can switch to JMAP when its server off
 
 Outlook.com, Hotmail and Microsoft 365 sign in with Microsoft in the browser (the **Microsoft** card in Add account). That needs `NIMBRA_MICROSOFT_CLIENT_ID` (an app registered with Microsoft) in `~/.config/nimbra/oauth.env`; the sign-in is kept in the keychain, and IMAP and SMTP use it (XOAUTH2).
 
+## Calendars of Google and Microsoft
+
+The [calendar](guide.md#calendar) signs in to Google and Microsoft with the same clients in `~/.config/nimbra/oauth.env` as mail does, in a sign-in of its own that asks for the calendars alone. Without a client, **Add a calendar** doesn't show that provider. When you build Nimbra yourself:
+
+- **Microsoft.** In the [Entra admin center](https://entra.microsoft.com), register an app for "Accounts in any organizational directory and personal Microsoft accounts". Under Authentication, add the platform "Mobile and desktop applications" with `http://localhost`. Its Application (client) ID is `NIMBRA_MICROSOFT_CLIENT_ID`; it needs no secret. Nimbra asks for `Calendars.ReadWrite` and `User.Read` of Microsoft Graph, and the calendars are read and changed there.
+- **Google.** In the project of your OAuth client, enable the **CalDAV API** (it is a different one from the Google Calendar API). Nimbra asks for the `calendar` scope and your address. While the consent screen is in Testing, Google ends each sign-in after 7 days, and the calendar asks you to sign in again; publishing the app ends that, with a warning page to click through until Google has verified it.
+
+The refresh token is kept in the keychain, and is not the one of the account's mail. Signing out of a Google account's mail ends all of Nimbra's access at Google, so its calendars then ask you to sign in again too.
+
 ## Apple Contacts
 
 **Settings › Privacy & Security › Apple Contacts** is off until you turn it on. Turning it on asks macOS for permission to read your contacts, the first time only. While it is on, Nimbra uses their names, addresses and photos to suggest people as you write, to find them in search, and to show their photo on mail that passed DMARC; the photo on your own card becomes an account's picture when its provider has none. Contacts are read on this Mac and never sent anywhere; Nimbra never syncs contacts from Google, Microsoft or any other server. They are read again moments after Contacts changes, and when Nimbra comes to the front (every 15 minutes at most).

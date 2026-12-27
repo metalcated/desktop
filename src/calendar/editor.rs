@@ -158,7 +158,9 @@ impl Editor {
         }
     }
 
-    fn alarm_choices(&self) -> Vec<i64> {
+    /// The reminders to pick from; with `one`, where the calendar takes no second and none
+    /// once the event began.
+    fn alarm_choices(&self, one: bool) -> Vec<i64> {
         let of: &[i64] = if self.form.times.all_day {
             &DAY_ALARMS
         } else {
@@ -166,7 +168,7 @@ impl Editor {
         };
         of.iter()
             .copied()
-            .filter(|m| !self.alarms.contains(m))
+            .filter(|m| !self.alarms.contains(m) && !(one && *m < 0))
             .collect()
     }
 }
@@ -538,7 +540,16 @@ impl Pane {
             let id = c.id.clone();
             Item::new(super::side::calendar_title(&c), move |this, _, cx| {
                 let id = id.clone();
-                this.set_editor(cx, |e| e.calendar = Some(id));
+                let one = this.one_alarm(Some(&id), cx);
+                this.set_editor(cx, |e| {
+                    e.calendar = Some(id);
+                    if one {
+                        // The last to come is the one it would keep.
+                        e.alarms.retain(|m| *m >= 0);
+                        e.alarms.sort();
+                        e.alarms.truncate(1);
+                    }
+                });
             })
             .color(c.color)
             .on(now.as_deref() == Some(&c.id))
@@ -737,13 +748,26 @@ impl Pane {
         self.open_menu(t!("calendar-series-ends"), at, 240., items, window, cx);
     }
 
+    /// Whether the calendar takes one reminder for an event, not several.
+    fn one_alarm(&self, calendar: Option<&str>, cx: &gpui::App) -> bool {
+        let book = self.desk.read(cx).book();
+        let source = calendar.and_then(|id| book.source_of(id));
+        source.is_some_and(|s| s.kind.one_alarm())
+    }
+
     fn pick_alarm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(editor) = self.editor() else { return };
+        let calendar = editor.calendar.clone();
+        let one = self.one_alarm(calendar.as_deref(), cx);
         let Some(editor) = self.editor() else { return };
         let at = below(&editor.place("alarm"));
         let whole = editor.form.times.all_day;
-        let items = editor.alarm_choices().into_iter().map(|minutes| {
+        let items = editor.alarm_choices(one).into_iter().map(|minutes| {
             Item::new(words::alarm(minutes, whole), move |this, _, cx| {
                 this.set_editor(cx, |e| {
+                    if one {
+                        e.alarms.clear();
+                    }
                     e.alarms.push(minutes);
                     e.alarms.sort();
                 });
@@ -960,13 +984,18 @@ impl Pane {
             }))
         });
         let alarms: Vec<_> = alarms.collect();
+        let add_alarm = if !alarms.is_empty() && self.one_alarm(editor.calendar.as_deref(), cx) {
+            t!("calendar-change-reminder")
+        } else {
+            t!("calendar-add-reminder")
+        };
         let add_alarm = stop(
-            button(t, ButtonKind::Ghost, &t!("calendar-add-reminder"), None)
+            button(t, ButtonKind::Ghost, &add_alarm, None)
                 .id("calendar-add-alarm")
                 .relative(),
             t,
         )
-        .a11y_button(t!("calendar-add-reminder"))
+        .a11y_button(add_alarm)
         .press_soft()
         .child(spot("alarm"))
         .on_click(cx.listener(|this, _, window, cx| this.pick_alarm(window, cx)));

@@ -202,8 +202,12 @@ impl Nimbra {
             .items_center()
             .justify_center()
             .rounded(dp(12.))
-            .bg(crate::ui::brand_fill())
-            .child(icon(if done { "done" } else { "news" }, 20., gpui::white()));
+            .bg(crate::ui::primary_fill(0.))
+            .child(icon(
+                if done { "done" } else { "news" },
+                20.,
+                crate::theme::primary_words(),
+            ));
         let heading = div()
             .flex()
             .flex_col()

@@ -271,6 +271,23 @@ impl Dav {
     /// Asked first without the sign-in: a website that is no calendar server says so, and
     /// never sees the password.
     pub fn place(&self, address: &Url) -> Result<Place, Failure> {
+        self.placed(address, false)
+    }
+
+    /// The place of the account that one calendar's address was given for: where all of its
+    /// calendars are.
+    pub fn whole_place(&self, calendar: &Url) -> Result<Place, Failure> {
+        match self.placed(calendar, true) {
+            // It does not say whose it is there: asked where servers say where to begin.
+            Err(Failure::NoCalendars) => {
+                let usual = calendar.join("/.well-known/caldav");
+                self.placed(&usual.map_err(|_| Failure::NoCalendars)?, true)
+            }
+            place => place,
+        }
+    }
+
+    fn placed(&self, address: &Url, whole: bool) -> Result<Place, Failure> {
         let depth = [("Depth", "0".to_string())];
         let nothing =
             "<d:propfind xmlns:d=\"DAV:\"><d:prop><d:resourcetype/></d:prop></d:propfind>";
@@ -298,7 +315,7 @@ impl Dav {
         let Some(own) = answers.first() else {
             return Err(Failure::NoCalendars);
         };
-        if own.is_calendar {
+        if own.is_calendar && !whole {
             return Ok(Place {
                 home: at.to_string(),
                 emails: Vec::new(),
@@ -1000,6 +1017,20 @@ mod tests {
         assert_eq!(all[0].order, Some(2));
         assert!(all[0].writable && !all[1].writable);
         assert_eq!(all[1].name, "shared");
+    }
+
+    #[test]
+    fn one_calendar_s_address_is_that_calendar_or_leads_to_all_of_them() {
+        let fake = Arc::new(Fake::new(Ways::default()));
+        let dav = dav(&fake);
+        let work = url(&format!("https://cal.example.com{WORK}"));
+        let one = dav.place(&work).unwrap();
+        assert_eq!(one.home, work.as_str());
+        assert_eq!(dav.calendars(&work).unwrap().len(), 1);
+        let all = dav.whole_place(&work).unwrap();
+        assert_eq!(all.home, format!("https://cal.example.com{HOME}"));
+        assert_eq!(all.emails, ["ann@example.com"]);
+        assert_eq!(dav.calendars(&url(&all.home)).unwrap().len(), 2);
     }
 
     #[test]

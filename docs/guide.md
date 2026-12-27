@@ -187,6 +187,8 @@ Offline, archive, star, read and the like still work: changes are kept (encrypte
 - **By link.** A calendar someone shares as an `.ics` or `webcal` link, to read. Google and Outlook calendars can be added this way too: their settings have a secret or published link.
 - **On this device.** Kept on this computer alone.
 
+The **⋯** beside an account has **Edit the account**, for its server, user name and password. The server's address shows all of the account's calendars. One calendar's address shows only that one, and **Show all of its calendars** in the same menu brings in the others. Calendars that stay keep their name, color and events.
+
 The views are a day, three days, the work week, a week, a month and an agenda, picked at the top or with `1` to `6`. Click an event for its card, double-click it to edit it, or right-click it for everything else. Click an empty place twice, or drag over it, for a new event there. Drag an event to move it, or its lower edge to make it longer; **Undo** (`Z`) puts it back. In an event that repeats, Nimbra asks whether you mean this one, this and the following, or all of them.
 
 An event can have guests, a place, a link, notes, categories, reminders, a repeat, a time zone of its own, and be shown as free or private. Reminders come as notifications while Nimbra is running, and a click on one opens its event.

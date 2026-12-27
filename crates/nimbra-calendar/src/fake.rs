@@ -193,6 +193,12 @@ impl Transport for Fake {
 <C:calendar-user-address-set><D:href>mailto:ann@example.com</D:href><D:href>/dav/principals/ann/</D:href>\
 </C:calendar-user-address-set>",
             )),
+            "PROPFIND" if path == WORK => many(&found(
+                WORK,
+                "<D:resourcetype><D:collection/><C:calendar/></D:resourcetype>\
+<D:displayname>Work &amp; play</D:displayname><D:current-user-principal>\
+<D:href>/dav/principals/ann/</D:href></D:current-user-principal>",
+            )),
             "PROPFIND" if path == HOME => {
                 let token = if self.ways.tokens {
                     format!("<D:sync-token>token-{}</D:sync-token>", state.version)

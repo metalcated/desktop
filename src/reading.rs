@@ -1293,7 +1293,9 @@ impl Nimbra {
         let away = self.picked.len() >= 2
             || self.list_fills()
             // Its reader shows nothing: the thread still open is the Space left's.
-            || self.in_empty_space();
+            || self.in_empty_space()
+            // The calendar is where the list and the reader are.
+            || self.calendar.shown;
         !(under && crate::webview::OVER_THE_APP) && !away && self.visible().contains(&self.selected)
     }
 

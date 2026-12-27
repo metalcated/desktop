@@ -455,16 +455,27 @@ impl Pane {
                     .icon("reload")
                     .apart(),
                 );
-                if kind.user().is_some() {
-                    let again = id.clone();
-                    let said = if matches!(kind, Kind::Dav { .. }) {
-                        t!("calendar-change-password")
-                    } else {
-                        t!("calendar-sign-in-again")
-                    };
+                let own = id.clone();
+                if matches!(kind, Kind::Dav { .. }) {
+                    if self.desk.read(cx).book().is_one_calendar(&id) {
+                        let whole = id.clone();
+                        items.push(
+                            Item::new(t!("calendar-show-whole"), move |this, window, cx| {
+                                this.show_whole_account(&whole, window, cx)
+                            })
+                            .icon("calendar"),
+                        );
+                    }
                     items.push(
-                        Item::new(said, move |this, window, cx| {
-                            this.open_sign_in(&again, window, cx)
+                        Item::new(t!("calendar-edit-account"), move |this, window, cx| {
+                            this.open_edit_account(&own, window, cx)
+                        })
+                        .icon("pencil"),
+                    );
+                } else if kind.user().is_some() {
+                    items.push(
+                        Item::new(t!("calendar-sign-in-again"), move |this, window, cx| {
+                            this.open_sign_in(&own, window, cx)
                         })
                         .icon("key"),
                     );

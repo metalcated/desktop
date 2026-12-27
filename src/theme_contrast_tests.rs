@@ -169,6 +169,23 @@ fn increased_contrast_keeps_what_already_reads_and_the_colours_chosen() {
 }
 
 #[test]
+fn increased_contrast_follows_sidebar_icons_at_once() {
+    let base = Theme::of_colors(Colors::Nord, true);
+    let plain = Theme {
+        side_plain: true,
+        ..base
+    };
+    // One after the other, as a frame before and after the choice: never the last one's.
+    for t in [base, plain, base] {
+        let shown = heightened_once(t);
+        assert_eq!(shown.side_plain, t.side_plain);
+        assert!(shown == t.heightened());
+        let one_colour = shown.in_sidebar().tints == [shown.side_text[1]; 5];
+        assert_eq!(one_colour, t.side_plain);
+    }
+}
+
+#[test]
 fn contrast_follows_the_system_or_the_choice_in_settings() {
     assert!(!Theme::of(false).heightened);
     set_display_options_for_tests(DisplayOptions {

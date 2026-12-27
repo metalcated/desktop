@@ -5325,8 +5325,9 @@ impl SettingsWindow {
                 },
             )
         });
+        let icons_row = self.sidebar_icons_row(t, colors, cx);
         // The desktop through the sidebar, or the theme's colour alone
-        // (`display_prefs::opaque_sidebar`). Under the custom colours' Sidebar icons.
+        // (`display_prefs::opaque_sidebar`). Under Sidebar icons.
         let transparency_row = self.setting_row(
             t,
             setting!(
@@ -5470,7 +5471,7 @@ impl SettingsWindow {
                         .into_iter()
                         .flatten(),
                 )
-                .chain([transparency_row])
+                .chain([icons_row, transparency_row])
                 .collect(),
             ),
             group(
@@ -5757,6 +5758,53 @@ impl SettingsWindow {
             .collect()
     }
 
+    /// Appearance › Colors, whichever are picked: the sidebar's folder and label icons each
+    /// in their own colour, or all in one. Custom's are the light or dark side's being edited.
+    fn sidebar_icons_row(&self, t: &Theme, colors: Colors, cx: &mut Context<Self>) -> AnyElement {
+        let dark = self.custom_dark.unwrap_or(t.dark);
+        let plain = if colors == Colors::Custom {
+            let custom = &self.owner.read(cx).settings.custom_colors;
+            custom.as_ref().is_some_and(|custom| {
+                let side = if dark { &custom.dark } else { &custom.light };
+                side.sidebar_icons_plain
+            })
+        } else {
+            crate::theme::sidebar_icons_plain(colors, dark)
+        };
+        let setting = setting!(
+            Appearance,
+            "sidebar-icons",
+            "settings-custom-icons",
+            "settings-custom-icons-detail",
+            keywords = [
+                "folder color",
+                "colored folders",
+                "label",
+                "multicolor",
+                "monochrome",
+                "custom colors"
+            ]
+        );
+        self.setting_row(t, setting, |id| {
+            self.choice_with(
+                t,
+                id,
+                &setting.label(),
+                &[
+                    t!("settings-custom-icons-color").as_ref(),
+                    t!("settings-custom-icons-plain").as_ref(),
+                ],
+                plain as usize,
+                cx,
+                move |this, i, cx| {
+                    this.owner
+                        .update(cx, |n, cx| n.set_sidebar_icons_plain(dark, i == 1, cx));
+                    cx.notify();
+                },
+            )
+        })
+    }
+
     /// Appearance › Colors with Custom picked: a preset to start from, light or dark, the
     /// eight colours beside a picture of them, and the hex of the one picked with others
     /// to choose from. Each change shows at once, everywhere.
@@ -5839,33 +5887,6 @@ impl SettingsWindow {
                 |this, i, cx| {
                     this.custom_dark = Some(i == 1);
                     cx.notify();
-                },
-            ),
-        );
-        let in_color = t!("settings-custom-icons-color");
-        let one_color = t!("settings-custom-icons-plain");
-        let icons_name = setting!(
-            Appearance,
-            "custom-icons",
-            "settings-custom-icons",
-            "settings-custom-icons-detail",
-            keywords = ["custom colors"],
-            target_id = |_| ("colors-tile", 0usize).into()
-        );
-        let icons = row(
-            t,
-            &icons_name.label(),
-            &icons_name.detail(),
-            self.choice_with(
-                t,
-                icons_name.id,
-                &icons_name.label(),
-                &[in_color.as_ref(), one_color.as_ref()],
-                side.sidebar_icons_plain as usize,
-                cx,
-                move |this, i, cx| {
-                    this.owner
-                        .update(cx, |n, cx| n.set_custom_icons_plain(dark, i == 1, cx));
                 },
             ),
         );
@@ -6030,7 +6051,6 @@ impl SettingsWindow {
             editing,
             pictured.into_any_element(),
             hex_row.into_any_element(),
-            icons,
         ]
     }
 

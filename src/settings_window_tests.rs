@@ -3452,6 +3452,36 @@ fn a_theme_is_pasted_undone_and_copied_as_json() {
 }
 
 #[test]
+fn sidebar_icons_are_found_by_folder_color_and_picked_with_the_keys_in_a_preset() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
+    let colors = nimbra.read_with(cx, |n, _| n.settings.theme_colors);
+    assert_ne!(colors, Colors::Custom);
+    let icons = || crate::display_prefs::current().sidebar_icons;
+    search_for(settings, cx, "folder color");
+    settle(&mut scx, 2);
+    assert!(scx.debug_bounds("settings-result-sidebar-icons").is_some());
+    keys(settings, cx, "enter");
+    release(settings, cx, "enter");
+    settle(&mut scx, 3);
+    assert_eq!(section(settings, cx), Tab::Appearance.label());
+    settings
+        .update(cx, |s, window, cx| {
+            assert!(s.stops.handle("sidebar-icons", cx).is_focused(window));
+        })
+        .unwrap();
+    // Found, not changed; then the arrows pick, as in every choice.
+    assert_eq!(icons(), crate::display_prefs::SidebarIcons::Theme);
+    keys(settings, cx, "right");
+    assert_eq!(icons(), crate::display_prefs::SidebarIcons::OneColor);
+    keys(settings, cx, "left");
+    assert_eq!(icons(), crate::display_prefs::SidebarIcons::Theme);
+    crate::display_prefs::set(Default::default());
+}
+
+#[test]
 fn community_themes_open_in_the_browser() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);

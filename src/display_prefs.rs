@@ -1,6 +1,7 @@
 //! Settings › Appearance: how the interface follows the system's accessibility display
-//! settings, and whether the sidebar is see-through. Only the desktop app's: kept in
-//! `display.json` in the data folder, and in the backup (`settings_backup.rs`).
+//! settings, whether the sidebar is see-through, and its icons' colours. Only the desktop
+//! app's: kept in `display.json` in the data folder, and in the backup
+//! (`settings_backup.rs`).
 //!
 //! - Follow the system's text size (off unless turned on, so an update changes nothing
 //!   on screen): the interface is drawn at
@@ -10,8 +11,11 @@
 //!   desktops that have no such setting or don't tell (Hyprland, KDE's older portals).
 //! - Sidebar transparency (on unless turned off): the desktop shows through the sidebar
 //!   where the system lets it. Off, the sidebar is the theme's colour exactly.
+//! - Sidebar icons (as each theme has them unless chosen): folders and labels each in their
+//!   own colour, or all in one, in every theme but Custom, whose colours have their own
+//!   choice for light and dark (`CustomPalette::sidebar_icons_plain`).
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 /// The interface's contrast.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -24,6 +28,25 @@ pub enum Contrast {
     Increased,
 }
 
+/// The sidebar's folder and label icons, in every theme but Custom.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SidebarIcons {
+    /// As the theme has them: one colour in Mono, each their own in the others.
+    #[default]
+    Theme,
+    Multicolor,
+    OneColor,
+}
+
+impl SidebarIcons {
+    const ALL: [SidebarIcons; 3] = [
+        SidebarIcons::Theme,
+        SidebarIcons::Multicolor,
+        SidebarIcons::OneColor,
+    ];
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct DisplayPrefs {
@@ -31,6 +54,7 @@ pub struct DisplayPrefs {
     pub contrast: Contrast,
     /// The desktop shows through the sidebar, where `opaque_sidebar` finds nothing against it.
     pub sidebar_transparency: bool,
+    pub sidebar_icons: SidebarIcons,
 }
 
 impl Default for DisplayPrefs {
@@ -39,6 +63,7 @@ impl Default for DisplayPrefs {
             follow_text_size: false,
             contrast: Contrast::System,
             sidebar_transparency: true,
+            sidebar_icons: SidebarIcons::Theme,
         }
     }
 }
@@ -46,6 +71,8 @@ impl Default for DisplayPrefs {
 static FOLLOW_TEXT_SIZE: AtomicBool = AtomicBool::new(false);
 static INCREASED: AtomicBool = AtomicBool::new(false);
 static SIDEBAR_TRANSPARENCY: AtomicBool = AtomicBool::new(true);
+/// `SidebarIcons`, by its place in `SidebarIcons::ALL`.
+static SIDEBAR_ICONS: AtomicU8 = AtomicU8::new(0);
 
 #[cfg(test)]
 thread_local! {
@@ -69,6 +96,7 @@ pub fn current() -> DisplayPrefs {
             Contrast::System
         },
         sidebar_transparency: SIDEBAR_TRANSPARENCY.load(Ordering::Relaxed),
+        sidebar_icons: SidebarIcons::ALL[SIDEBAR_ICONS.load(Ordering::Relaxed) as usize],
     }
 }
 
@@ -89,6 +117,7 @@ fn apply(prefs: DisplayPrefs) {
     FOLLOW_TEXT_SIZE.store(prefs.follow_text_size, Ordering::Relaxed);
     INCREASED.store(prefs.contrast == Contrast::Increased, Ordering::Relaxed);
     SIDEBAR_TRANSPARENCY.store(prefs.sidebar_transparency, Ordering::Relaxed);
+    SIDEBAR_ICONS.store(prefs.sidebar_icons as u8, Ordering::Relaxed);
 }
 
 /// Whether the interface is drawn with increased contrast: chosen here, or asked by the
@@ -164,12 +193,13 @@ mod tests {
             follow_text_size: false,
             contrast: Contrast::Increased,
             sidebar_transparency: false,
+            sidebar_icons: SidebarIcons::OneColor,
         };
         let json = serde_json::to_vec(&prefs).unwrap();
         assert_eq!(parse(&json), prefs);
         assert_eq!(
             String::from_utf8(json).unwrap(),
-            r#"{"follow_text_size":false,"contrast":"increased","sidebar_transparency":false}"#
+            r#"{"follow_text_size":false,"contrast":"increased","sidebar_transparency":false,"sidebar_icons":"one_color"}"#
         );
         // A file this version can't read is the defaults.
         let newer = parse(br#"{"follow_text_size":false,"contrast":"maximum"}"#);
@@ -183,5 +213,20 @@ mod tests {
         assert!(older.sidebar_transparency);
         assert!(older.follow_text_size && older.contrast == Contrast::Increased);
         assert!(!parse(br#"{"sidebar_transparency":false}"#).sidebar_transparency);
+    }
+
+    #[test]
+    fn a_file_from_before_sidebar_icons_keeps_each_themes_own() {
+        let older = parse(br#"{"contrast":"increased","sidebar_transparency":false}"#);
+        assert_eq!(older.sidebar_icons, SidebarIcons::Theme);
+        assert!(!older.sidebar_transparency && older.contrast == Contrast::Increased);
+        for (at, icons) in SidebarIcons::ALL.into_iter().enumerate() {
+            assert_eq!(icons as usize, at);
+            let prefs = DisplayPrefs {
+                sidebar_icons: icons,
+                ..DisplayPrefs::default()
+            };
+            assert_eq!(parse(&serde_json::to_vec(&prefs).unwrap()), prefs);
+        }
     }
 }

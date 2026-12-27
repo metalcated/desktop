@@ -277,7 +277,7 @@ settings-custom-icons = Sidebar icons
 settings-custom-icons-detail = Folders and labels each in their own color, or all in the sidebar text's
 settings-custom-icons-color = Multicolor
 settings-custom-icons-plain = One color
-# A switch, after the custom colors' Sidebar icons.
+# A switch, after Sidebar icons.
 settings-sidebar-transparency = Sidebar transparency
 settings-sidebar-transparency-detail = Your desktop shows through the sidebar, unless contrast is increased or your system reduces transparency. Off, the sidebar is exactly your theme's color.
 settings-custom-text = Text

@@ -2168,11 +2168,7 @@ impl Nimbra {
                             .justify_center()
                             .size(dp(ROW_AVATAR))
                             .rounded(dp(8.))
-                            .bg(gradient(
-                                135.,
-                                c(crate::theme::primary().0, 1.),
-                                c(crate::theme::primary().1, 1.),
-                            ))
+                            .bg(crate::ui::primary_fill(0.))
                             .child(icon("search", 15., gpui::white())),
                     )
                     .child(div().flex_1().min_w(dp(0.)).child(all))
@@ -2976,10 +2972,12 @@ pub(super) fn panel(t: &Theme, width: f32) -> gpui::Div {
         .bg(t.raised)
         .border_1()
         .border_color(t.border_strong)
-        .shadow(vec![
-            shadow(c(crate::theme::primary().0, 0.22), 0., 120., 10.),
-            shadow(c(0x000000, if t.dark { 0.6 } else { 0.2 }), 30., 80., -10.),
-        ])
+        .shadow(vec![shadow(
+            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
+            30.,
+            80.,
+            -10.,
+        )])
 }
 
 /// A key hint in a panel's footer: its keys, then what they do.

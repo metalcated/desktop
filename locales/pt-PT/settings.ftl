@@ -277,7 +277,6 @@ settings-custom-icons-plain = Uma cor
 settings-sidebar-transparency = Transparência da barra lateral
 settings-sidebar-transparency-detail = A secretária vê-se através da barra lateral, a menos que o contraste esteja aumentado ou o sistema reduza a transparência. Desativada, a barra lateral fica exatamente na cor do tema.
 settings-custom-accent = Destaque
-settings-custom-gradient-end = Fim do gradiente
 settings-custom-alert = Eliminar e alertas
 settings-custom-star = Estrelas e lembretes
 settings-custom-done = Concluído

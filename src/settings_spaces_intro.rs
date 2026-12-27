@@ -238,28 +238,14 @@ pub(super) fn illustration(t: &Theme, width: f32) -> AnyElement {
         sample(t!("spaces-sample-work"), "briefcase", 6),
         sample(t!("spaces-first-name"), "house", 4),
     ];
-    let blue = space_color(t, &spaces[0]);
-    let mint = space_color(t, &spaces[1]);
-    let half = |from: Hsla, to: Hsla| {
-        div().flex_1().h_full().bg(gpui::linear_gradient(
-            90.,
-            gpui::linear_color_stop(from, 0.),
-            gpui::linear_color_stop(to, 1.),
-        ))
-    };
-    let wash = div()
-        .absolute()
-        .inset_0()
-        .flex()
-        // Rounded as the stage inside its border: clipping cuts square corners only.
-        .child(half(blue.opacity(0.10), blue.opacity(0.)).rounded_l(dp(STAGE_RADIUS - 1.)))
-        .child(half(mint.opacity(0.), mint.opacity(0.10)).rounded_r(dp(STAGE_RADIUS - 1.)));
     let work = mini_sidebar(
         t,
         &spaces,
         0,
         [("mira@northwind.studio", 3), ("hello@northwind.studio", 0)],
     );
+    // Decorative: no role, so screen readers pass it by; the lede and the points say what
+    // it shows.
     let stage = div()
         .id("spaces-illustration")
         .debug_selector(|| "spaces-illustration".into())
@@ -271,10 +257,7 @@ pub(super) fn illustration(t: &Theme, width: f32) -> AnyElement {
         .border_1()
         .border_color(t.border)
         .bg(t.raised)
-        .overflow_hidden()
-        // Decorative: no role, so screen readers pass it by; the lede and the points say
-        // what it shows.
-        .child(wash);
+        .overflow_hidden();
     if !layout.two {
         return stage
             .child(

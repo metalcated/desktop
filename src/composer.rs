@@ -7968,14 +7968,7 @@ impl Nimbra {
                 };
                 // The colour the composer is drawn on, in every place it is.
                 let card = t.raised;
-                let clear = Hsla { a: 0., ..card };
-                let edge = |angle: f32| {
-                    gpui::linear_gradient(
-                        angle,
-                        gpui::linear_color_stop(card, 0.4),
-                        gpui::linear_color_stop(clear, 1.),
-                    )
-                };
+                let edge = |angle: f32| crate::theme::edge_fade(angle, card, 0.4);
                 // The same size whether it scrolls or not, so nothing jumps when the row
                 // starts to fold: from the line over the row to the line under it.
                 let clip = div()

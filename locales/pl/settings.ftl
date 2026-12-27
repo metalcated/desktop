@@ -293,7 +293,6 @@ settings-custom-icons-plain = Jeden kolor
 settings-sidebar-transparency = Przezroczystość paska bocznego
 settings-sidebar-transparency-detail = Przez pasek boczny widać biurko, chyba że kontrast jest zwiększony lub system ogranicza przezroczystość. Po wyłączeniu pasek boczny ma dokładnie kolor motywu.
 settings-custom-accent = Akcent
-settings-custom-gradient-end = Koniec gradientu
 settings-custom-alert = Usuwanie i alerty
 settings-custom-star = Gwiazdki i przypomnienia
 settings-custom-done = Gotowe

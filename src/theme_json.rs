@@ -177,7 +177,7 @@ mod tests {
         let hexes = custom_hexes(&read.colors.dark, true);
         let nimbra = preset_hexes(ThemeColors::Nimbra, true);
         assert_eq!((hexes[0], hexes[4]), (0xaabbcc, 0x112233));
-        assert_eq!((hexes[1], hexes[7]), (nimbra[1], nimbra[7]));
+        assert_eq!((hexes[1], hexes[6]), (nimbra[1], nimbra[6]));
     }
 
     #[test]

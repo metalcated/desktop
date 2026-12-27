@@ -301,7 +301,6 @@ settings-custom-icons-plain = Jedna barva
 settings-sidebar-transparency = Průhlednost postranního panelu
 settings-sidebar-transparency-detail = Postranním panelem prosvítá plocha, pokud není zvýšený kontrast nebo systém neomezuje průhlednost. Při vypnutí má postranní panel přesně barvu motivu.
 settings-custom-accent = Akcent
-settings-custom-gradient-end = Konec přechodu
 settings-custom-alert = Mazání a upozornění
 settings-custom-star = Hvězdičky a připomínky
 settings-custom-done = Hotovo

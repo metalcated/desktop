@@ -265,7 +265,6 @@ settings-custom-icons-plain = Tek renk
 settings-sidebar-transparency = Kenar çubuğu saydamlığı
 settings-sidebar-transparency-detail = Kontrast artırılmadıkça veya sistem saydamlığı azaltmadıkça masaüstü kenar çubuğunun arkasından görünür. Kapalıyken kenar çubuğu tam olarak temanın rengindedir.
 settings-custom-accent = Vurgu
-settings-custom-gradient-end = Geçiş sonu
 settings-custom-alert = Silme ve uyarılar
 settings-custom-star = Yıldızlar ve anımsatıcılar
 settings-custom-done = Bitti

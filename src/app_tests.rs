@@ -5407,7 +5407,7 @@ fn a_colour_picked_for_a_senders_avatar_colours_their_initials_until_taken_back(
     let tone = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
         nimbra.read_with(cx, |nimbra, _| {
             let mail = &nimbra.mails[nimbra.selected];
-            nimbra.sender_face(mail, false).1.stops()
+            nimbra.sender_face(mail, false).1.color()
         })
     };
     let automatic = tone(&nimbra, cx);
@@ -5418,12 +5418,12 @@ fn a_colour_picked_for_a_senders_avatar_colours_their_initials_until_taken_back(
     );
     assert_eq!(
         tone(&nimbra, cx),
-        crate::theme::Tone::Picked(0x4a86e8).stops()
+        crate::theme::Tone::Picked(0x4a86e8).color()
     );
     // Every message from them, by their address in any case.
     assert_eq!(
-        crate::data::tone_of(&address.to_uppercase(), "Anyone").stops(),
-        crate::theme::Tone::Picked(0x4a86e8).stops()
+        crate::data::tone_of(&address.to_uppercase(), "Anyone").color(),
+        crate::theme::Tone::Picked(0x4a86e8).color()
     );
     nimbra.update(cx, |nimbra, cx| nimbra.set_avatar_color(0, None, cx));
     assert_eq!(

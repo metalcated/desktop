@@ -37,8 +37,8 @@ pub struct Message<'a> {
     /// Who sent it, when the header has no sender (sample mail).
     pub sender: String,
     pub initials: String,
-    /// The avatar's gradient (`Tone::stops`).
-    pub tone: (u32, u32),
+    /// The avatar's colour (`Tone::color`).
+    pub tone: u32,
     /// When it was sent, written out.
     pub date: String,
     pub body: Body<'a>,
@@ -159,7 +159,7 @@ pub fn document(page: &Page) -> String {
 
 /// A message in a conversation: avatar, sender, recipients and date over its text.
 fn compact(m: &Message, images: bool) -> String {
-    let (a, b) = m.tone;
+    let (tone, ink) = (m.tone, crate::theme::ink_on_hex(m.tone));
     let from = &m.header.from;
     let address = if from.address.is_empty() || from.name.is_empty() {
         String::new()
@@ -181,7 +181,7 @@ fn compact(m: &Message, images: bool) -> String {
     let wide = matches!(m.body, Body::Html(_));
     format!(
         "<article class=\"np-msg\"><div class=\"np-head\">\
-         <span class=\"np-av\" style=\"background:linear-gradient(135deg,#{a:06x},#{b:06x})\">{}</span>\
+         <span class=\"np-av\" style=\"background:#{tone:06x};color:#{ink:06x}\">{}</span>\
          <div class=\"np-who\"><div><span class=\"np-name\">{}</span>{address}</div>{to}</div>\
          <time class=\"np-date\">{}</time></div>\
          <div class=\"np-body{}\">{}{}</div></article>",
@@ -611,7 +611,7 @@ mod tests {
                     header: &a,
                     sender: "Maya".into(),
                     initials: "M".into(),
-                    tone: (0x9b8cff, 0x5b47e0),
+                    tone: 0x6e5cf6,
                     date: "Tue".into(),
                     body: Body::Blocks(&text),
                 },
@@ -619,7 +619,7 @@ mod tests {
                     header: &b,
                     sender: "ben".into(),
                     initials: "B".into(),
-                    tone: (0, 0),
+                    tone: 0,
                     date: "Wed".into(),
                     body: Body::Html(html),
                 },
@@ -631,7 +631,8 @@ mod tests {
         assert!(doc.contains("Q4 &lt;roadmap&gt;"));
         assert!(doc.contains("Hi &lt;both&gt;"));
         assert!(doc.contains("Maya, ben@example.com"), "participants");
-        assert!(doc.contains("linear-gradient(135deg,#9b8cff,#5b47e0)"));
+        assert!(doc.contains("background:#6e5cf6;color:#ffffff"));
+        assert!(!doc.contains("gradient"));
         assert!(doc.contains("<meta name=\"nimbra-print\" content=\"7\">"));
         // Its HTML in a shadow root of its own, full width.
         assert!(doc.contains(
@@ -654,7 +655,7 @@ mod tests {
                 header: &h,
                 sender: "Maya".into(),
                 initials: "M".into(),
-                tone: (0, 0),
+                tone: 0,
                 date: "Tue, 24 Nov 2026".into(),
                 body: Body::Blocks(&text),
             }],
@@ -816,7 +817,7 @@ fn print_sample() {
             header,
             sender,
             initials,
-            tone: tone.stops(),
+            tone: tone.color(),
             date: "Tue, Nov 24, 2026 at 9:12 AM".into(),
             body: match html.filter(|_| original) {
                 Some(html) => Body::Html(html),

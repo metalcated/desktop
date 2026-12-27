@@ -1393,7 +1393,6 @@ impl Nimbra {
             &mut side.sidebar,
             &mut side.sidebar_text,
             &mut side.accent,
-            &mut side.gradient_end,
             &mut side.alert,
             &mut side.star,
             &mut side.done,

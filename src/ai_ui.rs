@@ -665,7 +665,7 @@ pub(super) fn consent(
     text: SharedString,
     answers: Vec<gpui::Stateful<Div>>,
 ) -> Div {
-    let accent = crate::theme::primary().0;
+    let accent = crate::theme::primary();
     let (room, needs) = ANSWERS_ROOM
         .with(|rooms| rooms.borrow().get(key).copied())
         .unwrap_or((f32::INFINITY, 0.));

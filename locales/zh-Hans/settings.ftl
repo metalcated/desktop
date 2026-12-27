@@ -260,7 +260,6 @@ settings-custom-icons-plain = 单色
 settings-sidebar-transparency = 边栏透明度
 settings-sidebar-transparency-detail = 桌面会透过边栏显示，除非增强了对比度或系统降低了透明度。关闭后，边栏与主题颜色完全一致。
 settings-custom-accent = 强调色
-settings-custom-gradient-end = 渐变终点
 settings-custom-alert = 删除和提醒
 settings-custom-star = 星标和提醒事项
 settings-custom-done = 完成

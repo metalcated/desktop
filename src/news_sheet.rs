@@ -203,7 +203,6 @@ impl Nimbra {
             .justify_center()
             .rounded(dp(12.))
             .bg(crate::ui::brand_fill())
-            .shadow(vec![shadow(c(0x8b7cff, 0.4), 8., 22., -6.)])
             .child(icon(if done { "done" } else { "news" }, 20., gpui::white()));
         let heading = div()
             .flex()

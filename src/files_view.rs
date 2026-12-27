@@ -1533,11 +1533,11 @@ impl Nimbra {
                         .pb(dp(6.))
                         .child(overline(age.heading(), t.faint)),
                 )
-                .child(div().h(dp(PINNED_FADE)).bg(crate::theme::gradient(
-                    180.,
-                    fade,
-                    gpui::Hsla { a: 0., ..t.surface },
-                )))
+                .child(
+                    div()
+                        .h(dp(PINNED_FADE))
+                        .bg(crate::theme::edge_fade(180., fade, 0.)),
+                )
         });
         let (period, more_kept) = self.files_period();
         let downloading = self.downloading().is_some();
@@ -1689,7 +1689,7 @@ impl Nimbra {
         k: usize,
         picked: bool,
         glyph: &str,
-        tint: (u32, u32),
+        tint: u32,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let side = 22.;
@@ -1720,7 +1720,7 @@ impl Nimbra {
                     .items_center()
                     .justify_center()
                     .rounded(dp(9.))
-                    .bg(gradient(135., c(tint.0, 1.), c(tint.1, 1.)))
+                    .bg(c(tint, 1.))
                     .child(icon(glyph, 17., gpui::white()))
                     .map(|d| {
                         if picked {

@@ -277,7 +277,6 @@ settings-custom-icons-plain = Ένα χρώμα
 settings-sidebar-transparency = Διαφάνεια πλαϊνής στήλης
 settings-sidebar-transparency-detail = Η επιφάνεια εργασίας φαίνεται μέσα από την πλαϊνή στήλη, εκτός αν η αντίθεση είναι αυξημένη ή το σύστημα μειώνει τη διαφάνεια. Όταν είναι ανενεργή, η πλαϊνή στήλη έχει ακριβώς το χρώμα του θέματος.
 settings-custom-accent = Έμφαση
-settings-custom-gradient-end = Τέλος διαβάθμισης
 settings-custom-alert = Διαγραφή και ειδοποιήσεις
 settings-custom-star = Αστέρια και υπενθυμίσεις
 settings-custom-done = Ολοκληρώθηκε

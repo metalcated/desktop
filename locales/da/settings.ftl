@@ -277,7 +277,6 @@ settings-custom-icons-plain = Én farve
 settings-sidebar-transparency = Gennemsigtigt sidepanel
 settings-sidebar-transparency-detail = Skrivebordet ses gennem sidepanelet, medmindre kontrasten er øget, eller systemet reducerer gennemsigtighed. Når det er slået fra, har sidepanelet præcis temaets farve.
 settings-custom-accent = Accent
-settings-custom-gradient-end = Gradientens slutning
 settings-custom-alert = Slet og advarsler
 settings-custom-star = Stjerner og påmindelser
 settings-custom-done = Færdig

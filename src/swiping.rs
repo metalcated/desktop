@@ -900,7 +900,6 @@ impl Nimbra {
         // right) it fades into the list rather than ending in a hard cut: the list's colour,
         // from solid at the edge to clear, over the row whatever its own background. Never
         // wider than the row has moved, so a row barely moved is barely faded.
-        let clear = Hsla { a: 0., ..t.surface };
         let fade = div()
             .absolute()
             .top_0()
@@ -908,10 +907,9 @@ impl Nimbra {
             .w(dp(offset.abs().min(swipe::EDGE_FADE)))
             .map(|d| {
                 if right {
-                    d.right_0()
-                        .bg(crate::theme::gradient(270., t.surface, clear))
+                    d.right_0().bg(crate::theme::edge_fade(270., t.surface, 0.))
                 } else {
-                    d.left_0().bg(crate::theme::gradient(90., t.surface, clear))
+                    d.left_0().bg(crate::theme::edge_fade(90., t.surface, 0.))
                 }
             });
         under

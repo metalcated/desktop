@@ -277,7 +277,6 @@ settings-custom-icons-plain = Uma cor
 settings-sidebar-transparency = Transparência da barra lateral
 settings-sidebar-transparency-detail = A mesa aparece através da barra lateral, a menos que o contraste esteja aumentado ou o sistema reduza a transparência. Desativada, a barra lateral fica exatamente na cor do tema.
 settings-custom-accent = Destaque
-settings-custom-gradient-end = Fim do degradê
 settings-custom-alert = Excluir e alertas
 settings-custom-star = Estrelas e lembretes
 settings-custom-done = Concluído

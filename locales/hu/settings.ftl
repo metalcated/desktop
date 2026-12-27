@@ -265,7 +265,6 @@ settings-custom-icons-plain = Egy szín
 settings-sidebar-transparency = Oldalsáv átlátszósága
 settings-sidebar-transparency-detail = Az asztal áttetszik az oldalsávon, kivéve, ha a kontraszt fokozott, vagy a rendszer csökkenti az átlátszóságot. Kikapcsolva az oldalsáv pontosan a téma színét kapja.
 settings-custom-accent = Kiemelés
-settings-custom-gradient-end = Színátmenet vége
 settings-custom-alert = Törlés és figyelmeztetések
 settings-custom-star = Csillagok és emlékeztetők
 settings-custom-done = Kész

@@ -277,7 +277,6 @@ settings-custom-icons-plain = Eine Farbe
 settings-sidebar-transparency = Transparente Seitenleiste
 settings-sidebar-transparency-detail = Der Schreibtisch scheint durch die Seitenleiste, außer bei erhöhtem Kontrast oder wenn das System Transparenz reduziert. Ausgeschaltet hat die Seitenleiste genau die Farbe des Themas.
 settings-custom-accent = Akzent
-settings-custom-gradient-end = Verlaufsende
 settings-custom-alert = Löschen & Hinweise
 settings-custom-star = Sterne & Erinnerungen
 settings-custom-done = Erledigt

@@ -1321,7 +1321,7 @@ impl Nimbra {
     }
 
     /// The sheet over the main window. A new account starts at the cards under a welcome
-    /// in Welcome's voice (the fan of providers over its glow, the serif title); another
+    /// in Welcome's voice (the fan of providers, the serif title); another
     /// address shows the form, with Back. Signing in again shows only the form.
     pub(super) fn account_sheet_view(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(sheet) = self
@@ -3027,7 +3027,7 @@ fn text_link(
 }
 
 /// Google, the mail glyph on the brand's colours and Microsoft, on raised tiles that
-/// overlap, over a violet and rose glow: what can be added, at a glance. The middle one
+/// overlap: what can be added, at a glance. The middle one
 /// sits higher and in front.
 fn provider_fan(t: &Theme) -> AnyElement {
     const SIZE: f32 = 64.;
@@ -3047,20 +3047,12 @@ fn provider_fan(t: &Theme) -> AnyElement {
             .border_color(t.border_strong)
             .child(logo);
         let tile = if front {
-            tile.bg(crate::ui::brand_fill()).shadow(vec![
-                shadow(
-                    c(crate::theme::primary().0, if t.dark { 0.55 } else { 0.4 }),
-                    12.,
-                    56.,
-                    -4.,
-                ),
-                shadow(
-                    c(crate::theme::primary().1, if t.dark { 0.3 } else { 0.22 }),
-                    24.,
-                    80.,
-                    -8.,
-                ),
-            ])
+            tile.bg(crate::ui::brand_fill()).shadow(vec![shadow(
+                c(0x000000, if t.dark { 0.45 } else { 0.2 }),
+                10.,
+                28.,
+                -4.,
+            )])
         } else {
             tile.bg(t.raised).shadow(vec![side_shadow.clone()])
         };

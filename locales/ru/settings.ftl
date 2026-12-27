@@ -293,7 +293,6 @@ settings-custom-icons-plain = Один цвет
 settings-sidebar-transparency = Прозрачность боковой панели
 settings-sidebar-transparency-detail = Сквозь боковую панель виден рабочий стол, если не повышен контраст и система не уменьшает прозрачность. Если выключить, панель будет точно цвета темы.
 settings-custom-accent = Акцент
-settings-custom-gradient-end = Конец градиента
 settings-custom-alert = Удаление и оповещения
 settings-custom-star = Звёзды и напоминания
 settings-custom-done = Готово

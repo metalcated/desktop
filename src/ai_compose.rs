@@ -1157,17 +1157,13 @@ fn card_source(source: &str, voice: usize) -> SharedString {
 /// The reader card's frame (`reading::brief_frame`), sized for the composer.
 fn review_frame(t: &Theme, inner: Div) -> Div {
     div()
-        .p(dp(1.))
+        // The same room on every side.
+        .p(dp(14.))
         .rounded(dp(12.))
-        .bg(gradient(
-            100.,
-            c(crate::theme::primary().0, 0.75),
-            c(0xffb86b, 0.3),
-        ))
-        .child(
-            // The same room on every side.
-            div().p(dp(14.)).rounded(dp(11.)).bg(t.raised).child(inner),
-        )
+        .border_1()
+        .border_color(t.violet.opacity(super::reading::CARD_EDGE))
+        .bg(t.raised)
+        .child(inner)
 }
 
 /// The answer as plain text: each line its own, more room between paragraphs. At the size

@@ -264,22 +264,22 @@ fn account_previews(root: &std::path::Path, account: &str) -> Option<std::path::
     mail::is_account_id(account).then(|| root.join(format!("account-{account}")))
 }
 
-/// An attachment's look by what it is: the icon on its tile and the tile's two colours
-/// (`0xRRGGBB`, top left to bottom right), from its name's extension or else its type.
+/// An attachment's look by what it is: the icon on its tile and the tile's colour
+/// (`0xRRGGBB`, white reads on it), from its name's extension or else its type.
 /// Red for PDFs, green for spreadsheets, blue for documents, and so on, as people expect
 /// them; anything else keeps the app's violet.
-pub(super) fn file_look(name: &str, mime: &str) -> (&'static str, (u32, u32)) {
-    const PDF: (&str, (u32, u32)) = ("file-text", (0xff7a7a, 0xd9363e));
-    const IMAGE: (&str, (u32, u32)) = ("image", (0x7cc8ff, 0x2b7fe0));
-    const VIDEO: (&str, (u32, u32)) = ("film", (0xff8fc6, 0xd9468c));
-    const AUDIO: (&str, (u32, u32)) = ("music", (0xffc46b, 0xe5862e));
-    const DOCUMENT: (&str, (u32, u32)) = ("file-text", (0x8fb2ff, 0x3f66e0));
-    const SHEET: (&str, (u32, u32)) = ("sheet", (0x6fdca8, 0x17955f));
-    const SLIDES: (&str, (u32, u32)) = ("presentation", (0xffa46b, 0xe0602e));
-    const ARCHIVE: (&str, (u32, u32)) = ("archive", (0xa3a2ad, 0x55545f));
-    const CALENDAR: (&str, (u32, u32)) = ("calendar", (0x9b8cff, 0x5b47e0));
-    const CODE: (&str, (u32, u32)) = ("file-code", (0x6ee7c8, 0x169a86));
-    const OTHER: (&str, (u32, u32)) = ("file", (0x8b7cff, 0x5b47e0));
+pub(super) fn file_look(name: &str, mime: &str) -> (&'static str, u32) {
+    const PDF: (&str, u32) = ("file-text", 0xd9363e);
+    const IMAGE: (&str, u32) = ("image", 0x2b7fe0);
+    const VIDEO: (&str, u32) = ("film", 0xd9468c);
+    const AUDIO: (&str, u32) = ("music", 0xc96f1a);
+    const DOCUMENT: (&str, u32) = ("file-text", 0x3f66e0);
+    const SHEET: (&str, u32) = ("sheet", 0x17955f);
+    const SLIDES: (&str, u32) = ("presentation", 0xe0602e);
+    const ARCHIVE: (&str, u32) = ("archive", 0x55545f);
+    const CALENDAR: (&str, u32) = ("calendar", 0x5b47e0);
+    const CODE: (&str, u32) = ("file-code", 0x148f7d);
+    const OTHER: (&str, u32) = ("file", 0x6e5cf6);
     let ext = name
         .rsplit_once('.')
         .map(|(_, ext)| ext.to_ascii_lowercase())
@@ -1727,7 +1727,7 @@ impl Nimbra {
             initials,
             tone: crate::data::picked_tone(&header.from.address)
                 .unwrap_or(tone)
-                .stops(),
+                .color(),
             date: if date.is_empty() { time } else { date },
             body,
         }
@@ -3675,7 +3675,7 @@ impl Nimbra {
             self.folded_line(t, column, face, name, snippet, files, when, turn, chip)
         };
 
-        let attachment = |name: &'static str, info: &'static str, from: u32, to: u32| {
+        let attachment = |name: &'static str, info: &'static str, tint: u32| {
             card(t)
                 .id(name)
                 .role(gpui::Role::ListItem)
@@ -3694,7 +3694,7 @@ impl Nimbra {
                         .justify_center()
                         .size(dp(30.))
                         .rounded(dp(8.))
-                        .bg(gradient(135., c(from, 1.), c(to, 1.)))
+                        .bg(c(tint, 1.))
                         .child(icon("file", 16., gpui::white())),
                 )
                 .child(
@@ -3718,18 +3718,8 @@ impl Nimbra {
                 .pl(dp(attachments_indent(
                     original && m.html.is_some() && !above,
                 )))
-                .child(attachment(
-                    "Q4-Launch-Plan.pdf",
-                    "PDF · 4.2 MB",
-                    0xff7ab6,
-                    0xff4f7b,
-                ))
-                .child(attachment(
-                    "Pricing-tiers.fig",
-                    "Figma · 1.1 MB",
-                    0x8b7cff,
-                    0x5b47e0,
-                ))
+                .child(attachment("Q4-Launch-Plan.pdf", "PDF · 4.2 MB", 0xe0457f))
+                .child(attachment("Pricing-tiers.fig", "Figma · 1.1 MB", 0x6e5cf6))
         };
 
         div()
@@ -5471,7 +5461,7 @@ impl Nimbra {
                                     .justify_center()
                                     .size(dp(30.))
                                     .rounded(dp(8.))
-                                    .bg(gradient(135., c(tint.0, 1.), c(tint.1, 1.)))
+                                    .bg(c(tint, 1.))
                                     .child(if opening {
                                         crate::ui::spinning(
                                             icon("reload", 15., gpui::white()),
@@ -7469,28 +7459,21 @@ impl TextCuts {
     }
 }
 
-/// The Brief's card: a 1px gradient frame (GPUI has no gradient strokes) round the raised
-/// card that holds `inner`. The writing help's card has it too (`ai_ui`).
+/// The Brief's card: a raised card edged in the accent, round `inner`. The writing help's
+/// card is edged so too (`ai_compose`).
 pub(super) fn brief_frame(t: &Theme, inner: Div) -> Div {
     div()
-        .p(dp(1.))
+        // The same room on every side.
+        .p(dp(20.))
         .rounded(dp(14.))
-        .bg(gradient(
-            100.,
-            c(crate::theme::primary().0, 0.75),
-            c(0xffb86b, 0.3),
-        ))
-        .shadow(vec![shadow(
-            c(crate::theme::primary().0, 0.16),
-            12.,
-            40.,
-            -12.,
-        )])
-        .child(
-            // The same room on every side.
-            div().p(dp(20.)).rounded(dp(13.)).bg(t.raised).child(inner),
-        )
+        .border_1()
+        .border_color(t.violet.opacity(CARD_EDGE))
+        .bg(t.raised)
+        .child(inner)
 }
+
+/// How strong the accent is round the Brief's card and the writing help's.
+pub(super) const CARD_EDGE: f32 = 0.5;
 
 /// A conversation where it is drawn (`Nimbra::conversation`): the main window's reading
 /// pane, or a window of its own.
@@ -9492,11 +9475,14 @@ mod tests {
     fn an_attachment_looks_like_what_it_is() {
         let icon = |name: &str, mime: &str| file_look(name, mime).0;
         assert_eq!(file_look("Q4.PDF", ""), file_look("x", "application/pdf"));
-        assert_eq!(
-            file_look("Q4.pdf", "").1,
-            (0xff7a7a, 0xd9363e),
-            "PDFs are red"
-        );
+        assert_eq!(file_look("Q4.pdf", "").1, 0xd9363e, "PDFs are red");
+        for name in [
+            "a.pdf", "a.png", "a.mov", "a.mp3", "a.docx", "a.xlsx", "a.key", "a.zip", "a.ics",
+            "a.rs", "a",
+        ] {
+            let ratio = crate::theme::contrast(gpui::white(), c(file_look(name, "").1, 1.));
+            assert!(ratio >= crate::theme::NON_TEXT_CONTRAST, "{name}: {ratio}");
+        }
         assert_eq!(icon("photo.HEIC", ""), "image");
         assert_eq!(icon("Screen Recording.mov", ""), "film");
         assert_eq!(icon("budget.xlsx", ""), "sheet");

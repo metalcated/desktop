@@ -260,7 +260,6 @@ settings-custom-icons-plain = 단색
 settings-sidebar-transparency = 사이드바 투명도
 settings-sidebar-transparency-detail = 대비를 높였거나 시스템이 투명도를 줄인 경우가 아니면 사이드바 뒤로 데스크탑이 비쳐 보입니다. 끄면 사이드바가 테마 색상 그대로 표시됩니다.
 settings-custom-accent = 강조
-settings-custom-gradient-end = 그라데이션 끝
 settings-custom-alert = 삭제 및 알림
 settings-custom-star = 별표 및 리마인더
 settings-custom-done = 완료

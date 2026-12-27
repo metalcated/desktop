@@ -1732,11 +1732,7 @@ impl Nimbra {
                                             div()
                                                 .w(dp(QUICK_FADE))
                                                 .h(dp(24.))
-                                                .bg(crate::theme::gradient(
-                                                    90.,
-                                                    Hsla { a: 0., ..strip },
-                                                    strip,
-                                                ))
+                                                .bg(crate::theme::edge_fade(270., strip, 0.))
                                                 .map(shown_on_hover),
                                         )
                                         .child(
@@ -2296,11 +2292,11 @@ impl Nimbra {
                 .right(dp(LIST_RIGHT))
                 .child(div().bg(t.surface).child(group(age, None)))
                 // Rows fade out under it rather than end at a hard edge.
-                .child(div().h(dp(PINNED_FADE)).bg(crate::theme::gradient(
-                    180.,
-                    fade,
-                    Hsla { a: 0., ..t.surface },
-                )))
+                .child(
+                    div()
+                        .h(dp(PINNED_FADE))
+                        .bg(crate::theme::edge_fade(180., fade, 0.)),
+                )
         });
         let first = range.start;
         let separation = self.look.separation;
@@ -2969,7 +2965,7 @@ impl Nimbra {
     }
 
     /// The sun or the moon, where the clock puts it, under the date: `rise` is how far it
-    /// has come up from under the horizon, and `glow` how bright its light is.
+    /// has come up from under the horizon.
     fn daylight(
         &self,
         body: crate::daylight::Body,
@@ -2977,7 +2973,7 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let rise = self.rise.unwrap_or_else(crate::daylight::Rise::settled);
-        let (up, glow) = (rise.up(), rise.glow());
+        let up = rise.up();
         // Its centre, between where the headline was (the middle of the sky, BODY_DROP
         // lower) and the horizon (the bottom of the sky), by how high it is; it starts
         // under the horizon, out of sight.
@@ -2989,8 +2985,8 @@ impl Nimbra {
         );
         let ink = c(MOON_INK, 1.);
         let disc = match self.turn {
-            Some(turn) => turning_body(turn.moon(), glow).into_any_element(),
-            None => body_at_rest(body, glow, ink).into_any_element(),
+            Some(turn) => turning_body(turn.moon()).into_any_element(),
+            None => body_at_rest(body, ink).into_any_element(),
         };
         div()
             .absolute()
@@ -3104,15 +3100,6 @@ impl Nimbra {
                 crate::when::FULL_DAY,
             ))
         };
-        let layer = |index: usize, angle: f32, color: u32, alpha: f32, end: f32| {
-            let shown = arrival.glow(index);
-            // Each reaches further from its edge as it brightens, so the light rises.
-            let reach = end * (0.6 + 0.4 * shown);
-            div()
-                .absolute()
-                .inset_0()
-                .bg(fade(angle, color, alpha * shown, reach))
-        };
 
         let below = if self.can_undo() {
             div()
@@ -3161,9 +3148,6 @@ impl Nimbra {
                     .size_full()
                     .overflow_hidden()
                     .bg(c(SKY, 1.))
-                    .children(AURORA.map(|(index, angle, color, alpha, end)| {
-                        layer(index, angle, color, alpha, end)
-                    }))
                     .children(stars)
                     .children(falling)
                     .when(!classic, |d| d.child(self.daylight(body, height, cx)))
@@ -3211,8 +3195,8 @@ impl Nimbra {
                             // thought is below the horizon.
                             .child(settle(div(), arrival.line())),
                     )
-                    // Drawn out from the middle, and fading towards both ends. While it is
-                    // checked again, a light runs back and forth over it.
+                    // Drawn out from the middle. While it is checked again, a light runs
+                    // back and forth over it.
                     .child(
                         horizon_line()
                             .relative()
@@ -4127,61 +4111,20 @@ pub(super) fn row_id(mail: &Mail, account: &str) -> usize {
     hash.finish() as usize
 }
 
-/// Inbox zero's night sky, behind its aurora.
-pub(super) const SKY: u32 = 0x0a0912;
+/// Inbox zero's night sky.
+pub(super) const SKY: u32 = 0x17152e;
 
-/// The aurora over Inbox zero: GPUI has no blur filter, so its glow is layered two-stop
-/// gradients, each (the order it comes up in, angle, colour, alpha, how far it reaches).
-pub(super) const AURORA: [(usize, f32, u32, f32, f32); 4] = [
-    (0, 45., 0x6b4dff, 0.9, 0.62),
-    (2, 315., 0xffa94d, 0.6, 0.5),
-    (1, 0., 0xff4fa0, 0.55, 0.42),
-    (3, 300., 0x3fa9ff, 0.22, 0.4),
-];
-
-/// The sun's face, warm towards its lower edge.
-pub(super) fn sun_face() -> gpui::Background {
-    gradient(160., c(SUN_TOP, 1.), c(SUN_BOTTOM, 1.))
-}
-
-/// The moon's face, and the sun's: warm towards its lower edge.
+/// The sun's face, and the moon's.
+pub(super) const SUN: u32 = 0xffcf87;
 const MOON_INK: u32 = 0xf5f3ef;
-const SUN_TOP: u32 = 0xfffaf0;
-const SUN_BOTTOM: u32 = 0xffc27a;
-/// The sun's and the moon's light: soft layers, each twice as wide and fainter, so it
-/// falls off evenly with no ring at any one width (blur in points, opacity).
-const SUN_GLOW: (u32, [(f32, f32); 5]) = (
-    0xffc98a,
-    [
-        (12., 0.30),
-        (24., 0.22),
-        (48., 0.15),
-        (96., 0.10),
-        (192., 0.06),
-    ],
-);
-const MOON_GLOW: (u32, [(f32, f32); 5]) = (
-    0xf3eeff,
-    [
-        (12., 0.14),
-        (24., 0.11),
-        (48., 0.085),
-        (96., 0.06),
-        (192., 0.04),
-    ],
-);
 /// How much the moon's whole disc shows behind its crescent.
 const MOON_DISC: f32 = 0.035;
 
-/// The sun or the moon in its place, its light at `glow`.
-fn body_at_rest(body: crate::daylight::Body, glow: f32, ink: Hsla) -> Div {
+/// The sun or the moon in its place.
+fn body_at_rest(body: crate::daylight::Body, ink: Hsla) -> Div {
     use crate::daylight::Body;
     match body {
-        Body::Sun => div()
-            .size_full()
-            .rounded_full()
-            .bg(sun_face())
-            .shadow(light(SUN_GLOW, glow)),
+        Body::Sun => div().size_full().rounded_full().bg(c(SUN, 1.)),
         Body::Moon => div()
             .relative()
             .size_full()
@@ -4190,19 +4133,10 @@ fn body_at_rest(body: crate::daylight::Body, glow: f32, ink: Hsla) -> Div {
                     .absolute()
                     .inset_0()
                     .rounded_full()
-                    .bg(c(MOON_INK, MOON_DISC))
-                    .shadow(light(MOON_GLOW, glow)),
+                    .bg(c(MOON_INK, MOON_DISC)),
             )
             .child(icon("crescent", BODY, ink).absolute().top_0().left_0()),
     }
-}
-
-/// The layers of light round the sun or the moon, at `glow`.
-fn light((color, layers): (u32, [(f32, f32); 5]), glow: f32) -> Vec<gpui::BoxShadow> {
-    layers
-        .into_iter()
-        .map(|(blur, alpha)| shadow(c(color, alpha * glow), 0., blur, 0.))
-        .collect()
 }
 
 /// `a` to `b` by `t`, channel by channel.
@@ -4214,20 +4148,10 @@ fn mix(a: u32, b: u32, t: f32) -> u32 {
 }
 
 /// The sun turning into the moon (`moon` 0 to 1) or back: a shadow slides across its face
-/// from the upper right and leaves the crescent, while the warm face and its light cool
-/// to the moon's. At either end it looks just as `body_at_rest` draws it.
-fn turning_body(moon: f32, glow: f32) -> Div {
-    let (sun_light, moon_light) = (SUN_GLOW.1, MOON_GLOW.1);
-    let color = mix(SUN_GLOW.0, MOON_GLOW.0, moon);
-    let layers: [(f32, f32); 5] = std::array::from_fn(|i| {
-        let (blur, sun) = sun_light[i];
-        (blur, sun + (moon_light[i].1 - sun) * moon)
-    });
-    let face = gradient(
-        160.,
-        c(mix(SUN_TOP, MOON_INK, moon), 1.),
-        c(mix(SUN_BOTTOM, MOON_INK, moon), 1.),
-    );
+/// from the upper right and leaves the crescent, while the warm face cools to the
+/// moon's. At either end it looks just as `body_at_rest` draws it.
+fn turning_body(moon: f32) -> Div {
+    let face = c(mix(SUN, MOON_INK, moon), 1.);
     let reach = crate::daylight::shadow_reach(moon);
     div()
         .relative()
@@ -4237,8 +4161,7 @@ fn turning_body(moon: f32, glow: f32) -> Div {
                 .absolute()
                 .inset_0()
                 .rounded_full()
-                .bg(c(MOON_INK, MOON_DISC * moon))
-                .shadow(light((color, layers), glow)),
+                .bg(c(MOON_INK, MOON_DISC * moon)),
         )
         .child(
             gpui::canvas(
@@ -4271,19 +4194,9 @@ pub(super) fn starlight(zero: ZeroLook, body: crate::daylight::Body, height: f32
     }
 }
 
-/// Inbox zero's horizon: a line drawn out from the middle, fading towards both ends.
+/// Inbox zero's horizon.
 pub(super) fn horizon_line() -> Div {
-    let half = |from: f32, to: f32| {
-        div()
-            .flex_1()
-            .h_full()
-            .bg(gradient(90., c(0xffffff, from), c(0xffffff, to)))
-    };
-    div()
-        .flex()
-        .h(dp(1.))
-        .child(half(0., 0.28))
-        .child(half(0.28, 0.))
+    div().h(dp(1.)).bg(c(0xffffff, 0.18))
 }
 
 /// Classic's "Inbox zero." at `size`, in the language's serif, its tail (after the last

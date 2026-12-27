@@ -5,20 +5,14 @@ pub fn c(hex: u32, a: f32) -> Hsla {
     Rgba { a, ..rgb(hex) }.into()
 }
 
-pub fn gradient(angle: f32, from: Hsla, to: Hsla) -> Background {
+/// What the app draws is in flat colours. This is for where something runs on past an edge
+/// and nothing else: the colour behind it, laid over it from the edge inwards (`angle`,
+/// degrees), solid as far as `solid` (0 to 1) and clear at the far end.
+pub fn edge_fade(angle: f32, behind: Hsla, solid: f32) -> Background {
     linear_gradient(
         angle,
-        linear_color_stop(from, 0.),
-        linear_color_stop(to, 1.),
-    )
-}
-
-/// A colour that fades to transparent part-way along the gradient line.
-pub fn fade(angle: f32, hex: u32, alpha: f32, end: f32) -> Background {
-    linear_gradient(
-        angle,
-        linear_color_stop(c(hex, alpha), 0.),
-        linear_color_stop(c(hex, 0.), end),
+        linear_color_stop(behind, solid),
+        linear_color_stop(Hsla { a: 0., ..behind }, 1.),
     )
 }
 
@@ -566,8 +560,9 @@ fn hex(color: &str) -> Option<u32> {
 }
 
 /// The colours a person picks, in the order Settings shows them: background and text,
-/// sidebar and its text, accent and where the gradient ends, then alerts, stars and done.
-pub const CUSTOM_ROLES: usize = 9;
+/// sidebar and its text, accent, then alerts, stars and done. (A theme's `gradient_end` is
+/// kept with it for the versions of Nimbra that draw one, and not used here.)
+pub const CUSTOM_ROLES: usize = 8;
 
 /// A custom palette's colours by role (`CUSTOM_ROLES`), each `0xRRGGBB`: what was picked,
 /// else Nimbra's own (the sidebar's text, else the text).
@@ -579,7 +574,6 @@ pub fn custom_hexes(side: &CustomPalette, dark: bool) -> [u32; CUSTOM_ROLES] {
         &side.sidebar,
         &side.sidebar_text,
         &side.accent,
-        &side.gradient_end,
         &side.alert,
         &side.star,
         &side.done,
@@ -604,7 +598,6 @@ pub fn preset_hexes(colors: Colors, dark: bool) -> [u32; CUSTOM_ROLES] {
         p.sidebar,
         p.side_text[0],
         accent,
-        preset_primary(colors).1,
         alert,
         star,
         done,
@@ -620,7 +613,6 @@ pub fn custom_from(colors: Colors) -> CustomColors {
             sidebar,
             sidebar_text,
             accent,
-            gradient_end,
             alert,
             star,
             done,
@@ -631,8 +623,9 @@ pub fn custom_from(colors: Colors) -> CustomColors {
             text,
             sidebar_text,
             sidebar_icons_plain: sidebar_icons_plain(colors, dark),
+            // Flat for whoever pastes it in a version that draws a gradient.
+            gradient_end: accent.clone(),
             accent,
-            gradient_end,
             alert,
             star,
             done,
@@ -660,7 +653,6 @@ fn custom_palette(side: &CustomPalette, dark: bool) -> Palette {
         sidebar,
         sidebar_text,
         accent,
-        _,
         alert,
         star,
         done,
@@ -755,34 +747,33 @@ fn custom_side(dark: bool) -> CustomPalette {
         .unwrap_or_default()
 }
 
-/// Whether the windows are dark: the custom gradient is the shown theme's (`primary`).
+/// Whether the windows are dark: the custom colour is the shown theme's (`primary`).
 pub fn set_dark(dark: bool) {
     SHOWN_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
 }
 
 static SHOWN_DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// The brand's gradient, as `0xRRGGBB` (glows, the progress bar): a preset's in both
+/// The brand's colour, as `0xRRGGBB` (a tile, the progress bar): a preset's in both
 /// themes, the custom one's in the theme shown. The primary button's is deeper
 /// (`primary_button`).
-pub fn primary() -> (u32, u32) {
+pub fn primary() -> u32 {
     match colors() {
         Colors::Custom => {
             let dark = SHOWN_DARK.load(std::sync::atomic::Ordering::Relaxed);
-            let hexes = custom_hexes(&custom_side(dark), dark);
-            (hexes[4], hexes[5])
+            custom_hexes(&custom_side(dark), dark)[4]
         }
         colors => preset_primary(colors),
     }
 }
 
-/// The primary button's gradient, as `0xRRGGBB`: deep enough at each end for its white
-/// words (`TEXT_CONTRAST`). A preset's own; the custom one's ends darkened as far as they
-/// need (`white_reads`).
-pub fn primary_button() -> (u32, u32) {
+/// The primary button's colour, as `0xRRGGBB`: deep enough for its white words
+/// (`TEXT_CONTRAST`). A preset's own; the custom one darkened as far as it needs
+/// (`white_reads`).
+pub fn primary_button() -> u32 {
     // A Windows contrast theme's highlight, with its own words (`primary_words`).
     if let Some(forced) = crate::integration::display_options().forced_colors {
-        return (forced.highlight, forced.highlight);
+        return forced.highlight;
     }
     button_for(colors(), primary())
 }
@@ -795,20 +786,20 @@ pub fn primary_words() -> Hsla {
     }
 }
 
-/// `primary_button` for `colors`, whose brand gradient (`primary`) is `brand`.
-fn button_for(colors: Colors, brand: (u32, u32)) -> (u32, u32) {
+/// `primary_button` for `colors`, whose brand colour (`primary`) is `brand`.
+fn button_for(colors: Colors, brand: u32) -> u32 {
     match colors {
-        Colors::Custom => (white_reads(brand.0), white_reads(brand.1)),
-        Colors::Nimbra => (0x6e5cf6, 0xd6216d),
+        Colors::Custom => white_reads(brand),
+        Colors::Nimbra => 0x6e5cf6,
         Colors::Mono => preset_primary(Colors::Mono),
-        Colors::One => (0x2f6cf1, 0x2069ff),
-        Colors::Nord => (0x5477a3, 0x4f78a1),
-        Colors::JetBrains => (0x2c6def, 0x2c6def),
-        Colors::Meridian => (0x3b608f, 0x5177a8),
-        Colors::Catppuccin => (0x8839ef, 0x1e66f5),
-        Colors::TokyoNight => (0x3d59a1, 0x1b71e7),
-        Colors::Gruvbox => (0xaf3a03, 0xc1540d),
-        Colors::RosePine => (0xaf5972, 0x82699e),
+        Colors::One => 0x2f6cf1,
+        Colors::Nord => 0x5477a3,
+        Colors::JetBrains => 0x2c6def,
+        Colors::Meridian => 0x3b608f,
+        Colors::Catppuccin => 0x8839ef,
+        Colors::TokyoNight => 0x3d59a1,
+        Colors::Gruvbox => 0xaf3a03,
+        Colors::RosePine => 0xaf5972,
     }
 }
 
@@ -824,19 +815,19 @@ fn white_reads(hex: u32) -> u32 {
 /// so its white words read better rather than worse.
 pub const PRIMARY_HOVER_DARKEN: f32 = 0.08;
 
-/// A preset's gradient: Nimbra's violet to rose.
-fn preset_primary(colors: Colors) -> (u32, u32) {
+/// A preset's brand colour.
+fn preset_primary(colors: Colors) -> u32 {
     match colors {
-        Colors::Nimbra | Colors::Custom => (0x8b7cff, 0xff7ab6),
-        Colors::Mono => (0x404040, 0x262626),
-        Colors::One => (0x4078f2, 0x528bff),
-        Colors::Nord => (0x5e81ac, 0x81a1c1),
-        Colors::JetBrains => (0x3574f0, 0x3574f0),
-        Colors::Meridian => (0x3b608f, 0x6b8db8),
-        Colors::Catppuccin => (0x8839ef, 0x1e66f5),
-        Colors::TokyoNight => (0x3d59a1, 0x7aa2f7),
-        Colors::Gruvbox => (0xd65d0e, 0xfe8019),
-        Colors::RosePine => (0xeb6f92, 0xc4a7e7),
+        Colors::Nimbra | Colors::Custom => 0x8b7cff,
+        Colors::Mono => 0x404040,
+        Colors::One => 0x4078f2,
+        Colors::Nord => 0x5e81ac,
+        Colors::JetBrains => 0x3574f0,
+        Colors::Meridian => 0x3b608f,
+        Colors::Catppuccin => 0x8839ef,
+        Colors::TokyoNight => 0x3d59a1,
+        Colors::Gruvbox => 0xd65d0e,
+        Colors::RosePine => 0xeb6f92,
     }
 }
 
@@ -1285,39 +1276,34 @@ pub enum Tone {
 }
 
 impl Tone {
-    pub fn gradient(self) -> Background {
-        let (a, b) = self.stops();
-        gradient(135., c(a, 1.), c(b, 1.))
-    }
-
-    /// The gradient's two colours, as `0xRRGGBB`: top left, then bottom right.
-    pub fn stops(self) -> (u32, u32) {
+    /// Its colour, as `0xRRGGBB`: one picked is as it was picked, and the others are deep
+    /// enough for white initials.
+    pub fn color(self) -> u32 {
         match self {
-            Tone::Violet => (0x9b8cff, 0x5b47e0),
-            Tone::Rose => (0xff9cc8, 0xe0457f),
-            Tone::Amber => (0xffd08a, 0xf07d2e),
-            Tone::Mint => (0x8bf0c7, 0x16a979),
-            Tone::Sky => (0x9dd8ff, 0x2f7fe0),
-            Tone::Graphite => (0x6d6c78, 0x2a2a33),
-            // As the others run: a pale tint at the top left, and at the bottom right the
-            // colour deeper and as vivid (black mixed in would grey it), so the initials
-            // read on a light colour too.
-            Tone::Picked(rgb) => (mix(rgb, 0xffffff, 0.4), deeper(rgb)),
+            Tone::Violet => 0x6e5cf6,
+            Tone::Rose => 0xe0457f,
+            Tone::Amber => 0xd9691e,
+            Tone::Mint => 0x12936a,
+            Tone::Sky => 0x2f7fe0,
+            Tone::Graphite => 0x5b5a66,
+            Tone::Picked(rgb) => rgb,
         }
     }
 }
 
-/// `rgb` (`0xRRGGBB`) darker by a tenth of its lightness range and fully saturated toward its
-/// own hue, as the built-in tones' second stops are.
-fn deeper(rgb: u32) -> u32 {
-    let color = c(rgb, 1.);
-    let deep = gpui::hsla(
-        color.h,
-        (color.s + 0.2).min(1.),
-        (color.l - 0.1).max(0.),
-        1.,
-    );
-    to_hex(deep)
+/// The colour of a glyph or of initials on a flat tile of `fill`: white where it reads
+/// there at 3:1, else `fill`'s own hue deepened until it does.
+pub fn ink_on(fill: Hsla) -> Hsla {
+    if contrast(gpui::white(), fill) >= NON_TEXT_CONTRAST {
+        gpui::white()
+    } else {
+        readable_on(fill, fill, false)
+    }
+}
+
+/// `ink_on` as `0xRRGGBB`, for a page.
+pub fn ink_on_hex(fill: u32) -> u32 {
+    to_hex(ink_on(c(fill, 1.)))
 }
 
 /// How much of a control shows while it can do nothing.
@@ -1505,8 +1491,7 @@ mod tests {
 
     /// Every preset (and Custom from its defaults and from each preset), in both themes,
     /// keeps WCAG's minimums: text at 4.5:1 on what it sits on, the focus edge and control
-    /// edges at 3:1, and the primary button's white words at 4.5:1 along its gradient, at
-    /// rest and hovered.
+    /// edges at 3:1, and the primary button's white words at 4.5:1, at rest and hovered.
     #[test]
     fn every_theme_keeps_its_contrast() {
         let mut failures = Vec::new();
@@ -1515,9 +1500,9 @@ mod tests {
                 failures.push(format!("{what}: {ratio:.2} < {least}"));
             }
         };
-        // Each theme with its primary button's gradient, built without the app's globals
+        // Each theme with its primary button's colour, built without the app's globals
         // (the colours chosen, the custom ones, the theme shown), which other tests set.
-        let mut themes: Vec<(String, Theme, (u32, u32))> = Vec::new();
+        let mut themes: Vec<(String, Theme, u32)> = Vec::new();
         for colors in Colors::ALL.into_iter().filter(|c| *c != Colors::Custom) {
             for dark in [false, true] {
                 let button = button_for(colors, preset_primary(colors));
@@ -1543,12 +1528,12 @@ mod tests {
             for dark in [false, true] {
                 let side = if dark { &custom.dark } else { &custom.light };
                 let hexes = custom_hexes(side, dark);
-                let button = button_for(Colors::Custom, (hexes[4], hexes[5]));
+                let button = button_for(Colors::Custom, hexes[4]);
                 let theme = Theme::of_custom(side, dark);
                 themes.push((format!("Custom from {from:?}"), theme, button));
             }
         }
-        for (name, t, (from, to)) in themes {
+        for (name, t, button) in themes {
             let dark = t.dark;
             {
                 let theme = format!("{name} {}", if dark { "dark" } else { "light" });
@@ -1641,15 +1626,12 @@ mod tests {
                 }
             }
             for level in [0., 1.] {
-                for step in 0..=10 {
-                    let at = mixed(c(from, 1.), c(to, 1.), step as f32 / 10.);
-                    let fill = mixed(at, gpui::black(), PRIMARY_HOVER_DARKEN * level);
-                    check(
-                        format!("{name} primary button at {step}/10, hover {level}"),
-                        contrast(gpui::white(), fill),
-                        TEXT_CONTRAST,
-                    );
-                }
+                let fill = mixed(c(button, 1.), gpui::black(), PRIMARY_HOVER_DARKEN * level);
+                check(
+                    format!("{name} primary button, hover {level}"),
+                    contrast(gpui::white(), fill),
+                    TEXT_CONTRAST,
+                );
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -1692,5 +1674,57 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Initials and glyphs on a flat tile: white on each tone, and on a colour someone
+    /// picked whatever reads there.
+    #[test]
+    fn a_flat_tile_carries_what_is_on_it() {
+        let tones = [
+            Tone::Violet,
+            Tone::Rose,
+            Tone::Amber,
+            Tone::Mint,
+            Tone::Sky,
+            Tone::Graphite,
+        ];
+        for tone in tones {
+            let fill = tone.color();
+            assert_eq!(ink_on_hex(fill), 0xffffff, "white on {fill:06x}");
+        }
+        let picked = nimbra_core::label_colors::PALETTE
+            .iter()
+            .map(|(_, hex)| to_hex(hex_color(hex).unwrap()))
+            .chain([0x000000, 0xffffff, 0xffff00]);
+        for rgb in picked {
+            assert_eq!(Tone::Picked(rgb).color(), rgb, "as it was picked");
+            let ratio = contrast(ink_on(c(rgb, 1.)), c(rgb, 1.));
+            assert!(ratio >= NON_TEXT_CONTRAST - 0.01, "{rgb:06x}: {ratio}");
+        }
+    }
+
+    /// Flat colours everywhere: a gradient is drawn only by `edge_fade`, in this file.
+    #[test]
+    fn nothing_is_drawn_in_a_gradient() {
+        fn look(dir: &std::path::Path, found: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    look(&path, found);
+                } else if path.extension().is_some_and(|e| e == "rs")
+                    && !path.ends_with("src/theme.rs")
+                {
+                    let code = std::fs::read_to_string(&path).unwrap();
+                    let drawn = ["linear_gradient", "linear-gradient", "radial-gradient"];
+                    if drawn.iter().any(|name| code.contains(name)) {
+                        found.push(path.display().to_string());
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        look(&src, &mut found);
+        assert!(found.is_empty(), "gradients in {}", found.join(", "));
     }
 }

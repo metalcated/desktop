@@ -280,7 +280,6 @@ settings-custom-icons-plain = Një ngjyrë
 settings-sidebar-transparency = Tejdukshmëria e shiritit anësor
 settings-sidebar-transparency-detail = Desktopi duket përmes shiritit anësor, përveç kur kontrasti është i shtuar ose sistemi e zvogëlon tejdukshmërinë. Kur është joaktive, shiriti anësor ka saktësisht ngjyrën e temës.
 settings-custom-accent = Theksi
-settings-custom-gradient-end = Fundi i gradientit
 settings-custom-alert = Fshirje dhe sinjalizime
 settings-custom-star = Yje dhe kujtesa
 settings-custom-done = U krye

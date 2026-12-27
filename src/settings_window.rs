@@ -1001,6 +1001,7 @@ impl SettingsWindow {
                         "go-sent",
                         "go-drafts",
                         "go-all-mail",
+                        "go-calendar",
                     ],
                     reset: false,
                 }
@@ -2647,7 +2648,7 @@ const ROW_TEXT_MIN: f32 = 240.;
 /// turns into a click), not when it is drawn the other way: a switch whose setting changed
 /// while it wasn't shown, or one first drawn on opening Settings or a page, never slides.
 /// Nothing is kept once a slide is over, and the window redraws only while one moves.
-pub(super) fn switch(t: &Theme, id: impl Into<gpui::ElementId>, on: bool) -> Stateful<Div> {
+pub(crate) fn switch(t: &Theme, id: impl Into<gpui::ElementId>, on: bool) -> Stateful<Div> {
     let id = id.into();
     let (at, sliding) = knob(&id, on, Instant::now());
     let clicked = id.clone();

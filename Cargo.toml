@@ -1,3 +1,10 @@
+# The app is the root package; the calendar engine is a crate of its own beside it. Both are
+# checked by a plain `cargo test` and `cargo clippy`.
+[workspace]
+members = ["crates/nimbra-calendar"]
+default-members = [".", "crates/nimbra-calendar"]
+exclude = ["third_party"]
+
 [package]
 name = "nimbra"
 # `src/bin/nimbra-mcp.rs` is the assistants' helper; `cargo run` runs the app.
@@ -15,6 +22,9 @@ license = "GPL-3.0-or-later"
 # release tag. To build against a local checkout in ../core instead, run
 # `scripts/local-core.sh on` (a gitignored Cargo patch; see docs/development.md).
 nimbra-core = { git = "https://github.com/nimbra-mail/core", tag = "v0.1.132" }
+# The calendar engine, without any UI or network of its own (`src/calendar/` runs it), so the
+# iOS and Android apps can build it too.
+nimbra-calendar = { path = "crates/nimbra-calendar" }
 anyhow = "1.0.105"
 base64 = "0.23"
 # With month and day names in each language Nimbra speaks, for dates off macOS (`when.rs`).
@@ -68,6 +78,7 @@ rustls = { version = "0.23", default-features = false, features = ["std"] }
 url = "2.5.9"
 
 [dev-dependencies]
+nimbra-calendar = { path = "crates/nimbra-calendar", features = ["testing"] }
 # An MCP client, to test the assistants' server end to end (`src/mcp/tests.rs`).
 rmcp = { version = "~3.15", default-features = false, features = ["client", "server", "macros", "schemars", "transport-async-rw"] }
 # Reads the translations' syntax, to check every language's messages against English's.

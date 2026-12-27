@@ -27,6 +27,7 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | `Tab` / `⇧Tab` | Move the keys from the list into the open conversation (in its own window too) and through what can be pressed there, in the order it reads: Expand all, folded messages, each message's buttons, its links (in the original formatting too), invites, codes and files. A violet ring shows where the keys are. `↵` or `Space` presses it (`↵` follows a link, and `Space` still pages there); `esc`, or `Tab` past the last, goes back to the list. The list's own keys (`J`, `K`, `E`…) keep working |
 | `G` then `I` `S` `B` `T` `D` `A` | Go to Inbox, Starred, Snoozed, Sent, Drafts, All Mail |
 | `G` then `L` | Go to Scheduled (while something is scheduled to send) |
+| `G` then `C` | Go to the [calendar](#calendar) |
 | `⌘1` … `⌘9` | All inboxes, then each account (with one account, `⌘1` is the Inbox) |
 | `⌘[` / `⌘]` | Back / forward through opened threads |
 
@@ -105,7 +106,7 @@ Send later, writing help) answer to `↑` `↓`, `↵` or `Space`, and `esc`.
 | --- | --- |
 | `⌘B` | Show or hide the sidebar (hidden, it floats in when the pointer reaches the window's left edge) |
 | `⇧⌘B` | Show or hide the message list (drag its right edge to resize it) |
-| `⌘R` or pull the list down | Check for mail |
+| `⌘R` or pull the list down | Check for mail (with the calendar open, sync it too) |
 | `⇧⌘L` | Switch light and dark |
 | `⌘P` / `⇧⌘P` | Print the conversation / the message you're reading |
 | `⌘+` (or `⌘=`) / `⌘-` / `⌘0` | Emails' text bigger / smaller / default size (also the **Aa** button over each message) |
@@ -156,6 +157,27 @@ The sheet that makes or edits a label or folder (**New label…**, **Edit…** i
 works from the keyboard: `Tab` and `⇧Tab` go from its name to the accounts (from All inboxes), **Nest under**, the
 colours, **Cancel** and **Save**. On the accounts and the colours, `←` `→` pick; on Nest under, `↑` `↓` pick the label it
 goes in, its list showing, and `↵` or `Space` opens or closes the list. `↵` in the name saves, `esc` closes the sheet.
+
+## Calendar
+
+While the calendar is open, these keys are its own. They can't be changed.
+
+| Key | Action |
+| --- | --- |
+| `C` | New event |
+| `N` or `J` / `P` or `K` | Later / earlier (a day, a week, a month) |
+| `T` | Today |
+| `←` / `→` | The day before / after |
+| `↑` / `↓` | The week before / after in the month; elsewhere, scroll |
+| `↵` | In the month, open the day the keys are on |
+| `D` or `1`, `2`, `3`, `W` or `4`, `M` or `5`, `A` or `6` | Day, three days, work week, week, month, agenda |
+| `/` or `⌘F` | Find an event |
+| `⌫` | Delete the event picked, once you confirm |
+| `Z` or `⌘Z` | Undo moving an event |
+| `Tab` / `⇧Tab` | Move through the buttons and the events; `↵` or `Space` presses one |
+| `⌘↵` | Save the event, or do what the open sheet is for |
+| `G` then `I` | Back to the mail |
+| `esc` | Close the menu or sheet on top |
 
 ## Command palette and Move to
 

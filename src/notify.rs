@@ -55,6 +55,14 @@ struct About {
     thread: String,
 }
 
+impl About {
+    /// Whether it has buttons to act on its thread: one that stands for several has none to
+    /// act on, and a calendar's reminder is no mail.
+    fn acts(&self) -> bool {
+        self.thread != "more" && self.account.as_deref() != Some(crate::calendar::NOTICES)
+    }
+}
+
 /// What clicking `action` on notification `id` asks of the app.
 #[cfg(target_os = "linux")]
 pub(crate) fn answer(id: &str, action: &str) -> Option<crate::integration::Event> {
@@ -824,7 +832,7 @@ fn submit(
         if let Some(about) = &about {
             let group = format!("acct:{}", about.account.as_deref().unwrap_or_default());
             let _: () = msg_send![content, setThreadIdentifier: ns_string(&group)];
-            if about.thread != "more" {
+            if about.acts() {
                 let category = if code.is_some() {
                     CATEGORY_WITH_CODE
                 } else {
@@ -1100,7 +1108,7 @@ mod linux {
         sound: bool,
         sender: Option<Sender<'_>>,
     ) {
-        let actions = about(id).is_some_and(|about| about.thread != "more");
+        let actions = about(id).is_some_and(|about| about.acts());
         let picture = sender
             .as_ref()
             .and_then(|sender| sender.picture)

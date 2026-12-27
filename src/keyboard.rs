@@ -20,6 +20,8 @@ pub enum Row {
     Mailbox(View),
     /// The Space switcher, between the rows and Settings: ← and → move along its Spaces.
     Spaces,
+    /// The calendar, in the footer.
+    Calendar,
     Settings,
     /// A section's title ("accounts", "split", "mailbox", "labels", "tags", "shared"):
     /// Return folds its rows away, or back.
@@ -877,6 +879,7 @@ impl Sidebar<'_> {
         if self.spaces {
             rows.push(Row::Spaces);
         }
+        rows.push(Row::Calendar);
         rows.push(Row::Settings);
         rows
     }
@@ -974,7 +977,7 @@ pub enum Piece {
 }
 
 /// The Go to actions, in the sheet's order.
-const GO_TO: [&str; 7] = [
+const GO_TO: [&str; 8] = [
     "go-inbox",
     "go-starred",
     "go-snoozed",
@@ -982,6 +985,7 @@ const GO_TO: [&str; 7] = [
     "go-sent",
     "go-drafts",
     "go-all-mail",
+    "go-calendar",
 ];
 
 /// A row's caps as drawn, with the keys in effect now.
@@ -1975,10 +1979,12 @@ mod tests {
         assert_eq!(rows[2], Row::Mailbox(View::Inbox));
         assert!(!rows.contains(&Row::AllInboxes));
         assert!(!rows.contains(&Row::Section("accounts")));
-        assert_eq!(rows[rows.len() - 2], Row::Mailbox(View::Label(2)));
-        assert_eq!(rows.last(), Some(&Row::Settings));
+        assert_eq!(
+            rows[rows.len() - 3..],
+            [Row::Mailbox(View::Label(2)), Row::Calendar, Row::Settings]
+        );
         // Mailbox has 11 rows: Files under Done.
-        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 11 + 1 + 3 + 1);
+        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 11 + 1 + 3 + 2);
     }
 
     #[test]
@@ -2160,7 +2166,8 @@ mod tests {
                 key("L"),
                 key("T"),
                 key("D"),
-                key("A")
+                key("A"),
+                key("C")
             ]
         );
         // Changed: Inbox on F1, and Undo with no key at all.

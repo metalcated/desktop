@@ -29,6 +29,7 @@ shortcuts-action-go-scheduled = Go to Scheduled
 shortcuts-action-go-sent = Go to Sent
 shortcuts-action-go-drafts = Go to Drafts
 shortcuts-action-go-all-mail = Go to All Mail
+shortcuts-action-go-calendar = Go to the calendar
 shortcuts-action-unread-only = Show unread only, or all
 shortcuts-action-mark-done = Mark done
 shortcuts-action-mark-unread = Read or unread

@@ -1,6 +1,7 @@
 //! The reading pane: a thread and its messages, their headers and attachments, the original
 //! HTML view beside the native one, printing and unsubscribing.
 
+use super::calendar_invites::Invite;
 use super::reader_keys::AsStop;
 use super::selection::BLOCK_IDS;
 use super::*;
@@ -6029,7 +6030,7 @@ impl Nimbra {
 
     /// One card for each event in the conversation's calendar invitations (`invite.rs`),
     /// under its subject: what, when, where, a number to call and a link to join, with
-    /// Add to Calendar. An update keeps its event's UID, so the newest message's copy
+    /// what the calendar can do with it (`calendar_invites`). An update keeps its event's UID, so the newest message's copy
     /// stands for it, wherever in the conversation the invitation is (folded or hidden).
     /// An invitation not read yet is fetched, once.
     pub(super) fn event_cards(&self, t: &Theme, m: &Mail, cx: &mut Context<Self>) -> Option<Div> {
@@ -6045,7 +6046,7 @@ impl Nimbra {
                 .get(&(att.message_id.clone(), att.attachment_id.clone()))
             {
                 Some(Some(found)) => {
-                    for event in found {
+                    for event in &found.events {
                         if event.uid.is_empty() || !events.iter().any(|(e, _)| e.uid == event.uid) {
                             events.push((event, att));
                         }
@@ -6129,8 +6130,8 @@ impl Nimbra {
                 .child(div().flex_none().pt(dp(2.)).child(icon(glyph, 14., tint)))
                 .child(div().flex_1().min_w(dp(0.)).child(text))
         };
-        let account = m.account.clone();
-        let invitation = att.clone();
+        let (buttons, note) = self.invite_buttons(t, event, att, m.account.as_deref(), i, cx);
+        let link = event.link.clone().filter(|_| !event.cancelled);
         let phone_key = format!("event-phone-{i}");
         let copied = self.copied.as_ref().is_some_and(|(k, _)| *k == phone_key);
         // For a screen reader: the event by its title, with when, where, and whether it
@@ -6255,14 +6256,14 @@ impl Nimbra {
                                 this.copy_text(key.clone(), number.clone(), cx)
                             }))
                     }))
-                    .when(!event.cancelled, |d| {
+                    .when(link.is_some() || !buttons.is_empty(), |d| {
                         d.child(
                             div()
                                 .flex()
                                 .flex_wrap()
                                 .gap(dp(8.))
                                 .pt(dp(4.))
-                                .children(event.link.clone().map(|link| {
+                                .children(link.map(|link| {
                                     button(
                                         t,
                                         ButtonKind::Secondary,
@@ -6278,31 +6279,10 @@ impl Nimbra {
                                     .tooltip(tip(t.dark, link.clone(), ""))
                                     .on_click(move |_, _, cx| cx.open_url(&link))
                                 }))
-                                .child(
-                                    button(
-                                        t,
-                                        ButtonKind::Secondary,
-                                        &t!("reading-add-to-calendar"),
-                                        None,
-                                    )
-                                    .id(("event-add", i))
-                                    .reader_stop(self.key_stop(("event-add", i), cx), 9., t.violet)
-                                    .a11y_button(t!("reading-add-to-calendar"))
-                                    .press_soft()
-                                    .on_click(cx.listener(
-                                        move |this, _, window, cx| {
-                                            this.fetch_attachment(
-                                                invitation.clone(),
-                                                account.as_deref(),
-                                                Fetch::Open,
-                                                message_window_of(window),
-                                                cx,
-                                            )
-                                        },
-                                    )),
-                                ),
+                                .children(buttons),
                         )
-                    }),
+                    })
+                    .children(note),
             )
     }
 
@@ -6321,8 +6301,8 @@ impl Nimbra {
         // An email from a file has its invitation with it (`eml_files`).
         let local = crate::eml_files::is_file(&att.message_id);
         if self.is_demo() && !local {
-            let events = crate::invite::events(crate::data::SAMPLE_INVITE);
-            self.invites.insert(key, Some(events));
+            let invite = Invite::read(crate::data::SAMPLE_INVITE.as_bytes());
+            self.invites.insert(key, Some(invite));
             cx.notify();
             return;
         }
@@ -6337,18 +6317,18 @@ impl Nimbra {
         self.invites.insert(key.clone(), None);
         cx.spawn(async move |this, cx| {
             // Read off the main thread: the file is anyone's.
-            let events = within(cx.background_executor(), move || {
+            let invite = within(cx.background_executor(), move || {
                 let bytes = match client {
                     Some(client) => download_attachment(&*client, &att)?,
                     None => crate::eml_files::attachment(&att.message_id, &att.attachment_id)
                         .ok_or_else(|| anyhow::anyhow!("the message is no longer open"))?,
                 };
-                Ok(crate::invite::events(&String::from_utf8_lossy(&bytes)))
+                Ok(Invite::read(&bytes))
             })
             .await
             .ok();
             this.update(cx, |this, cx| {
-                this.invites.insert(key, events);
+                this.invites.insert(key, invite);
                 cx.notify();
             })
             .ok();

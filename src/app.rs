@@ -66,6 +66,7 @@ mod empty_space;
 #[path = "settings_window.rs"]
 mod settings_window;
 use settings_window::SettingsWindow;
+pub(crate) use settings_window::switch as settings_switch;
 
 #[path = "certificates.rs"]
 mod certificates;
@@ -119,6 +120,14 @@ mod message_links;
 #[cfg(target_os = "macos")]
 #[path = "widget_content.rs"]
 mod widget_content;
+// The calendar in the main window, and invitations in emails.
+#[path = "calendar_invites.rs"]
+mod calendar_invites;
+#[cfg(test)]
+#[path = "calendar_tests.rs"]
+mod calendar_tests;
+#[path = "calendar_window.rs"]
+mod calendar_window;
 // `.eml` files opened from the file manager, and messages attached to others, each in a
 // window of its own (`eml_files`).
 #[path = "opened_emails.rs"]
@@ -442,6 +451,7 @@ actions!(
         MenuCompose,
         MenuReload,
         MenuToggleList,
+        MenuGoCalendar,
         MenuToggleTheme,
         Quit,
         // The keyboard (see `keyboard.rs`).
@@ -462,6 +472,7 @@ actions!(
         GoSent,
         GoDrafts,
         GoAllMail,
+        GoCalendar,
         GoScheduled,
         SendScheduledNow,
         /// The next Space in the switcher, round from the last to the first (`spaces.rs`).
@@ -1535,7 +1546,7 @@ pub struct Nimbra {
     attachment_files: HashMap<(String, String), std::path::PathBuf>,
     /// The events of each calendar invitation read this session (`invite.rs`), by message
     /// and attachment id: `None` while it is fetched, or when it could not be.
-    invites: HashMap<(String, String), Option<Vec<crate::invite::Event>>>,
+    invites: HashMap<(String, String), Option<calendar_invites::Invite>>,
     /// Where saved attachments go (Settings › General, `saving.rs`).
     save_to: crate::saving::SaveTo,
     /// The message window at the bottom (floats above the email, which is a native view)
@@ -2165,6 +2176,8 @@ pub struct Nimbra {
     done: Vec<bool>,
     history: Vec<usize>,
     selected: usize,
+    /// The calendar, and whether it is shown in place of the mail.
+    calendar: calendar_window::Calendar,
     /// The command palette (⌘K) or Move to (V) is open (`palette.rs`).
     palette: bool,
     palette_sel: usize,
@@ -3029,6 +3042,7 @@ impl Nimbra {
                 .filter(|i| *i < mails.len())
                 .unwrap_or(0),
             mails,
+            calendar: calendar_window::Calendar::new(demo, &screen, cx),
             palette: false,
             palette_sel: 0,
             palette_mode: palette::PaletteMode::Commands,
@@ -6432,8 +6446,15 @@ impl Nimbra {
         // Only the sun and the moon move; Classic has neither.
         let daylight = zero_shown && self.look.zero == crate::list_look::ZeroLook::Daylight;
         self.move_daylight(daylight, window, cx);
-        let list_shown =
-            !empty && self.list_open && matches!(self.status, Status::Demo | Status::Ready);
+        let list_shown = !empty
+            && self.list_open
+            && !self.calendar.shown
+            && matches!(self.status, Status::Demo | Status::Ready);
+        self.follow_calendar(
+            (viewport.0 - self.sidebar_width(0.), viewport.1),
+            window,
+            cx,
+        );
 
         let enabled = self.menu_state();
         div()
@@ -6445,6 +6466,8 @@ impl Nimbra {
                     "Composer"
                 } else if self.pane == Pane::Sidebar {
                     "Mail Sidebar"
+                } else if self.calendar.shown {
+                    "Calendar"
                 } else {
                     "Mail"
                 },
@@ -6547,6 +6570,8 @@ impl Nimbra {
                     this.go_to(View::AllMail, cx)
                 }
             }))
+            .on_action(cx.listener(|this, _: &GoCalendar, _, cx| this.show_calendar(cx)))
+            .on_action(cx.listener(|this, _: &MenuGoCalendar, _, cx| this.show_calendar(cx)))
             .on_action(cx.listener(|this, go: &GoNumber, _, cx| this.go_number(go.0, cx)))
             // Doing nothing (no Spaces, or none at that place), the key goes on: the
             // Outlook preset's ⌃5 still stars.
@@ -6770,6 +6795,7 @@ impl Nimbra {
                 }
                 if this.palette {
                     this.close_palette(cx);
+                } else if !this.window_covered() && this.dismiss_in_calendar(window, cx) {
                 } else if this.menu.take().is_some() {
                     cx.notify();
                 } else if this.close_note_with_keys(window, cx) {
@@ -6806,6 +6832,8 @@ impl Nimbra {
                     this.notify_reader(cx);
                 } else if this.pane == Pane::Sidebar && !this.palette {
                     this.leave_sidebar(cx);
+                } else if this.calendar.shown && !this.window_covered() {
+                    // Nothing of the calendar's was open, and the mail behind it is not seen.
                 } else if !this.picked.is_empty() && !this.palette {
                     this.clear_picked(cx);
                 } else if this.list_fills() && this.list_cursor && !this.palette {
@@ -6936,6 +6964,7 @@ impl Nimbra {
                     .when(afloat > 0., |d| d.bg(t.surface)),
             )
             .map(|d| match self.status {
+                _ if self.calendar.shown => d.children(self.calendar_view()),
                 _ if self.in_empty_space() => {
                     d.child(self.empty_space(&t, viewport.0 - self.sidebar_width(0.), cx))
                 }
@@ -7156,6 +7185,7 @@ impl Nimbra {
                 d.child(self.news_view(&t, viewport, cx))
             })
             .when(self.finder_open, |d| d.child(self.finder_view(&t, cx)))
+            .children(self.calendar_overlay(window, cx))
             // On Linux the notices at the bottom are drawn here, over everything else
             // (`menus::NOTICES_IN_WINDOW`).
             .children(self.inline_notice_views(viewport))

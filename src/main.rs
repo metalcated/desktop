@@ -17,6 +17,7 @@ mod arrival;
 mod autohide;
 mod background_copy;
 mod blur;
+mod calendar;
 mod checking;
 mod codes;
 mod composer_place;
@@ -147,13 +148,13 @@ use gpui::{
 
 use app::{
     AboutNimbra, ActualSize, CheckForUpdates, Compose, Diagnostics, Dismiss, DockDrafts, DockInbox,
-    DockSent, DockSnoozed, DockStarred, GoNumber, HideApp, HideOthers, HideWindow,
-    MenuCommandPalette, MenuCompose, MenuForwardAsAttachment, MenuForwardMessage, MenuMarkDone,
-    MenuMarkUnread, MenuMoveTo, MenuReload, MenuReply, MenuReplyAll, MenuReportSpam, MenuSearch,
-    MenuShortcuts, MenuSnooze, MenuStar, MenuToggleList, MenuToggleOriginal, MenuToggleSidebar,
-    MenuToggleTheme, MenuTrash, MenuUndo, MenuViewSource, Minimize, Nimbra, OpenSettings,
-    OpenSidebarRow, Print, PrintMessage, Quit, ReleaseNotes, Reload, ReportProblem, ShowAll,
-    TextBigger, TextDefault, TextSmaller, ToggleList, ToggleTheme, UseDarkAppearance,
+    DockSent, DockSnoozed, DockStarred, GoCalendar, GoNumber, HideApp, HideOthers, HideWindow,
+    MenuCommandPalette, MenuCompose, MenuForwardAsAttachment, MenuForwardMessage, MenuGoCalendar,
+    MenuMarkDone, MenuMarkUnread, MenuMoveTo, MenuReload, MenuReply, MenuReplyAll, MenuReportSpam,
+    MenuSearch, MenuShortcuts, MenuSnooze, MenuStar, MenuToggleList, MenuToggleOriginal,
+    MenuToggleSidebar, MenuToggleTheme, MenuTrash, MenuUndo, MenuViewSource, Minimize, Nimbra,
+    OpenSettings, OpenSidebarRow, Print, PrintMessage, Quit, ReleaseNotes, Reload, ReportProblem,
+    ShowAll, TextBigger, TextDefault, TextSmaller, ToggleList, ToggleTheme, UseDarkAppearance,
     UseLightAppearance, UseSystemAppearance, ZoomIn, ZoomOut,
 };
 
@@ -231,6 +232,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "bell",
     "users",
     "calendar",
+    "calendar-days",
     "map-pin",
     "phone",
     "news",
@@ -645,6 +647,12 @@ fn app_menus() -> Vec<gpui::Menu> {
                     ToggleList,
                     MenuToggleList,
                 ),
+                shortcut_item(
+                    t!("calendar-name"),
+                    "go-calendar",
+                    GoCalendar,
+                    MenuGoCalendar,
+                ),
                 MenuItem::action(
                     t!("menu-view-original-formatting-or-reader"),
                     MenuToggleOriginal,
@@ -765,6 +773,8 @@ pub fn apply_shortcuts(cx: &mut App) {
     }
     // Only those no shortcut has now (`quick_actions::key_of`).
     cx.bind_keys(quick_actions::bindings());
+    // The calendar's own, which mean something only while it shows.
+    cx.bind_keys(calendar::bindings());
     cx.bind_keys(shortcuts::bindings(&shortcuts::current()));
     cx.bind_keys(fixed_bindings());
     cx.set_menus(app_menus());
@@ -1104,6 +1114,7 @@ mod tests {
         keymap.add_bindings(app::label_sheet_bindings());
         keymap.add_bindings(app::space_sheet_bindings());
         keymap.add_bindings(app::reader_key_bindings());
+        keymap.add_bindings(calendar::bindings());
         keymap.add_bindings(shortcuts::bindings(&Default::default()));
         keymap.add_bindings(fixed_bindings());
         keymap

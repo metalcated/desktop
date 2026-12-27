@@ -434,6 +434,10 @@ impl Nimbra {
     /// A key that acts on the thread under the cursor, while none is aimed at, lights the
     /// row it would act on (as J does) instead. Whether the key goes on.
     pub(super) fn aim(&mut self, cx: &mut Context<Self>) -> bool {
+        // Behind the calendar, no mail is seen: none is acted on.
+        if self.calendar.shown {
+            return false;
+        }
         if !self.aimless() {
             return true;
         }

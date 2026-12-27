@@ -401,6 +401,11 @@ impl Nimbra {
         }
     }
 
+    /// Whether `view` is what the window shows: its row is lit.
+    fn shows_mailbox(&self, view: View) -> bool {
+        self.mailbox == view && !self.calendar.shown
+    }
+
     /// What the sidebar shows now, for the keyboard.
     pub(super) fn sidebar_now(&self) -> keyboard::Sidebar<'_> {
         let every = self.every_mode();
@@ -681,7 +686,11 @@ impl Nimbra {
             self.sidebar_for_keys = true;
         }
         let sidebar = self.sidebar_now();
-        let here = sidebar.here();
+        let here = if self.calendar.shown {
+            SidebarRow::Calendar
+        } else {
+            sidebar.here()
+        };
         self.sidebar_cursor = sidebar.rows().iter().position(|r| *r == here).unwrap_or(0);
         self.pane = Pane::Sidebar;
         self.reveal_cursor.set(true);
@@ -727,6 +736,7 @@ impl Nimbra {
             }
             SidebarRow::Account(id) => self.switch_account(id, cx),
             SidebarRow::Spaces => self.open_band_item(cx),
+            SidebarRow::Calendar => self.show_calendar(cx),
             SidebarRow::Settings => self.open_shown_account_settings(cx),
             SidebarRow::Section(key) => self.toggle_fold(key, cx),
         }
@@ -1333,7 +1343,7 @@ impl Nimbra {
                 .map_or(label.name.clone(), |name| name.to_string()),
             None => label.name.clone(),
         };
-        let selected = self.mailbox == view;
+        let selected = self.shows_mailbox(view);
         // Bold while it holds unread mail, as Gmail's; not a Drafts' total, nor Sent,
         // Spam or Trash.
         let unread = count.is_some()
@@ -1478,7 +1488,7 @@ impl Nimbra {
                 t,
                 cursor,
                 SidebarRow::Mailbox(view),
-                self.mailbox == view,
+                self.shows_mailbox(view),
                 NAV_RADIUS,
             )
             .into_any_element();
@@ -1759,7 +1769,9 @@ impl Nimbra {
                 .enumerate()
                 .filter_map(|(i, account)| {
                     // Not under every account's mailboxes: All inboxes is the one highlighted then.
-                    let shown = account.id == self.account_id && !self.mailbox.is_every();
+                    let shown = account.id == self.account_id
+                        && !self.mailbox.is_every()
+                        && !self.calendar.shown;
                     let id = account.id.clone();
                     // Its nickname, if it has one, else its address.
                     let shown_name = account.shown_name().to_string();
@@ -2038,7 +2050,7 @@ impl Nimbra {
             let hidden = bar.is_hidden(view);
             let hover = t.hover;
             let title = self.title(view);
-            let selected = self.mailbox == view;
+            let selected = self.shows_mailbox(view);
             // Its count is its unread (not Drafts' or Scheduled's total). Spam keeps
             // its count but not the bold: unread there is almost always junk.
             let unread = count.is_some() && super::mailbox::in_split(view.base());
@@ -2115,7 +2127,7 @@ impl Nimbra {
                     t,
                     &cursor,
                     SidebarRow::Mailbox(view),
-                    self.mailbox == view,
+                    self.shows_mailbox(view),
                     NAV_RADIUS,
                 )
                 .into_any_element();
@@ -2279,7 +2291,7 @@ impl Nimbra {
                         "inbox",
                         &t!("sidebar-all-inboxes"),
                         Some(all_unread).filter(|n| *n > 0).map(|n| n.to_string()),
-                        self.mailbox.is_every(),
+                        self.shows_mailbox(View::ALL_INBOXES),
                         None,
                     )
                     .when(all_unread > 0, bold)
@@ -2292,7 +2304,7 @@ impl Nimbra {
                             d,
                             t!("sidebar-all-inboxes"),
                             1,
-                            self.mailbox.is_every(),
+                            self.shows_mailbox(View::ALL_INBOXES),
                             said,
                         )
                     })
@@ -2316,7 +2328,7 @@ impl Nimbra {
                             t,
                             &cursor,
                             SidebarRow::AllInboxes,
-                            self.mailbox.is_every(),
+                            self.shows_mailbox(View::ALL_INBOXES),
                             NAV_RADIUS,
                         )
                     }),
@@ -2923,6 +2935,21 @@ impl Nimbra {
             .children(update)
             .children(updated)
             .children(downloading)
+            .child({
+                let open = self.calendar.shown;
+                nav(t, "calendar-days", &t!("calendar-name"), None, open, None)
+                    .id("open-calendar")
+                    .role(gpui::Role::Button)
+                    .aria_label(t!("calendar-name"))
+                    .aria_selected(open)
+                    .map(|d| self.keyed_row(d, &cursor, &SidebarRow::Calendar))
+                    .press(t)
+                    .mb(dp(4.))
+                    .on_click(cx.listener(|this, _, _, cx| this.show_calendar(cx)))
+                    .map(|row| {
+                        self.cursor_on(row, t, &cursor, SidebarRow::Calendar, open, NAV_RADIUS)
+                    })
+            })
             // The whole row opens Settings: the profile, its name and the gear. Light and
             // dark live in Settings › Appearance (and ⌘⇧L), not here.
             .child({

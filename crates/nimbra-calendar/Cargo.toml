@@ -1,0 +1,28 @@
+[package]
+name = "nimbra-calendar"
+version = "0.1.0"
+edition = "2024"
+description = "Nimbra's calendar engine, without any UI: iCalendar, repeating events, CalDAV, calendars by link, and changes made offline."
+license = "GPL-3.0-or-later"
+publish = false
+
+# No network, disk or keychain of its own: the app gives it a `dav::Transport` and keeps
+# what `book` hands back. So it builds unchanged for macOS, Windows, Linux, iOS and Android,
+# and brings nothing the apps don't build already.
+[features]
+# A calendar server in memory, for the tests of the apps built on this.
+testing = []
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23"
+# Dates, times and time zones, from the system's database (bundled on Windows).
+jiff = { version = "0.2", features = ["serde"] }
+# CalDAV's answers. The same parser the engine reads SVG with.
+roxmltree = "0.21.2"
+serde = { version = "1.0.229", features = ["derive"] }
+sha2 = "0.11.2"
+url = "2.5.9"
+
+[dev-dependencies]
+serde_json = "1.0.157"

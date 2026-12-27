@@ -3303,7 +3303,7 @@ fn a_folder_can_be_dropped_past_the_sidebars_bottom() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[Fake::new("me@example.com")]);
     cx.run_until_parked();
-    cx.simulate_resize(gpui::size(px(1200.), px(420.)));
+    cx.simulate_resize(gpui::size(px(1200.), px(454.)));
     // Folders as a tree: some are inside others.
     nimbra.update(cx, |nimbra, cx| {
         nimbra.labels = (0..31)

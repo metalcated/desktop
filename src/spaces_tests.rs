@@ -807,13 +807,16 @@ fn the_keyboard_reaches_the_switcher_and_switches_with_return() {
     nimbra.update(cx, |n, cx| {
         n.focus_sidebar(cx);
         assert_eq!(n.space_band_cursor(), None);
-        // ↓ to the end: the switcher, before Settings.
+        // ↓ to the end: the switcher, before the calendar and Settings.
         let rows = n.sidebar_now().rows();
         let band = rows
             .iter()
             .position(|r| *r == SidebarRow::Spaces)
             .expect("a stop");
-        assert_eq!(rows.get(band + 1), Some(&SidebarRow::Settings));
+        assert_eq!(
+            rows[band + 1..],
+            [SidebarRow::Calendar, SidebarRow::Settings]
+        );
         while n.sidebar_now().rows()[n.sidebar_cursor] != SidebarRow::Spaces {
             n.step(1, cx);
         }
@@ -837,7 +840,7 @@ fn the_keyboard_reaches_the_switcher_and_switches_with_return() {
     nimbra.update(cx, |n, cx| {
         assert_eq!(n.settings.active_space_id(), home);
         assert_eq!(n.account_id, ids[2]);
-        // Back in the sidebar, ↓ from the switcher goes on to Settings and out of it.
+        // Back in the sidebar, ↓ from the switcher goes on to the calendar and out of it.
         n.focus_sidebar(cx);
         while n.sidebar_now().rows()[n.sidebar_cursor] != SidebarRow::Spaces {
             n.step(1, cx);
@@ -846,7 +849,7 @@ fn the_keyboard_reaches_the_switcher_and_switches_with_return() {
         assert_eq!(n.space_band_cursor(), None);
         assert_eq!(
             n.sidebar_now().rows()[n.sidebar_cursor],
-            SidebarRow::Settings
+            SidebarRow::Calendar
         );
         // Return on + opens New Space.
         n.step(-1, cx);
@@ -2928,7 +2931,10 @@ fn the_keys_keep_the_sidebars_row_clear_of_its_fades_and_rest_it_at_its_ends() {
     nimbra.update(cx, |n, cx| n.focus_sidebar(cx));
     frames(cx, 1);
     let row = |n: &Nimbra| n.sidebar_now().rows()[n.sidebar_cursor].clone();
-    let in_rows = |r: &SidebarRow| !matches!(r, SidebarRow::Settings | SidebarRow::Spaces);
+    let in_rows = |r: &SidebarRow| {
+        let below = matches!(r, SidebarRow::Settings | SidebarRow::Calendar);
+        !below && *r != SidebarRow::Spaces
+    };
     let ring = |cx: &mut gpui::VisualTestContext| {
         cx.debug_bounds("sidebar-cursor")
             .expect("the cursor's ring")

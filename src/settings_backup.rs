@@ -6,8 +6,9 @@
 //! Every setting someone can change in Settings goes in the file. Left out on purpose:
 //! what assistants may do (a file must never grant access to mail), Apple Contacts (each
 //! Mac's own permission), Gatekeeper (it holds mail back from the moment it is turned on, and
-//! is kept with each account's mail, as blocked senders are), and state that is no setting
-//! (where windows sit, what was seen).
+//! is kept with each account's mail, as blocked senders are), the calendars (they are added
+//! again on another computer, where their sign-ins are too; how the calendar is shown is in
+//! it), and state that is no setting (where windows sit, what was seen).
 
 use super::*;
 use crate::store::Store;
@@ -36,6 +37,7 @@ const AI: &str = "ai";
 const NOTES: &str = "notes";
 const DISPLAY: &str = "display";
 const IMAGES: &str = "images";
+const CALENDAR: &str = "calendar";
 
 /// The stores the accounts' filters are kept in (`Nimbra::filter_stores`).
 struct FilterStores {
@@ -115,6 +117,7 @@ impl Nimbra {
                 self.image_prefs
                     .for_backup(account_addresses(&self.settings)),
             ),
+            calendar: Some(crate::calendar::prefs().for_backup()),
         })?;
         backup::export_with(&self.settings, app, |id| {
             filters.get(id).cloned().unwrap_or_default()
@@ -219,6 +222,9 @@ impl Nimbra {
             crate::image_prefs::save(&self.image_prefs);
         }
         self.images_setting_changed(cx);
+        if let Some(prefs) = part.calendar {
+            crate::calendar::set_prefs(prefs.restored());
+        }
         if let Some(display) = part.display {
             // The engine keeps interface sizes to its own steps (175% at most): the app's
             // own part has the size as it was picked.
@@ -624,6 +630,8 @@ struct AppPart {
     /// Settings › Reading: each account's own switch for remote images, by its address
     /// (`image_prefs.rs`).
     images: Option<crate::image_prefs::ByAddress>,
+    /// How the calendar is shown and what a new event starts with (`calendar::Prefs`).
+    calendar: Option<crate::calendar::Prefs>,
 }
 
 /// The app's part of Appearance that follows the system's display settings.
@@ -658,6 +666,7 @@ fn app_values(
         (NOTES, json(&part.notes)?),
         (DISPLAY, json(&part.display)?),
         (IMAGES, json(&part.images)?),
+        (CALENDAR, json(&part.calendar)?),
     ];
     Ok(parts
         .into_iter()
@@ -694,6 +703,7 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
         notes: read(app, NOTES),
         display: read(app, DISPLAY),
         images: read(app, IMAGES),
+        calendar: read(app, CALENDAR),
     }
 }
 
@@ -1179,6 +1189,11 @@ mod tests {
                 let mut images = crate::image_prefs::ImagePrefs::default();
                 images.set("id-1", true);
                 images.for_backup([("id-1", "ana@example.com")].into_iter())
+            }),
+            calendar: Some(crate::calendar::Prefs {
+                side: false,
+                alarm: None,
+                ..Default::default()
             }),
         }
     }

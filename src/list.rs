@@ -855,8 +855,11 @@ impl Nimbra {
         if cursor.as_ref() != Some(&row) {
             return el;
         }
-        // Settings sits below the scrolled rows, always in view.
-        let scrolled = !matches!(row, SidebarRow::Settings | SidebarRow::Spaces);
+        // Settings and Calendar sit below the scrolled rows, always in view.
+        let scrolled = !matches!(
+            row,
+            SidebarRow::Settings | SidebarRow::Calendar | SidebarRow::Spaces
+        );
         let el = if open { el } else { el.bg(t.hover) };
         // Its edge, two points of the focus colour on the row's own shape: as Settings rings
         // what the keyboard is on, and as a search field shows a search on.

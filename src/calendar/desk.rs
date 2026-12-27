@@ -1,0 +1,727 @@
+//! The calendars, kept and in sync: the engine's `Book`, its records in an encrypted store
+//! of its own (`Store::open_shared("calendar")`), its syncs off the main thread, and the
+//! reminders as they come due. One for the app, whether or not the calendar is on screen.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::time::Duration;
+
+use gpui::{App, AppContext as _, Context, Entity, EventEmitter, SharedString, Task};
+use nimbra_calendar::Url;
+use nimbra_calendar::book::{Book, Dirty, Files, Index, Key, Kind, Refused, Report, Seen, Source};
+use nimbra_calendar::dav::{Auth, Failure, Place, Transport};
+use nimbra_calendar::event::{Draft, Event};
+use nimbra_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
+use nimbra_calendar::object::{Change, Object};
+use nimbra_core::store::Store;
+
+use super::net::{self, Net, Search};
+
+const STORE: &str = "calendar";
+const INDEX: &str = "calendars";
+const REMINDED: &str = "reminded";
+/// How often the servers are asked what is new.
+const EVERY: SignedDuration = SignedDuration::from_mins(10);
+/// A change waits this long to be sent: several made one after another go together.
+const SOON: Duration = Duration::from_secs(2);
+/// How often the clock is looked at, for reminders and the next sync. A computer that slept
+/// is caught up within this.
+const BEAT: Duration = Duration::from_secs(20);
+/// How far ahead the reminders are worked out at once.
+const AHEAD: SignedDuration = SignedDuration::from_hours(6);
+
+/// The record of a calendar's events.
+fn record(calendar: &str) -> String {
+    format!("events-{calendar}")
+}
+
+/// The calendars as they were kept.
+pub(super) fn kept_book(store: &Store) -> Book {
+    let index = store.load::<Index>(INDEX).unwrap_or_default();
+    let files = |id: &str| store.load::<Files>(&record(id));
+    Book::new(index, files, &here())
+}
+
+/// The name a calendar account's own password is under in the system's keychain.
+fn secret(source: &str) -> String {
+    format!("calendar-{source}")
+}
+
+pub enum DeskEvent {
+    /// These are due now.
+    Remind(Vec<Seen>),
+}
+
+impl EventEmitter<DeskEvent> for Desk {}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum State {
+    /// Its records are being read.
+    Reading,
+    Ready,
+    /// They could not be: what the keychain or the disk said. Nothing is written over them.
+    Locked(SharedString),
+}
+
+/// Whether an event's guests have an address the account `source` is known by.
+fn knows(source: &Source, event: &Event) -> bool {
+    let has = |m: &String| event.guests.iter().any(|g| g.person.is(m));
+    source.emails.iter().any(has)
+}
+
+/// Where passwords are kept, by the name each is under. Blocking: the keychain may ask.
+pub(super) trait Keys: Send + Sync {
+    fn password(&self, name: &str) -> anyhow::Result<Option<String>>;
+    fn keep(&self, name: &str, password: &str) -> anyhow::Result<()>;
+    fn forget(&self, name: &str);
+}
+
+/// The system's keychain, where the mail accounts' passwords are too.
+struct Keychain;
+
+impl Keys for Keychain {
+    fn password(&self, name: &str) -> anyhow::Result<Option<String>> {
+        nimbra_core::servers::stored_password(name)
+    }
+
+    fn keep(&self, name: &str, password: &str) -> anyhow::Result<()> {
+        nimbra_core::servers::store_password(name, password)
+    }
+
+    fn forget(&self, name: &str) {
+        nimbra_core::servers::forget_password(name);
+    }
+}
+
+pub struct Desk {
+    book: Book,
+    state: State,
+    pub(super) store: Option<Arc<Store>>,
+    opening: bool,
+    unsaved: Dirty,
+    /// Sample calendars: nothing is kept, and nothing is asked of a server.
+    sample: bool,
+    pub(super) transport: Arc<dyn Transport>,
+    pub(super) keys: Arc<dyn Keys>,
+    syncing: HashSet<String>,
+    /// Asked to sync while it did: once more after.
+    again: HashSet<String>,
+    problems: HashMap<String, Failure>,
+    updated: Option<Timestamp>,
+    asked: Option<Timestamp>,
+    refused: Vec<Refused>,
+    pub(super) reminded: Option<Timestamp>,
+    due: Vec<(Timestamp, Seen)>,
+    due_until: Option<Timestamp>,
+    /// The addresses of the mail accounts, which the user is invited by too.
+    own: Vec<String>,
+    _soon: Option<Task<()>>,
+    _beat: Option<Task<()>>,
+}
+
+/// The clock and the time zone, as the system has them now.
+pub fn here() -> TimeZone {
+    TimeZone::system()
+}
+
+/// The sign-in of an account: its own password, or its mail account's.
+fn signed_in(source: &Source, keys: &dyn Keys) -> anyhow::Result<Auth> {
+    let Kind::Dav { user, mail, .. } = &source.kind else {
+        return Ok(Auth::None);
+    };
+    let own = secret(&source.id);
+    Ok(match keys.password(mail.as_deref().unwrap_or(&own))? {
+        Some(password) => Auth::Password {
+            user: user.clone(),
+            password,
+        },
+        None => Auth::None,
+    })
+}
+
+impl Desk {
+    /// The app's calendars: read from disk, then kept in sync.
+    pub fn start(sample: bool, cx: &mut App) -> Entity<Desk> {
+        cx.new(|cx| {
+            let mut desk = Desk::empty();
+            if sample {
+                desk.sample = true;
+                desk.book = super::sample::book(&here());
+                desk.updated = Some(Timestamp::now());
+            } else if !cfg!(test) {
+                desk.read(cx);
+            }
+            desk
+        })
+    }
+
+    pub(super) fn empty() -> Desk {
+        Desk {
+            book: Book::default(),
+            state: State::Ready,
+            store: None,
+            opening: false,
+            unsaved: Dirty::default(),
+            sample: false,
+            transport: Arc::new(Net::new()),
+            keys: Arc::new(Keychain),
+            syncing: HashSet::new(),
+            again: HashSet::new(),
+            problems: HashMap::new(),
+            updated: None,
+            asked: None,
+            refused: Vec::new(),
+            reminded: None,
+            due: Vec::new(),
+            due_until: None,
+            own: Vec::new(),
+            _soon: None,
+            _beat: None,
+        }
+    }
+
+    /// Reads the records there are. With none, nothing is made: neither a folder nor a key in
+    /// the keychain, until there is a calendar to keep.
+    pub(super) fn read(&mut self, cx: &mut Context<Self>) {
+        let made = crate::folders::data_file(&format!("shared-{STORE}"))
+            .is_some_and(|folder| folder.is_dir());
+        if !made {
+            self.state = State::Ready;
+            self.reminded = Some(Timestamp::now());
+            self.beat(cx);
+            return;
+        }
+        self.state = State::Reading;
+        cx.spawn(async move |this, cx| {
+            let read = cx
+                .background_spawn(async move {
+                    let store = Arc::new(Store::open_shared(STORE)?);
+                    let book = kept_book(&store);
+                    let reminded = store.load::<Timestamp>(REMINDED);
+                    anyhow::Ok((store, book, reminded))
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                match read {
+                    Ok((store, book, reminded)) => {
+                        this.store = Some(store);
+                        this.book = book;
+                        this.state = State::Ready;
+                        this.reminded = Some(reminded.unwrap_or_else(Timestamp::now));
+                        this.sync_all(cx);
+                    }
+                    Err(why) => this.state = State::Locked(format!("{why:#}").into()),
+                }
+                this.beat(cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Looks at the clock from now on.
+    fn beat(&mut self, cx: &mut Context<Self>) {
+        self._beat = Some(cx.spawn(async move |this, cx| {
+            loop {
+                if this
+                    .update(cx, |this, cx| this.tick(Timestamp::now(), cx))
+                    .is_err()
+                {
+                    break;
+                }
+                cx.background_executor().timer(BEAT).await;
+            }
+        }));
+    }
+
+    pub(super) fn tick(&mut self, now: Timestamp, cx: &mut Context<Self>) {
+        self.remind(now, cx);
+        let old = self.asked.is_none_or(|at| now.duration_since(at) >= EVERY);
+        if old && self.state == State::Ready {
+            self.sync_all(cx);
+        }
+    }
+
+    // --------------------------------------------------------------------- what there is
+
+    pub fn book(&self) -> &Book {
+        &self.book
+    }
+
+    pub fn state(&self) -> &State {
+        &self.state
+    }
+
+    pub fn syncing(&self) -> bool {
+        !self.syncing.is_empty()
+    }
+
+    pub fn problem(&self, source: &str) -> Option<&Failure> {
+        self.problems.get(source)
+    }
+
+    /// When a server last answered, all of it.
+    pub fn updated(&self) -> Option<Timestamp> {
+        self.updated
+    }
+
+    /// Changes a server would not take, until the user has seen them.
+    pub fn refused(&self) -> &[Refused] {
+        &self.refused
+    }
+
+    pub fn seen_refused(&mut self, cx: &mut Context<Self>) {
+        self.refused.clear();
+        cx.notify();
+    }
+
+    pub fn set_own(&mut self, own: Vec<String>) {
+        self.own = own;
+    }
+
+    /// The addresses the user is invited by in `calendar`: its account's, and those of
+    /// their mail, whose invitations are put in any calendar.
+    pub fn mine(&self, calendar: &str) -> Vec<String> {
+        let account = self.book.source_of(calendar);
+        let account = account.into_iter().flat_map(|s| &s.emails);
+        account.chain(&self.own).cloned().collect()
+    }
+
+    /// Whether the server of `calendar` sends the user's answer to an invitation itself: it
+    /// does that for the address it knows them by.
+    pub fn tells(&self, calendar: &str, event: &Event) -> bool {
+        let source = self.book.source_of(calendar);
+        source.is_some_and(|source| source.invites && knows(source, event))
+    }
+
+    /// The calendar an invitation goes in: one of the account that was invited, where there
+    /// is one, else that of new events.
+    pub fn calendar_for_invited(&self, event: &Event, chosen: Option<&str>) -> Option<String> {
+        let invited = |id: &str| self.book.source_of(id).is_some_and(|s| knows(s, event));
+        let new = self.calendar_for_new(chosen)?;
+        if invited(&new) {
+            return Some(new);
+        }
+        let mut theirs = self.book.calendars().iter();
+        let theirs = theirs.find(|c| c.writable && c.shown && invited(&c.id));
+        Some(theirs.map_or(new, |c| c.id.clone()))
+    }
+
+    /// The calendar new events go in: `chosen`, while it can take them, else the first that
+    /// can.
+    pub fn calendar_for_new(&self, chosen: Option<&str>) -> Option<String> {
+        let takes = |id: &str| self.book.calendar(id).is_some_and(|c| c.writable);
+        chosen
+            .filter(|id| takes(id))
+            .map(str::to_string)
+            .or_else(|| {
+                let mut all = self.book.calendars().iter().filter(|c| c.writable);
+                all.clone()
+                    .find(|c| c.shown)
+                    .or_else(|| all.next())
+                    .map(|c| c.id.clone())
+            })
+    }
+
+    // --------------------------------------------------------------------------- changes
+
+    pub fn add(
+        &mut self,
+        calendar: &str,
+        draft: &Draft,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<Key> {
+        let (key, dirty) =
+            self.book
+                .add(calendar, draft, &fresh_uid(), Timestamp::now(), &here())?;
+        self.changed(dirty, Some(calendar), cx);
+        Ok(key)
+    }
+
+    /// An invitation, or an event of another calendar.
+    pub fn add_object(
+        &mut self,
+        calendar: &str,
+        object: &Object,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<Key> {
+        let (key, dirty) = self.book.add_object(calendar, object, None, &here())?;
+        self.changed(dirty, Some(calendar), cx);
+        Ok(key)
+    }
+
+    pub fn change(
+        &mut self,
+        key: &Key,
+        change: Change,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<()> {
+        let dirty = self
+            .book
+            .change(key, change, &fresh_uid(), Timestamp::now(), &here())?;
+        self.changed(dirty, Some(&key.calendar), cx);
+        Ok(())
+    }
+
+    pub fn move_to(
+        &mut self,
+        key: &Key,
+        calendar: &str,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<Key> {
+        let (new, dirty) = self.book.move_to(key, calendar, &here())?;
+        self.changed(dirty, Some(calendar), cx);
+        self.sync_soon(&key.calendar, cx);
+        Ok(new)
+    }
+
+    pub fn add_here(&mut self, name: &str, color: u32, cx: &mut Context<Self>) -> String {
+        let (id, dirty) = self.book.add_here(name, color);
+        self.changed(dirty, None, cx);
+        id
+    }
+
+    pub fn add_link(&mut self, url: &Url, name: &str, cx: &mut Context<Self>) -> String {
+        let (source, dirty) = self.book.add_link(url, name);
+        self.changed(dirty, None, cx);
+        self.sync(&source, cx);
+        source
+    }
+
+    /// An account found by `find`. `password` is one of its own, else its mail account's is
+    /// used.
+    pub fn add_account(
+        &mut self,
+        found: &Found,
+        password: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> String {
+        let (id, dirty) = self.book.add_dav(
+            &found.address,
+            &found.place,
+            &found.user,
+            &found.name,
+            found.mail.as_deref(),
+        );
+        self.changed(dirty, None, cx);
+        match password {
+            Some(password) => self.keep_password(&id, password, cx),
+            None => self.sync(&id, cx),
+        }
+        id
+    }
+
+    /// Signs in to a calendar account with this password from now on.
+    pub fn set_password(&mut self, source: &str, password: String, cx: &mut Context<Self>) {
+        let dirty = self.book.own_sign_in(source);
+        self.changed(dirty, None, cx);
+        self.keep_password(source, password, cx);
+    }
+
+    fn keep_password(&mut self, source: &str, password: String, cx: &mut Context<Self>) {
+        let source = source.to_string();
+        let name = secret(&source);
+        let keys = self.keys.clone();
+        cx.spawn(async move |this, cx| {
+            let kept = cx
+                .background_spawn(async move { keys.keep(&name, &password) })
+                .await;
+            this.update(cx, |this, cx| {
+                if let Err(why) = kept {
+                    eprintln!("nimbra: the calendar's password was not kept: {why:#}");
+                }
+                this.sync(&source, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    pub fn remove_source(&mut self, id: &str, cx: &mut Context<Self>) {
+        let dirty = self.book.remove_source(id);
+        self.problems.remove(id);
+        self.changed(dirty, None, cx);
+        if !self.sample {
+            let (name, keys) = (secret(id), self.keys.clone());
+            cx.background_spawn(async move { keys.forget(&name) })
+                .detach();
+        }
+    }
+
+    pub fn remove_here(&mut self, id: &str, cx: &mut Context<Self>) {
+        let dirty = self.book.remove_here(id);
+        self.changed(dirty, None, cx);
+    }
+
+    pub fn set_shown(&mut self, id: &str, shown: bool, cx: &mut Context<Self>) {
+        let dirty = self.book.set_shown(id, shown);
+        self.changed(dirty, None, cx);
+    }
+
+    pub fn set_color(&mut self, id: &str, color: u32, cx: &mut Context<Self>) {
+        let dirty = self.book.set_color(id, color);
+        self.changed(dirty, None, cx);
+    }
+
+    pub fn set_name(&mut self, id: &str, name: &str, cx: &mut Context<Self>) {
+        let dirty = self.book.set_name(id, name);
+        self.changed(dirty, None, cx);
+    }
+
+    /// Keeps what changed, and sends what `calendar`'s server does not have yet.
+    fn changed(&mut self, dirty: Dirty, calendar: Option<&str>, cx: &mut Context<Self>) {
+        self.keep(dirty, cx);
+        self.due_until = None;
+        if let Some(calendar) = calendar {
+            self.sync_soon(calendar, cx);
+        }
+        cx.notify();
+    }
+
+    // -------------------------------------------------------------------------- on disk
+
+    fn keep(&mut self, dirty: Dirty, cx: &mut Context<Self>) {
+        // Records that could not be read are not written over.
+        if self.sample || dirty.is_empty() || matches!(self.state, State::Locked(_)) {
+            return;
+        }
+        self.unsaved = std::mem::take(&mut self.unsaved).and(dirty);
+        if self.store.is_some() {
+            self.write();
+            return;
+        }
+        if self.opening || cfg!(test) {
+            return;
+        }
+        self.opening = true;
+        cx.spawn(async move |this, cx| {
+            let opened = cx
+                .background_spawn(async move { Store::open_shared(STORE) })
+                .await;
+            this.update(cx, |this, cx| {
+                this.opening = false;
+                match opened {
+                    Ok(store) => {
+                        this.store = Some(Arc::new(store));
+                        this.write();
+                    }
+                    Err(why) => {
+                        this.state = State::Locked(format!("{why:#}").into());
+                        cx.notify();
+                    }
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn write(&mut self) {
+        let Some(store) = &self.store else { return };
+        let dirty = std::mem::take(&mut self.unsaved);
+        // The events first: an index that names a calendar finds its record.
+        for id in &dirty.files {
+            match self.book.files(id) {
+                Some(files) => store.save_soon(&record(id), files.clone()),
+                None => store.remove(&record(id)),
+            }
+        }
+        if dirty.index {
+            store.save_soon(INDEX, self.book.index().clone());
+        }
+    }
+
+    // ------------------------------------------------------------------------ in sync
+
+    pub fn sync_all(&mut self, cx: &mut Context<Self>) {
+        self.asked = Some(Timestamp::now());
+        let ids: Vec<String> = self.book.sources().iter().map(|s| s.id.clone()).collect();
+        for id in ids {
+            self.sync(&id, cx);
+        }
+    }
+
+    fn sync_soon(&mut self, calendar: &str, cx: &mut Context<Self>) {
+        let Some(source) = self.book.source_of(calendar) else {
+            return;
+        };
+        if self.sample || source.kind == Kind::Here {
+            return;
+        }
+        // The timer is one for all, so whoever waits is named by what they have waiting.
+        self._soon = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SOON).await;
+            this.update(cx, |this, cx| {
+                let waiting: Vec<String> = this
+                    .book
+                    .sources()
+                    .iter()
+                    .map(|s| s.id.clone())
+                    .filter(|id| this.book.job(id, &here()).is_some_and(|job| job.sends()))
+                    .collect();
+                for id in waiting {
+                    this.sync(&id, cx);
+                }
+            })
+            .ok();
+        }));
+    }
+
+    pub fn sync(&mut self, source: &str, cx: &mut Context<Self>) {
+        if self.sample {
+            return;
+        }
+        if self.syncing.contains(source) {
+            self.again.insert(source.to_string());
+            return;
+        }
+        let Some(job) = self.book.job(source, &here()) else {
+            return;
+        };
+        self.syncing.insert(source.to_string());
+        cx.notify();
+        let (transport, keys) = (self.transport.clone(), self.keys.clone());
+        cx.spawn(async move |this, cx| {
+            let id = job.source.id.clone();
+            let report = cx
+                .background_spawn(async move {
+                    match signed_in(&job.source, &*keys) {
+                        // Without its password there is nothing to try.
+                        Ok(Auth::None) if matches!(job.source.kind, Kind::Dav { .. }) => {
+                            Err(Failure::SignIn)
+                        }
+                        Ok(auth) => Ok(job.run(transport, auth)),
+                        Err(why) => {
+                            eprintln!("nimbra: the calendar's password could not be read: {why:#}");
+                            Err(Failure::SignIn)
+                        }
+                    }
+                })
+                .await;
+            this.update(cx, |this, cx| this.synced(&id, report, cx))
+                .ok();
+        })
+        .detach();
+    }
+
+    fn synced(&mut self, id: &str, report: Result<Report, Failure>, cx: &mut Context<Self>) {
+        self.syncing.remove(id);
+        let failure = match report {
+            Ok(report) => {
+                let failure = report.failure.clone();
+                let (dirty, refused) = self.book.take(report, &here());
+                self.refused.extend(refused);
+                self.keep(dirty, cx);
+                self.due_until = None;
+                failure
+            }
+            Err(failure) => Some(failure),
+        };
+        match failure {
+            Some(failure) if self.book.source(id).is_some() => {
+                self.problems.insert(id.to_string(), failure);
+            }
+            Some(_) => {}
+            None => {
+                self.problems.remove(id);
+                self.updated = Some(Timestamp::now());
+            }
+        }
+        if self.again.remove(id) {
+            self.sync(id, cx);
+        }
+        cx.notify();
+    }
+
+    // ----------------------------------------------------------------------- reminders
+
+    /// Says what came due since the last look. After a long sleep, or a while closed, only
+    /// for events that are not over.
+    fn remind(&mut self, now: Timestamp, cx: &mut Context<Self>) {
+        let Some(since) = self.reminded else { return };
+        if self.sample || now <= since {
+            return;
+        }
+        if self.due_until.is_none_or(|until| until <= now) {
+            let until = now.checked_add(AHEAD).unwrap_or(now);
+            self.due = self.book.reminders(since, until, &here());
+            self.due_until = Some(until);
+        }
+        let ready = self.due.iter().take_while(|(at, _)| *at <= now).count();
+        self.reminded = Some(now);
+        if ready == 0 {
+            return;
+        }
+        let ready: Vec<Seen> = self
+            .due
+            .drain(..ready)
+            .filter(|(at, seen)| *at > since && seen.at.end >= now)
+            .map(|(_, seen)| seen)
+            .collect();
+        if let Some(store) = &self.store {
+            store.save_soon(REMINDED, now);
+        }
+        if !ready.is_empty() {
+            cx.emit(DeskEvent::Remind(ready));
+        }
+    }
+
+    // ------------------------------------------------------------------ a new account
+
+    /// Looks for the calendars of an account, with `password` or its mail account's.
+    pub fn find(
+        &self,
+        search: Search,
+        user: String,
+        name: String,
+        mail: Option<String>,
+        password: Option<String>,
+        cx: &App,
+    ) -> Task<Result<Found, Failure>> {
+        let (transport, keys) = (self.transport.clone(), self.keys.clone());
+        cx.background_spawn(async move {
+            let password = match (password, &mail) {
+                (Some(password), _) => Some(password),
+                (None, Some(mail)) => keys.password(mail).map_err(|why| {
+                    eprintln!("nimbra: the account's password could not be read: {why:#}");
+                    Failure::SignIn
+                })?,
+                (None, None) => None,
+            };
+            let auth = Auth::Password {
+                user: user.clone(),
+                password: password.ok_or(Failure::SignIn)?,
+            };
+            let (address, place) = net::find(&transport, &search, &auth)?;
+            Ok(Found {
+                address,
+                place,
+                user,
+                name,
+                mail,
+            })
+        })
+    }
+}
+
+/// An account's calendars, found but not added yet.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Found {
+    pub address: Url,
+    pub place: Place,
+    pub user: String,
+    pub name: String,
+    pub mail: Option<String>,
+}
+
+/// A name no other event has.
+pub fn fresh_uid() -> String {
+    let mut bytes = [0u8; 16];
+    if getrandom::fill(&mut bytes).is_err() {
+        let nanos = Timestamp::now().as_nanosecond() as u128;
+        bytes = nanos.to_le_bytes();
+    }
+    let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    format!("{hex}@nimbra")
+}

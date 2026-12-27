@@ -620,8 +620,11 @@ fn person(name: &str, address: &str) -> mail::Person {
 /// The sample "Design crit moved" invitation (`invite.ics`), which the sample mail has no
 /// account to download from: Add to Calendar opens this (`NIMBRA_DEMO`, screenshots).
 pub const SAMPLE_INVITE: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nimbra//Sample//EN\r\n\
-METHOD:PUBLISH\r\nBEGIN:VEVENT\r\nUID:design-crit-sample@nimbra.me\r\nDTSTAMP:20261212T120000Z\r\n\
+METHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:design-crit-sample@nimbra.me\r\nDTSTAMP:20261212T120000Z\r\n\
 DTSTART:20261217T140000\r\nDTEND:20261217T150000\r\nSUMMARY:Design crit\r\nLOCATION:Studio B\r\n\
+ORGANIZER;CN=Elena Brooks:mailto:elena@example.com\r\n\
+ATTENDEE;CN=Elena Brooks;PARTSTAT=ACCEPTED:mailto:elena@example.com\r\n\
+ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:luan@example.com\r\n\
 END:VEVENT\r\nEND:VCALENDAR\r\n";
 
 /// A sample attachment. Opening it needs an account, which sample mail has not (but for

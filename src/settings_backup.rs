@@ -35,6 +35,7 @@ const SAVING: &str = "saving";
 const AI: &str = "ai";
 const NOTES: &str = "notes";
 const DISPLAY: &str = "display";
+const IMAGES: &str = "images";
 
 /// The stores the accounts' filters are kept in (`Nimbra::filter_stores`).
 struct FilterStores {
@@ -105,11 +106,15 @@ impl Nimbra {
             tray: Some(crate::tray::for_backup()),
             saving: Some(self.save_to.clone()),
             ai: Some(crate::ai::settings::load().for_backup()),
-            notes: crate::notes::read(|notes| notes.for_backup(note_accounts(&self.settings))),
+            notes: crate::notes::read(|notes| notes.for_backup(account_addresses(&self.settings))),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::current(),
                 interface_size: Some(crate::ui::interface_size(self.settings.interface_zoom)),
             }),
+            images: Some(
+                self.image_prefs
+                    .for_backup(account_addresses(&self.settings)),
+            ),
         })?;
         backup::export_with(&self.settings, app, |id| {
             filters.get(id).cloned().unwrap_or_default()
@@ -122,6 +127,13 @@ impl Nimbra {
         let away = self.shown_away();
         let mut next = self.settings.clone();
         backup.apply(&mut next);
+        // The desktop app's own part, each checked as its own file is when read.
+        let part = app_part(&backup.app);
+        // A file from before remote images were held back unless asked for has Load remote
+        // images on whether anyone chose it or not: it never turns it on here.
+        if part.images.is_none() {
+            next.load_images &= self.settings.load_images;
+        }
         // Those that do more than keep a value go through their own setters first.
         self.set_theme(next.theme, cx);
         self.replace_colors(next.theme_colors, next.custom_colors.clone(), cx);
@@ -157,8 +169,6 @@ impl Nimbra {
         }
         // The file's Spaces, when it had some: the switcher, sidebar and keys at once.
         self.spaces_imported(away, cx);
-        // The Mac app's own part, each checked as its own file is when read.
-        let part = app_part(&backup.app);
         // Before the shortcuts, which bind the keys of both.
         if let Some(actions) = part.quick_actions {
             crate::quick_actions::set_current(actions);
@@ -199,8 +209,16 @@ impl Nimbra {
             crate::ai::settings::change(|here| *here = ai.restored_over(here));
         }
         if let Some(notes) = part.notes {
-            crate::notes::restore(notes.by_ids(note_accounts(&self.settings)));
+            crate::notes::restore(notes.by_ids(account_addresses(&self.settings)));
         }
+        if let Some(images) = part.images
+            && self
+                .image_prefs
+                .restore(&images, account_addresses(&self.settings))
+        {
+            crate::image_prefs::save(&self.image_prefs);
+        }
+        self.images_setting_changed(cx);
         if let Some(display) = part.display {
             // The engine keeps interface sizes to its own steps (175% at most): the app's
             // own part has the size as it was picked.
@@ -603,6 +621,9 @@ struct AppPart {
     /// Settings › Appearance: the system's text size followed, the contrast, Sidebar
     /// transparency, and the interface size as picked (`display_prefs.rs`).
     display: Option<DisplayPart>,
+    /// Settings › Reading: each account's own switch for remote images, by its address
+    /// (`image_prefs.rs`).
+    images: Option<crate::image_prefs::ByAddress>,
 }
 
 /// The app's part of Appearance that follows the system's display settings.
@@ -636,6 +657,7 @@ fn app_values(
         (AI, json(&part.ai)?),
         (NOTES, json(&part.notes)?),
         (DISPLAY, json(&part.display)?),
+        (IMAGES, json(&part.images)?),
     ];
     Ok(parts
         .into_iter()
@@ -671,11 +693,14 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
         ai: read(app, AI),
         notes: read(app, NOTES),
         display: read(app, DISPLAY),
+        images: read(app, IMAGES),
     }
 }
 
-/// Each account's id and address, which a backup's notes go by.
-fn note_accounts(settings: &nimbra_core::settings::Settings) -> impl Iterator<Item = (&str, &str)> {
+/// Each account's id and address, which a backup's notes and image switches go by.
+fn account_addresses(
+    settings: &nimbra_core::settings::Settings,
+) -> impl Iterator<Item = (&str, &str)> {
     let accounts = settings.accounts.iter();
     accounts.map(|a| (a.id.as_str(), a.email.as_str()))
 }
@@ -1149,6 +1174,11 @@ mod tests {
                     sidebar_transparency: false,
                 },
                 interface_size: Some(200),
+            }),
+            images: Some({
+                let mut images = crate::image_prefs::ImagePrefs::default();
+                images.set("id-1", true);
+                images.for_backup([("id-1", "ana@example.com")].into_iter())
             }),
         }
     }

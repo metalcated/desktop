@@ -581,6 +581,9 @@ impl Nimbra {
                 }
                 this.settings = candidate;
                 let id = std::mem::take(&mut staged.id);
+                if this.image_prefs.rename(&old, &id) {
+                    crate::image_prefs::save(&this.image_prefs);
+                }
                 let token = std::mem::take(&mut staged.token);
                 let record = Interrupted {
                     old: old.clone(),

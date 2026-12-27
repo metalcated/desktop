@@ -2346,6 +2346,18 @@ fn row(t: &Theme, label: &str, detail: &str, control: impl IntoElement) -> AnyEl
     )
 }
 
+/// Reading: what a list of whose images always load means, under it.
+fn images_note(id: &'static str, says: String, t: &Theme) -> AnyElement {
+    div()
+        .id(id)
+        .role(Role::Label)
+        .aria_label(says.clone())
+        .px(dp(4.))
+        .mt(dp(-4.))
+        .child(meta(says, t.text3))
+        .into_any_element()
+}
+
 /// A row with no control (an empty list, an answer): its words read as text.
 fn note_row(t: &Theme, label: &str, detail: &str) -> AnyElement {
     drew_title(label);
@@ -6628,7 +6640,7 @@ impl SettingsWindow {
                     n.original = n.settings.original_view;
                 },
             ),
-            self.toggle(
+            self.setting_row(
                 t,
                 setting!(
                     Reading,
@@ -6636,16 +6648,12 @@ impl SettingsWindow {
                     "settings-images",
                     "settings-images-detail"
                 ),
-                images,
-                cx,
-                |n| {
-                    n.settings.load_images = !n.settings.load_images;
-                    // The open conversation's follow, except where they always wait.
-                    n.original_images = n.settings.load_images
-                        && !n
-                            .mails
-                            .get(n.selected)
-                            .is_some_and(super::reading::images_wait);
+                |id| {
+                    switch(t, id, images)
+                        .stop(self.stops.get(id, cx).tab_stop(true).round(10.5), t)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.owner.update(cx, |n, cx| n.toggle_load_images(cx));
+                        }))
                 },
             ),
             self.toggle(
@@ -6667,8 +6675,58 @@ impl SettingsWindow {
         ];
         rows.extend(duplicates_row);
         let mut out = vec![group(t, None, rows)];
+        out.extend(self.images_in(t, cx));
         out.extend(self.images_from(t, cx));
         out
+    }
+
+    /// Reading › Always load images in: a switch for each account, whose mail loads its
+    /// remote images although Load remote images is off. Shown with that on too, as the
+    /// list of senders under it is (`images_from`).
+    fn images_in(&mut self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let n = self.owner.read(cx);
+        let accounts: Vec<_> = n
+            .settings
+            .accounts
+            .iter()
+            .map(|a| {
+                let on = n.image_prefs.is_on(&a.id);
+                (a.id.clone(), a.shown_name().to_owned(), a.email.clone(), on)
+            })
+            .collect();
+        if accounts.is_empty() {
+            return Vec::new();
+        }
+        let setting = setting!(
+            Reading,
+            "images-in",
+            "settings-images-in",
+            "settings-images-in-what",
+            keywords = ["remote images", "account"],
+            available = |n| !n.settings.accounts.is_empty()
+        );
+        let what = setting.detail();
+        let switches = accounts
+            .into_iter()
+            .enumerate()
+            .map(|(i, (id, name, email, on))| {
+                let detail = if name == email { "" } else { &email };
+                let key = ("images-in-account", i);
+                let control = switch(t, key, on)
+                    .spoken(name.clone(), detail)
+                    .debug_selector(move || format!("images-in-account-{i}"))
+                    .stop(self.stops.get(key, cx).round(10.5), t)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.owner
+                            .update(cx, |n, cx| n.set_account_images(&id, !on, cx));
+                    }));
+                row(t, &name, detail, control)
+            })
+            .collect();
+        vec![
+            self.setting_group(t, setting, group(t, None, switches), cx),
+            images_note("images-in-note", what.to_string(), t),
+        ]
     }
 
     /// Reading › Always load images from: the senders and domains whose remote images load
@@ -6686,16 +6744,7 @@ impl SettingsWindow {
         );
         let what = trusted.detail();
         let how = t!("settings-images-from-how");
-        let note = |says: String| {
-            div()
-                .id("images-from-note")
-                .role(Role::Label)
-                .aria_label(says.clone())
-                .px(dp(4.))
-                .mt(dp(-4.))
-                .child(meta(says, t.text3))
-                .into_any_element()
-        };
+        let note = |says: String| images_note("images-from-note", says, t);
         if entries.is_empty() {
             return vec![
                 self.setting_group(

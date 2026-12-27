@@ -47,7 +47,7 @@ by the app (`src/webview/wpe/`), on both. See "Building and testing on Linux" an
 | Notifications | `src/notify.rs`, `src/notify_windows.rs`, `src/freedesktop.rs` | UserNotifications | toasts; a click comes back as a `nimbra:` link | Desktop Notifications over D-Bus (`freedesktop::notifications`) |
 | Unread count on the app's icon | `src/system.rs`, `src/taskbar.rs`, `src/tray_badge_windows.rs`, `src/freedesktop.rs` | the Dock's badge | a red count over the taskbar button and on the tray icon | Unity's LauncherEntry signal (GNOME's dock, KDE, Plank) |
 | Open at login | `src/system.rs`, `src/freedesktop.rs` | Login Items | not yet | an XDG autostart entry |
-| Sidebar glass | `src/blur.rs`, `src/wallpaper.rs`, `src/wallpaper_windows.rs`, `src/erase.rs` | blurred wallpaper | blurred wallpaper, drawn by the app; flat without transparency effects | the desktop's blur on Wayland, else flat |
+| Sidebar glass | `src/blur.rs`, `src/wallpaper.rs`, `src/wallpaper_windows.rs`, `src/erase.rs` | blurred wallpaper without its colors, or clear | blurred wallpaper without its colors, drawn by the app; flat without transparency effects | the desktop's blur on Wayland, or clear there, else flat |
 | Updates | `src/update.rs`, `src/update_windows.rs` | the DMG, checked by its Developer ID signature | the installer, checked by Nimbra's own Ed25519 signature | the package manager, or itself for the tarball and the AppImage |
 | Apple Contacts | `src/system_contacts.rs` | Contacts framework | none | none |
 | Window frame and title bar | `src/main.rs`, `src/csd.rs`, GPUI | the app's own | the system's | the system's; on a Wayland desktop that draws none (GNOME), the app's own |

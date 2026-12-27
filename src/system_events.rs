@@ -1297,8 +1297,8 @@ impl Nimbra {
     }
 
     /// Settings › Appearance: whether the system's text size is followed, the contrast,
-    /// Sidebar transparency and Sidebar icons; remembered (`display.json`), and followed at
-    /// once.
+    /// Sidebar transparency, its style and opacity, and Sidebar icons; remembered
+    /// (`display.json`), and followed at once.
     pub(super) fn set_display_prefs(
         &mut self,
         prefs: crate::display_prefs::DisplayPrefs,
@@ -1319,7 +1319,8 @@ impl Nimbra {
             cx.defer(move |cx| {
                 main.update(cx, |_, window, _| {
                     crate::blur::apply(window, crate::ui::sidebar_blur());
-                    #[cfg(target_os = "linux")]
+                    crate::wallpaper::follow_style();
+                    #[cfg(not(target_os = "windows"))]
                     window.set_background_appearance(crate::ui::main_window_background());
                 })
                 .ok();

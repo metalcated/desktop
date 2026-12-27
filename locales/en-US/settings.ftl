@@ -280,6 +280,13 @@ settings-custom-icons-plain = One color
 # A switch, after Sidebar icons.
 settings-sidebar-transparency = Sidebar transparency
 settings-sidebar-transparency-detail = Your desktop shows through the sidebar, unless contrast is increased or your system reduces transparency. Off, the sidebar is exactly your theme's color.
+# While it is on: a choice of two, then a slider in percent.
+settings-sidebar-style = Transparency style
+settings-sidebar-style-detail = Frosted softens what shows through. Clear shows what is behind the window as it is.
+settings-sidebar-style-frosted = Frosted
+settings-sidebar-style-clear = Clear
+settings-sidebar-opacity = Sidebar opacity
+settings-sidebar-opacity-detail = Lower lets more show through. At 100% the sidebar is exactly your theme's color.
 settings-custom-text = Text
 settings-custom-accent = Accent
 settings-custom-alert = Delete & alerts

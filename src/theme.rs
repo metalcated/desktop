@@ -73,17 +73,17 @@ pub struct Theme {
     pub heightened: bool,
 }
 
-/// How opaque the sidebar is: 88% over the blur on macOS, and on Linux where the desktop
-/// blurs what is behind windows; solid once Sidebar transparency is off, the system reduces
-/// transparency, the desktop has no blur or contrast is increased
-/// (`display_prefs::opaque_sidebar`). On Windows the window is opaque
+/// How opaque the sidebar is: as chosen (Settings › Appearance › Sidebar opacity) on macOS,
+/// and on Linux where the desktop blurs what is behind windows; solid once Sidebar
+/// transparency is off, the system reduces transparency, the desktop has no blur or contrast
+/// is increased (`display_prefs::opaque_sidebar`). On Windows the window is opaque
 /// (`ui::main_window_background`), and so is this colour: the app lays the blurred desktop
 /// picture over it (`wallpaper_windows`).
 fn sidebar_alpha() -> f32 {
-    if !cfg!(target_os = "windows") && !crate::display_prefs::opaque_sidebar() {
-        0.88
-    } else {
+    if cfg!(target_os = "windows") {
         1.
+    } else {
+        crate::display_prefs::sidebar_opacity()
     }
 }
 
@@ -873,6 +873,15 @@ impl Theme {
                 }
             }
             None => self,
+        }
+    }
+
+    /// The sidebar's colour whole, for what is drawn in it where nothing shows through:
+    /// Settings' own sidebar, and the pictures of the themes.
+    pub fn solid_sidebar(&self) -> Hsla {
+        Hsla {
+            a: 1.,
+            ..self.sidebar
         }
     }
 

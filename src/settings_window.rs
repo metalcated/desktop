@@ -310,7 +310,9 @@ pub(super) struct SettingsWindow {
     titled_in: crate::i18n::Language,
     tab: Tab,
     /// Appearance › Mail text size's slider.
-    text_slider: super::text_size::SliderState,
+    text_slider: super::slider::SliderState,
+    /// Appearance › Sidebar opacity's.
+    opacity_slider: super::slider::SliderState,
     pending_focus: Option<FocusHandle>,
     /// Signatures (Composing): the account shown, `None` for the default account (or the
     /// first).
@@ -868,6 +870,7 @@ impl SettingsWindow {
         }));
         let mut window = SettingsWindow {
             text_slider: Default::default(),
+            opacity_slider: Default::default(),
             owner,
             jmap_checks: Default::default(),
             mailboxes_listed: Default::default(),
@@ -2055,7 +2058,7 @@ impl Render for SettingsWindow {
                     .when(single && !listing, |d| d.hidden())
                     .h_full()
                     .pt(dp(SIDEBAR_TOP))
-                    .bg(t.sidebar)
+                    .bg(t.solid_sidebar())
                     .border_r_1()
                     .border_color(t.border)
                     .child(self.search_field(&t.in_sidebar(), window, cx))
@@ -2345,6 +2348,23 @@ fn row(t: &Theme, label: &str, detail: &str, control: impl IntoElement) -> AnyEl
         detail,
         control,
     )
+}
+
+/// Sidebar opacity's step with the keys, and for a screen reader, in percent.
+const OPACITY_STEP: u8 = 5;
+
+/// The next step from `percent`, up or down, on a multiple of it.
+fn opacity_step(percent: u8, up: bool) -> u8 {
+    let to = if up {
+        (percent / OPACITY_STEP + 1) * OPACITY_STEP
+    } else {
+        percent
+            .div_ceil(OPACITY_STEP)
+            .saturating_sub(1)
+            .saturating_mul(OPACITY_STEP)
+    };
+    let range = crate::display_prefs::OPACITY;
+    to.clamp(*range.start(), *range.end())
 }
 
 /// Reading: what a list of whose images always load means, under it.
@@ -4810,7 +4830,7 @@ impl SettingsWindow {
                         .flex_none()
                         .w(gpui::relative(0.3))
                         .h_full()
-                        .bg(th.sidebar)
+                        .bg(th.solid_sidebar())
                         .when(left, |d| d.rounded_l(dp(INNER)))
                         .border_r_1()
                         .border_color(th.border)
@@ -5358,6 +5378,13 @@ impl SettingsWindow {
                     }))
             },
         );
+        // While it is see-through: how, and how much.
+        let style_row = (display.sidebar_transparency
+            && crate::display_prefs::SidebarStyle::offered())
+        .then(|| self.sidebar_style_row(t, display, cx));
+        let opacity_row = display
+            .sidebar_transparency
+            .then(|| self.sidebar_opacity_row(t, display, cx));
         // Every window draws them, or not, from its next frame (`scrollbars.rs`).
         let scrollbars = crate::scrollbars::shown();
         let scrollbars_row = self.setting_row(
@@ -5472,6 +5499,8 @@ impl SettingsWindow {
                         .flatten(),
                 )
                 .chain([icons_row, transparency_row])
+                .chain(style_row)
+                .chain(opacity_row)
                 .collect(),
             ),
             group(
@@ -5854,6 +5883,165 @@ impl SettingsWindow {
                 },
             )
         })
+    }
+
+    /// Appearance › Colors, while the sidebar is see-through: the desktop blurred, without its
+    /// colours, or what is behind the window as it is (`display_prefs::SidebarStyle`).
+    fn sidebar_style_row(
+        &self,
+        t: &Theme,
+        display: crate::display_prefs::DisplayPrefs,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        use crate::display_prefs::{DisplayPrefs, SidebarStyle};
+        let setting = setting!(
+            Appearance,
+            "sidebar-style",
+            "settings-sidebar-style",
+            "settings-sidebar-style-detail",
+            keywords = [
+                "glass",
+                "blur",
+                "frosted",
+                "clear",
+                "translucent",
+                "wallpaper"
+            ],
+            target_id = |_| "sidebar-transparency".into(),
+            available = |_| SidebarStyle::offered()
+        );
+        self.setting_row(t, setting, |id| {
+            self.choice_with(
+                t,
+                id,
+                &setting.label(),
+                &[
+                    t!("settings-sidebar-style-frosted").as_ref(),
+                    t!("settings-sidebar-style-clear").as_ref(),
+                ],
+                SidebarStyle::ALL
+                    .iter()
+                    .position(|style| *style == display.sidebar_style)
+                    .unwrap_or(0),
+                cx,
+                move |this, i, cx| {
+                    let prefs = DisplayPrefs {
+                        sidebar_style: SidebarStyle::ALL[i],
+                        ..display
+                    };
+                    this.owner
+                        .update(cx, |n, cx| n.set_display_prefs(prefs, cx));
+                    cx.notify();
+                },
+            )
+        })
+    }
+
+    /// Under it, how opaque the sidebar's colour is: any percent with the pointer, by fives
+    /// with the keys. The sidebar follows as the thumb moves.
+    fn sidebar_opacity_row(
+        &self,
+        t: &Theme,
+        display: crate::display_prefs::DisplayPrefs,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        const ID: &str = "sidebar-opacity";
+        let setting = setting!(
+            Appearance,
+            "sidebar-opacity",
+            "settings-sidebar-opacity",
+            "settings-sidebar-opacity-detail",
+            keywords = [
+                "transparency",
+                "translucent",
+                "opaque",
+                "see-through",
+                "alpha"
+            ],
+            target_id = |_| "sidebar-transparency".into()
+        );
+        let (least, most) = (
+            *crate::display_prefs::OPACITY.start(),
+            *crate::display_prefs::OPACITY.end(),
+        );
+        let percent = display.sidebar_opacity;
+        // The others as they are by then: a drag goes on over many frames.
+        let set = |this: &mut Self, percent: u8, cx: &mut Context<Self>| {
+            let now = crate::display_prefs::current();
+            if now.sidebar_opacity == percent {
+                return;
+            }
+            let prefs = crate::display_prefs::DisplayPrefs {
+                sidebar_opacity: percent,
+                ..now
+            };
+            this.owner
+                .update(cx, |n, cx| n.set_display_prefs(prefs, cx));
+            cx.notify();
+        };
+        let me = cx.entity().downgrade();
+        let step = move |up: bool| {
+            let me = me.clone();
+            move |_: Option<&gpui::accesskit::ActionData>, _: &mut Window, cx: &mut App| {
+                me.update(cx, |this, cx| set(this, opacity_step(percent, up), cx))
+                    .ok();
+            }
+        };
+        let said = SharedString::from(format!("{percent}%"));
+        let slider = div()
+            .id(ID)
+            .role(Role::Slider)
+            .aria_label(setting.label())
+            .aria_value(said.clone())
+            .aria_numeric_value(f64::from(percent))
+            .aria_min_numeric_value(f64::from(least))
+            .aria_max_numeric_value(f64::from(most))
+            .aria_numeric_value_step(f64::from(OPACITY_STEP))
+            .on_a11y_action(gpui::AccessibleAction::Increment, step(true))
+            .on_a11y_action(gpui::AccessibleAction::Decrement, step(false))
+            .stop(self.stops.get(ID, cx), t)
+            .key_context("SettingsChoice")
+            .on_action(cx.listener(move |this, _: &OptionPrev, _, cx| {
+                set(this, opacity_step(percent, false), cx);
+            }))
+            .on_action(cx.listener(move |this, _: &OptionNext, _, cx| {
+                set(this, opacity_step(percent, true), cx);
+            }))
+            // As wide as Mail text size's.
+            .w_full()
+            .max_w(dp(220.))
+            .flex()
+            .items_center()
+            .gap(dp(12.))
+            .h(dp(22.))
+            .child(super::slider::track(
+                t,
+                "sidebar-opacity-track",
+                f32::from(percent - least) / f32::from(most - least),
+                &[],
+                &self.opacity_slider,
+                cx,
+                move |this: &mut Self, along, cx| {
+                    let percent = f32::from(least) + along * f32::from(most - least);
+                    set(this, percent.round() as u8, cx);
+                },
+            ))
+            // Room for the widest, so the track keeps its length.
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .justify_end()
+                    .w(dp(36.))
+                    .text_color(t.text2)
+                    .child(said),
+            );
+        let row = if self.room < 220. + 16. + 240. {
+            stacked_row
+        } else {
+            row
+        };
+        row(t, &setting.label(), &setting.detail(), slider)
     }
 
     /// Appearance › Colors with Custom picked: a preset to start from, light or dark, the
@@ -12727,7 +12915,7 @@ fn custom_preview(th: &Theme, accent: u32) -> Div {
                 .w(gpui::relative(0.28))
                 // GPUI clips to a rectangle: its own outer corners are rounded to fit.
                 .rounded_l(dp(INNER))
-                .bg(side.sidebar)
+                .bg(side.solid_sidebar())
                 .border_r_1()
                 .border_color(side.border)
                 .flex()
@@ -12985,7 +13173,7 @@ fn window_picture(t: &Theme, look: ListLook) -> Div {
                 .h_full()
                 // GPUI clips to a rectangle: its own outer corners are rounded to fit.
                 .rounded_l(dp(INNER))
-                .bg(t.sidebar)
+                .bg(t.solid_sidebar())
                 .border_r_1()
                 .border_color(t.border),
         )

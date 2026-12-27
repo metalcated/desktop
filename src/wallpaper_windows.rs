@@ -4,9 +4,11 @@
 //! The window stays opaque: Windows' own materials need DirectComposition, which Nimbra
 //! turns off for WebView2, and Acrylic turns solid once another app is in front. So the
 //! sidebar keeps its solid colour (`theme::sidebar_alpha`), and the picture is laid over it
-//! at `SHOWS`, which comes out as the Mac's sidebar over its picture does.
+//! as faintly as Sidebar opacity leaves (`shows`), which comes out as the Mac's sidebar over
+//! its picture does.
 //!
-//! Each monitor's picture is read and blurred once, small, off the main thread (`reload`);
+//! Each monitor's picture is read, blurred and stripped of its colours (`grey`) once, small,
+//! off the main thread (`reload`);
 //! again when the picture (`watch`) or the monitors (`display_windows`) change. What is
 //! behind the sidebar is cut out of it as the sidebar is drawn (`cut`), some thousand pixels,
 //! which follows the window as it moves. Without a picture the sidebar is solid.
@@ -15,8 +17,11 @@
 
 use image::{Rgba, RgbaImage, imageops};
 
-/// How much of the picture shows: what the Mac's sidebar, at 88%, leaves of it.
-const SHOWS: f32 = 0.12;
+/// How much of the picture shows: what the Mac's sidebar leaves of it.
+fn shows() -> f32 {
+    1. - crate::display_prefs::sidebar_opacity()
+}
+
 /// How much the picture is blurred, in points, as on a Mac.
 const BLUR: f32 = 40.;
 /// The longest side of a monitor's blurred picture, and its size to the monitor's at most.
@@ -85,9 +90,20 @@ fn placed(fit: Position, size: (f32, f32), monitor: Area, desktop: Area) -> Area
 }
 
 /// How much of the picture to lay over a fade that hides `covered` of the rows with the
-/// sidebar's plain colour, so that a bare stretch comes out as it was.
-fn over_fade(covered: f32) -> f32 {
-    SHOWS * covered / (1. - SHOWS * (1. - covered))
+/// sidebar's plain colour, so that a bare stretch, where `shows` of it is laid, comes out as
+/// it was.
+fn over_fade(shows: f32, covered: f32) -> f32 {
+    shows * covered / (1. - shows * (1. - covered))
+}
+
+/// `picture`'s light and dark alone, as on a Mac: in colour, it tinted the sidebar in bands
+/// of every colour it has.
+fn grey(mut picture: RgbaImage) -> RgbaImage {
+    for pixel in picture.pixels_mut() {
+        let light = image::Pixel::to_luma(pixel)[0];
+        *pixel = Rgba([light, light, light, pixel[3]]);
+    }
+    picture
 }
 
 /// `monitor` as Windows draws it, small and blurred: `picture` laid on `color`. `dpi` is the
@@ -222,7 +238,7 @@ mod system {
     };
     use windows::core::{PCWSTR, PWSTR, w};
 
-    use super::{Area, CUT, Position, SHOWS, blurred, cut, over_fade};
+    use super::{Area, CUT, Position, blurred, cut, grey, over_fade, shows};
     use crate::erase::Edge;
     use crate::integration::{Event, colorref_to_rgb, post};
 
@@ -254,6 +270,7 @@ mod system {
     struct Of {
         reading: u64,
         area: Area,
+        shows: f32,
         strength: f32,
     }
 
@@ -332,7 +349,7 @@ mod system {
                 |_, _, _| {},
                 move |bounds, _, window, _| {
                     let radius = radius * crate::ui::zoom();
-                    paint(Part::Whole, bounds, radius, 1., |_| SHOWS, window);
+                    paint(Part::Whole, bounds, radius, 1., |shows, _| shows, window);
                 },
             )
             .absolute()
@@ -350,7 +367,7 @@ mod system {
             canvas(
                 |_, _, _| {},
                 move |bounds, _, window, _| {
-                    paint(Part::Rail, bounds, 0., 1., |_| SHOWS, window);
+                    paint(Part::Rail, bounds, 0., 1., |shows, _| shows, window);
                 },
             )
             .absolute()
@@ -379,9 +396,9 @@ mod system {
                         Edge::Bottom => (Part::Bottom, false),
                         _ => (Part::Top, true),
                     };
-                    let covered = move |down: f32| {
+                    let covered = move |shows: f32, down: f32| {
                         let from_edge = if top { down } else { 1. - down };
-                        over_fade(strength * crate::erase::covered(from_edge))
+                        over_fade(shows, strength * crate::erase::covered(from_edge))
                     };
                     paint(part, bounds, 0., strength, covered, window);
                 },
@@ -397,14 +414,14 @@ mod system {
         })
     }
 
-    /// Paints what is behind `bounds`, as opaque as `opacity` says (0 to 1 down the bounds,
-    /// the same for the same `strength`).
+    /// Paints what is behind `bounds`, as opaque as `opacity` says (of how much of the
+    /// picture shows, and 0 to 1 down the bounds; the same for the same `strength`).
     fn paint(
         part: Part,
         bounds: Bounds<Pixels>,
         radius: f32,
         strength: f32,
-        opacity: impl Fn(f32) -> f32,
+        opacity: impl Fn(f32, f32) -> f32,
         window: &mut gpui::Window,
     ) {
         if ASKED.load(Ordering::Relaxed) == 0 {
@@ -428,9 +445,11 @@ mod system {
         else {
             return;
         };
+        let shows = shows();
         let of = Of {
             reading,
             area,
+            shows,
             strength,
         };
         let slot = part as usize;
@@ -459,7 +478,7 @@ mod system {
             };
             let size = (across as u32 + 2, down as u32 + 2);
             let pixels = cut(&monitor.small, monitor.area, wider, size, |row| {
-                opacity((row as f32 - 0.5) / down)
+                opacity(shows, (row as f32 - 0.5) / down)
             });
             let image = Arc::new(gpui::RenderImage::new([image::Frame::new(pixels)]));
             let old = CUTS.with_borrow_mut(|cuts| cuts[slot].replace((of, image.clone())));
@@ -582,7 +601,7 @@ mod system {
                 }
                 monitors.push(Monitor {
                     area,
-                    small: blurred(picture, [r, g, b], fit, area, whole, dpi),
+                    small: grey(blurred(picture, [r, g, b], fit, area, whole, dpi)),
                 });
             }
             Ok(monitors)
@@ -688,12 +707,50 @@ mod tests {
     #[test]
     fn a_fade_leaves_the_bare_sidebar_as_it_was() {
         // A white picture over a black sidebar: what shows is the share of the picture.
-        for step in 0..=20 {
-            let covered = step as f32 / 20.;
-            let left = SHOWS * (1. - covered);
-            let laid = over_fade(covered);
-            assert!((left * (1. - laid) + laid - SHOWS).abs() < 1e-5);
+        for shows in [0.12, 0.5, 0.9] {
+            for step in 0..=20 {
+                let covered = step as f32 / 20.;
+                let left = shows * (1. - covered);
+                let laid = over_fade(shows, covered);
+                assert!((left * (1. - laid) + laid - shows).abs() < 1e-5);
+            }
         }
+    }
+
+    #[test]
+    fn the_picture_shows_as_sidebar_opacity_leaves_it() {
+        use crate::display_prefs::{DisplayPrefs, set};
+        assert!((shows() - 0.12).abs() < 1e-5);
+        set(DisplayPrefs {
+            sidebar_opacity: 40,
+            ..DisplayPrefs::default()
+        });
+        assert!((shows() - 0.6).abs() < 1e-5);
+        set(DisplayPrefs::default());
+    }
+
+    #[test]
+    fn a_colourful_picture_leaves_only_light_and_dark() {
+        let colours = [
+            [255, 0, 0],
+            [0, 255, 0],
+            [0, 0, 255],
+            [255, 255, 255],
+            [0; 3],
+        ];
+        let picture = RgbaImage::from_fn(5, 1, |x, _| {
+            let [r, g, b] = colours[x as usize];
+            Rgba([r, g, b, 200])
+        });
+        let plain = grey(picture);
+        for pixel in plain.pixels() {
+            assert!(pixel[0] == pixel[1] && pixel[1] == pixel[2], "{pixel:?}");
+            assert_eq!(pixel[3], 200);
+        }
+        // Green is lighter than red, and red than blue; white and black stay.
+        let light = |x| plain.get_pixel(x, 0)[0];
+        assert!(light(1) > light(0) && light(0) > light(2));
+        assert_eq!((light(3), light(4)), (255, 0));
     }
 
     #[test]

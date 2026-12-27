@@ -1,6 +1,6 @@
 //! Settings › Appearance and the system's display settings (`display_prefs.rs`): every
-//! interface size on offer, the system's text size followed or not, the contrast; and at
-//! 200% on a small screen, what still fits the window.
+//! interface size on offer, the system's text size followed or not, the contrast, Sidebar
+//! transparency; and at 200% on a small screen, what still fits the window.
 
 use super::*;
 use crate::app::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
@@ -109,6 +109,66 @@ fn the_systems_text_size_and_contrast_are_followed_unless_chosen_otherwise() {
         Contrast::Increased
     );
     assert!(crate::display_prefs::increased_contrast());
+    assert!(crate::display_prefs::opaque_sidebar());
+    crate::display_prefs::set(DisplayPrefs::default());
+}
+
+#[test]
+fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again() {
+    use crate::theme::{Colors, Theme, c, preset_hexes};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let sidebar = || Theme::of_colors(Colors::Nimbra, true).sidebar;
+    let (_settings, mut scx) = open_appearance(&nimbra, cx);
+
+    // On unless turned off: the desktop shows through, as before there was the switch.
+    let tree = A11yTree::of(&mut scx);
+    let switch = tree.expect("Switch", &t!("settings-sidebar-transparency"));
+    assert_eq!(switch.toggled(), Some("True"));
+    assert_eq!(
+        switch.description(),
+        Some(t!("settings-sidebar-transparency-detail").as_ref())
+    );
+    assert!(!crate::display_prefs::opaque_sidebar());
+    let see_through = sidebar();
+    // Windows draws the desktop picture over a solid colour (`wallpaper_windows`).
+    assert_eq!(see_through.a < 1., !cfg!(target_os = "windows"));
+    assert_eq!(crate::ui::sidebar_blur(), 40);
+
+    // Off: the theme's colour and nothing under it, at the normal contrast.
+    press(&mut scx, &switch);
+    redraw(&mut scx);
+    assert!(!crate::display_prefs::current().sidebar_transparency);
+    assert!(crate::display_prefs::opaque_sidebar());
+    assert!(!crate::display_prefs::increased_contrast());
+    assert_eq!(sidebar(), c(preset_hexes(Colors::Nimbra, true)[2], 1.));
+    assert_eq!(crate::ui::sidebar_blur(), 0);
+    if cfg!(target_os = "linux") {
+        assert_eq!(
+            crate::ui::main_window_background(),
+            gpui::WindowBackgroundAppearance::Opaque
+        );
+    }
+    let switch = A11yTree::of(&mut scx).expect("Switch", &t!("settings-sidebar-transparency"));
+    assert_eq!(switch.toggled(), Some("False"));
+
+    // On again: as it was.
+    press(&mut scx, &switch);
+    redraw(&mut scx);
+    assert_eq!(crate::display_prefs::current(), DisplayPrefs::default());
+    assert_eq!(sidebar(), see_through);
+
+    // On never overrides the accessibility settings.
+    crate::integration::set_display_options_for_tests(crate::integration::DisplayOptions {
+        reduce_transparency: true,
+        ..Default::default()
+    });
+    assert!(crate::display_prefs::opaque_sidebar());
+    crate::integration::set_display_options_for_tests(Default::default());
+    crate::display_prefs::set(DisplayPrefs {
+        contrast: Contrast::Increased,
+        ..DisplayPrefs::default()
+    });
     assert!(crate::display_prefs::opaque_sidebar());
     crate::display_prefs::set(DisplayPrefs::default());
 }

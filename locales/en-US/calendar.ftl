@@ -304,7 +304,9 @@ calendar-color-brown = Brown
 calendar-delete-calendar = Delete calendar
 calendar-delete-calendar-title = Delete “{ $name }”?
 calendar-delete-calendar-body = It is only on this device, so its events are gone for good.
-calendar-change-password = Change the password
+calendar-edit-account = Edit the account
+# Of an account whose address is that of one calendar.
+calendar-show-whole = Show all of its calendars
 calendar-sign-in-again = Sign in again
 calendar-remove-source = Remove from Nimbra
 calendar-remove-title = Remove { $name }?
@@ -330,6 +332,11 @@ calendar-user-example = you@example.com
 calendar-password = Password
 calendar-server = Server, if it is not found by itself
 calendar-server-example = caldav.example.com
+calendar-server-address = Server
+# Under the server's address, where an account is edited.
+calendar-server-note = The server’s address shows all of the account’s calendars. One calendar’s address shows only that one.
+# In the empty password field, where an account is edited.
+calendar-password-kept = Leave empty to keep it
 calendar-account-note = Many providers want an app password here, made in your account’s security settings.
 calendar-link = Link
 calendar-link-note = A link to an .ics file, or one that starts with webcal.
@@ -344,6 +351,9 @@ calendar-sign-in-as = Sign in again as { $user }.
 calendar-need-sign-in = Enter the address and the password.
 calendar-need-server = A user name alone does not say where to look: enter the server too.
 calendar-need-password = Enter the password.
+calendar-need-user = Enter the address or the user name.
+calendar-here-already = That account is here already.
+calendar-waits-there = Some changes have not reached this server yet. Sync first, then change the server.
 calendar-need-link = That is not a link to a calendar.
 calendar-need-name = Give it a name.
 # $host (String) - a server's name.

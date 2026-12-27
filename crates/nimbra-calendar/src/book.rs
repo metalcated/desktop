@@ -562,6 +562,74 @@ impl Book {
         (id, Dirty::index())
     }
 
+    /// Whether an account shows one calendar only, the one its address is of.
+    pub fn is_one_calendar(&self, id: &str) -> bool {
+        let Some(Kind::Dav { home, .. }) = self.source(id).map(|s| &s.kind) else {
+            return false;
+        };
+        let mut own = self.index.calendars.iter().filter(|c| c.source == id);
+        own.any(|c| c.url.trim_end_matches('/') == home.trim_end_matches('/'))
+    }
+
+    /// Whether an account has changes its server does not have yet.
+    pub fn has_waiting(&self, id: &str) -> bool {
+        let of = |calendar: &str| self.calendar(calendar).is_some_and(|c| c.source == id);
+        self.index.waiting.iter().any(|w| of(&w.calendar))
+    }
+
+    /// Looks for an account's calendars at another address from now on, or as another user.
+    /// Those that are there too stay as they are, with their name, colour and events; its
+    /// next sync adds the others, and lets go of those that are not. `None`, and nothing
+    /// changed, when that account is here already.
+    pub fn move_dav(
+        &mut self,
+        id: &str,
+        address: &Url,
+        place: &Place,
+        user: &str,
+        mail: Option<&str>,
+    ) -> Option<Dirty> {
+        let taken = self.index.sources.iter().any(|s| {
+            s.id != id
+                && matches!(&s.kind, Kind::Dav { home, user: u, .. }
+                    if *home == place.home && u == user)
+        });
+        if taken {
+            return None;
+        }
+        let source = self.index.sources.iter_mut().find(|s| s.id == id)?;
+        let Kind::Dav { user: was, .. } = &source.kind else {
+            return None;
+        };
+        // Named after who signs in, unless it was given a name.
+        if source.name == *was {
+            source.name = user.to_string();
+        }
+        source.emails = place.emails.clone();
+        if user.contains('@') && !source.emails.iter().any(|e| e.eq_ignore_ascii_case(user)) {
+            source.emails.push(user.to_string());
+        }
+        source.invites = place.invites;
+        source.kind = Kind::Dav {
+            address: address.to_string(),
+            home: place.home.clone(),
+            user: user.to_string(),
+            mail: mail.map(str::to_string),
+        };
+        // Another server's are not asked for with this sign-in.
+        let host = |url: &str| Url::parse(url).ok().map(|u| u.origin());
+        let there = host(&place.home);
+        let gone: Vec<String> = self
+            .index
+            .calendars
+            .iter()
+            .filter(|c| c.source == id && host(&c.url) != there)
+            .map(|c| c.id.clone())
+            .collect();
+        self.forget(&gone);
+        Some(gone.iter().fold(Dirty::index(), |dirty, c| dirty.with(c)))
+    }
+
     /// Signs in with a password of its own from now on, no longer its mail account's.
     pub fn own_sign_in(&mut self, id: &str) -> Dirty {
         for source in &mut self.index.sources {
@@ -1712,6 +1780,60 @@ DTSTART:20261203T120000Z\r\nDTEND:20261203T130000Z\r\n{more}END:VEVENT\r\nEND:VC
         let old = Auth::Token("old".into());
         assert_eq!(run(&mut book, &old), Some(Failure::SignIn));
         assert_eq!(all(&book), ["Lunch"]);
+    }
+
+    #[test]
+    fn an_account_moves_to_all_of_its_calendars_and_keeps_the_one_it_had() {
+        let fake = Arc::new(Fake::new(Ways::default()));
+        fake.write(&format!("{WORK}a.ics"), &ics("a", "Lunch", ""));
+        let auth = Auth::Password {
+            user: "ann".into(),
+            password: "secret".into(),
+        };
+        let work = Url::parse(&format!("https://cal.example.com{WORK}")).unwrap();
+        let dav = Dav::new(fake.clone(), auth.clone(), &work);
+        let mut book = Book::default();
+        let one = dav.place(&work).unwrap();
+        let (source, _) = book.add_dav(&work, &one, "ann", "ann", None);
+        let sync = |book: &mut Book| {
+            let job = book.job(&source, &here()).unwrap();
+            let report = job.run(fake.clone(), auth.clone());
+            assert_eq!(report.failure, None);
+            book.take(report, &here());
+        };
+        sync(&mut book);
+        assert!(book.is_one_calendar(&source));
+        let had = book.calendars()[0].id.clone();
+        book.set_color(&had, 0x123456);
+
+        let all = dav.whole_place(&work).unwrap();
+        let home = Url::parse(&all.home).unwrap();
+        // Not yet sent, and not lost by the move.
+        book.add(&had, &draft("Ours", 4), "uid-ours", now(), &here())
+            .unwrap();
+        assert!(book.has_waiting(&source));
+        assert!(book.move_dav(&source, &home, &all, "ann", None).is_some());
+        assert_eq!(book.calendars().len(), 1);
+        sync(&mut book);
+        assert!(!book.is_one_calendar(&source) && !book.has_waiting(&source));
+        assert_eq!(fake.paths().len(), 2);
+        let calendars = book.calendars();
+        assert_eq!(calendars.len(), 2);
+        let kept = calendars.iter().find(|c| c.id == had).unwrap();
+        assert_eq!((kept.color, kept.url.as_str()), (0x123456, work.as_str()));
+        assert_eq!(super::tests::all(&book), ["Lunch", "Ours"]);
+
+        // The same account twice is once.
+        let (other, _) = book.add_dav(&work, &one, "ann", "ann", None);
+        assert!(book.move_dav(&other, &home, &all, "ann", None).is_none());
+        // On another server, none of the old one's calendars stay to be asked for there.
+        let away = Place {
+            home: "https://dav.example.org/ann/".into(),
+            ..all
+        };
+        let there = Url::parse(&away.home).unwrap();
+        assert!(book.move_dav(&source, &there, &away, "ann", None).is_some());
+        assert!(book.calendars().iter().all(|c| c.source != source));
     }
 
     #[test]

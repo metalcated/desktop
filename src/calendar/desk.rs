@@ -11,7 +11,7 @@ use nimbra_calendar::Url;
 use nimbra_calendar::book::{
     self, Book, Dirty, Files, Index, Key, Kind, Refused, Report, Seen, Source,
 };
-use nimbra_calendar::dav::{Auth, Failure, Place, Transport};
+use nimbra_calendar::dav::{Auth, Dav, Failure, Place, Transport};
 use nimbra_calendar::event::{Draft, Event};
 use nimbra_calendar::graph::{self, Graph};
 use nimbra_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
@@ -754,39 +754,70 @@ impl Desk {
 
     // ------------------------------------------------------------------ a new account
 
-    /// Looks for the calendars of an account, with `password` or its mail account's.
-    pub fn find(
-        &self,
-        search: Search,
-        user: String,
-        name: String,
-        mail: Option<String>,
-        password: Option<String>,
-        cx: &App,
-    ) -> Task<Result<Found, Failure>> {
+    /// Looks for the calendars of an account.
+    pub fn find(&self, look: Look, cx: &App) -> Task<Result<Found, Failure>> {
         let (transport, keys) = (self.transport.clone(), self.sign_ins.keys.clone());
         cx.background_spawn(async move {
-            let password = match (password, &mail) {
-                (Some(password), _) => Some(password),
-                (None, Some(mail)) => keys.password(mail).map_err(|why| {
+            let kept = |found: anyhow::Result<Option<String>>| {
+                let kept = found.map_err(|why| {
                     eprintln!("nimbra: the account's password could not be read: {why:#}");
                     Failure::SignIn
-                })?,
-                (None, None) => None,
+                })?;
+                kept.ok_or(Failure::SignIn)
+            };
+            let (password, mail) = match look.with {
+                With::Typed(password) => (password, None),
+                With::Mail(account) => (kept(keys.of_mail(&account))?, Some(account)),
+                With::Kept(source) => (kept(keys.password(&source))?, None),
             };
             let auth = Auth::Password {
-                user: user.clone(),
-                password: password.ok_or(Failure::SignIn)?,
+                user: look.user.clone(),
+                password,
             };
-            let (address, place) = net::find(&transport, &search, &auth)?;
+            let (address, place) = if look.whole {
+                let one = Url::parse(&look.search.typed).map_err(|_| Failure::NoCalendars)?;
+                let place = Dav::new(transport, auth, &one).whole_place(&one)?;
+                let home = Url::parse(&place.home).map_err(|_| Failure::NoCalendars)?;
+                (home, place)
+            } else {
+                net::find(&transport, &look.search, &auth)?
+            };
             Ok(Found {
                 address,
                 place,
-                user,
-                name,
+                user: look.user,
+                name: look.name,
                 mail,
             })
         })
+    }
+
+    /// The account `source` is where `found` says from now on, with a password of its own
+    /// when one was typed. False when that account is here already.
+    pub fn move_account(
+        &mut self,
+        source: &str,
+        found: &Found,
+        password: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let moved = self.book.move_dav(
+            source,
+            &found.address,
+            &found.place,
+            &found.user,
+            found.mail.as_deref(),
+        );
+        let Some(dirty) = moved else {
+            return false;
+        };
+        self.problems.remove(source);
+        self.changed(dirty, None, cx);
+        match password {
+            Some(password) => self.keep_password(source, password, cx),
+            None => self.sync(source, cx),
+        }
+        true
     }
 }
 
@@ -833,6 +864,27 @@ impl Desk {
             None => self.sync(&id, cx),
         }
     }
+}
+
+/// The password an account's calendars are looked for with.
+#[derive(Clone)]
+pub enum With {
+    Typed(String),
+    /// A mail account's.
+    Mail(String),
+    /// The one a calendar account has of its own.
+    Kept(String),
+}
+
+/// An account whose calendars are looked for.
+#[derive(Clone)]
+pub struct Look {
+    pub search: Search,
+    pub user: String,
+    pub name: String,
+    pub with: With,
+    /// The address is one calendar's, and all of its account's are wanted.
+    pub whole: bool,
 }
 
 /// An account's calendars, found but not added yet.

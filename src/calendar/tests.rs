@@ -25,6 +25,12 @@ impl Passwords {
         self.0.lock().unwrap().values().cloned().collect()
     }
 
+    /// A mail account's password, as signing in to its mail kept it.
+    pub(crate) fn keep_of_mail(&self, account: &str, password: &str) {
+        let mut all = self.0.lock().unwrap();
+        all.insert(format!("mail {account}"), password.into());
+    }
+
     pub(crate) fn names(&self) -> Vec<String> {
         self.0.lock().unwrap().keys().cloned().collect()
     }
@@ -46,7 +52,7 @@ impl Keys for Passwords {
     }
 
     fn of_mail(&self, account: &str) -> anyhow::Result<Option<String>> {
-        self.password(account)
+        self.password(&format!("mail {account}"))
     }
 }
 

@@ -832,3 +832,126 @@ fn an_accounts_own_password_syncs_from_the_keychain() {
     open.sees("ListItem", "Dinner");
     assert!(!open.has("Button", "Sign in"));
 }
+
+#[test]
+fn an_open_email_s_page_goes_while_the_calendar_shows() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.nimbra.update(open.cx, |n, cx| {
+        n.mails[0].row.html = Some("<p>an email</p>".into());
+        n.mails[0].row.loaded = true;
+        n.open(0);
+        n.open_selected(cx);
+    });
+    redraw(open.cx);
+    let on_top = |open: &mut Open| open.nimbra.read_with(open.cx, |n, _| n.original_shown());
+    assert!(on_top(&mut open));
+    // Drawn by the system over all the app draws, so it has to be told to go.
+    open.press("Button", "Calendar");
+    assert!(!on_top(&mut open));
+    open.nimbra.update(open.cx, |n, cx| n.leave_calendar(cx));
+    redraw(open.cx);
+    assert!(on_top(&mut open));
+}
+
+#[test]
+fn a_mail_account_s_password_adds_its_calendars() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    let id = open.nimbra.update(open.cx, |n, _| {
+        n.settings.accounts[0].servers = Some(super::app_tests::imap_servers("ann"));
+        n.settings.accounts[0].id.clone()
+    });
+    open.passwords.keep_of_mail(&id, "secret");
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press("Button", "me@example.com");
+    open.sees("Button", "Synced at");
+    // The mail's own is used, and no copy of it is made.
+    assert_eq!(open.passwords.names().len(), 1);
+}
+
+/// One calendar's address shows it alone: from the account's menu, all of them show, and the
+/// one there was stays as it was.
+#[test]
+fn an_account_of_one_calendar_shows_all_of_them_when_asked() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Another account");
+    open.types("ann");
+    open.keys("tab");
+    open.types("secret");
+    open.keys("tab");
+    open.types(&format!("https://cal.example.com{WORK}"));
+    open.press("Button", "Add");
+    open.sees("CheckBox", "Work & play");
+    assert!(!open.has("CheckBox", "shared"));
+    let had = open.desk(|desk, _| desk.book().calendars()[0].id.clone());
+
+    open.press("Button", "Options for ann");
+    open.press("MenuItem", "Show all of its calendars");
+    open.sees("CheckBox", "shared");
+    open.sees("CheckBox", "Work & play");
+    open.sees("Button", "Synced at");
+    assert!(!open.has("Dialog", "Edit the account"));
+    let there = open.desk(|desk, _| desk.book().calendars().iter().any(|c| c.id == had));
+    assert!(there && open.desk(|desk, _| desk.book().sources().len()) == 1);
+    // It has them all now, so there is nothing more to offer.
+    open.press("Button", "Options for ann");
+    assert!(!open.has("MenuItem", "Show all of its calendars"));
+}
+
+#[test]
+fn an_account_s_address_and_password_can_be_changed() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    let edit = |open: &mut Open| {
+        open.press("Button", "Options for ann");
+        open.press("MenuItem", "Edit the account");
+    };
+    // To one calendar, by its address: the password is the one there is.
+    edit(&mut open);
+    open.keys("secondary-a");
+    open.types(&format!("https://cal.example.com{WORK}"));
+    open.press("Button", "Save");
+    assert!(!open.has("Dialog", "Edit the account"));
+    open.synced();
+    assert!(!open.has("CheckBox", "shared"));
+    // And back, by the server's name.
+    edit(&mut open);
+    open.keys("secondary-a");
+    open.types("cal.example.com");
+    open.press("Button", "Save");
+    open.synced();
+    open.sees("CheckBox", "shared");
+    // Another server is not sent the password of this one.
+    open.server.asked();
+    edit(&mut open);
+    open.keys("secondary-a");
+    open.types("dav.example.org");
+    open.press("Button", "Save");
+    open.sees("Alert", "Enter the password.");
+    assert!(open.server.asked().is_empty());
+    // A wrong one is said to be, and the account stays as it was.
+    open.keys("tab");
+    open.keys("tab");
+    open.types("guess");
+    open.press("Button", "Save");
+    open.sees("Alert", "The server did not take the password.");
+    open.press("Button", "Cancel");
+    open.keys("secondary-r");
+    open.synced();
+    open.sees("Button", "Synced at");
+    // Only the password is new.
+    open.server.state.lock().unwrap().password = "newer".into();
+    edit(&mut open);
+    open.keys("tab");
+    open.keys("tab");
+    open.types("newer");
+    open.press("Button", "Save");
+    open.synced();
+    open.sees("Button", "Synced at");
+    assert_eq!(open.passwords.kept(), ["newer"]);
+}

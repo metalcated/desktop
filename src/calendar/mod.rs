@@ -7,6 +7,7 @@
 //!   said; none of them draws.
 //! - `net`, `signin`, `keys`: the way to the network, signing in on Microsoft's or Google's
 //!   page, and the system's keychain.
+//! - `phone`: what a phone set up from here gets.
 //! - `grids`, `side`: the views, and the column with the small month and the calendars.
 //! - `sheets`, `editor`, `popup`: an event's card, the questions, the event editor, adding
 //!   an account, and the menus they open.
@@ -19,6 +20,7 @@ mod keys;
 mod layout;
 mod net;
 mod pane;
+mod phone;
 mod popup;
 mod prefs;
 mod sample;

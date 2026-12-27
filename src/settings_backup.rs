@@ -15,6 +15,7 @@ use crate::store::Store;
 use gpui::Role;
 use nimbra_core::backup::{self, Backup, FilterPlan, Plan};
 use nimbra_core::filters::{self, Filter};
+use nimbra_core::phone_setup::SignIns;
 
 /// A file picked to import, read and checked, waiting for the dialog's answer.
 pub(super) struct Import {
@@ -23,6 +24,10 @@ pub(super) struct Import {
     /// The file's name, as the dialog quotes it.
     name: String,
 }
+
+/// A phone's settings, as a backup's bytes, the sign-ins that go after them, and what stays
+/// behind (`Nimbra::for_phone`).
+type ForPhone = (Vec<u8>, SignIns, settings_phone::Went);
 
 const SHORTCUTS: &str = "shortcuts";
 const QUICK_ACTIONS: &str = "quick_actions";
@@ -122,6 +127,74 @@ impl Nimbra {
         backup::export_with(&self.settings, app, |id| {
             filters.get(id).cloned().unwrap_or_default()
         })
+    }
+
+    /// What a phone set up from here gets (`settings_phone`), without the accounts and the
+    /// calendars `left_out` by their ids: the way to make it, off the main thread, as it reads
+    /// their filters and then their passwords and sign-ins. Nothing of those left out is in
+    /// it, nor what only a computer has.
+    pub(super) fn for_phone(
+        &self,
+        left_out: &HashSet<String>,
+        cx: &App,
+    ) -> impl FnOnce() -> anyhow::Result<ForPhone> + use<> {
+        let ids: Vec<&str> = self
+            .settings
+            .accounts
+            .iter()
+            .map(|a| a.id.as_str())
+            .filter(|id| !left_out.contains(*id))
+            .collect();
+        let ids = ids.as_slice();
+        let settings = backup::only_accounts(&self.settings, ids);
+        let app = app_values(&AppPart {
+            list: Some(self.look),
+            notes: crate::notes::read(|notes| notes.for_backup(account_addresses(&settings))),
+            images: Some(self.image_prefs.for_backup(account_addresses(&settings))),
+            ..AppPart::default()
+        });
+        let stores = self.filter_stores();
+        let calendars = self.calendar.desk.read(cx).for_phone();
+        let left_out = left_out.clone();
+        move || {
+            let accounts: Vec<(String, String)> = account_addresses(&settings)
+                .map(|(id, email)| (id.to_string(), email.to_string()))
+                .collect();
+            let (filters, without_filters) = stores.read(&accounts);
+            let bytes = backup::export_with(&settings, app?, |id| {
+                filters.get(id).cloned().unwrap_or_default()
+            })?;
+            let microsoft = crate::microsoft::Config::load();
+            let signed_in =
+                nimbra_core::phone_setup::stored_sign_ins(&settings.accounts, microsoft.as_ref());
+            let (calendars, looks) = calendars.read(
+                |id| left_out.contains(id),
+                |id| {
+                    let account = accounts.iter().find(|(account, _)| account == id);
+                    account.map(|(_, email)| email.clone())
+                },
+            );
+            let mut signed_out: Vec<String> = accounts
+                .into_iter()
+                .map(|(_, email)| email)
+                .filter(|email| !signed_in.iter().any(|s| s.email == *email))
+                .collect();
+            for calendar in calendars.iter().filter(|c| !c.is_signed_in()) {
+                if !signed_out.iter().any(|name| name == calendar.name()) {
+                    signed_out.push(calendar.name().to_string());
+                }
+            }
+            let sign_ins = SignIns {
+                accounts: signed_in,
+                calendars,
+                looks,
+            };
+            let went = settings_phone::Went {
+                signed_out,
+                without_filters,
+            };
+            Ok((bytes, sign_ins, went))
+        }
     }
 
     /// Puts a backup in place, and in effect at once.
@@ -865,7 +938,7 @@ fn saved_note(name: &str, unread: &[String]) -> String {
 }
 
 /// Addresses as a sentence lists them: "a", "a and b", "a, b and c".
-fn listed(items: &[String]) -> String {
+pub(super) fn listed(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [one] => one.clone(),

@@ -3653,3 +3653,155 @@ fn encrypted_dns_asks_the_server_picked_or_the_users_own_once_its_address_is_sav
     cx.run_until_parked();
     assert_eq!(field(cx), "tls://dns.example.net");
 }
+
+/// A phone that scanned `code`: what the computer gives it, once it answers.
+fn phone(
+    code: String,
+) -> std::thread::JoinHandle<
+    Result<nimbra_core::phone_setup::Received, nimbra_core::phone_setup::SetupError>,
+> {
+    std::thread::spawn(move || {
+        let never = std::sync::atomic::AtomicBool::new(false);
+        nimbra_core::phone_setup::receive(&code, "Jo's phone", &never, |_| {})
+    })
+}
+
+/// The dialog's looks at the phone, until `what` is there: the phone is on a clock of its own.
+fn until<T>(
+    settings: WindowHandle<SettingsWindow>,
+    cx: &mut VisualTestContext,
+    what: impl Fn(&settings_phone::PhoneSheet) -> Option<T>,
+) -> T {
+    let end = Instant::now() + Duration::from_secs(20);
+    loop {
+        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.run_until_parked();
+        let found = settings
+            .read_with(cx, |s, _| s.phone.as_ref().and_then(&what))
+            .expect("the Settings window is open");
+        if let Some(found) = found {
+            return found;
+        }
+        assert!(Instant::now() < end, "it did not come");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Settings › Accounts with the dialog open on a code: that code.
+fn phone_code(settings: WindowHandle<SettingsWindow>, cx: &mut VisualTestContext) -> String {
+    settings
+        .update(cx, |s, _, cx| s.show(Tab::Accounts, None, cx))
+        .unwrap();
+    cx.run_until_parked();
+    press(settings, cx, "phone-setup", "space");
+    until(settings, cx, |sheet| sheet.text())
+}
+
+/// Return pressed on the dialog's button `at`: 0 closes it, 1 does what it is for.
+fn press_dialog(settings: WindowHandle<SettingsWindow>, cx: &mut VisualTestContext, at: usize) {
+    settings
+        .update(cx, |s, window, cx| window.focus(&s.dialog_buttons[at], cx))
+        .unwrap();
+    cx.run_until_parked();
+    keys(settings, cx, "enter");
+    release(settings, cx, "enter");
+}
+
+#[test]
+fn a_phone_that_scans_the_code_gets_the_accounts_ticked_once_the_user_says_yes() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+        server_with("me@old.example", "o1"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    nimbra_core::servers::store_password(&ids[0], "work secret").unwrap();
+    nimbra_core::servers::store_password(&ids[2], "old secret").unwrap();
+    let link = nimbra_calendar::Url::parse("https://calendar.example/secret.ics").unwrap();
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.calendar.desk.update(cx, |desk, cx| {
+            let server = nimbra_calendar::fake::Fake::new(Default::default());
+            desk.ask(Arc::new(server), Default::default(), cx);
+            desk.add_link(&link, "Family", cx);
+        });
+    });
+    let settings = open_settings(&nimbra, cx);
+    let code = phone_code(settings, cx);
+    let phone = phone(code);
+    let number = until(settings, cx, |sheet| sheet.number());
+    assert_eq!(number.len(), 7, "{number}");
+    // Nothing goes by itself, nor with Return on the dialog.
+    keys(settings, cx, "enter");
+    release(settings, cx, "enter");
+    assert!(!phone.is_finished());
+    press(
+        settings,
+        cx,
+        SharedString::from(format!("phone-account-{}", ids[2])),
+        "space",
+    );
+    press_dialog(settings, cx, 1);
+    let went = until(settings, cx, |sheet| sheet.went());
+    let received = phone.join().unwrap().expect("the phone has them");
+
+    let backup = nimbra_core::backup::Backup::read(&received.settings).unwrap();
+    let emails: Vec<&str> = backup.accounts.iter().map(|a| a.email.as_str()).collect();
+    assert_eq!(emails, ["me@work.example", "me@home.example"]);
+    let sign_ins = &received.sign_ins;
+    assert_eq!(sign_ins.accounts.len(), 1);
+    assert_eq!(sign_ins.accounts[0].email, "me@work.example");
+    let calendars: Vec<&str> = sign_ins.calendars.iter().map(|c| c.name()).collect();
+    assert_eq!(calendars, ["Family"]);
+    // It says which of them the phone has to sign in to.
+    assert_eq!(went.signed_out, ["me@home.example"]);
+    keys(settings, cx, "escape");
+    assert!(settings.read_with(cx, |s, _| s.phone.is_none()).unwrap());
+}
+
+#[test]
+fn a_phone_told_no_gets_nothing_and_its_code_is_over() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    let code = phone_code(settings, cx);
+    let asks = phone(code.clone());
+    until(settings, cx, |sheet| sheet.number());
+    // Don't send.
+    press_dialog(settings, cx, 0);
+    assert!(settings.read_with(cx, |s, _| s.phone.is_none()).unwrap());
+    assert!(asks.join().unwrap().is_err());
+    // The next time it is another code.
+    let next = phone_code(settings, cx);
+    assert_ne!(next, code);
+}
+
+#[test]
+fn a_click_beside_the_code_leaves_it_up_and_nothing_can_be_sent_with_every_switch_off() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    let code = phone_code(settings, cx);
+    let mut scx = VisualTestContext::from_window(settings.into(), cx);
+    scx.simulate_click(gpui::point(gpui::px(8.), gpui::px(8.)), Default::default());
+    scx.run_until_parked();
+    assert!(settings.read_with(cx, |s, _| s.phone.is_some()).unwrap());
+
+    let asks = phone(code);
+    until(settings, cx, |sheet| sheet.number());
+    press(
+        settings,
+        cx,
+        SharedString::from(format!("phone-account-{}", ids[0])),
+        "space",
+    );
+    press_dialog(settings, cx, 1);
+    assert!(
+        settings
+            .read_with(cx, |s, _| s.phone.as_ref().unwrap().went().is_none())
+            .unwrap()
+    );
+    assert!(!asks.is_finished());
+    keys(settings, cx, "escape");
+    assert!(asks.join().unwrap().is_err());
+}

@@ -646,7 +646,7 @@ impl Nimbra {
             // own width (a tiled window can be narrower than the popover).
             .when(!in_settings, |d| {
                 d.absolute()
-                    .left(dp(12.))
+                    .left(dp(self.rail_w(0.) + 12.))
                     .right(dp(12.))
                     .max_w(dp(SHEET_W))
                     .bottom(dp(bottom))

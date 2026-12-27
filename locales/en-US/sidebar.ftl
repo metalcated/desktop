@@ -51,6 +51,8 @@ sidebar-section-shared = SHARED
 ## Rows
 
 sidebar-all-inboxes = All inboxes
+# In the slim sidebar, beside Calendar: back to the mail from the calendar.
+sidebar-mail = Mail
 # A row standing for a section's hidden mailboxes; $n is how many.
 sidebar-hidden = { $n } hidden
 sidebar-hide-again = Hide them again

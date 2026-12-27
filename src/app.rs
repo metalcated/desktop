@@ -188,6 +188,9 @@ mod queue;
 #[path = "sidebar.rs"]
 mod sidebar;
 use sidebar::*;
+// The slim sidebar: the accounts, mail and the calendar as icons, left of the sidebar.
+#[path = "rail.rs"]
+mod rail;
 
 #[path = "list.rs"]
 mod list;
@@ -266,6 +269,9 @@ mod pull_tests;
 #[cfg(test)]
 #[path = "quick_tests.rs"]
 mod quick_tests;
+#[cfg(test)]
+#[path = "rail_tests.rs"]
+mod rail_tests;
 #[cfg(test)]
 #[path = "reached_tests.rs"]
 mod reached_tests;
@@ -1702,6 +1708,10 @@ pub struct Nimbra {
     last_frame: Option<std::time::Instant>,
     /// When the sidebar last started opening or closing (to keep the email still meanwhile).
     sidebar_toggled: Option<std::time::Instant>,
+    /// The slim sidebar is in place, or on its way there, and when it last started to come
+    /// or go (`rail.rs`).
+    rail_open: bool,
+    rail_toggled: Option<std::time::Instant>,
     /// The hidden sidebar, floating in from the window's edge (see `autohide`).
     peek: crate::autohide::Peek,
     /// The floating panel's left edge when it was docked: it slides to its place from there.
@@ -2698,6 +2708,8 @@ impl Nimbra {
             window_notice_gen: 0,
             focus_restore: None,
             sidebar_toggled: None,
+            rail_open: false,
+            rail_toggled: None,
             peek: crate::autohide::Peek::new(),
             docked_from: None,
             watching_edge: false,
@@ -4145,13 +4157,13 @@ impl Nimbra {
         };
         let side_now = part(self.sidebar_open, self.sidebar_toggled, self.side_w());
         let list_now = part(self.list_open, self.list_toggled, self.list_shown());
-        let end = if self.sidebar_open { self.side_w() } else { 0. }
+        let end = self.side_room()
             + if self.list_open {
                 self.list_shown()
             } else {
                 0.
             };
-        (side_now + list_now, end)
+        (self.rail_w(ahead) + side_now + list_now, end)
     }
 
     /// How far the reading pane's left edge will move during the next frame of a sidebar or
@@ -6069,6 +6081,7 @@ impl Nimbra {
                 #[cfg(target_os = "windows")]
                 if !crate::display_prefs::opaque_sidebar() {
                     this.notify_sidebar(cx);
+                    this.notify_rail(cx);
                 }
             }));
         }
@@ -6080,6 +6093,7 @@ impl Nimbra {
             .clone();
         // Every window draws at the interface zoom.
         crate::ui::apply_zoom(window);
+        self.follow_rail();
         self.fit_panes(window, cx);
         if self._stop_lost.is_none() {
             self._stop_lost = Some(cx.on_focus_lost(window, |this, window, cx| {
@@ -6421,8 +6435,11 @@ impl Nimbra {
         let afloat = place.map_or(0., |place| place.inset / FLOAT_INSET);
         // The traffic lights travel with the sidebar (the inset is macOS's, the sidebar's
         // place is design points).
-        crate::autohide::place_traffic_lights(window, place.map(|place| 18. + place.x * zoom()));
-        if self.peek.moving() || self.sidebar_sliding() {
+        crate::autohide::place_traffic_lights(
+            window,
+            place.map(|place| 18. + self.lights_x(place.x, place.inset) * zoom()),
+        );
+        if self.peek.moving() || self.sidebar_sliding() || self.rail_sliding() {
             window.request_animation_frame();
         }
         // Files says itself what it has none of, under its filters.
@@ -6593,7 +6610,8 @@ impl Nimbra {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
-                    if from_screen(event.position.x) > this.side_w() + FLOAT_INSET {
+                    let side = this.rail_w(0.) + this.side_w() + FLOAT_INSET;
+                    if from_screen(event.position.x) > side {
                         this.leave_sidebar(cx);
                     }
                 }),
@@ -6999,7 +7017,7 @@ impl Nimbra {
                         .role(gpui::Role::Image)
                         .aria_label(self.offline_label())
                         .absolute()
-                        .left(dp(8.))
+                        .left(dp(self.rail_w(0.) + 8.))
                         .top(dp(22.))
                         .size(dp(6.))
                         .rounded_full()
@@ -7062,8 +7080,7 @@ impl Nimbra {
                         // Conversations dragged over it shrink, so its rows show past them.
                         .on_drag_move::<drag_threads::DraggedThreads>(cx.listener(
                             |this, event: &gpui::DragMoveEvent<_>, _, cx| {
-                                let over = event.bounds.contains(&event.event.position);
-                                crate::glide::over_zone(over);
+                                crate::glide::over_zone(this.over_sides(event.event.position));
                                 this.dragged_label = None;
                                 this.drag_over_sidebar(event, false, cx);
                             },
@@ -7152,6 +7169,8 @@ impl Nimbra {
                     cx,
                 ))
             })
+            // The slim sidebar, over the sidebar where that slides out from under it.
+            .children(self.rail_slot(&self.space_theme(t), &panes.rail, place, viewport.1, cx))
             // A press on a row, with Swipe with the mouse on, followed anywhere in the
             // window (`swiping.rs`). Whether or not the sidebar is on screen.
             .when(self.swipes.mouse, |d| d.child(self.mouse_swipe_events(cx)))

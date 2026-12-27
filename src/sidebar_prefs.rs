@@ -14,6 +14,20 @@ pub struct SidebarPrefs {
     /// Spaces: Home (every account) and +, to make one. With two Spaces or more it always
     /// shows. Off, the sidebar is as it was before Spaces; back on from Settings › Spaces.
     pub show_space_switcher: bool,
+    /// The slim sidebar, a strip of icons left of the sidebar: the accounts, mail and the
+    /// calendar (`rail.rs`).
+    pub slim: bool,
+    /// The sidebar's Accounts section, while the slim sidebar has the accounts too
+    /// (`lists_accounts`).
+    pub accounts: bool,
+}
+
+impl SidebarPrefs {
+    /// Whether the sidebar has its Accounts section: always without the slim sidebar, as
+    /// nothing else would lead to an account with the pointer then.
+    pub fn lists_accounts(&self) -> bool {
+        self.accounts || !self.slim
+    }
 }
 
 impl Default for SidebarPrefs {
@@ -21,6 +35,8 @@ impl Default for SidebarPrefs {
         SidebarPrefs {
             hidden_row: true,
             show_space_switcher: true,
+            slim: true,
+            accounts: true,
         }
     }
 }
@@ -77,5 +93,25 @@ mod tests {
         // Saved before there was the setting: on.
         assert!(parse(br#"{"hidden_row":false}"#).show_space_switcher);
         assert!(!parse(br#"{"show_space_switcher":false}"#).show_space_switcher);
+    }
+
+    #[test]
+    fn a_file_from_before_the_slim_sidebar_has_it_and_the_accounts_in_both() {
+        let older = parse(br#"{"hidden_row":false,"show_space_switcher":false}"#);
+        assert!(older.slim && older.accounts && older.lists_accounts());
+        assert!(!parse(br#"{"slim":false}"#).slim);
+    }
+
+    #[test]
+    fn the_accounts_leave_the_sidebar_only_for_the_slim_one() {
+        let prefs = |slim, accounts| SidebarPrefs {
+            slim,
+            accounts,
+            ..SidebarPrefs::default()
+        };
+        assert!(!prefs(true, false).lists_accounts());
+        assert!(prefs(true, true).lists_accounts());
+        // With no slim sidebar they stay, whatever was picked, and the pick is kept.
+        assert!(prefs(false, false).lists_accounts());
     }
 }

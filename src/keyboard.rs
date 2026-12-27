@@ -32,6 +32,10 @@ pub enum Row {
 pub struct Sidebar<'a> {
     /// The accounts' ids, in the sidebar's order.
     pub accounts: Vec<String>,
+    /// The Accounts section is listed (several accounts): not once it is left to the slim
+    /// sidebar (`sidebar_prefs::SidebarPrefs::lists_accounts`). All inboxes, and ⌘1 to ⌘9,
+    /// stay either way.
+    pub lists_accounts: bool,
     /// The account shown.
     pub shown: &'a str,
     pub mailbox: View,
@@ -320,7 +324,7 @@ impl Sidebar<'_> {
     /// under All inboxes.
     pub fn titled(&self, section: &str) -> bool {
         match section {
-            "accounts" => self.several(),
+            "accounts" => self.several() && self.lists_accounts,
             "split" => (self.demo || !self.split.is_empty()) && !self.every,
             "mailbox" | "labels" => true,
             "tags" => self.proton() || (!self.demo && (self.has_tags() || self.keeps_tags)),
@@ -814,10 +818,10 @@ impl Sidebar<'_> {
             rows.push(Row::AllInboxes);
             if self.titled("accounts") {
                 rows.push(Row::Section("accounts"));
-            }
-            for id in &self.accounts {
-                if open("accounts") || (id == self.shown && !self.mailbox.is_every()) {
-                    rows.push(Row::Account(id.clone()));
+                for id in &self.accounts {
+                    if open("accounts") || (id == self.shown && !self.mailbox.is_every()) {
+                        rows.push(Row::Account(id.clone()));
+                    }
                 }
             }
         }
@@ -1172,6 +1176,7 @@ mod tests {
     fn sidebar<'a>(accounts: &[String], collapsed: &'a [String], mailbox: View) -> Sidebar<'a> {
         Sidebar {
             accounts: accounts.to_vec(),
+            lists_accounts: true,
             shown: "",
             mailbox,
             demo: false,

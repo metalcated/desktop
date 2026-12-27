@@ -402,6 +402,21 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// The account `id` picked by its row in the sidebar or its face in the slim one: its
+    /// own mail shows, over the calendar too. The one shown goes to its Inbox; another comes
+    /// back as it was left, or on its Inbox if every account's mail was on screen then.
+    pub(super) fn pick_account(&mut self, id: String, cx: &mut Context<Self>) {
+        if id == self.account_id {
+            return self.select_mailbox(View::Inbox, cx);
+        }
+        self.leave_calendar(cx);
+        let left = self.left_views.get(&id);
+        if left.is_some_and(|left| left.mailbox.is_every()) {
+            self.left_views.remove(&id);
+        }
+        self.switch_account(id, cx);
+    }
+
     /// Shows another of the accounts signed in on this Mac. One connected in the background
     /// (`connect_others`) with its store open is handed over as it is, and comes back as it
     /// was left (`LeftView`), at once; another connects first.

@@ -5607,9 +5607,10 @@ impl SettingsWindow {
         .collect()
     }
 
-    /// Settings › Appearance › Sidebar: each mailbox of the Split Inbox and Mailbox
-    /// sections, shown or hidden (as its right-click does), and whether a section ends with
-    /// its "4 hidden" row. The inbox can only go while the accounts lead to it.
+    /// Settings › Appearance › Sidebar: the slim sidebar, and whether the sidebar lists the
+    /// accounts beside it; each mailbox of the Split Inbox and Mailbox sections, shown or
+    /// hidden (as its right-click does), and whether a section ends with its "4 hidden" row.
+    /// The inbox can only go while the accounts lead to it.
     fn sidebar_groups(&mut self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
         /// The switches' ids, one per mailbox (ids are static).
         const IDS: [&str; 24] = [
@@ -5638,7 +5639,7 @@ impl SettingsWindow {
             "sidebar-show-22",
             "sidebar-show-23",
         ];
-        let (entries, hidden_row) = {
+        let (entries, prefs) = {
             let owner = self.owner.read(cx);
             let bar = owner.sidebar_now();
             let entries: Vec<(View, SharedString, bool, bool)> = ["split", "mailbox"]
@@ -5653,7 +5654,38 @@ impl SettingsWindow {
                     )
                 })
                 .collect();
-            (entries, owner.sidebar_prefs.hidden_row)
+            (entries, owner.sidebar_prefs)
+        };
+        // The slim sidebar, and whether the accounts it has are in this one too: they stay
+        // here without it (`SidebarPrefs::lists_accounts`).
+        let slim = self.sidebar_toggle(
+            t,
+            setting!(
+                Appearance,
+                "sidebar-slim",
+                "settings-sidebar-slim",
+                "settings-sidebar-slim-detail",
+                keywords = ["rail", "narrow", "icons", "strip", "accounts", "calendar"]
+            ),
+            prefs.slim,
+            cx,
+            |prefs| prefs.slim = !prefs.slim,
+        );
+        let accounts_setting = setting!(
+            Appearance,
+            "sidebar-accounts",
+            "settings-sidebar-accounts",
+            "settings-sidebar-accounts-detail",
+            keywords = ["hide accounts", "show accounts", "mailboxes"]
+        );
+        let accounts = if prefs.slim {
+            self.sidebar_toggle(t, accounts_setting, prefs.accounts, cx, |prefs| {
+                prefs.accounts = !prefs.accounts
+            })
+        } else {
+            self.setting_row(t, accounts_setting, |id| {
+                self.disabled_toggle(t, id, true, cx)
+            })
         };
         let mut rows = Vec::new();
         for (index, (view, title, shown, can)) in entries.into_iter().enumerate() {
@@ -5687,7 +5719,7 @@ impl SettingsWindow {
                 .spoken(title.clone(), ""),
             ));
         }
-        let row_switch = self.toggle(
+        let row_switch = self.sidebar_toggle(
             t,
             setting!(
                 Appearance,
@@ -5695,14 +5727,9 @@ impl SettingsWindow {
                 "settings-sidebar-hidden-row",
                 "settings-sidebar-hidden-row-detail"
             ),
-            hidden_row,
+            prefs.hidden_row,
             cx,
-            |n| {
-                let mut prefs = n.sidebar_prefs;
-                prefs.hidden_row = !prefs.hidden_row;
-                n.sidebar_prefs = prefs;
-                crate::sidebar_prefs::save(prefs);
-            },
+            |prefs| prefs.hidden_row = !prefs.hidden_row,
         );
         vec![
             self.setting_group(
@@ -5713,11 +5740,35 @@ impl SettingsWindow {
                     "settings-sidebar",
                     keywords = ["mailboxes", "folders", "hide", "show", "split inbox"]
                 ),
-                group(t, None, rows),
+                group(t, None, vec![slim, accounts]),
                 cx,
             ),
+            group(t, None, rows),
             group(t, None, vec![row_switch]),
         ]
+    }
+
+    /// A switch for one of the sidebar's own preferences (`sidebar_prefs.rs`).
+    fn sidebar_toggle(
+        &self,
+        t: &Theme,
+        setting: &'static SettingMeta,
+        on: bool,
+        cx: &mut Context<Self>,
+        flip: fn(&mut crate::sidebar_prefs::SidebarPrefs),
+    ) -> AnyElement {
+        self.setting_row(t, setting, |id| {
+            switch(t, id, on)
+                .stop(self.stops.get(id, cx).tab_stop(true).round(10.5), t)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.owner.update(cx, |n, cx| {
+                        let mut prefs = n.sidebar_prefs;
+                        flip(&mut prefs);
+                        n.set_sidebar_prefs(prefs, cx);
+                    });
+                    cx.notify();
+                }))
+        })
     }
 
     /// The buttons a row in the list shows under the pointer, each on or off. Once

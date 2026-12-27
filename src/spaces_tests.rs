@@ -1794,9 +1794,10 @@ fn the_band_lines_up_with_the_search_field_docked_and_floating() {
             let view = scroll.bounds();
             let first = drawn(&scroll, 0);
             let at = format!("floating {floating}, {width} pt");
-            // The sidebar's own edge, as the float puts it.
+            // The sidebar's own edge, right of the slim one, as the float puts it.
             let edge = search.left() - inset;
-            let float = crate::ui::to_screen(if floating { FLOAT_INSET } else { 0. });
+            let float = if floating { FLOAT_INSET } else { 0. };
+            let float = crate::ui::to_screen(super::rail::RAIL + float);
             assert!(near(edge, float), "{at}: {edge:?}");
             // The first Space and the + on the search field's edges.
             assert!(
@@ -1975,7 +1976,7 @@ fn an_empty_space_shows_its_hero_and_both_columns_and_its_header_on_the_inset() 
     in_an_empty_space(&nimbra, cx);
     let pane = cx.debug_bounds("empty-space-pane").expect("the pane");
     // One pane over the list and the reader: from the sidebar to the window's edge.
-    let side = crate::ui::to_screen(nimbra.read_with(cx, |n, _| n.side_w()));
+    let side = crate::ui::to_screen(nimbra.read_with(cx, |n, _| n.side_room()));
     let window = cx.update(|window, _| window.viewport_size());
     assert!((f32::from(pane.left() - side)).abs() < 1.5, "{pane:?}");
     assert!(
@@ -2018,7 +2019,10 @@ fn an_empty_space_shows_its_hero_and_both_columns_and_its_header_on_the_inset() 
         was = now;
     }
     let (header, add) = was;
-    let inset = f32::from(crate::ui::to_screen(super::sidebar::SIDEBAR_INSET));
+    // The slim sidebar is left of it.
+    let inset = f32::from(crate::ui::to_screen(
+        super::rail::RAIL + super::sidebar::SIDEBAR_INSET,
+    ));
     assert!((f32::from(header.left()) - inset).abs() < 0.5, "{header:?}");
     // Within a point: on a Mac the switcher's + can land a point short of the header's
     // edge (223 against 224), from how the two rows' widths round there.

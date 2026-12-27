@@ -402,7 +402,7 @@ impl Nimbra {
     }
 
     /// Whether `view` is what the window shows: its row is lit.
-    fn shows_mailbox(&self, view: View) -> bool {
+    pub(super) fn shows_mailbox(&self, view: View) -> bool {
         self.mailbox == view && !self.calendar.shown
     }
 
@@ -416,6 +416,7 @@ impl Nimbra {
                 .space_accounts()
                 .map(|a| a.id.clone())
                 .collect(),
+            lists_accounts: self.sidebar_prefs.lists_accounts(),
             shown: &self.account_id,
             mailbox: self.mailbox,
             every,
@@ -731,10 +732,7 @@ impl Nimbra {
             SidebarRow::Search => self.focus_search(cx),
             SidebarRow::AllInboxes => self.select_mailbox(View::ALL_INBOXES, cx),
             SidebarRow::Mailbox(view) => self.select_mailbox(view, cx),
-            SidebarRow::Account(id) if id == self.account_id => {
-                self.select_mailbox(View::Inbox, cx)
-            }
-            SidebarRow::Account(id) => self.switch_account(id, cx),
+            SidebarRow::Account(id) => self.pick_account(id, cx),
             SidebarRow::Spaces => self.open_band_item(cx),
             SidebarRow::Calendar => self.show_calendar(cx),
             SidebarRow::Settings => self.open_shown_account_settings(cx),
@@ -777,9 +775,11 @@ impl Nimbra {
     }
 
     /// Where the sidebar is drawn `ahead` seconds from now: docked, sliding, floating over
-    /// the content, or (`None`) nowhere.
+    /// the content, or (`None`) nowhere. Always right of the slim sidebar (`rail.rs`), which
+    /// it slides out from under.
     pub(super) fn sidebar_place(&self, ahead: f32) -> Option<SidebarPlace> {
         let sliding = self.sidebar_sliding();
+        let rail = self.rail_w(ahead);
         if self.sidebar_open || sliding {
             if sliding
                 && self.sidebar_open
@@ -788,19 +788,19 @@ impl Nimbra {
                 let left =
                     1. - panel_ease((at.elapsed().as_secs_f32() + ahead) / PANEL_SLIDE_SECONDS);
                 return Some(SidebarPlace {
-                    x: from * left,
+                    x: rail + (from - rail) * left,
                     inset: FLOAT_INSET * left,
                 });
             }
-            let width = self.sidebar_width(ahead);
+            let width = self.docked_w(ahead);
             return (width > 0.).then_some(SidebarPlace {
-                x: width - self.side_w(),
+                x: rail + width - self.side_w(),
                 inset: 0.,
             });
         }
         let shown = self.peek.progress(ahead);
         (shown > 0.).then_some(SidebarPlace {
-            x: FLOAT_INSET - (self.side_w() + 2. * FLOAT_INSET) * (1. - shown),
+            x: rail + FLOAT_INSET - (self.side_w() + 2. * FLOAT_INSET) * (1. - shown),
             inset: FLOAT_INSET,
         })
     }
@@ -811,8 +811,13 @@ impl Nimbra {
         self.sidebar_place(0.).is_some_and(|place| place.inset > 0.)
     }
 
-    /// The room the panes leave for the sidebar, following its slide.
+    /// The room the panes leave for the sidebar and the slim one, following their slides.
     pub(super) fn sidebar_width(&self, ahead: f32) -> f32 {
+        self.rail_w(ahead) + self.docked_w(ahead)
+    }
+
+    /// The docked sidebar's own part of that room.
+    fn docked_w(&self, ahead: f32) -> f32 {
         let to = if self.sidebar_open { 1. } else { 0. };
         match self
             .sidebar_toggled
@@ -875,7 +880,7 @@ impl Nimbra {
         // An open menu is a window of its own, which takes the focus from this one.
         // So does dragging its edge: the pointer is past it while it widens.
         let hold = self.menu_open() || self.sidebar_grab.is_some();
-        let right = FLOAT_INSET + self.side_w();
+        let right = self.rail_w(0.) + FLOAT_INSET + self.side_w();
         let pointer = if self.sidebar_sliding() || self.window_covered() {
             None
         } else {
@@ -942,10 +947,10 @@ impl Nimbra {
             // sidebar's edge). Elsewhere the window has no traffic lights: they start where
             // the sidebar's content does, 12 in, as reload ends 12 in on the other side.
             .top(dp(controls_top(inset)))
-            .left(dp(x + if cfg!(target_os = "macos") {
-                84. / crate::ui::zoom()
+            .left(dp(if cfg!(target_os = "macos") {
+                (self.lights_x(x, inset) + 84. / crate::ui::zoom()).max(x + 12.)
             } else {
-                12.
+                x + 12.
             }))
             .flex()
             .items_center()
@@ -1515,7 +1520,7 @@ impl Nimbra {
 
     /// The sidebar's colours for what it shows: one account shown, what is selected takes
     /// its colour, if it has one. All inboxes keeps the app's own.
-    fn sidebar_tinted(&self, t: &Theme) -> Theme {
+    pub(super) fn sidebar_tinted(&self, t: &Theme) -> Theme {
         let tinted = if self.mailbox.is_every() {
             *t
         } else {
@@ -1584,7 +1589,7 @@ impl Nimbra {
     }
 
     /// An account's row with its menu (`Menu::Account`), opened as a mailbox's (`menu_row`).
-    fn account_menu_row(
+    pub(super) fn account_menu_row(
         &self,
         row: Stateful<Div>,
         id: &str,
@@ -1760,10 +1765,12 @@ impl Nimbra {
         // too, as the Dock counts them, so mail filed away in another account shows (the
         // Spaces' dots count the same, `space_unread`).
         let row_unread = |id: &str| self.account_row_unread(id);
-        let accounts_toggle = many.then(|| {
+        // Their section, unless it is left to the slim sidebar.
+        let listed = many && self.sidebar_prefs.lists_accounts();
+        let accounts_toggle = listed.then(|| {
             self.section_toggle(t, "accounts", t!("sidebar-section-accounts"), &cursor, cx)
         });
-        let account_rows: Vec<AnyElement> = if many {
+        let account_rows: Vec<AnyElement> = if listed {
             self.settings
                 .space_accounts()
                 .enumerate()
@@ -1838,11 +1845,7 @@ impl Nimbra {
                                 .map(|n| mono(n, if shown { t.accent_text } else { t.text3 })),
                         )
                         .on_click(cx.listener(move |this, _, _, cx| {
-                            if id == this.account_id {
-                                this.select_mailbox(View::Inbox, cx);
-                            } else {
-                                this.switch_account(id.clone(), cx);
-                            }
+                            this.pick_account(id.clone(), cx);
                         }));
                     let row = self.account_menu_row(row, &account.id, &cursor, cx);
                     // Dragged onto another account, it takes that one's place (as in
@@ -3552,7 +3555,7 @@ fn tree_item(
 
 /// What a row's count says to a screen reader: "3 unread" for unread mail, else the number
 /// as it shows (Drafts' total, the messages waiting to be sent).
-fn count_said(count: Option<&str>, unread: bool) -> Option<SharedString> {
+pub(super) fn count_said(count: Option<&str>, unread: bool) -> Option<SharedString> {
     let count = count?;
     Some(match count.parse::<u64>() {
         Ok(n) if unread => t!("system-taskbar-unread", n = n),

@@ -568,6 +568,8 @@ mod tests {
                 n.list_width = list;
                 cx.notify();
             });
+            // With the slim sidebar's room beside the panes.
+            let width = width + crate::app::rail::RAIL;
             cx.simulate_resize(gpui::size(crate::ui::to_screen(width), px(900.)));
             cx.run_until_parked();
             let card = cx

@@ -14,12 +14,14 @@ The Mac app has a calendar and Android has none.
 - **Reminders** come as notifications, on time. This needs two new permissions: exact alarms (`USE_EXACT_ALARM`) and starting again after a reboot (`RECEIVE_BOOT_COMPLETED`).
 - The view names in a segmented control shrink to fit large text instead of being cut. This also reaches the four other places with one.
 
-**Needs the engine of metalcated/core `feature/phone-calendar`.** The pinned release (0.1.132) has no calendar, so this must not be merged before the app is pointed at an engine that has it.
+- **Adding an account or a calendar stays open** when you tap beside it or pull it down, so what you typed is not lost. Close and Back leave it.
+
+The app takes its engine from [metalcated/core 0.1.132001](https://github.com/metalcated/core/releases/tag/v0.1.132001), which has the calendar.
 
 ## Verification (screenshots and videos)
 
-- 1,066 of 1,066 tests pass locally, 50 of them new.
-- Each screen drawn from the real app on sample data, on phone, foldable, tablet and sideways windows, light, dark and large text. Not on an emulator or a device yet, and not with a real calendar account.
+- 1,066 of 1,066 tests pass against the published engine, 50 of them new.
+- Each screen drawn from the real app on sample data, on phone, foldable, tablet and sideways windows, light, dark and large text. @@EMULATOR@@ Not on a real device yet, and not with a real calendar account.
 
 ![Phone: month, three days, an event, a new event](https://raw.githubusercontent.com/metalcated/desktop/6bfc8c206daf2c84150de74e3ff33c26858cea6a/handoff/android-calendar-phone.png)
 ![Dark, and the list of calendars](https://raw.githubusercontent.com/metalcated/desktop/6bfc8c206daf2c84150de74e3ff33c26858cea6a/handoff/android-calendar-dark.png)
@@ -29,3 +31,4 @@ The Mac app has a calendar and Android has none.
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01LNm4bhDdsMEQnXTyHJSzYU
+

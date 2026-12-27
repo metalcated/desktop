@@ -630,8 +630,7 @@ impl Render for MessageWindow {
             (
                 n.dark,
                 n.darkens_mail(),
-                (n.settings.load_images && !self.from_file && !super::reading::images_wait(&m))
-                    || self.images_loaded,
+                (!self.from_file && n.loads_images(&self.account, &m)) || self.images_loaded,
                 crate::webview::zoom_for(n.settings.reader_text),
                 n.folds_moving(),
                 n.only_folders(&self.account),

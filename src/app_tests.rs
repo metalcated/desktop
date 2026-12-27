@@ -6899,12 +6899,22 @@ fn images_load_in(view: View, labels: &[&str]) -> (bool, bool) {
 
 /// The same, for mail that came protected as `security` says.
 fn images_load(view: View, labels: &[&str], security: crate::smime::Security) -> (bool, bool) {
+    images_load_with(view, labels, security, |n| n.settings.load_images = true)
+}
+
+/// The same, with Settings as `set` leaves them.
+fn images_load_with(
+    view: View,
+    labels: &[&str],
+    security: crate::smime::Security,
+    set: impl FnOnce(&mut Nimbra),
+) -> (bool, bool) {
     let mut app = gpui::TestAppContext::single();
     let fake = Fake::new("me@example.com");
     fake.add(Fake::thread("t1", labels, 1));
     let (_one, nimbra, cx) = signed_in(&mut app, fake);
     nimbra.update(cx, |n, cx| {
-        n.settings.load_images = true;
+        set(n);
         n.select_mailbox(view, cx);
     });
     cx.run_until_parked();
@@ -6951,6 +6961,91 @@ fn remote_images_wait_in_mail_decrypted_with_smime() {
     let load = |scheme| images_load(View::Inbox, &["INBOX"], decrypted(scheme));
     assert_eq!(load(Scheme::Smime), (false, false));
     assert_eq!(load(Scheme::OpenPgp), (true, true));
+}
+
+#[test]
+fn remote_images_wait_until_someone_turns_them_on() {
+    let load =
+        |set: fn(&mut Nimbra)| images_load_with(View::Inbox, &["INBOX"], Default::default(), set);
+    assert_eq!(load(|_| ()), (false, false));
+    assert_eq!(load(|n| n.settings.load_images = true), (true, true));
+}
+
+#[test]
+fn an_account_with_its_images_on_loads_them_except_in_spam_and_trash() {
+    let load = |view, label: &str| {
+        images_load_with(view, &[label], Default::default(), |n| {
+            let account = n.account_id.clone();
+            assert!(n.image_prefs.set(&account, true));
+            assert!(!n.settings.load_images);
+        })
+    };
+    assert_eq!(load(View::Inbox, "INBOX"), (true, true));
+    assert_eq!(load(View::Spam, "SPAM"), (false, false));
+    assert_eq!(load(View::Trash, "TRASH"), (false, false));
+    // Another account's says nothing of this one's mail.
+    let other = images_load_with(View::Inbox, &["INBOX"], Default::default(), |n| {
+        n.image_prefs.set("someone-else", true);
+    });
+    assert_eq!(other, (false, false));
+}
+
+/// Settings kept by a version with Load remote images on by default say it is on, though
+/// no one chose it: the first launch turns it off. From then on it stays as it is set.
+#[test]
+fn an_update_turns_remote_images_off_once_and_keeps_what_is_chosen_after() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_after(&mut app, &[Fake::new("me@example.com")], |_| {
+        assert!(crate::settings::load().load_images, "as it was kept");
+    });
+    nimbra.read_with(cx, |n, _| assert!(!n.settings.load_images));
+    let (kept, read) = crate::settings::load_checked();
+    assert!(read && !kept.load_images);
+    assert_eq!(kept.accounts.len(), 1, "nothing else is lost");
+    // Turned on in Settings, then opened again.
+    nimbra.update(cx, |n, cx| n.toggle_load_images(cx));
+    crate::settings::flush();
+    let (mut kept, read) = crate::settings::load_checked();
+    assert!(kept.load_images);
+    crate::image_prefs::start(&mut kept, read);
+    assert!(kept.load_images);
+    // Settings that can't be read are the defaults, whose switch is on: no one's choice.
+    let mut defaults = crate::settings::Settings::default();
+    crate::image_prefs::start(&mut defaults, false);
+    assert!(!defaults.load_images);
+}
+
+#[test]
+fn a_backup_from_before_images_were_held_back_never_turns_them_on() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[Fake::new("me@example.com")]);
+    // One made now, with both switches on: they come back on.
+    let made = nimbra.update(cx, |n, cx| {
+        n.toggle_load_images(cx);
+        n.set_account_images(&ids[0], true, cx);
+        let bytes = n.backup_file(&Default::default()).expect("a backup");
+        n.toggle_load_images(cx);
+        n.set_account_images(&ids[0], false, cx);
+        bytes
+    });
+    let read = |bytes: &[u8]| nimbra_core::backup::Backup::read(bytes).expect("a backup");
+    let mut old: serde_json::Value = serde_json::from_slice(&made).unwrap();
+    assert!(
+        old["app"]
+            .as_object_mut()
+            .unwrap()
+            .remove("images")
+            .is_some()
+    );
+    let old = serde_json::to_vec(&old).unwrap();
+    nimbra.update(cx, |n, cx| n.import_backup(&read(&old), cx));
+    nimbra.read_with(cx, |n, _| {
+        assert!(!n.settings.load_images && !n.image_prefs.is_on(&ids[0]))
+    });
+    nimbra.update(cx, |n, cx| n.import_backup(&read(&made), cx));
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.settings.load_images && n.image_prefs.is_on(&ids[0]))
+    });
 }
 
 #[test]

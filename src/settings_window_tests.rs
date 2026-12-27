@@ -423,6 +423,45 @@ fn sidebar_search_omits_unavailable_settings_before_opening_their_section() {
 }
 
 #[test]
+fn each_accounts_images_have_a_switch_and_the_open_mail_follows_it() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    let settings = open_settings(&nimbra, cx);
+    settings
+        .update(cx, |s, _, cx| s.show(Tab::Reading, None, cx))
+        .unwrap();
+    cx.run_until_parked();
+    let loads = |cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            assert_eq!(n.account_id, ids[0]);
+            let both = (
+                n.account_loads_images(&ids[0]),
+                n.account_loads_images(&ids[1]),
+            );
+            (both, n.original_images)
+        })
+    };
+    assert_eq!(loads(cx), ((false, false), false));
+    press(settings, cx, ("images-in-account", 1usize), "space");
+    assert_eq!(loads(cx), ((false, true), false));
+    press(settings, cx, ("images-in-account", 0usize), "space");
+    assert_eq!(loads(cx), ((true, true), true));
+    press(settings, cx, ("images-in-account", 0usize), "space");
+    assert_eq!(loads(cx), ((false, true), false));
+    // Load remote images takes in every account, and off again leaves each its own.
+    press(settings, cx, "images", "space");
+    assert_eq!(loads(cx), ((true, true), true));
+    assert!(saved().load_images);
+    press(settings, cx, "images", "space");
+    assert_eq!(loads(cx), ((false, true), false));
+    assert!(!saved().load_images);
+}
+
+#[test]
 fn sidebar_search_tracks_sender_name_and_signature_availability() {
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);

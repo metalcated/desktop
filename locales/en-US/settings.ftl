@@ -412,6 +412,9 @@ settings-original = Show original formatting
 settings-original-detail = Press ⇧V to switch one message.
 settings-images = Load remote images
 settings-images-detail = Images can tell senders you opened their mail.
+# A switch for each account, whose mail loads its remote images although the switch above is off.
+settings-images-in = Always load images in
+settings-images-in-what = Remote images in these accounts’ mail load even with Load remote images off, except in Spam and Trash.
 # A list of senders (email addresses) and domains whose remote images load although the switch above is off.
 settings-images-from = Always load images from
 settings-images-from-what = Their remote images load even with Load remote images off, when the email proves it comes from them.

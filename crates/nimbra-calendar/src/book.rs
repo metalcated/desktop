@@ -232,15 +232,17 @@ impl Book {
             .any(|w| w.calendar == key.calendar && w.href == key.href)
     }
 
-    /// The event with this UID, in any calendar: an invitation's, already in one.
+    /// The event with this UID, in any calendar: an invitation's, already in one. The one
+    /// that can be changed, where a calendar that can only be read has it too.
     pub fn by_uid(&self, uid: &str) -> Option<Key> {
-        self.shown.iter().find_map(|(calendar, objects)| {
+        let found = self.shown.iter().filter_map(|(calendar, objects)| {
             let (href, _) = objects.iter().find(|(_, o)| o.uid() == uid)?;
             Some(Key {
                 calendar: calendar.clone(),
                 href: href.clone(),
             })
-        })
+        });
+        found.max_by_key(|key| self.calendar(&key.calendar).is_some_and(|c| c.writable))
     }
 
     /// Every event of the calendars shown between `from` and `to`, in order.

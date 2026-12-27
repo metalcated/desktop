@@ -232,6 +232,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "bell",
     "users",
     "calendar",
+    "calendar-days",
     "map-pin",
     "phone",
     "news",

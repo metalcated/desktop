@@ -10,7 +10,7 @@ use gpui::{App, AppContext as _, Context, Entity, EventEmitter, SharedString, Ta
 use nimbra_calendar::Url;
 use nimbra_calendar::book::{Book, Dirty, Files, Index, Key, Kind, Refused, Report, Seen, Source};
 use nimbra_calendar::dav::{Auth, Failure, Place, Transport};
-use nimbra_calendar::event::Draft;
+use nimbra_calendar::event::{Draft, Event};
 use nimbra_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
 use nimbra_calendar::object::{Change, Object};
 use nimbra_core::store::Store;
@@ -56,6 +56,12 @@ pub enum State {
     Locked(SharedString),
 }
 
+/// Whether an event's guests have an address the account `source` is known by.
+fn knows(source: &Source, event: &Event) -> bool {
+    let has = |m: &String| event.guests.iter().any(|g| g.person.is(m));
+    source.emails.iter().any(has)
+}
+
 /// Finds the sign-in of a source. Blocking: the keychain may ask.
 type SignIn = Arc<dyn Fn(&Source) -> Result<Auth, String> + Send + Sync>;
 
@@ -79,6 +85,8 @@ pub struct Desk {
     reminded: Option<Timestamp>,
     due: Vec<(Timestamp, Seen)>,
     due_until: Option<Timestamp>,
+    /// The addresses of the mail accounts, which the user is invited by too.
+    own: Vec<String>,
     _soon: Option<Task<()>>,
     _beat: Option<Task<()>>,
 }
@@ -139,6 +147,7 @@ impl Desk {
             reminded: None,
             due: Vec::new(),
             due_until: None,
+            own: Vec::new(),
             _soon: None,
             _beat: None,
         }
@@ -219,10 +228,6 @@ impl Desk {
         &self.state
     }
 
-    pub fn is_sample(&self) -> bool {
-        self.sample
-    }
-
     pub fn syncing(&self) -> bool {
         !self.syncing.is_empty()
     }
@@ -246,12 +251,36 @@ impl Desk {
         cx.notify();
     }
 
-    /// The addresses the user is invited by in `calendar`.
+    pub fn set_own(&mut self, own: Vec<String>) {
+        self.own = own;
+    }
+
+    /// The addresses the user is invited by in `calendar`: its account's, and those of
+    /// their mail, whose invitations are put in any calendar.
     pub fn mine(&self, calendar: &str) -> Vec<String> {
-        self.book
-            .source_of(calendar)
-            .map(|s| s.emails.clone())
-            .unwrap_or_default()
+        let account = self.book.source_of(calendar);
+        let account = account.into_iter().flat_map(|s| &s.emails);
+        account.chain(&self.own).cloned().collect()
+    }
+
+    /// Whether the server of `calendar` sends the user's answer to an invitation itself: it
+    /// does that for the address it knows them by.
+    pub fn tells(&self, calendar: &str, event: &Event) -> bool {
+        let source = self.book.source_of(calendar);
+        source.is_some_and(|source| source.invites && knows(source, event))
+    }
+
+    /// The calendar an invitation goes in: one of the account that was invited, where there
+    /// is one, else that of new events.
+    pub fn calendar_for_invited(&self, event: &Event, chosen: Option<&str>) -> Option<String> {
+        let invited = |id: &str| self.book.source_of(id).is_some_and(|s| knows(s, event));
+        let new = self.calendar_for_new(chosen)?;
+        if invited(&new) {
+            return Some(new);
+        }
+        let mut theirs = self.book.calendars().iter();
+        let theirs = theirs.find(|c| c.writable && c.shown && invited(&c.id));
+        Some(theirs.map_or(new, |c| c.id.clone()))
     }
 
     /// The calendar new events go in: `chosen`, while it can take them, else the first that

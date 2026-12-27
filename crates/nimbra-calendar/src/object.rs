@@ -75,6 +75,18 @@ pub enum Change {
         mine: Vec<String>,
         answer: Answer,
     },
+    /// The invitation as whoever sends it changed it since, out of an email.
+    Update {
+        ics: String,
+    },
+}
+
+/// How often whoever sends an event's invitations has changed it (`SEQUENCE`).
+fn number(event: &Component) -> u32 {
+    event
+        .prop("SEQUENCE")
+        .and_then(|p| p.value.trim().parse().ok())
+        .unwrap_or(0)
 }
 
 /// What a change leaves of the event.
@@ -373,6 +385,10 @@ impl Object {
                 self.answer(id.as_ref(), mine, *answer, here)?;
                 Left::Event
             }
+            Change::Update { ics } => {
+                self.update(&Object::read(ics.as_bytes())?, here)?;
+                Left::Event
+            }
         };
         if left == Left::Event {
             self.settle(now);
@@ -497,11 +513,7 @@ impl Object {
         if moved || now.place != was.place || now.rule != was.rule {
             // An invitation's newer copy is known by a higher number, and everyone is
             // asked again when it moved.
-            let next = component
-                .prop("SEQUENCE")
-                .and_then(|p| p.value.trim().parse::<u32>().ok())
-                .unwrap_or(0)
-                .saturating_add(1);
+            let next = number(component).saturating_add(1);
             component.set(Prop::new("SEQUENCE", next.to_string()));
             if moved {
                 let organizer = own.organizer.map(|o| o.email).unwrap_or_default();
@@ -771,15 +783,146 @@ impl Object {
         Ok(())
     }
 
+    /// Whether this copy of an invitation has something `kept`, the one in a calendar, does
+    /// not: a higher number (RFC 5546), or an occurrence changed apart from its series that
+    /// is not there. An answer changes neither.
+    pub fn newer_than(&self, kept: &Object, here: &TimeZone) -> bool {
+        self.events.iter().any(|(i, event)| {
+            let number = number(&self.root.children[*i]);
+            match (kept.like(event, here), kept.series()) {
+                (Some(there), _) => number > self::number(&kept.root.children[there]),
+                // One of its occurrences, still as its series has it.
+                (None, Some((there, _))) => number >= self::number(&kept.root.children[*there]),
+                (None, None) => true,
+            }
+        })
+    }
+
+    /// This object's own copy of `event`, out of another copy of the same invitation: the
+    /// same occurrence, or its series where that was not changed apart from it.
+    pub fn copy_of_event(&self, event: &Event, here: &TimeZone) -> Option<&Arc<Event>> {
+        let place = self.like(event, here);
+        let place = place.or_else(|| self.series().map(|(i, _)| *i))?;
+        let mut events = self.events.iter();
+        events.find(|(i, _)| *i == place).map(|(_, e)| e)
+    }
+
+    /// Whether the occurrence `id` still takes place.
+    pub fn holds(&self, id: &When, here: &TimeZone) -> bool {
+        let own = self.events.iter().find(|(_, e)| {
+            let own = e.id.as_ref();
+            own.is_some_and(|own| self.same(own, id, here))
+        });
+        if let Some((_, event)) = own {
+            return !event.cancelled;
+        }
+        let at = id.moment(&self.zones, here);
+        let around = SignedDuration::from_hours(24);
+        let (from, to) = (at.checked_sub(around), at.checked_add(around));
+        let (Ok(from), Ok(to)) = (from, to) else {
+            return false;
+        };
+        self.occurrences(from, to, here)
+            .iter()
+            .any(|o| o.id.as_ref().is_some_and(|own| self.same(own, id, here)))
+    }
+
+    /// When it first takes place.
+    pub fn starts(&self, here: &TimeZone) -> Option<Timestamp> {
+        let (_, event) = self.events.first()?;
+        Some(event.start.moment(&self.zones, here))
+    }
+
+    /// The place of this object's own copy of `event`: the series, or the same occurrence.
+    fn like(&self, event: &Event, here: &TimeZone) -> Option<usize> {
+        self.events
+            .iter()
+            .find(|(_, own)| match (&own.id, &event.id) {
+                (None, None) => true,
+                (Some(own), Some(id)) => self.same(own, id, here),
+                _ => false,
+            })
+            .map(|(i, _)| *i)
+    }
+
+    /// Takes what is newer in `new`, another copy of the same invitation. What is the
+    /// user's own on it (reminders, categories) stays.
+    fn update(&mut self, new: &Object, here: &TimeZone) -> Result<()> {
+        if new.uid() != self.uid() {
+            bail!("this is another event");
+        }
+        let mut gone = Vec::new();
+        let mut added = Vec::new();
+        for (i, event) in &new.events {
+            let mut component = new.root.children[*i].clone();
+            let newest = number(&component);
+            let there = self.like(event, here);
+            if let Some(there) = there {
+                let own = &self.root.children[there];
+                if newest < number(own) {
+                    continue;
+                }
+                component.drop("CATEGORIES");
+                component.props.extend(own.all("CATEGORIES").cloned());
+                component.children.retain(|c| c.name != "VALARM");
+                component.children.extend(own.kids("VALARM").cloned());
+                gone.push(there);
+            } else if self
+                .series()
+                .is_some_and(|(i, _)| newest < number(&self.root.children[*i]))
+            {
+                // Of the series as it was before.
+                continue;
+            }
+            // A new series starts over: what was changed apart from the old one is in the
+            // invitation again, if it still is.
+            if event.id.is_none() && there.is_some_and(|t| newest > number(&self.root.children[t]))
+            {
+                let apart = self.events.iter().filter(|(i, own)| {
+                    own.id.is_some() && number(&self.root.children[*i]) < newest
+                });
+                gone.extend(apart.map(|(i, _)| *i));
+            }
+            added.push(component);
+        }
+        let mut place = 0;
+        self.root.children.retain(|c| {
+            place += 1;
+            let zone = c.name == "VTIMEZONE"
+                && new
+                    .root
+                    .kids("VTIMEZONE")
+                    .any(|z| z.text("TZID") == c.text("TZID"));
+            !zone && !gone.contains(&(place - 1))
+        });
+        let zones: Vec<Component> = new.root.kids("VTIMEZONE").cloned().collect();
+        self.root.children.splice(0..0, zones);
+        self.root.children.extend(added);
+        self.reread();
+        Ok(())
+    }
+
     /// The email that answers the invitation: a calendar file with `answer` for whoever
     /// sends the invitations (iTIP, RFC 5546). For a server that does not send it itself.
-    pub fn reply(&self, mine: &[String], answer: Answer, now: Timestamp) -> Option<String> {
+    /// `id` is the occurrence that was answered apart from its series.
+    pub fn reply(
+        &self,
+        id: Option<&When>,
+        mine: &[String],
+        answer: Answer,
+        now: Timestamp,
+        here: &TimeZone,
+    ) -> Option<String> {
         let mut out = envelope();
         out.props.push(Prop::new("METHOD", "REPLY"));
         for zone in self.root.kids("VTIMEZONE") {
             out.children.push(zone.clone());
         }
-        for (i, _) in &self.events {
+        for (i, event) in &self.events {
+            let other = |id| event.id.as_ref().is_none_or(|e| !self.same(e, id, here));
+            if id.is_some_and(other) {
+                continue;
+            }
             let own = &self.root.children[*i];
             let me = own.all("ATTENDEE").find(|p| {
                 let value = p.value.to_lowercase();
@@ -1351,7 +1494,9 @@ ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:Me@example.com\n\
 ATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.com\nEND:VEVENT"
         ));
         let mine = vec!["me@example.com".to_string()];
-        let reply = object.reply(&mine, Answer::Maybe, now()).unwrap();
+        let reply = object
+            .reply(None, &mine, Answer::Maybe, now(), &here())
+            .unwrap();
         assert!(reply.contains("METHOD:REPLY") && reply.contains("SEQUENCE:2"));
         assert!(reply.contains("PARTSTAT=TENTATIVE") && !reply.contains("bob@"));
         let change = Change::Answer {
@@ -1371,9 +1516,73 @@ ATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.com\nEND:VEVENT"
         assert!(object.apply(&stranger, now(), &here()).is_err());
         assert!(
             object
-                .reply(&["x@example.com".into()], Answer::Yes, now())
+                .reply(None, &["x@example.com".into()], Answer::Yes, now(), &here())
                 .is_none()
         );
+    }
+
+    #[test]
+    fn an_invitation_s_newer_copy_is_taken_with_what_is_the_user_s_own() {
+        let mine = vec!["me@example.com".to_string()];
+        let invite = |number: u32, id: &str, hour: u32, rule: &str| {
+            read(&format!(
+                "BEGIN:VEVENT\nUID:i\nSEQUENCE:{number}\nSUMMARY:Review {number}\n{id}\
+DTSTART;TZID={HERE}:20261203T{hour:02}0000\nDTEND;TZID={HERE}:20261203T{hour:02}3000\n{rule}\
+ORGANIZER:mailto:ann@example.com\n\
+ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com\nEND:VEVENT"
+            ))
+        };
+        let mut kept = invite(1, "", 12, "RRULE:FREQ=WEEKLY\n");
+        assert!(!kept.newer_than(&kept.clone(), &here()));
+        let answer = Change::Answer {
+            id: None,
+            mine: mine.clone(),
+            answer: Answer::Yes,
+        };
+        kept.apply(&answer, now(), &here()).unwrap();
+        let (i, _) = kept.events[0];
+        let mut alarm = Component::new("VALARM");
+        alarm.props.push(Prop::new("ACTION", "DISPLAY"));
+        alarm.props.push(Prop::new("TRIGGER", "-PT10M"));
+        kept.root.children[i].children.push(alarm);
+        kept.reread();
+        assert!(!invite(1, "", 12, "").newer_than(&kept, &here()));
+        assert!(!kept.holds(&at(2026, 12, 4, 12), &here()));
+
+        // One occurrence is moved: the rest stays as it was answered.
+        let id = format!("RECURRENCE-ID;TZID={HERE}:20261210T120000\n");
+        let one = invite(1, &id, 15, "");
+        assert!(one.newer_than(&kept, &here()));
+        let update = |o: &Object| Change::Update { ics: o.write() };
+        kept.apply(&update(&one), now(), &here()).unwrap();
+        assert!(!one.newer_than(&kept, &here()));
+        let answers = |o: &Object| -> Vec<_> { o.events().map(|e| e.my_answer(&mine)).collect() };
+        assert_eq!(answers(&kept), [Some(Answer::Yes), Some(Answer::None)]);
+        let its = one.events().next().unwrap().clone();
+        let reply = kept.reply(its.id.as_ref(), &mine, Answer::No, now(), &here());
+        assert_eq!(reply.unwrap().matches("RECURRENCE-ID").count(), 1);
+        assert!(kept.holds(its.id.as_ref().unwrap(), &here()));
+
+        // The series is changed: the user is asked again, and keeps their reminder.
+        let all = invite(2, "", 16, "RRULE:FREQ=WEEKLY\n");
+        assert!(all.newer_than(&kept, &here()));
+        kept.apply(&update(&all), now(), &here()).unwrap();
+        assert_eq!(answers(&kept), [Some(Answer::None)]);
+        let e = kept.events().next().unwrap();
+        assert_eq!((&*e.title, e.alarms.clone()), ("Review 2", vec![10]));
+        assert!(!all.newer_than(&kept, &here()));
+
+        // An older copy that comes late changes nothing.
+        let before = kept.write();
+        kept.apply(&update(&one), now(), &here()).unwrap();
+        kept.apply(&update(&invite(1, "", 9, "")), now(), &here())
+            .unwrap();
+        assert_eq!(kept.events().next().unwrap().title, "Review 2");
+        assert_eq!(kept.events().count(), 1, "{before}");
+        let other = Change::Update {
+            ics: before.replace("UID:i", "UID:j"),
+        };
+        assert!(kept.apply(&other, now(), &here()).is_err());
     }
 
     #[test]

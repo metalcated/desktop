@@ -26,8 +26,8 @@ use crate::a11y::Accessible as _;
 use crate::input::{InputEvent, TextInput};
 use crate::theme::{Theme, c};
 use crate::ui::{
-    ButtonKind, OwnPress as _, Press as _, button, dialog_buttons, dp, icon, icon_button, shadow,
-    to_screen,
+    ButtonKind, OwnPress as _, Press as _, button, dialog_buttons, dp, icon, icon_button, meta,
+    shadow, to_screen,
 };
 
 pub enum Sheet {
@@ -632,6 +632,8 @@ impl Pane {
                 )
         });
         let guests: Vec<_> = guests.collect();
+        let who = event.organizer.as_ref().map(|o| o.shown().to_string());
+        let note = who.map(|who| words::answer_note(&who, desk.tells(&seen.key.calendar, event)));
         let answers = answer.filter(|_| removes && !event.cancelled).map(|now| {
             let choices = [
                 (Answer::Yes, t!("calendar-accept")),
@@ -659,6 +661,7 @@ impl Pane {
                             this.answer(&seen, answer, window, cx)
                         }))
                 }))
+                .children(note.map(|note| div().w_full().child(meta(note, t.text3))))
         });
         let notes = event.notes.trim();
         let panel = div()

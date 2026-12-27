@@ -1868,7 +1868,7 @@ mod tests {
         assert_eq!(taken(&none, "reply", "r", &fixed), Taken::Own);
         assert_eq!(taken(&none, "reply", "y", &fixed), Taken::Free);
         // G starts every Go to.
-        assert!(matches!(taken(&none, "reply", "g", &fixed), Taken::Used(ids) if ids.len() == 7));
+        assert!(matches!(taken(&none, "reply", "g", &fixed), Taken::Used(ids) if ids.len() == 8));
 
         // Replacing: Reply takes E alone, and Mark done is left with no key.
         let moved = replace(&none, "reply", "e");

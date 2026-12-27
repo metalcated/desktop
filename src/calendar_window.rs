@@ -11,7 +11,7 @@ use nimbra_calendar::jiff::Timestamp;
 use nimbra_core::accounts::Kind as AccountKind;
 
 use super::{Nimbra, Pane};
-use crate::calendar::{self, Desk, DeskEvent, Login, NewEvent, PaneEvent};
+use crate::calendar::{self, Desk, DeskEvent, Login, PaneEvent};
 use crate::ui::dp;
 
 /// The reminders shown whose click still finds its event. Older ones open the calendar.
@@ -20,7 +20,6 @@ const REMINDERS_KEPT: usize = 60;
 /// What the calendar does as soon as it is drawn.
 pub(super) enum Wanted {
     Event(Key, Option<Timestamp>),
-    New(NewEvent),
     /// `NIMBRA_SCREEN=calendar-…`, on the sample data (screenshots).
     Screen(String),
 }
@@ -143,6 +142,8 @@ impl Nimbra {
             }
         };
         let logins = logins(&self.settings);
+        let own = self.every_own_address();
+        self.calendar.desk.update(cx, |desk, _| desk.set_own(own));
         pane.update(cx, |pane, _| pane.frame(self.dark, size, logins));
         let free = !self.modal_open()
             && !self.palette
@@ -156,7 +157,6 @@ impl Nimbra {
         cx.defer_in(window, move |_, window, cx| {
             pane.update(cx, |pane, cx| match wanted {
                 Some(Wanted::Event(key, at)) => pane.open_at(&key, at, window, cx),
-                Some(Wanted::New(new)) => pane.create(new, window, cx),
                 Some(Wanted::Screen(name)) => pane.screen(&name, window, cx),
                 None => pane.take_focus(window, cx),
             })
@@ -203,18 +203,10 @@ impl Nimbra {
         match event {
             PaneEvent::Leave => self.leave_calendar(cx),
             PaneEvent::Write { to, subject } => {
-                let mut link = nimbra_calendar::Url::parse("mailto:").expect("a mailto link");
-                link.set_path(&to.join(","));
-                // As `mailto::parse` reads it back: "+" is itself there, so a space is %20.
-                let subject: String = subject
-                    .bytes()
-                    .map(|b| match b {
-                        b if b.is_ascii_alphanumeric() => char::from(b).to_string(),
-                        b => format!("%{b:02X}"),
-                    })
-                    .collect();
-                link.set_query(Some(&format!("subject={subject}")));
-                self.open_mailto(link.as_str(), None, None, cx);
+                self.open_mailto(&message_to(to, subject), None, None, cx);
+            }
+            PaneEvent::Answered { key, id, answer } => {
+                self.answered_in_calendar(key, id.as_ref(), *answer, cx)
             }
         }
     }
@@ -260,6 +252,22 @@ impl Nimbra {
             None => self.show_calendar(cx),
         }
     }
+}
+
+/// A new message to these addresses, as a link (`Nimbra::open_mailto`).
+pub(super) fn message_to(to: &[String], subject: &str) -> String {
+    let mut link = nimbra_calendar::Url::parse("mailto:").expect("a mailto link");
+    link.set_path(&to.join(","));
+    // As `mailto::parse` reads it back: "+" is itself there, so a space is %20.
+    let subject: String = subject
+        .bytes()
+        .map(|b| match b {
+            b if b.is_ascii_alphanumeric() => char::from(b).to_string(),
+            b => format!("%{b:02X}"),
+        })
+        .collect();
+    link.set_query(Some(&format!("subject={subject}")));
+    link.into()
 }
 
 /// What a reminder says: the event, then when and where it is.

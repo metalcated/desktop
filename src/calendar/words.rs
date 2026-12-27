@@ -146,6 +146,16 @@ pub fn answer(answer: Answer) -> SharedString {
     }
 }
 
+/// Where the user's answer to an invitation of `who` goes: their calendar's server sends it
+/// (`told`), or they do.
+pub fn answer_note(who: &str, told: bool) -> SharedString {
+    if told {
+        t!("calendar-answer-told", who = who)
+    } else {
+        t!("calendar-answer-email", who = who)
+    }
+}
+
 /// "15 minutes before". Of an event of whole days, "The day before at 9:00 AM".
 pub fn alarm(minutes: i64, whole_days: bool) -> SharedString {
     let day = i64::from(layout::DAY);

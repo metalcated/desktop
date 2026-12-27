@@ -743,7 +743,8 @@ impl Nimbra {
         });
     }
 
-    fn open_mailto_here(
+    /// `open_mailto`, on the desk in use.
+    pub(super) fn open_mailto_here(
         &mut self,
         link: &str,
         account: Option<String>,

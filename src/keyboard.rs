@@ -1979,10 +1979,12 @@ mod tests {
         assert_eq!(rows[2], Row::Mailbox(View::Inbox));
         assert!(!rows.contains(&Row::AllInboxes));
         assert!(!rows.contains(&Row::Section("accounts")));
-        assert_eq!(rows[rows.len() - 2], Row::Mailbox(View::Label(2)));
-        assert_eq!(rows.last(), Some(&Row::Settings));
+        assert_eq!(
+            rows[rows.len() - 3..],
+            [Row::Mailbox(View::Label(2)), Row::Calendar, Row::Settings]
+        );
         // Mailbox has 11 rows: Files under Done.
-        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 11 + 1 + 3 + 1);
+        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 11 + 1 + 3 + 2);
     }
 
     #[test]
@@ -2164,7 +2166,8 @@ mod tests {
                 key("L"),
                 key("T"),
                 key("D"),
-                key("A")
+                key("A"),
+                key("C")
             ]
         );
         // Changed: Inbox on F1, and Undo with no key at all.

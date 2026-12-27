@@ -401,12 +401,12 @@ impl Nimbra {
         }
     }
 
-    /// What the sidebar shows now, for the keyboard.
     /// Whether `view` is what the window shows: its row is lit.
     fn shows_mailbox(&self, view: View) -> bool {
         self.mailbox == view && !self.calendar.shown
     }
 
+    /// What the sidebar shows now, for the keyboard.
     pub(super) fn sidebar_now(&self) -> keyboard::Sidebar<'_> {
         let every = self.every_mode();
         keyboard::Sidebar {
@@ -2937,7 +2937,7 @@ impl Nimbra {
             .children(downloading)
             .child({
                 let open = self.calendar.shown;
-                nav(t, "calendar", &t!("calendar-name"), None, open, None)
+                nav(t, "calendar-days", &t!("calendar-name"), None, open, None)
                     .id("open-calendar")
                     .role(gpui::Role::Button)
                     .aria_label(t!("calendar-name"))

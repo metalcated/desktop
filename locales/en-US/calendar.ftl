@@ -158,6 +158,23 @@ calendar-waits = Saved here, and waiting to sync
 calendar-accept = Accept
 calendar-maybe = Maybe
 calendar-decline = Decline
+# Under Accept, Maybe and Decline. $who sent the invitation.
+calendar-answer-told = Your calendar tells { $who } your answer.
+calendar-answer-email = Your answer opens as an email to { $who }, for you to send.
+# $who sent the invitation. Another message is open, so the answer to them can't be written.
+calendar-answer-busy = Finish the message you are writing first. Then answer again to tell { $who }.
+# The subject of the email that answers an invitation. $title is the event's.
+calendar-reply-yes = Accepted: { $title }
+calendar-reply-maybe = Maybe: { $title }
+calendar-reply-no = Declined: { $title }
+# Buttons on an invitation in an email, once its event is in the calendar.
+calendar-invite-open = Open in Calendar
+# The email has a newer copy of the event.
+calendar-invite-update = Update in Calendar
+# The event was called off.
+calendar-invite-remove = Remove from Calendar
+# $calendar is the calendar's name.
+calendar-invite-added = Added to { $calendar }.
 calendar-answer-none = No answer
 calendar-answer-yes = Coming
 calendar-answer-maybe = Maybe

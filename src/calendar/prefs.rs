@@ -69,6 +69,23 @@ impl Default for Prefs {
     }
 }
 
+impl Prefs {
+    pub fn for_backup(&self) -> Self {
+        Prefs {
+            calendar: None,
+            ..self.clone()
+        }
+    }
+
+    /// Out of a backup: new events still go in this computer's own calendar.
+    pub fn restored(self) -> Self {
+        Prefs {
+            calendar: current().calendar,
+            ..self
+        }
+    }
+}
+
 static CURRENT: Mutex<Option<Prefs>> = Mutex::new(None);
 
 #[cfg(test)]

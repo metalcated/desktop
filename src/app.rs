@@ -120,11 +120,13 @@ mod message_links;
 #[cfg(target_os = "macos")]
 #[path = "widget_content.rs"]
 mod widget_content;
-// `.eml` files opened from the file manager, and messages attached to others, each in a
-// window of its own (`eml_files`).
+// The calendar in the main window, and invitations in emails.
+#[path = "calendar_invites.rs"]
+mod calendar_invites;
 #[path = "calendar_window.rs"]
 mod calendar_window;
-
+// `.eml` files opened from the file manager, and messages attached to others, each in a
+// window of its own (`eml_files`).
 #[path = "opened_emails.rs"]
 mod opened_emails;
 // The last account's mail, read at launch while the window is made.
@@ -1541,7 +1543,7 @@ pub struct Nimbra {
     attachment_files: HashMap<(String, String), std::path::PathBuf>,
     /// The events of each calendar invitation read this session (`invite.rs`), by message
     /// and attachment id: `None` while it is fetched, or when it could not be.
-    invites: HashMap<(String, String), Option<Vec<crate::invite::Event>>>,
+    invites: HashMap<(String, String), Option<calendar_invites::Invite>>,
     /// Where saved attachments go (Settings › General, `saving.rs`).
     save_to: crate::saving::SaveTo,
     /// The message window at the bottom (floats above the email, which is a native view)
@@ -2171,9 +2173,9 @@ pub struct Nimbra {
     done: Vec<bool>,
     history: Vec<usize>,
     selected: usize,
-    /// The command palette (⌘K) or Move to (V) is open (`palette.rs`).
     /// The calendar, and whether it is shown in place of the mail.
     calendar: calendar_window::Calendar,
+    /// The command palette (⌘K) or Move to (V) is open (`palette.rs`).
     palette: bool,
     palette_sel: usize,
     palette_mode: palette::PaletteMode,

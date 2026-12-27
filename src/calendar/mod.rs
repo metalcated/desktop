@@ -25,10 +25,10 @@ mod side;
 mod tests;
 mod words;
 
-pub use desk::{Desk, DeskEvent, fresh_uid, here};
-pub use pane::{Login, NewEvent, Pane, PaneEvent, bindings};
+pub use desk::{Desk, DeskEvent, here};
+pub use pane::{Login, Pane, PaneEvent, bindings};
 pub use prefs::{Prefs, current as prefs, set as set_prefs};
-pub use words::{answer as answer_word, span as span_words, title as title_words};
+pub use words::{answer_note, span as span_words, title as title_words};
 
 /// The account a reminder's notification is under, where mail's have an account's id: a
 /// click on it opens the calendar.

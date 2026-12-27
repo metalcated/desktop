@@ -13,7 +13,7 @@ use nimbra_calendar::book::{Key, Seen};
 use nimbra_calendar::event::{Answer, Draft};
 use nimbra_calendar::jiff::civil::{Date, DateTime};
 use nimbra_calendar::jiff::{SignedDuration, Timestamp, Zoned, tz::TimeZone};
-use nimbra_calendar::object::{Change, Object, Scope};
+use nimbra_calendar::object::{Change, Scope};
 
 use super::desk::{Desk, State, here};
 use super::form;
@@ -139,6 +139,12 @@ pub struct NewEvent {
 pub enum PaneEvent {
     /// A message to these people.
     Write { to: Vec<String>, subject: String },
+    /// The user answered an invitation: `id` is the occurrence it was for alone.
+    Answered {
+        key: Key,
+        id: Option<nimbra_calendar::time::When>,
+        answer: Answer,
+    },
     /// Back to the mail.
     Leave,
 }
@@ -736,8 +742,13 @@ impl Pane {
                 let done = this
                     .desk
                     .update(cx, |desk, cx| desk.change(&key, change, cx));
-                if let Err(why) = done {
-                    this.say(format!("{why:#}").into(), cx);
+                match done {
+                    Ok(()) => cx.emit(PaneEvent::Answered {
+                        key: key.clone(),
+                        id: id.clone(),
+                        answer,
+                    }),
+                    Err(why) => this.say(format!("{why:#}").into(), cx),
                 }
                 cx.notify();
             }
@@ -769,33 +780,6 @@ impl Pane {
             .update(cx, |desk, cx| desk.add(calendar, &draft, cx));
         if let Err(why) = done {
             self.say(format!("{why:#}").into(), cx);
-        }
-    }
-
-    /// Takes an invitation, or an event of a file, into a calendar.
-    pub fn take_in(
-        &mut self,
-        object: &Object,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<Key> {
-        let calendar = {
-            let desk = self.desk.read(cx);
-            desk.calendar_for_new(prefs::current().calendar.as_deref())
-        };
-        let Some(calendar) = calendar else {
-            self.open_add(window, cx);
-            return None;
-        };
-        let done = self
-            .desk
-            .update(cx, |desk, cx| desk.add_object(&calendar, object, cx));
-        match done {
-            Ok(key) => Some(key),
-            Err(why) => {
-                self.say(format!("{why:#}").into(), cx);
-                None
-            }
         }
     }
 

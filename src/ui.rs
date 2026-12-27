@@ -972,9 +972,9 @@ pub fn button(t: &Theme, kind: ButtonKind, label: &str, key: Option<&str>) -> Di
     }
 }
 
-/// The primary button's colour, from at rest (0) to hovered (1): deeper on hover, so its
-/// white words read better, inside the button. (A glow around it would spill onto whatever
-/// is behind.)
+/// The primary button's colour, and at rest a tile's with a white glyph on it, from at rest
+/// (0) to hovered (1): deeper on hover, so its white words read better, inside the button.
+/// (A glow around it would spill onto whatever is behind.)
 pub fn primary_fill(level: f32) -> Hsla {
     crate::theme::mixed(
         c(crate::theme::primary_button(), 1.),
@@ -988,14 +988,8 @@ pub fn primary_fill(level: f32) -> Hsla {
 pub fn bar_fill(t: &Theme) -> Hsla {
     match crate::theme::colors() {
         crate::theme::Colors::Mono => t.text,
-        _ => brand_fill(),
+        _ => c(crate::theme::primary(), 1.),
     }
-}
-
-/// The brand's colour (`theme::primary`), for what carries it without words (a tile, the
-/// progress bar): the primary button's is deeper, for its white words (`primary_fill`).
-pub fn brand_fill() -> Hsla {
-    c(crate::theme::primary(), 1.)
 }
 
 /// A progress bar `height` tall, its fill moving smoothly from `from` to `to` (each done of

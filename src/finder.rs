@@ -2169,7 +2169,7 @@ impl Nimbra {
                             .size(dp(ROW_AVATAR))
                             .rounded(dp(8.))
                             .bg(crate::ui::primary_fill(0.))
-                            .child(icon("search", 15., gpui::white())),
+                            .child(icon("search", 15., crate::theme::primary_words())),
                     )
                     .child(div().flex_1().min_w(dp(0.)).child(all))
                     .when(self.finder_sel == 0, |d| d.child(kbd(t, "↵")))

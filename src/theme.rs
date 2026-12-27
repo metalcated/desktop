@@ -28,7 +28,7 @@ pub fn hex_color(color: &str) -> Option<Hsla> {
     u32::from_str_radix(hex, 16).ok().map(|hex| c(hex, 1.))
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Theme {
     pub dark: bool,
     pub sidebar: Hsla,
@@ -66,9 +66,10 @@ pub struct Theme {
     /// Mono: no colour where one isn't asked for, such as a Space's sidebar.
     pub mono: bool,
     /// The sidebar's text, from brightest to faintest, and whether its label icons are
-    /// all in its plain colour (`in_sidebar`).
+    /// all in its plain colour (`in_sidebar`) or in `side_tints`, in turn.
     pub side_text: [Hsla; 4],
     pub side_plain: bool,
+    pub side_tints: [Hsla; 5],
     pub kbd_bg: Hsla,
     pub kbd_border: Hsla,
     pub shadow: Hsla,
@@ -112,9 +113,29 @@ struct Palette {
     error: u32,
     shadow: u32,
     scrim: u32,
-    /// The sidebar's text (a preset's is its text) and whether its icons are plain.
+    /// The sidebar's text (a preset's is its text) and whether its icons are plain
+    /// (`sidebar_icons_plain`).
     side_text: [u32; 4],
     side_plain: bool,
+}
+
+/// Whether the sidebar's label icons are all in its plain colour: the custom colours' own
+/// choice, or the one for every other theme (`display_prefs::SidebarIcons`).
+pub fn sidebar_icons_plain(colors: Colors, dark: bool) -> bool {
+    use crate::display_prefs::SidebarIcons;
+    if colors == Colors::Custom {
+        return custom_side(dark).sidebar_icons_plain;
+    }
+    match crate::display_prefs::current().sidebar_icons {
+        SidebarIcons::Theme => preset_icons_plain(colors),
+        SidebarIcons::Multicolor => false,
+        SidebarIcons::OneColor => true,
+    }
+}
+
+/// `sidebar_icons_plain` as a preset comes: Mono's are.
+pub fn preset_icons_plain(colors: Colors) -> bool {
+    colors == Colors::Mono
 }
 
 fn palette(colors: Colors, dark: bool) -> Palette {
@@ -128,7 +149,7 @@ fn palette(colors: Colors, dark: bool) -> Palette {
         shadow,
         scrim,
         side_text: text,
-        side_plain: false,
+        side_plain: sidebar_icons_plain(colors, dark),
     };
     match (colors, dark) {
         (Colors::Custom, dark) => custom_palette(&custom_side(dark), dark),
@@ -449,48 +470,21 @@ fn control_edge_alpha(ink: u32, hover: f32, grounds: &[Hsla]) -> f32 {
 }
 
 thread_local! {
-    /// The last theme heightened, by what it was made from: it is asked for many times a
-    /// frame, and working it out takes a few thousand contrast sums.
-    static HEIGHTENED: std::cell::RefCell<Option<(Vec<u32>, Theme)>> =
-        const { std::cell::RefCell::new(None) };
+    /// The last theme heightened, beside the one it was made from: it is asked for many
+    /// times a frame, and working it out takes a few thousand contrast sums.
+    static HEIGHTENED: std::cell::Cell<Option<(Theme, Theme)>> =
+        const { std::cell::Cell::new(None) };
 }
 
 /// `theme.heightened()`, worked out again only when `theme` differs from the last one.
 fn heightened_once(theme: Theme) -> Theme {
-    let key: Vec<u32> = [
-        theme.sidebar,
-        theme.surface,
-        theme.raised,
-        theme.hover,
-        theme.selected,
-        theme.text,
-        theme.text2,
-        theme.text3,
-        theme.faint,
-        theme.violet,
-        theme.accent_text,
-        theme.focus,
-        theme.control_edge,
-        theme.error,
-        theme.side_text[0],
-        theme.side_text[1],
-        theme.side_text[2],
-        theme.side_text[3],
-    ]
-    .iter()
-    .flat_map(|h| [h.h, h.s, h.l, h.a].map(f32::to_bits))
-    .chain([u32::from(theme.dark)])
-    .collect();
-    HEIGHTENED.with(|last| {
-        let mut last = last.borrow_mut();
-        if let Some((was, heightened)) = last.as_ref()
-            && *was == key
-        {
-            return *heightened;
+    HEIGHTENED.with(|last| match last.get() {
+        Some((was, heightened)) if was == theme => heightened,
+        _ => {
+            let heightened = theme.heightened();
+            last.set(Some((theme, heightened)));
+            heightened
         }
-        let heightened = theme.heightened();
-        *last = Some((key, heightened));
-        heightened
     })
 }
 
@@ -636,7 +630,7 @@ pub fn custom_from(colors: Colors) -> CustomColors {
             sidebar,
             text,
             sidebar_text,
-            sidebar_icons_plain: colors == Colors::Mono,
+            sidebar_icons_plain: sidebar_icons_plain(colors, dark),
             accent,
             gradient_end,
             alert,
@@ -953,6 +947,14 @@ impl Theme {
         } else {
             [violet, rose, amber, sky, mint]
         };
+        // Mono has no colours for its labels' icons once they are asked for: Nimbra's.
+        let side_tints = if colors == Colors::Mono {
+            let [violet, rose, amber, mint, sky] =
+                palette(Colors::Nimbra, dark).accents.map(|hex| c(hex, 1.));
+            [violet, rose, amber, sky, mint]
+        } else {
+            tints
+        };
         let side_text = p.side_text.map(|hex| c(hex, 1.));
         Self {
             dark,
@@ -987,6 +989,7 @@ impl Theme {
             mono: colors == Colors::Mono,
             side_text,
             side_plain: p.side_plain,
+            side_tints,
             kbd_bg: c(ink, kbd_bg),
             kbd_border: c(ink, kbd_border),
             shadow: c(p.shadow, shadow),
@@ -1113,6 +1116,7 @@ impl Theme {
             mono: true,
             side_text: [text; 4],
             side_plain: true,
+            side_tints: [text; 5],
             kbd_bg: window,
             kbd_border: text,
             shadow: c(0x000000, 0.),
@@ -1136,12 +1140,17 @@ impl Theme {
     }
 
     /// The theme in the sidebar: its own text, hover and lines that show on it (light
-    /// ones on a dark sidebar), and with plain icons, every label not given a colour in
-    /// its plain one.
+    /// ones on a dark sidebar), and every label not given a colour in its plain one, or
+    /// its place's (`side_tints`).
     pub fn in_sidebar(self) -> Self {
         let [text, text2, text3, faint] = self.side_text;
+        let tints = if self.side_plain {
+            [text2; 5]
+        } else {
+            self.side_tints
+        };
         if [text, text2, text3, faint] == [self.text, self.text2, self.text3, self.faint]
-            && !self.side_plain
+            && tints == self.tints
         {
             return self;
         }
@@ -1158,11 +1167,7 @@ impl Theme {
             hover: c(ink, hover),
             border: c(ink, border),
             border_strong: c(ink, border_strong),
-            tints: if self.side_plain {
-                [text2; 5]
-            } else {
-                self.tints
-            },
+            tints,
             mono: self.mono || self.side_plain,
             ..self
         };
@@ -1178,15 +1183,16 @@ impl Theme {
         }
     }
 
-    /// With one-colour sidebar icons, every label not given a colour in the plain icon one,
-    /// so menus that list labels match the sidebar.
+    /// Every label not given a colour as the sidebar's icons have it, one colour or its
+    /// place's, so menus that list labels match the sidebar.
     pub fn label_icons(self) -> Self {
-        if !self.side_plain {
-            return self;
-        }
         Self {
-            tints: [self.text2; 5],
-            mono: true,
+            tints: if self.side_plain {
+                [self.text2; 5]
+            } else {
+                self.side_tints
+            },
+            mono: self.mono || self.side_plain,
             ..self
         }
     }
@@ -1384,6 +1390,61 @@ mod tests {
         assert_eq!(side.label_tint(Some("#4a86e8"), 0), c(0x4a86e8, 1.));
         assert_eq!(hex_color("#fb4c2f"), Some(c(0xfb4c2f, 1.)));
         assert_eq!(hex_color("#fb4c2"), None);
+    }
+
+    #[test]
+    fn sidebar_icons_in_one_colour_or_their_own_are_a_choice_in_every_preset() {
+        use crate::display_prefs::{DisplayPrefs, SidebarIcons, set};
+        let presets = || Colors::ALL.into_iter().filter(|c| *c != Colors::Custom);
+        let pick = |sidebar_icons| {
+            set(DisplayPrefs {
+                sidebar_icons,
+                ..DisplayPrefs::default()
+            })
+        };
+        for (colors, dark) in presets().flat_map(|c| [(c, false), (c, true)]) {
+            let own = Theme::of_colors(colors, dark);
+            let plain = [own.side_text[1]; 5];
+            let shown = || {
+                let t = Theme::of_colors(colors, dark);
+                // Menus that list labels match the sidebar; the rest of the app is as it was.
+                assert_eq!(t.label_icons().tints, t.in_sidebar().tints);
+                assert_eq!(t.tints, own.tints);
+                let side = t.in_sidebar();
+                assert_eq!(side.label_tint(Some("#4a86e8"), 0), c(0x4a86e8, 1.));
+                (side.tints, custom_from(colors))
+            };
+            // Unless chosen, as the theme comes: Mono in one colour, the others in theirs.
+            let mono = colors == Colors::Mono;
+            assert_eq!(shown().0 == plain, mono, "{colors:?} {dark}");
+            pick(SidebarIcons::OneColor);
+            let (tints, custom) = shown();
+            assert_eq!(tints, plain, "{colors:?} {dark}");
+            // Custom, the first time, starts as what was shown.
+            assert!(custom.light.sidebar_icons_plain && custom.dark.sidebar_icons_plain);
+            pick(SidebarIcons::Multicolor);
+            let (tints, custom) = shown();
+            assert!(!custom.light.sidebar_icons_plain && !custom.dark.sidebar_icons_plain);
+            // Mono has none of its own to give: Nimbra's.
+            let from = if mono { Colors::Nimbra } else { colors };
+            assert_eq!(
+                tints,
+                Theme::of_colors(from, dark).tints,
+                "{colors:?} {dark}"
+            );
+            set(DisplayPrefs::default());
+        }
+        // Custom keeps its own, whatever the others show.
+        pick(SidebarIcons::OneColor);
+        let side = CustomPalette::default();
+        assert!(!Theme::of_custom(&side, true).side_plain);
+        pick(SidebarIcons::Multicolor);
+        let side = CustomPalette {
+            sidebar_icons_plain: true,
+            ..Default::default()
+        };
+        assert!(Theme::of_custom(&side, true).side_plain);
+        set(DisplayPrefs::default());
     }
 
     #[test]

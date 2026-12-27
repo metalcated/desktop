@@ -1,6 +1,6 @@
 //! Settings › Appearance and the system's display settings (`display_prefs.rs`): every
 //! interface size on offer, the system's text size followed or not, the contrast, Sidebar
-//! transparency; and at 200% on a small screen, what still fits the window.
+//! transparency, Sidebar icons; and at 200% on a small screen, what still fits the window.
 
 use super::*;
 use crate::app::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
@@ -170,6 +170,115 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
         ..DisplayPrefs::default()
     });
     assert!(crate::display_prefs::opaque_sidebar());
+    crate::display_prefs::set(DisplayPrefs::default());
+}
+
+#[test]
+fn sidebar_icons_are_a_choice_in_every_theme_and_customs_stay_its_own() {
+    use crate::display_prefs::SidebarIcons;
+    use crate::theme::Colors;
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_settings, mut scx) = open_appearance(&nimbra, cx);
+    let show = |scx: &mut VisualTestContext, colors| {
+        nimbra.update(scx, |n, cx| n.set_theme_colors(colors, cx));
+        redraw(scx);
+    };
+    // The row's two options, and whether One color is the one picked.
+    let row = |scx: &mut VisualTestContext| {
+        let tree = A11yTree::of(scx);
+        let group = tree.expect("RadioGroup", &t!("settings-custom-icons"));
+        let options = tree.children(&group);
+        let labels: Vec<_> = options.iter().filter_map(|o| o.label()).collect();
+        let (color, plain) = (
+            t!("settings-custom-icons-color"),
+            t!("settings-custom-icons-plain"),
+        );
+        assert_eq!(labels, [color.as_ref(), plain.as_ref()], "{}", tree.dump());
+        let picked = options[1].toggled() == Some("True");
+        assert_eq!(options[0].toggled() == Some("True"), !picked);
+        (options, picked)
+    };
+    let pick = |scx: &mut VisualTestContext, at: usize| {
+        let options = row(scx).0;
+        press(scx, &options[at]);
+        redraw(scx);
+        assert_eq!(row(scx).1, at == 1);
+    };
+    let chosen = || crate::display_prefs::current().sidebar_icons;
+    let presets = || Colors::ALL.into_iter().filter(|c| *c != Colors::Custom);
+
+    // There whatever the colours, saying what they show: only Mono comes in one.
+    for colors in presets() {
+        show(&mut scx, colors);
+        assert_eq!(row(&mut scx).1, colors == Colors::Mono, "{colors:?}");
+    }
+
+    // One color holds in every preset, and leaves the rest of Appearance alone.
+    show(&mut scx, Colors::Nord);
+    pick(&mut scx, 1);
+    assert_eq!(
+        crate::display_prefs::current(),
+        DisplayPrefs {
+            sidebar_icons: SidebarIcons::OneColor,
+            ..DisplayPrefs::default()
+        }
+    );
+    for colors in presets() {
+        show(&mut scx, colors);
+        assert!(row(&mut scx).1, "{colors:?}");
+    }
+
+    // Back to Multicolor: Mono is as it comes again, and picking what it shows is no change.
+    show(&mut scx, Colors::Gruvbox);
+    pick(&mut scx, 0);
+    assert_eq!(chosen(), SidebarIcons::Theme);
+    show(&mut scx, Colors::Mono);
+    pick(&mut scx, 1);
+    assert_eq!(chosen(), SidebarIcons::Theme);
+    // Mono takes colours once asked to, and gives them up again.
+    pick(&mut scx, 0);
+    assert_eq!(chosen(), SidebarIcons::Multicolor);
+    pick(&mut scx, 1);
+    assert_eq!(chosen(), SidebarIcons::Theme);
+
+    // Custom, the first time, starts from what was shown, then keeps its own for each side.
+    show(&mut scx, Colors::Nord);
+    pick(&mut scx, 1);
+    assert!(nimbra.read_with(&scx, |n, _| n.settings.custom_colors.is_none()));
+    show(&mut scx, Colors::Custom);
+    assert!(row(&mut scx).1);
+    let sides = |scx: &mut VisualTestContext| {
+        nimbra.read_with(scx, |n, _| {
+            let custom = n.settings.custom_colors.as_ref().unwrap();
+            let sides = [&custom.light, &custom.dark].map(|side| side.sidebar_icons_plain);
+            (sides[0], sides[1])
+        })
+    };
+    assert_eq!(sides(&mut scx), (true, true));
+    let editing = |scx: &mut VisualTestContext, at: usize| {
+        let tree = A11yTree::of(scx);
+        let group = tree.expect("RadioGroup", &t!("settings-custom-editing"));
+        press(scx, &tree.children(&group)[at]);
+        redraw(scx);
+    };
+    editing(&mut scx, 0);
+    pick(&mut scx, 0);
+    assert_eq!(sides(&mut scx), (false, true));
+    editing(&mut scx, 1);
+    assert!(row(&mut scx).1);
+    pick(&mut scx, 0);
+    pick(&mut scx, 1);
+    assert_eq!(sides(&mut scx), (false, true));
+    // The presets' choice was not touched by Custom's, nor Custom's by theirs.
+    assert_eq!(chosen(), SidebarIcons::OneColor);
+    show(&mut scx, Colors::Nimbra);
+    assert!(row(&mut scx).1);
+    pick(&mut scx, 0);
+    show(&mut scx, Colors::Custom);
+    assert_eq!(sides(&mut scx), (false, true));
+
+    show(&mut scx, Colors::Nimbra);
     crate::display_prefs::set(DisplayPrefs::default());
 }
 

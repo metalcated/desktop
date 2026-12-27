@@ -1295,8 +1295,9 @@ impl Nimbra {
         self.set_interface_zoom(steps[to], cx);
     }
 
-    /// Settings › Appearance: whether the system's text size is followed, the contrast, and
-    /// Sidebar transparency; remembered (`display.json`), and followed at once.
+    /// Settings › Appearance: whether the system's text size is followed, the contrast,
+    /// Sidebar transparency and Sidebar icons; remembered (`display.json`), and followed at
+    /// once.
     pub(super) fn set_display_prefs(
         &mut self,
         prefs: crate::display_prefs::DisplayPrefs,
@@ -1405,13 +1406,43 @@ impl Nimbra {
         cx.refresh_windows();
     }
 
-    /// The custom sidebar's label icons all in its plain colour, or each in its own.
-    pub(super) fn set_custom_icons_plain(
+    /// Settings › Appearance › Sidebar icons: every label's icon in the sidebar's plain
+    /// colour, or each in its own. Custom keeps its choice with its colours, light or
+    /// `dark`; the other themes share one, back to each theme's own (`SidebarIcons::Theme`)
+    /// once it is what the theme shown comes with, so Mono stays plain unless asked not to.
+    pub(super) fn set_sidebar_icons_plain(
         &mut self,
         dark: bool,
         plain: bool,
         cx: &mut Context<Self>,
     ) {
+        use crate::display_prefs::{DisplayPrefs, SidebarIcons, current};
+        let colors = self.settings.theme_colors;
+        if colors == crate::theme::Colors::Custom {
+            return self.set_custom_icons_plain(dark, plain, cx);
+        }
+        // Picked again: nothing to change for the other themes.
+        if crate::theme::sidebar_icons_plain(colors, dark) == plain {
+            return;
+        }
+        let sidebar_icons = if crate::theme::preset_icons_plain(colors) == plain {
+            SidebarIcons::Theme
+        } else if plain {
+            SidebarIcons::OneColor
+        } else {
+            SidebarIcons::Multicolor
+        };
+        self.set_display_prefs(
+            DisplayPrefs {
+                sidebar_icons,
+                ..current()
+            },
+            cx,
+        );
+    }
+
+    /// The custom sidebar's label icons all in its plain colour, or each in its own.
+    fn set_custom_icons_plain(&mut self, dark: bool, plain: bool, cx: &mut Context<Self>) {
         let mut custom = self
             .settings
             .custom_colors

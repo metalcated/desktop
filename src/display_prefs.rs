@@ -152,9 +152,39 @@ pub fn current() -> DisplayPrefs {
     }
 }
 
-/// Reads the saved choices as the app starts.
+/// Reads the saved choices as the app starts. `NIMBRA_SIDEBAR_GLASS=frosted-40` (or
+/// `clear-40`, or `off`) starts with that sidebar, for the sample data's screenshots, which
+/// keep no preferences.
 pub fn init() {
-    apply(load());
+    let saved = load();
+    let asked = std::env::var("NIMBRA_SIDEBAR_GLASS").ok();
+    apply(
+        asked
+            .and_then(|glass| with_glass(saved, &glass))
+            .unwrap_or(saved),
+    );
+}
+
+/// `prefs` with the sidebar `NIMBRA_SIDEBAR_GLASS` asks for, if it reads.
+fn with_glass(prefs: DisplayPrefs, glass: &str) -> Option<DisplayPrefs> {
+    if glass == "off" {
+        return Some(DisplayPrefs {
+            sidebar_transparency: false,
+            ..prefs
+        });
+    }
+    let (style, percent) = glass.split_once('-')?;
+    let percent = percent.parse().ok().filter(|p| OPACITY.contains(p))?;
+    Some(DisplayPrefs {
+        sidebar_transparency: true,
+        sidebar_style: match style {
+            "frosted" => SidebarStyle::Frosted,
+            "clear" => SidebarStyle::Clear,
+            _ => return None,
+        },
+        sidebar_opacity: percent,
+        ..prefs
+    })
 }
 
 /// Takes `prefs` from the next frame, and remembers them.
@@ -324,6 +354,25 @@ mod tests {
             let prefs = parse(json.as_bytes());
             assert_eq!(prefs.sidebar_opacity, read, "{percent}");
             assert!(prefs.follow_text_size);
+        }
+    }
+
+    #[test]
+    fn screenshots_ask_for_a_sidebar() {
+        let asked = |glass| {
+            with_glass(DisplayPrefs::default(), glass).map(|prefs| {
+                (
+                    prefs.sidebar_transparency,
+                    prefs.sidebar_style,
+                    prefs.sidebar_opacity,
+                )
+            })
+        };
+        assert_eq!(asked("off"), Some((false, SidebarStyle::Frosted, 88)));
+        assert_eq!(asked("clear-60"), Some((true, SidebarStyle::Clear, 60)));
+        assert_eq!(asked("frosted-10"), Some((true, SidebarStyle::Frosted, 10)));
+        for unread in ["", "clear", "clear-", "clear-5", "glass-50", "frosted-101"] {
+            assert_eq!(asked(unread), None, "{unread}");
         }
     }
 

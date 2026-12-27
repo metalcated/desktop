@@ -3506,7 +3506,7 @@ impl Nimbra {
 
         // Where the menu goes, in window coordinates: under its button.
         let viewport = window.viewport_size();
-        let pane_left = if self.sidebar_open { self.side_w() } else { 0. }
+        let pane_left = self.side_room()
             + if self.list_open {
                 self.list_shown()
             } else {
@@ -5447,7 +5447,7 @@ impl Nimbra {
     /// a window of `viewport` (design points): the bottom centre of the mail area, as their
     /// windows are placed elsewhere (`popup_frame`).
     pub(super) fn inline_notices(&self, viewport: (f32, f32)) -> Vec<(Bounds4, gpui::AnyView)> {
-        let left = if self.sidebar_open { self.side_w() } else { 0. };
+        let left = self.side_room();
         let place = |floating: &dyn Fn(&Self) -> Option<(Bounds4, gpui::AnyView)>| floating(self);
         [
             place(&|this| {
@@ -5507,7 +5507,7 @@ impl Nimbra {
     }
 
     /// The part of the main window (`frame`) the bottom popups centre in: the mail, right
-    /// of the sidebar while it is fixed; the whole window while it hides. Only what is on
+    /// of the sidebar while it is fixed, and of the slim one. Only what is on
     /// the screen, above the taskbar, on Windows: a window reaching past the bottom of a
     /// small screen would have put them out of sight.
     pub(super) fn popup_frame(
@@ -5515,15 +5515,11 @@ impl Nimbra {
         frame: gpui::Bounds<gpui::Pixels>,
         cx: &App,
     ) -> gpui::Bounds<gpui::Pixels> {
-        let frame = if self.sidebar_open {
-            let side = to_screen(self.side_w());
-            gpui::Bounds::new(
-                gpui::point(frame.origin.x + side, frame.origin.y),
-                gpui::size(frame.size.width - side, frame.size.height),
-            )
-        } else {
-            frame
-        };
+        let side = to_screen(self.side_room());
+        let frame = gpui::Bounds::new(
+            gpui::point(frame.origin.x + side, frame.origin.y),
+            gpui::size(frame.size.width - side, frame.size.height),
+        );
         if !cfg!(target_os = "windows") {
             return frame;
         }

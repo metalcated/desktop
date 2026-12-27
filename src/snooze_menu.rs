@@ -1596,7 +1596,7 @@ impl Nimbra {
             Some(point) => (from_screen(point.x), from_screen(point.y)),
             // Under the reading pane's toolbar.
             None => {
-                let pane_left = if self.sidebar_open { self.side_w() } else { 0. }
+                let pane_left = self.side_room()
                     + if self.list_open {
                         self.list_shown()
                     } else {
@@ -1695,7 +1695,7 @@ impl Nimbra {
         let (x, y) = match at.or(self.snooze_anchor.get()) {
             Some(point) => (from_screen(point.x), from_screen(point.y)),
             None => {
-                let pane_left = if self.sidebar_open { self.side_w() } else { 0. }
+                let pane_left = self.side_room()
                     + if self.list_open {
                         self.list_shown()
                     } else {

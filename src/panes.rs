@@ -41,6 +41,12 @@ pub(super) const SIDEBAR: Landmark = Landmark {
     role: Role::Navigation,
     label: || t!("settings-sidebar"),
 };
+/// The slim sidebar: the accounts, mail and the calendar, as icons.
+pub(super) const RAIL: Landmark = Landmark {
+    id: "slim-sidebar",
+    role: Role::Navigation,
+    label: || t!("settings-sidebar-slim"),
+};
 /// The list of conversations.
 pub(super) const LIST: Landmark = Landmark {
     id: "thread-list",
@@ -99,9 +105,10 @@ impl Render for PaneView {
     }
 }
 
-/// The three panes, made with the window's first frame.
+/// The panes, made with the window's first frame.
 #[derive(Clone)]
 pub(super) struct Panes {
+    pub rail: Entity<PaneView>,
     pub sidebar: Entity<PaneView>,
     pub list: Entity<PaneView>,
     pub reader: Entity<PaneView>,
@@ -111,6 +118,7 @@ impl Panes {
     pub fn new(cx: &mut Context<Nimbra>) -> Self {
         let nimbra = cx.entity();
         Self {
+            rail: PaneView::new(&nimbra, rail, RAIL, cx),
             sidebar: PaneView::new(&nimbra, sidebar, SIDEBAR, cx),
             list: PaneView::new(&nimbra, list, LIST, cx),
             reader: PaneView::new(&nimbra, reader, READER, cx),
@@ -134,6 +142,11 @@ fn sidebar(nimbra: &mut Nimbra, window: &mut Window, cx: &mut Context<Nimbra>) -
     let sidebar = nimbra.sidebar(&t, floating, pager, cx).into_any_element();
     nimbra.space_frame(began.elapsed(), window, cx);
     sidebar
+}
+
+fn rail(nimbra: &mut Nimbra, _: &mut Window, cx: &mut Context<Nimbra>) -> AnyElement {
+    let t = nimbra.space_theme(nimbra.theme());
+    nimbra.rail(&t, cx).into_any_element()
 }
 
 fn list(nimbra: &mut Nimbra, window: &mut Window, cx: &mut Context<Nimbra>) -> AnyElement {
@@ -187,13 +200,25 @@ impl Nimbra {
         }
     }
 
-    /// The next frame for the sidebar alone, as `reader_frame` is for the reading pane.
+    /// Only the slim sidebar changed (`wallpaper_windows`).
+    #[cfg(target_os = "windows")]
+    pub(super) fn notify_rail(&self, cx: &mut Context<Self>) {
+        if let Some(panes) = &self.panes {
+            panes.rail.update(cx, |_, cx| cx.notify());
+        }
+    }
+
+    /// The next frame for the sidebar alone, as `reader_frame` is for the reading pane, and
+    /// for the slim one, which has its colour (blended while Spaces are switched).
     pub(super) fn sidebar_frame(&self, window: &mut Window) {
-        let Some(sidebar) = self.panes.as_ref().map(|panes| panes.sidebar.downgrade()) else {
+        let Some(panes) = self.panes.as_ref() else {
             return window.request_animation_frame();
         };
+        let both = [panes.sidebar.downgrade(), panes.rail.downgrade()];
         window.on_next_frame(move |_, cx| {
-            sidebar.update(cx, |_, cx| cx.notify()).ok();
+            for pane in &both {
+                pane.update(cx, |_, cx| cx.notify()).ok();
+            }
         });
     }
 }

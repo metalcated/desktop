@@ -73,8 +73,8 @@ pub(super) struct Narrow {
 }
 
 impl Narrow {
-    /// For a window `width` wide with a sidebar `docked` that wide (0 for none). Half a
-    /// point of slack, for a window at exactly its smallest.
+    /// For a window `width` wide with sidebars `docked` that wide together (0 for none).
+    /// Half a point of slack, for a window at exactly its smallest.
     pub(super) fn at(width: f32, docked: f32) -> Self {
         let no_sidebar = width < crate::ui::MIN_WINDOW.0 - 0.5;
         let room = if no_sidebar { width - docked } else { width };
@@ -780,8 +780,8 @@ impl Nimbra {
             self.sidebar_narrowed = away;
         }
         // The split, with the sidebar as it now is: docked (or on its way in), it takes its
-        // room from the panes.
-        let docked = if self.sidebar_open { self.side_w() } else { 0. };
+        // room from the panes, as the slim one does however narrow the window is.
+        let docked = self.rail_room() + if self.sidebar_open { self.side_w() } else { 0. };
         narrow = Narrow::at(width, docked);
         self.narrow = narrow;
         if narrow.no_split != was.no_split && !self.look.no_split {
@@ -825,7 +825,7 @@ impl Nimbra {
     /// and comes back when the window is wider again.
     pub(super) fn list_shown(&self) -> f32 {
         let window = self.frame.map_or(f32::MAX, |f| from_screen(f.size.width));
-        let side = if self.sidebar_open { self.side_w() } else { 0. };
+        let side = self.side_room();
         self.list_width
             .min(window - side - READER_MIN)
             .max(LIST_MIN)
@@ -4738,6 +4738,14 @@ mod tests {
         assert!(!Narrow::at(766., 0.).no_split);
         // At the smallest window macOS and Windows allow, the panes stay as they were.
         assert!(!Narrow::at(crate::ui::MIN_WINDOW.0, 240.).no_split);
+        // The slim sidebar takes its room the same way, and never sends the other one away.
+        let rail = crate::app::rail::RAIL;
+        assert_eq!(
+            Narrow::at(crate::ui::MIN_WINDOW.0, rail + 240.),
+            Narrow::default()
+        );
+        assert!(!Narrow::at(super::LIST_MIN + super::READER_MIN + rail, rail).no_split);
+        assert!(Narrow::at(super::LIST_MIN + super::READER_MIN, rail).no_split);
     }
 
     #[test]

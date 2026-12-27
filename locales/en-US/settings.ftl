@@ -933,6 +933,11 @@ settings-assistants-fact-injection = An email can try to give an assistant instr
 
 settings-sidebar = Sidebar
 settings-sidebar-inbox-stays = With one account, this is the way to your inbox, so it stays.
+# A strip of icons left of the sidebar: the accounts, mail and the calendar.
+settings-sidebar-slim = Slim sidebar
+settings-sidebar-slim-detail = Your accounts, mail and calendar as icons, left of the sidebar. Point at an account for its name.
+settings-sidebar-accounts = Accounts in the sidebar
+settings-sidebar-accounts-detail = The Accounts section, once you have more than one. Off, only the slim sidebar has them.
 settings-sidebar-hidden-row = Show a row for hidden mailboxes
 settings-sidebar-hidden-row-detail = Ends a section with “4 hidden”, to show them for now. Off, turn them back on here.
 settings-smime = S/MIME

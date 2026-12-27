@@ -31,13 +31,28 @@ fn erase(window: &mut gpui::Window, path: gpui::Path, color: Hsla) {
 }
 
 /// Erases what is under the sidebar, a rounded rectangle the size of the element it is in. It
-/// is the one part of the main window that is see-through, so the desktop is told to blur
-/// what is behind it and nothing more (Wayland).
+/// is, with the slim sidebar (`rail`), the one part of the main window that is see-through, so
+/// the desktop is told to blur what is behind it and nothing more (Wayland).
 pub fn sidebar(radius: f32, fallback: Hsla) -> impl IntoElement {
+    under(radius, None, fallback)
+}
+
+/// The same under the slim sidebar, drawn after the sidebar: the desktop blurs what is behind
+/// both, as far as `reach` from its left edge (design points). Between them, where the
+/// sidebar floats, the window is opaque and hides it.
+pub fn rail(reach: f32, fallback: Hsla) -> impl IntoElement {
+    under(0., Some(reach), fallback)
+}
+
+fn under(radius: f32, reach: Option<f32>, fallback: Hsla) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |bounds, _, window, _| {
-            window.set_background_blur_bounds(bounds);
+            let across = reach.map_or(bounds.size.width, crate::ui::to_screen);
+            window.set_background_blur_bounds(Bounds::new(
+                bounds.origin,
+                size(across, bounds.size.height),
+            ));
             if let Some(path) = shape(bounds, radius) {
                 erase(window, path, fallback);
             }

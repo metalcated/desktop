@@ -404,8 +404,10 @@ impl Nimbra {
 
     /// Shows another of the accounts signed in on this Mac. One connected in the background
     /// (`connect_others`) with its store open is handed over as it is, and comes back as it
-    /// was left (`LeftView`), at once; another connects first.
+    /// was left (`LeftView`), at once; another connects first. Picked over the calendar, its
+    /// mail shows, as with any mailbox.
     pub(super) fn switch_account(&mut self, id: String, cx: &mut Context<Self>) {
+        self.leave_calendar(cx);
         if self.sample_with_spaces() {
             self.switch_sample_account(id, cx);
             return;

@@ -181,9 +181,10 @@ impl Nimbra {
         });
         let in_own_window = in_window.is_some();
         // The reader shows a conversation: not the list across the window, not the pane
-        // waiting for one, not the picked rows' pane.
+        // waiting for one, not the picked rows' pane, not the calendar in place of both.
         let in_reader = || {
             (!self.in_empty_space()
+                && !self.calendar.shown
                 && !self.list_fills()
                 && self.picked.len() < 2
                 && !self.reader_waits())
@@ -191,7 +192,7 @@ impl Nimbra {
             .flatten()
             .and_then(shown)
         };
-        let picked = if self.picked.len() >= 2 {
+        let picked = if self.picked.len() >= 2 && !self.calendar.shown {
             self.targets()
                 .into_iter()
                 .filter_map(|row| shown(self.mails.get(row)?))

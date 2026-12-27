@@ -8,14 +8,14 @@ use gpui::{
     AnyElement, App, Context, Div, Entity, FocusHandle, Focusable as _, FontWeight, MouseButton,
     Pixels, Point, SharedString, Stateful, Task, Window, div,
 };
-use nimbra_calendar::book::{COLORS, Calendar, Seen};
+use nimbra_calendar::book::{COLORS, Calendar, Kind, Seen, Source};
 use nimbra_calendar::dav::{Failure, feed_address};
 use nimbra_calendar::event::{Answer, Privacy};
 use nimbra_calendar::jiff::civil::Date;
 use nimbra_calendar::object::{Change, Scope};
 use nimbra_calendar::time::{self, When, Zone};
 
-use super::desk::{Found, here};
+use super::desk::{Found, Look, With, here};
 use super::editor::Editor;
 use super::net::Search;
 use super::pane::{Login, Pane, PaneEvent, stop, zone_name};
@@ -141,6 +141,8 @@ pub enum Step {
     Account,
     Link,
     Here,
+    /// An account there already is: its server, who signs in, and the password.
+    Edit(String),
     /// The password of an account there already is.
     Again {
         source: String,
@@ -847,6 +849,137 @@ impl Pane {
         self.open_step(step, window, cx);
     }
 
+    /// An account's server, user and password, to change.
+    pub(super) fn open_edit_account(
+        &mut self,
+        source: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let kind = self.desk.read(cx).book().source(source).map(|s| &s.kind);
+        let Some(Kind::Dav { address, user, .. }) = kind else {
+            return;
+        };
+        let (server, user) = (server_shown(address).to_string(), user.clone());
+        self.open_step(Step::Edit(source.to_string()), window, cx);
+        if let Some(Sheet::Add(add)) = self.sheets.last() {
+            for (field, text) in [(&add.server, server), (&add.user, user)] {
+                field.update(cx, |input, cx| {
+                    let end = text.len();
+                    input.set(text, end, cx);
+                });
+            }
+        }
+    }
+
+    /// An account whose address is one calendar's shows all it has from now on. Looked for
+    /// in its sheet, which stays when they are not found.
+    pub(super) fn show_whole_account(
+        &mut self,
+        source: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let found = self.desk.read(cx).book().source(source).cloned();
+        let Some(Source {
+            kind: Kind::Dav {
+                home, user, mail, ..
+            },
+            name,
+            ..
+        }) = found
+        else {
+            return;
+        };
+        self.open_edit_account(source, window, cx);
+        let look = Look {
+            search: Search {
+                typed: home,
+                hosts: Vec::new(),
+            },
+            user,
+            name,
+            with: mail.map_or_else(|| With::Kept(source.to_string()), With::Mail),
+            whole: true,
+        };
+        self.look(look, Some(source.to_string()), cx);
+    }
+
+    /// What the account's sheet has: saved as it is when only the password is new, looked
+    /// for first when it is another place.
+    fn save_account(
+        &mut self,
+        source: String,
+        server: String,
+        user: String,
+        password: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let desk = self.desk.read(cx);
+        let (kind, name) = match desk.book().source(&source) {
+            Some(found) => (found.kind.clone(), found.name.clone()),
+            None => return self.done_adding(window, cx),
+        };
+        let waiting = desk.book().has_waiting(&source);
+        let Kind::Dav {
+            address,
+            home,
+            user: was,
+            mail,
+        } = kind
+        else {
+            return;
+        };
+        if user.is_empty() {
+            return self.add_error(t!("calendar-need-user"), cx);
+        }
+        if server.is_empty() && !user.contains('@') {
+            return self.add_error(t!("calendar-need-server"), cx);
+        }
+        if server == server_shown(&address) && user == was {
+            if !password.is_empty() {
+                self.desk
+                    .update(cx, |desk, cx| desk.set_password(&source, password, cx));
+            }
+            return self.done_adding(window, cx);
+        }
+        let typed = if server.is_empty() {
+            user.clone()
+        } else {
+            server
+        };
+        let host = |url: &str| {
+            let url = nimbra_calendar::Url::parse(url).ok()?;
+            url.host_str().map(str::to_string)
+        };
+        let to = nimbra_calendar::dav::addresses(&typed, &[]);
+        let to = to.first().and_then(|url| host(url.as_str()));
+        let same = to.is_some() && (to == host(&address) || to == host(&home));
+        if !same && waiting {
+            return self.add_error(t!("calendar-waits-there"), cx);
+        }
+        let with = if !password.is_empty() {
+            With::Typed(password)
+        } else if !same || user != was {
+            // The one there is, is for that server and that user.
+            return self.add_error(t!("calendar-need-password"), cx);
+        } else {
+            mail.map_or_else(|| With::Kept(source.clone()), With::Mail)
+        };
+        let look = Look {
+            search: Search {
+                typed,
+                hosts: Vec::new(),
+            },
+            user,
+            name,
+            with,
+            whole: false,
+        };
+        self.look(look, Some(source), cx);
+    }
+
     pub(super) fn open_rename(
         &mut self,
         calendar: &Calendar,
@@ -866,7 +999,11 @@ impl Pane {
 
     fn open_step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
         let t = self.theme();
-        let secret = input(SharedString::default(), t!("calendar-password"), "", &t, cx);
+        let hint = match step {
+            Step::Edit(_) => t!("calendar-password-kept"),
+            _ => SharedString::default(),
+        };
+        let secret = input(hint, t!("calendar-password"), "", &t, cx);
         secret.update(cx, |input, _| input.set_secret(true));
         let used: Vec<u32> = self
             .desk
@@ -977,9 +1114,16 @@ impl Pane {
                 if let Some(provider) = self.page_for(&search, cx) {
                     return self.sign_in_on(provider, Some(user), window, cx);
                 }
-                let name = user.clone();
-                self.look(search, user, name, None, Some(password), cx);
+                let look = Look {
+                    search,
+                    name: user.clone(),
+                    user,
+                    with: With::Typed(password),
+                    whole: false,
+                };
+                self.look(look, None, cx);
             }
+            Step::Edit(source) => self.save_account(source, server, user, password, window, cx),
             Step::Link => match feed_address(&link) {
                 Some(url) => {
                     self.desk
@@ -1113,28 +1257,21 @@ impl Pane {
             typed: login.email.clone(),
             hosts: login.hosts.clone(),
         };
-        let (user, name) = (login.user.clone(), login.email.clone());
-        self.look(search, user, name, Some(login.account), None, cx);
+        let look = Look {
+            search,
+            user: login.user,
+            name: login.email,
+            with: With::Mail(login.account),
+            whole: false,
+        };
+        self.look(look, None, cx);
     }
 
-    fn look(
-        &mut self,
-        search: Search,
-        user: String,
-        name: String,
-        mail: Option<String>,
-        password: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
-        let hint = provider_of(&search).map(by_link_only);
-        let looking = self.desk.read(cx).find(
-            search,
-            user.clone(),
-            name.clone(),
-            mail.clone(),
-            password.clone(),
-            cx,
-        );
+    /// Looks for an account's calendars: to add it, or as the new place of the account
+    /// `moves`.
+    fn look(&mut self, look: Look, moves: Option<String>, cx: &mut Context<Self>) {
+        let hint = provider_of(&look.search).map(by_link_only);
+        let looking = self.desk.read(cx).find(look.clone(), cx);
         let find = cx.spawn(async move |this, cx| {
             let found = looking.await;
             this.update(cx, |this, cx| {
@@ -1143,21 +1280,20 @@ impl Pane {
                 };
                 add.busy = false;
                 match found {
-                    Ok(found) => this.add_found(found, password, cx),
-                    Err(Failure::Elsewhere(url)) => {
-                        this.ask_elsewhere(url, user, name, mail, password, cx)
-                    }
+                    Ok(found) => this.add_found(found, look.with, moves, cx),
+                    Err(Failure::Elsewhere(url)) => this.ask_elsewhere(url, look, moves, cx),
                     Err(why) => {
                         let said = match hint {
                             Some(hint) => hint,
                             None => words::failure(&why),
                         };
                         // The mail account's password did not do: one can be typed.
-                        if mail.is_some() && why == Failure::SignIn {
+                        let mails = matches!(look.with, With::Mail(_));
+                        if moves.is_none() && mails && why == Failure::SignIn {
                             add.step = Step::Account;
                             add.user.update(cx, |input, cx| {
-                                let end = user.len();
-                                input.set(user.clone(), end, cx);
+                                let end = look.user.len();
+                                input.set(look.user, end, cx);
                             });
                         }
                         this.add_error(said, cx);
@@ -1174,9 +1310,27 @@ impl Pane {
         cx.notify();
     }
 
-    fn add_found(&mut self, found: Found, password: Option<String>, cx: &mut Context<Self>) {
-        self.desk
-            .update(cx, |desk, cx| desk.add_account(&found, password, cx));
+    fn add_found(
+        &mut self,
+        found: Found,
+        with: With,
+        moves: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let password = match with {
+            With::Typed(password) => Some(password),
+            With::Mail(_) | With::Kept(_) => None,
+        };
+        let done = self.desk.update(cx, |desk, cx| match &moves {
+            Some(source) => desk.move_account(source, &found, password, cx),
+            None => {
+                desk.add_account(&found, password, cx);
+                true
+            }
+        });
+        if !done {
+            return self.add_error(t!("calendar-here-already"), cx);
+        }
         // Back to the calendar, which gets the keyboard as the sheet goes (`Pane::frame`).
         self.sheets.retain(|s| !matches!(s, Sheet::Add(_)));
         cx.notify();
@@ -1187,10 +1341,8 @@ impl Pane {
     fn ask_elsewhere(
         &mut self,
         url: String,
-        user: String,
-        name: String,
-        mail: Option<String>,
-        password: Option<String>,
+        look: Look,
+        moves: Option<String>,
         cx: &mut Context<Self>,
     ) {
         let host = nimbra_calendar::Url::parse(&url)
@@ -1200,18 +1352,14 @@ impl Pane {
         let ask = Ask::new(t!("calendar-elsewhere-title", host = host.clone()), cx)
             .body(t!("calendar-elsewhere-body", host = host))
             .choice(t!("calendar-elsewhere-go"), move |this, _, cx| {
-                let search = Search {
-                    typed: url.clone(),
-                    hosts: Vec::new(),
+                let look = Look {
+                    search: Search {
+                        typed: url.clone(),
+                        hosts: Vec::new(),
+                    },
+                    ..look.clone()
                 };
-                this.look(
-                    search,
-                    user.clone(),
-                    name.clone(),
-                    mail.clone(),
-                    password.clone(),
-                    cx,
-                );
+                this.look(look, moves.clone(), cx);
             });
         self.sheets.push(Sheet::Ask(ask));
         cx.notify();
@@ -1242,6 +1390,7 @@ impl Pane {
             Step::Account => t!("calendar-add-account"),
             Step::Link => t!("calendar-add-link"),
             Step::Here => t!("calendar-add-here"),
+            Step::Edit(_) => t!("calendar-edit-account"),
             Step::Again { .. } => t!("calendar-sign-in"),
             Step::Browser { provider, .. } => {
                 t!("calendar-browser-title", provider = provider.name())
@@ -1337,6 +1486,12 @@ impl Pane {
                 labelled(t!("calendar-server"), &add.server).into_any_element(),
                 note(t!("calendar-account-note")).into_any_element(),
             ],
+            Step::Edit(_) => vec![
+                labelled(t!("calendar-server-address"), &add.server).into_any_element(),
+                note(t!("calendar-server-note")).into_any_element(),
+                labelled(t!("calendar-user"), &add.user).into_any_element(),
+                labelled(t!("calendar-password"), &add.password).into_any_element(),
+            ],
             Step::Link => vec![
                 labelled(t!("calendar-link"), &add.link).into_any_element(),
                 labelled(t!("calendar-calendar-name"), &add.name).into_any_element(),
@@ -1406,7 +1561,7 @@ impl Pane {
         };
         let go = match &add.step {
             Step::Kind => None,
-            Step::Rename(_) => Some(t!("calendar-save")),
+            Step::Rename(_) | Step::Edit(_) => Some(t!("calendar-save")),
             Step::Again { .. } => Some(t!("calendar-sign-in")),
             Step::Browser { .. } if add.busy => Some(t!("calendar-browser-open")),
             Step::Browser { .. } => Some(t!("calendar-browser-again")),
@@ -1529,10 +1684,18 @@ fn first_field(add: &Add, cx: &App) -> FocusHandle {
     match &add.step {
         Step::Kind | Step::Browser { .. } => add.focus.clone(),
         Step::Account => add.user.focus_handle(cx),
+        Step::Edit(_) => add.server.focus_handle(cx),
         Step::Link => add.link.focus_handle(cx),
         Step::Again { .. } => add.password.focus_handle(cx),
         Step::Here | Step::Rename(_) => add.name.focus_handle(cx),
     }
+}
+
+/// An account's address as its sheet has it: without the place every server is asked at.
+fn server_shown(address: &str) -> &str {
+    address
+        .strip_suffix("/.well-known/caldav")
+        .unwrap_or(address)
 }
 
 /// The provider whose calendars are looked for, where they only open on its own page.

@@ -1,0 +1,81 @@
+package shots
+
+import com.riangle.nimbra.core.*
+import com.riangle.nimbra.engine.EngineHost
+import com.riangle.nimbra.engine.OAuthConfig
+import com.riangle.nimbra.model.*
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The real engine and the app's own model, against the desktop app's own dialog in another process. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
+class RealScan {
+    private class Safe : SecretStore {
+        val kept = ConcurrentHashMap<String, ByteArray>()
+        override fun get(service: String, account: String) = kept["$service/$account"] ?: throw SecretException.NotFound()
+        override fun set(service: String, account: String, secret: ByteArray) { kept["$service/$account"] = secret }
+        override fun delete(service: String, account: String) { kept.remove("$service/$account") }
+    }
+
+    private val dir = File("/tmp/e2e")
+    private fun say(what: String) { println("PHONE $what"); File(dir, "phone.log").appendText(what + "\n") }
+
+    private suspend fun <T> until(what: String, get: () -> T?): T {
+        repeat(1200) { get()?.let { return it }; delay(50) }
+        throw AssertionError("did not come: $what")
+    }
+
+    @Test fun aRealCodeBringsTheDesktopsAccounts() = runBlocking {
+        System.setProperty("uniffi.component.nimbra_ffi.libraryOverride", "/home/user/core/target/debug/libnimbra_ffi.so")
+        val phone = File(dir, "phone").apply { deleteRecursively(); mkdirs() }
+        val safe = Safe()
+        val oauth = OAuthConfig.make("", "", "x")
+        val model = AppModel(
+            open = {
+                EngineHost(Engine(oauth.engineConfig, File(phone, "data").path, File(phone, "cache").path, safe), oauth, Dispatchers.IO)
+            },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
+        )
+        model.start()
+        until("welcome") { model.state.value.takeIf { it.phase == Phase.Welcome } }
+        val code = until("a code") { File(dir, "code.txt").takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() } }
+        say("saw ${code.length} characters, version ${code.split(':')[1]}")
+        val job = Thread { runBlocking { model.sawCode(code, "Moto of the test") } }.apply { start() }
+        val number = until("a number") { (model.state.value.computerScan as? ComputerScan.Asking)?.number }
+        File(dir, "phone-number.txt").writeText(number)
+        say("shows $number")
+        val offer = until("a review") {
+            val scan = model.state.value.computerScan
+            if (scan is ComputerScan.Failed) throw AssertionError("failed: $scan")
+            (scan as? ComputerScan.Review)?.offer
+        }
+        job.join()
+        assertEquals(File(dir, "number.txt").readText(), number)
+        say("review: ${offer.review.added} signed in ${offer.signedIn} calendars ${offer.calendars.map { it.name to it.signedIn }}")
+        model.addFromComputer()
+        val added = until("added") { (model.state.value.computerScan as? ComputerScan.Added)?.accounts }
+        val state = model.state.value
+        say("accounts: ${state.accounts.map { it.email to it.kind }}")
+        say("signed in: ${added.signedIn.map { id -> state.accounts.first { it.id == id }.email }} missing ${added.missing}")
+        say("calendars: ${added.calendars.size} to sign in ${added.calendarsToSignIn.size} left out ${added.calendarsLeftOut}")
+        say("app passwords: ${state.appPasswords.map { (id, p) -> state.accounts.first { it.id == id }.email to p }}")
+        val secrets = safe.kept.filterValues { listOf("work secret", "open sesame").any { p -> p in it.decodeToString() } }
+        say("the work password is in the phone's secure storage: ${secrets.isNotEmpty()}; the others': ${safe.kept.values.any { "google token" in it.decodeToString() }}")
+        until("signed out marks") { model.state.value.signedOut.takeIf { it.isNotEmpty() } }
+        delay(3000)
+        say("needs signing in: ${model.state.value.signedOut.map { id -> state.accounts.first { it.id == id }.email }}")
+        assertTrue(secrets.isNotEmpty())
+    }
+}

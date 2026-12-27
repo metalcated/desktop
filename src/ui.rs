@@ -222,33 +222,20 @@ pub fn app_window(
     }
 }
 
-/// How far the window server blurs what is behind the main window, under the sidebar's
-/// glass (macOS): none once the sidebar is opaque (`display_prefs::opaque_sidebar`) or
-/// clear (`display_prefs::clear_sidebar`).
-pub fn sidebar_blur() -> i64 {
-    if crate::display_prefs::opaque_sidebar() || crate::display_prefs::clear_sidebar() {
-        0
-    } else {
-        40
-    }
-}
-
-/// The main window's background: blurred on a Mac, and on Linux while the sidebar lets the
-/// desktop through (`display_prefs::opaque_sidebar`), or see-through with no blur where the
-/// sidebar is clear (`display_prefs::clear_sidebar`). Opaque elsewhere, where the sidebar is
-/// solid (`theme::sidebar_alpha`) and nothing shows through, so the system is told no pixel of
-/// it is see-through.
+/// The main window's background: see-through on a Mac, and on Linux while the sidebar is
+/// (`display_prefs::opaque_sidebar`), with no blur, so the sidebar is its own colour over what
+/// is behind the window and nothing else. Opaque elsewhere, where the sidebar is solid
+/// (`theme::sidebar_alpha`) and nothing shows through, so the system is told no pixel of it is
+/// see-through.
 ///
 /// Windows draws the window without DirectComposition (`GPUI_DISABLE_DIRECT_COMPOSITION`,
 /// for WebView2), so its content is opaque whatever this says: blurred, only the system's
 /// title bar took the acrylic, and over a light desktop it turned pale under the white
 /// buttons dark mode gives it, which then could not be seen.
 pub fn main_window_background() -> gpui::WindowBackgroundAppearance {
-    let glass = cfg!(target_os = "linux") && !crate::display_prefs::opaque_sidebar();
-    if crate::display_prefs::clear_sidebar() {
+    let see_through = cfg!(target_os = "linux") && !crate::display_prefs::opaque_sidebar();
+    if cfg!(target_os = "macos") || see_through {
         gpui::WindowBackgroundAppearance::Transparent
-    } else if cfg!(target_os = "macos") || glass {
-        gpui::WindowBackgroundAppearance::Blurred
     } else {
         gpui::WindowBackgroundAppearance::Opaque
     }

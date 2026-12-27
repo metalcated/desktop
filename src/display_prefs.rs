@@ -9,11 +9,10 @@
 //! - Contrast: as the system asks (macOS Increase Contrast, a Windows contrast theme, a
 //!   Linux desktop's high contrast through the Settings portal), or always increased, for
 //!   desktops that have no such setting or don't tell (Hyprland, KDE's older portals).
-//! - Sidebar transparency (on unless turned off): the desktop shows through the sidebar
-//!   where the system lets it. Off, the sidebar is the theme's colour exactly.
-//! - Transparency style: Frosted, the desktop blurred and without its colours (which tinted
-//!   the sidebar in every colour of the picture), or Clear, what is behind the window as it is.
-//! - Sidebar opacity: how much of the theme's colour is over it, in percent. At 100 the
+//! - Sidebar transparency (on unless turned off): what is behind the window shows through
+//!   the sidebar where the system lets it. Off, the sidebar is the theme's colour exactly.
+//! - Sidebar opacity: how much of the theme's colour is over it, in percent. Nothing else
+//!   is: no blur, and no picture of the desktop (but on Windows, `wallpaper_windows`). At 100 the
 //!   sidebar is as with transparency off.
 //! - Sidebar icons (as each theme has them unless chosen): folders and labels each in their
 //!   own colour, or all in one, in every theme but Custom, whose colours have their own
@@ -51,27 +50,6 @@ impl SidebarIcons {
     ];
 }
 
-/// What shows through the sidebar.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SidebarStyle {
-    /// The desktop picture, blurred and without its colours.
-    #[default]
-    Frosted,
-    /// What is behind the window, as it is.
-    Clear,
-}
-
-impl SidebarStyle {
-    pub const ALL: [SidebarStyle; 2] = [SidebarStyle::Frosted, SidebarStyle::Clear];
-
-    /// Whether there is a choice: on Windows the window is opaque, and the app draws the
-    /// desktop picture itself (`wallpaper_windows`), so nothing else can show.
-    pub fn offered() -> bool {
-        !cfg!(target_os = "windows")
-    }
-}
-
 /// How opaque the sidebar can be made, in percent. Under 10, macOS starts to pass clicks on
 /// it to the window behind.
 pub const OPACITY: std::ops::RangeInclusive<u8> = 10..=100;
@@ -90,9 +68,8 @@ fn opacity<'de, D: serde::Deserializer<'de>>(from: D) -> Result<u8, D::Error> {
 pub struct DisplayPrefs {
     pub follow_text_size: bool,
     pub contrast: Contrast,
-    /// The desktop shows through the sidebar, where `opaque_sidebar` finds nothing against it.
+    /// What is behind the window shows through the sidebar, where `opaque_sidebar` finds nothing against it.
     pub sidebar_transparency: bool,
-    pub sidebar_style: SidebarStyle,
     /// In percent, within `OPACITY`.
     #[serde(deserialize_with = "opacity")]
     pub sidebar_opacity: u8,
@@ -105,7 +82,6 @@ impl Default for DisplayPrefs {
             follow_text_size: false,
             contrast: Contrast::System,
             sidebar_transparency: true,
-            sidebar_style: SidebarStyle::Frosted,
             sidebar_opacity: OPACITY_DEFAULT,
             sidebar_icons: SidebarIcons::Theme,
         }
@@ -115,7 +91,6 @@ impl Default for DisplayPrefs {
 static FOLLOW_TEXT_SIZE: AtomicBool = AtomicBool::new(false);
 static INCREASED: AtomicBool = AtomicBool::new(false);
 static SIDEBAR_TRANSPARENCY: AtomicBool = AtomicBool::new(true);
-static SIDEBAR_CLEAR: AtomicBool = AtomicBool::new(false);
 static SIDEBAR_OPACITY: AtomicU8 = AtomicU8::new(OPACITY_DEFAULT);
 /// `SidebarIcons`, by its place in `SidebarIcons::ALL`.
 static SIDEBAR_ICONS: AtomicU8 = AtomicU8::new(0);
@@ -142,49 +117,26 @@ pub fn current() -> DisplayPrefs {
             Contrast::System
         },
         sidebar_transparency: SIDEBAR_TRANSPARENCY.load(Ordering::Relaxed),
-        sidebar_style: if SIDEBAR_CLEAR.load(Ordering::Relaxed) {
-            SidebarStyle::Clear
-        } else {
-            SidebarStyle::Frosted
-        },
         sidebar_opacity: SIDEBAR_OPACITY.load(Ordering::Relaxed),
         sidebar_icons: SidebarIcons::ALL[SIDEBAR_ICONS.load(Ordering::Relaxed) as usize],
     }
 }
 
-/// Reads the saved choices as the app starts. `NIMBRA_SIDEBAR_GLASS=frosted-40` (or
-/// `clear-40`, or `off`) starts with that sidebar, for the sample data's screenshots, which
-/// keep no preferences.
+/// Reads the saved choices as the app starts. `NIMBRA_SIDEBAR_OPACITY=40` (a percent; 100 is
+/// solid) starts with that sidebar, for the sample data's screenshots, which keep no
+/// preferences.
 pub fn init() {
     let saved = load();
-    let asked = std::env::var("NIMBRA_SIDEBAR_GLASS").ok();
-    apply(
-        asked
-            .and_then(|glass| with_glass(saved, &glass))
-            .unwrap_or(saved),
-    );
-}
-
-/// `prefs` with the sidebar `NIMBRA_SIDEBAR_GLASS` asks for, if it reads.
-fn with_glass(prefs: DisplayPrefs, glass: &str) -> Option<DisplayPrefs> {
-    if glass == "off" {
-        return Some(DisplayPrefs {
-            sidebar_transparency: false,
-            ..prefs
-        });
-    }
-    let (style, percent) = glass.split_once('-')?;
-    let percent = percent.parse().ok().filter(|p| OPACITY.contains(p))?;
-    Some(DisplayPrefs {
-        sidebar_transparency: true,
-        sidebar_style: match style {
-            "frosted" => SidebarStyle::Frosted,
-            "clear" => SidebarStyle::Clear,
-            _ => return None,
+    let asked = std::env::var("NIMBRA_SIDEBAR_OPACITY").ok();
+    let asked = asked.and_then(|percent| percent.parse().ok());
+    apply(match asked.filter(|percent| OPACITY.contains(percent)) {
+        Some(percent) => DisplayPrefs {
+            sidebar_transparency: true,
+            sidebar_opacity: percent,
+            ..saved
         },
-        sidebar_opacity: percent,
-        ..prefs
-    })
+        None => saved,
+    });
 }
 
 /// Takes `prefs` from the next frame, and remembers them.
@@ -199,10 +151,6 @@ fn apply(prefs: DisplayPrefs) {
     FOLLOW_TEXT_SIZE.store(prefs.follow_text_size, Ordering::Relaxed);
     INCREASED.store(prefs.contrast == Contrast::Increased, Ordering::Relaxed);
     SIDEBAR_TRANSPARENCY.store(prefs.sidebar_transparency, Ordering::Relaxed);
-    SIDEBAR_CLEAR.store(
-        prefs.sidebar_style == SidebarStyle::Clear,
-        Ordering::Relaxed,
-    );
     SIDEBAR_OPACITY.store(prefs.sidebar_opacity, Ordering::Relaxed);
     SIDEBAR_ICONS.store(prefs.sidebar_icons as u8, Ordering::Relaxed);
 }
@@ -233,12 +181,6 @@ pub fn sidebar_opacity() -> f32 {
     } else {
         f32::from(current().sidebar_opacity) / 100.
     }
-}
-
-/// Whether what is behind the window shows through the sidebar as it is, rather than the
-/// desktop picture blurred.
-pub fn clear_sidebar() -> bool {
-    SidebarStyle::offered() && !opaque_sidebar() && current().sidebar_style == SidebarStyle::Clear
 }
 
 /// The system's text size the interface is drawn at, in percent: the system's while it is
@@ -309,7 +251,6 @@ mod tests {
             follow_text_size: false,
             contrast: Contrast::Increased,
             sidebar_transparency: false,
-            sidebar_style: SidebarStyle::Clear,
             sidebar_opacity: 60,
             sidebar_icons: SidebarIcons::OneColor,
         };
@@ -317,7 +258,7 @@ mod tests {
         assert_eq!(parse(&json), prefs);
         assert_eq!(
             String::from_utf8(json).unwrap(),
-            r#"{"follow_text_size":false,"contrast":"increased","sidebar_transparency":false,"sidebar_style":"clear","sidebar_opacity":60,"sidebar_icons":"one_color"}"#
+            r#"{"follow_text_size":false,"contrast":"increased","sidebar_transparency":false,"sidebar_opacity":60,"sidebar_icons":"one_color"}"#
         );
         // A file this version can't read is the defaults.
         let newer = parse(br#"{"follow_text_size":false,"contrast":"maximum"}"#);
@@ -337,7 +278,6 @@ mod tests {
     fn a_file_from_before_the_opacity_keeps_the_sidebar_as_opaque_as_it_was() {
         let older = parse(br#"{"sidebar_transparency":true,"sidebar_icons":"one_color"}"#);
         assert_eq!(older.sidebar_opacity, 88);
-        assert_eq!(older.sidebar_style, SidebarStyle::Frosted);
         // Off stays off, with the same waiting for when it is turned on.
         let off = parse(br#"{"sidebar_transparency":false}"#);
         assert!(!off.sidebar_transparency && off.sidebar_opacity == 88);
@@ -358,39 +298,19 @@ mod tests {
     }
 
     #[test]
-    fn screenshots_ask_for_a_sidebar() {
-        let asked = |glass| {
-            with_glass(DisplayPrefs::default(), glass).map(|prefs| {
-                (
-                    prefs.sidebar_transparency,
-                    prefs.sidebar_style,
-                    prefs.sidebar_opacity,
-                )
-            })
-        };
-        assert_eq!(asked("off"), Some((false, SidebarStyle::Frosted, 88)));
-        assert_eq!(asked("clear-60"), Some((true, SidebarStyle::Clear, 60)));
-        assert_eq!(asked("frosted-10"), Some((true, SidebarStyle::Frosted, 10)));
-        for unread in ["", "clear", "clear-", "clear-5", "glass-50", "frosted-101"] {
-            assert_eq!(asked(unread), None, "{unread}");
-        }
-    }
-
-    #[test]
     fn the_sidebar_is_as_opaque_as_chosen_and_whole_once_solid() {
         let with = |prefs: DisplayPrefs| {
             set(prefs);
-            let seen = (sidebar_opacity(), opaque_sidebar(), clear_sidebar());
+            let seen = (sidebar_opacity(), opaque_sidebar());
             set(DisplayPrefs::default());
             seen
         };
         let some = DisplayPrefs {
             sidebar_opacity: 40,
-            sidebar_style: SidebarStyle::Clear,
             ..DisplayPrefs::default()
         };
-        assert_eq!(with(DisplayPrefs::default()), (0.88, false, false));
-        assert_eq!(with(some), (0.4, false, SidebarStyle::offered()));
+        assert_eq!(with(DisplayPrefs::default()), (0.88, false));
+        assert_eq!(with(some), (0.4, false));
         // Solid at 100%, with transparency off and with increased contrast.
         for solid in [
             DisplayPrefs {
@@ -406,7 +326,7 @@ mod tests {
                 ..some
             },
         ] {
-            assert_eq!(with(solid), (1., true, false), "{solid:?}");
+            assert_eq!(with(solid), (1., true), "{solid:?}");
         }
     }
 

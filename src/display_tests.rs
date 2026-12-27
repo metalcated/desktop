@@ -1,6 +1,6 @@
 //! Settings › Appearance and the system's display settings (`display_prefs.rs`): every
 //! interface size on offer, the system's text size followed or not, the contrast, Sidebar
-//! transparency with its style and opacity, Sidebar icons; and at 200% on a small screen, what still fits the window.
+//! transparency and opacity, Sidebar icons; and at 200% on a small screen, what still fits the window.
 
 use super::*;
 use crate::app::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
@@ -133,7 +133,15 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
     let see_through = sidebar();
     // Windows draws the desktop picture over a solid colour (`wallpaper_windows`).
     assert_eq!(see_through.a < 1., !cfg!(target_os = "windows"));
-    assert_eq!(crate::ui::sidebar_blur(), 40);
+    // Its colour over what is behind the window, and no blur of that.
+    let behind = crate::ui::main_window_background();
+    if cfg!(target_os = "windows") {
+        assert_eq!(behind, gpui::WindowBackgroundAppearance::Opaque);
+    } else {
+        assert_eq!(behind, gpui::WindowBackgroundAppearance::Transparent);
+    }
+    let opacity = t!("settings-sidebar-opacity");
+    assert!(tree.find("Slider", &opacity).is_some());
 
     // Off: the theme's colour and nothing under it, at the normal contrast.
     press(&mut scx, &switch);
@@ -142,7 +150,8 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
     assert!(crate::display_prefs::opaque_sidebar());
     assert!(!crate::display_prefs::increased_contrast());
     assert_eq!(sidebar(), c(preset_hexes(Colors::Nimbra, true)[2], 1.));
-    assert_eq!(crate::ui::sidebar_blur(), 0);
+    // With nothing to show, there is no opacity to choose.
+    assert!(A11yTree::of(&mut scx).find("Slider", &opacity).is_none());
     if cfg!(target_os = "linux") {
         assert_eq!(
             crate::ui::main_window_background(),
@@ -171,71 +180,6 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
     });
     assert!(crate::display_prefs::opaque_sidebar());
     crate::display_prefs::set(DisplayPrefs::default());
-}
-
-#[test]
-fn a_see_through_sidebar_is_frosted_or_clear() {
-    use crate::display_prefs::SidebarStyle;
-    use gpui::WindowBackgroundAppearance::{Blurred, Transparent};
-    let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (_settings, mut scx) = open_appearance(&nimbra, cx);
-    let title = t!("settings-sidebar-style");
-    let tree = A11yTree::of(&mut scx);
-    // Windows' window is opaque, so there is nothing to choose.
-    if cfg!(target_os = "windows") {
-        assert!(tree.find("RadioGroup", &title).is_none());
-        return;
-    }
-    let options = |scx: &mut VisualTestContext| {
-        let tree = A11yTree::of(scx);
-        tree.children(&tree.expect("RadioGroup", &title))
-    };
-    let shown = options(&mut scx);
-    let labels: Vec<_> = shown.iter().filter_map(|o| o.label()).collect();
-    assert_eq!(
-        labels,
-        [
-            t!("settings-sidebar-style-frosted").as_ref(),
-            t!("settings-sidebar-style-clear").as_ref()
-        ]
-    );
-    // Frosted unless chosen.
-    assert_eq!(shown[0].toggled(), Some("True"));
-    assert_eq!(crate::ui::main_window_background(), Blurred);
-    // Clear: nothing is blurred, and the sidebar as opaque as it was.
-    press(&mut scx, &shown[1]);
-    redraw(&mut scx);
-    assert_eq!(options(&mut scx)[1].toggled(), Some("True"));
-    assert_eq!(
-        crate::display_prefs::current(),
-        DisplayPrefs {
-            sidebar_style: SidebarStyle::Clear,
-            ..DisplayPrefs::default()
-        }
-    );
-    assert_eq!(crate::ui::main_window_background(), Transparent);
-    assert_eq!(crate::ui::sidebar_blur(), 0);
-    assert_eq!(crate::display_prefs::sidebar_opacity(), 0.88);
-    // Transparency off takes the choice and the opacity away, and on brings both back.
-    let switch = |scx: &mut VisualTestContext| {
-        let switch = A11yTree::of(scx).expect("Switch", &t!("settings-sidebar-transparency"));
-        press(scx, &switch);
-        redraw(scx);
-    };
-    switch(&mut scx);
-    let tree = A11yTree::of(&mut scx);
-    assert!(tree.find("RadioGroup", &title).is_none());
-    let opacity = t!("settings-sidebar-opacity");
-    assert!(tree.find("Slider", &opacity).is_none());
-    assert_ne!(crate::ui::main_window_background(), Transparent);
-    switch(&mut scx);
-    assert_eq!(options(&mut scx)[1].toggled(), Some("True"));
-    assert!(A11yTree::of(&mut scx).find("Slider", &opacity).is_some());
-    let shown = options(&mut scx);
-    press(&mut scx, &shown[0]);
-    assert_eq!(crate::display_prefs::current(), DisplayPrefs::default());
-    assert_eq!(crate::ui::main_window_background(), Blurred);
 }
 
 #[test]
@@ -306,7 +250,6 @@ fn the_sidebars_opacity_is_dragged_stepped_with_the_keys_and_told_to_a_screen_re
     assert!(crate::display_prefs::opaque_sidebar());
     let solid = Theme::of_colors(Colors::Nimbra, true).sidebar;
     assert_eq!(solid, c(own, 1.));
-    assert_eq!(crate::ui::sidebar_blur(), 0);
     // Let go, it no longer follows.
     scx.simulate_mouse_up(at(3.), left, none);
     scx.simulate_mouse_move(at(0.5), None, none);

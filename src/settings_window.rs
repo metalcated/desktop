@@ -5378,10 +5378,7 @@ impl SettingsWindow {
                     }))
             },
         );
-        // While it is see-through: how, and how much.
-        let style_row = (display.sidebar_transparency
-            && crate::display_prefs::SidebarStyle::offered())
-        .then(|| self.sidebar_style_row(t, display, cx));
+        // While it is see-through: how much.
         let opacity_row = display
             .sidebar_transparency
             .then(|| self.sidebar_opacity_row(t, display, cx));
@@ -5499,7 +5496,6 @@ impl SettingsWindow {
                         .flatten(),
                 )
                 .chain([icons_row, transparency_row])
-                .chain(style_row)
                 .chain(opacity_row)
                 .collect(),
             ),
@@ -5885,59 +5881,8 @@ impl SettingsWindow {
         })
     }
 
-    /// Appearance › Colors, while the sidebar is see-through: the desktop blurred, without its
-    /// colours, or what is behind the window as it is (`display_prefs::SidebarStyle`).
-    fn sidebar_style_row(
-        &self,
-        t: &Theme,
-        display: crate::display_prefs::DisplayPrefs,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        use crate::display_prefs::{DisplayPrefs, SidebarStyle};
-        let setting = setting!(
-            Appearance,
-            "sidebar-style",
-            "settings-sidebar-style",
-            "settings-sidebar-style-detail",
-            keywords = [
-                "glass",
-                "blur",
-                "frosted",
-                "clear",
-                "translucent",
-                "wallpaper"
-            ],
-            target_id = |_| "sidebar-transparency".into(),
-            available = |_| SidebarStyle::offered()
-        );
-        self.setting_row(t, setting, |id| {
-            self.choice_with(
-                t,
-                id,
-                &setting.label(),
-                &[
-                    t!("settings-sidebar-style-frosted").as_ref(),
-                    t!("settings-sidebar-style-clear").as_ref(),
-                ],
-                SidebarStyle::ALL
-                    .iter()
-                    .position(|style| *style == display.sidebar_style)
-                    .unwrap_or(0),
-                cx,
-                move |this, i, cx| {
-                    let prefs = DisplayPrefs {
-                        sidebar_style: SidebarStyle::ALL[i],
-                        ..display
-                    };
-                    this.owner
-                        .update(cx, |n, cx| n.set_display_prefs(prefs, cx));
-                    cx.notify();
-                },
-            )
-        })
-    }
-
-    /// Under it, how opaque the sidebar's colour is: any percent with the pointer, by fives
+    /// Appearance › Colors, under Sidebar transparency while it is on: how opaque the
+    /// sidebar's colour is, any percent with the pointer, by fives
     /// with the keys. The sidebar follows as the thumb moves.
     fn sidebar_opacity_row(
         &self,

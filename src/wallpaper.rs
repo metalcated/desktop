@@ -6,20 +6,12 @@
 //! desktop picture, blurred, goes under the app's drawing inside the window, placed where
 //! the picture is on screen: the glass shows the desktop, as if the window were not there,
 //! and never another window. macOS moves it with the window itself, so it never lags.
-//!
-//! The picture is shown without its colours: blurred, a colourful one tinted the sidebar in
-//! bands of every colour it has. Only its light and dark are left, and the sidebar keeps the
-//! theme's colour. With Transparency style set to Clear the layer is hidden (`follow_style`),
-//! and what is behind the window shows as it is.
 
 #[cfg(target_os = "macos")]
-pub use mac::{follow_style, install};
+pub use mac::install;
 
 #[cfg(not(target_os = "macos"))]
 pub fn install(_window: &gpui::Window) {}
-
-#[cfg(not(target_os = "macos"))]
-pub fn follow_style() {}
 
 #[cfg(target_os = "macos")]
 mod mac {
@@ -129,7 +121,6 @@ mod mac {
             let picture: *mut AnyObject = msg_send![class!(CALayer), layer];
             let gravity = ns_string("resizeAspectFill");
             let _: () = msg_send![picture, setContentsGravity: gravity];
-            let _: () = msg_send![picture, setHidden: crate::display_prefs::clear_sidebar()];
             let _: () = msg_send![layer, addSublayer: picture];
             // NSWindowBelow = -1: under the app's view, which draws over it.
             let _: () =
@@ -161,34 +152,6 @@ mod mac {
             }
         }
         refresh();
-    }
-
-    /// Shows the picture, or hides it while the sidebar is clear
-    /// (`display_prefs::clear_sidebar`). Main thread; nothing before `install`.
-    pub fn follow_style() {
-        let clear = crate::display_prefs::clear_sidebar();
-        let shown = WALL.with(|wall| {
-            let wall = wall.borrow();
-            let Some(wall) = wall.as_ref() else {
-                return false;
-            };
-            // SAFETY: main thread; the layer lives as long as the app.
-            unsafe {
-                let hidden: bool = msg_send![wall.picture, isHidden];
-                if hidden == clear {
-                    return false;
-                }
-                let _: () = msg_send![class!(CATransaction), begin];
-                let _: () = msg_send![class!(CATransaction), setDisableActions: true];
-                let _: () = msg_send![wall.picture, setHidden: clear];
-                let _: () = msg_send![class!(CATransaction), commit];
-            }
-            !clear
-        });
-        // It was not made while hidden, and the desktop's may be another by now.
-        if shown {
-            refresh();
-        }
     }
 
     /// Calls `act` on `name` of `window`.
@@ -405,9 +368,6 @@ mod mac {
                 place(wall, window_frame);
                 // `follow` places it again on the next change only.
                 wall.last = Some(window_frame);
-                if crate::display_prefs::clear_sidebar() {
-                    return;
-                }
 
                 let workspace: *mut AnyObject = msg_send![class!(NSWorkspace), sharedWorkspace];
                 if workspace.is_null() {
@@ -450,7 +410,7 @@ mod mac {
         }
     }
 
-    /// The picture, blurred and without its colours, as a CGImage the caller owns, or `None`.
+    /// The blurred picture as a CGImage the caller owns, or `None`.
     ///
     /// # Safety
     /// Inside an autorelease pool.
@@ -502,18 +462,6 @@ mod mac {
             if soft.is_null() {
                 return None;
             }
-            // Its light and dark alone: the sidebar's colour is the theme's.
-            let plain = filter("CIColorControls");
-            if plain.is_null() {
-                return None;
-            }
-            let _: () = msg_send![plain, setValue: soft, forKey: ns_string("inputImage")];
-            let _: () =
-                msg_send![plain, setValue: number(0.), forKey: ns_string("inputSaturation")];
-            let grey: *mut AnyObject = msg_send![plain, outputImage];
-            if grey.is_null() {
-                return None;
-            }
             // Disable intermediate caching so Core Image does not pin GPU buffers for the app's life.
             let no_cache: *mut AnyObject = msg_send![class!(NSNumber), numberWithBool: false];
             let options: *mut AnyObject = msg_send![
@@ -523,7 +471,7 @@ mod mac {
             ];
             let context: *mut AnyObject = msg_send![class!(CIContext), contextWithOptions: options];
             let cg: *mut crate::appkit::CGImage =
-                msg_send![context, createCGImage: grey, fromRect: extent];
+                msg_send![context, createCGImage: soft, fromRect: extent];
             let _: () = msg_send![context, clearCaches];
             (!cg.is_null()).then_some(cg.cast())
         }

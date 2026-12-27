@@ -31,12 +31,6 @@ impl Passwords {
         all.insert(format!("mail {account}"), password.into());
     }
 
-    /// A mail account's sign-in, as Microsoft's page gave it to its mail.
-    pub(crate) fn keep_microsoft_of_mail(&self, account: &str, sign_in: &str) {
-        let mut all = self.0.lock().unwrap();
-        all.insert(format!("microsoft {account}"), sign_in.into());
-    }
-
     pub(crate) fn names(&self) -> Vec<String> {
         self.0.lock().unwrap().keys().cloned().collect()
     }
@@ -61,8 +55,9 @@ impl Keys for Passwords {
         self.password(&format!("mail {account}"))
     }
 
-    fn microsoft_of_mail(&self, account: &str) -> anyhow::Result<Option<String>> {
-        self.password(&format!("microsoft {account}"))
+    fn microsoft_of_mail(&self, _: &str) -> anyhow::Result<Option<String>> {
+        // Its tests keep it as the app does (`Desk::use_keychain`).
+        Ok(None)
     }
 }
 

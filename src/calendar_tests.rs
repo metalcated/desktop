@@ -15,7 +15,7 @@ use nimbra_core::testing::Fake as Mail;
 
 use super::Nimbra;
 use super::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
-use super::app_tests::{OneApp, launched_with, server_with, wait};
+use super::app_tests::{OneApp, as_microsoft, launched_with, server_with, wait};
 use super::calendar_invites::Invite;
 use crate::calendar::tests::{Passwords, Provided};
 use crate::calendar::{self, Desk};
@@ -1019,4 +1019,224 @@ fn an_account_s_address_and_password_can_be_changed() {
     open.synced();
     open.sees("Button", "Synced at");
     assert_eq!(open.passwords.kept(), ["newer"]);
+}
+
+// ------------------------------------------ the calendars of a Microsoft account's mail
+
+/// An account whose mail signed in at Microsoft before, in a registered copy of the app that
+/// keeps its sign-ins as the app does. Its id.
+fn microsoft_mail(open: &mut Open, provided: &Arc<Provided>) -> String {
+    let passwords = open.passwords.clone();
+    let server = provided.clone();
+    open.desk(|desk, cx| {
+        desk.ask(server, passwords, cx);
+        desk.register();
+        desk.use_keychain();
+    });
+    as_microsoft(&open.nimbra, open.cx)
+}
+
+/// Its mail signs in, as Microsoft's page gives it.
+fn mail_signs_in(open: &mut Open, id: &str) {
+    let id = id.to_string();
+    open.nimbra.update(open.cx, |n, cx| {
+        let config = crate::microsoft::Config::new("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
+        let tokens =
+            crate::microsoft::Tokens::new(config.unwrap(), "of-the-mail".into(), String::new());
+        let servers = crate::microsoft::servers("me@example.com");
+        let credential = crate::imap_mail::Credential::Microsoft(Arc::new(tokens));
+        n.keep_imap_account(
+            Some(id),
+            "me@example.com".into(),
+            credential,
+            None,
+            servers,
+            false,
+            cx,
+        )
+        .unwrap();
+    });
+    open.synced();
+}
+
+fn sources(open: &mut Open) -> usize {
+    open.desk(|desk, _| desk.book().sources().len())
+}
+
+#[test]
+fn a_microsoft_accounts_calendars_come_with_its_mail() {
+    let mut app = gpui::TestAppContext::single();
+    let graph = Arc::new(FakeGraph::default());
+    let provided = provided(graph.clone(), fake_graph::TOKEN);
+    let mut open = Open::new(&mut app);
+    let id = microsoft_mail(&mut open, &provided);
+    mail_signs_in(&mut open, &id);
+    assert_eq!(
+        open.notice(),
+        "The calendars of me@example.com are in Calendar."
+    );
+    // No page, and the sign-in of the mail as it is kept for it.
+    assert!(open.cx.opened_url().is_none());
+    let form = provided.forms.lock().unwrap()[0].clone();
+    assert_eq!(form["refresh_token"], "of-the-mail");
+    assert!(form["scope"].contains("Calendars.ReadWrite"));
+    // Only read: the mail renews its own.
+    let kept = crate::microsoft::stored_refresh_token(&id).unwrap();
+    assert_eq!(kept.as_deref(), Some("of-the-mail"));
+
+    open.press("Button", "Calendar");
+    open.sees("Button", "Synced at");
+    open.keys("c");
+    open.types("Plan the week");
+    open.keys("secondary-enter");
+    open.synced();
+    assert_eq!(graph.state.lock().unwrap().events.len(), 1);
+
+    // Taken off by the user, they do not come again: not by themselves, nor as the mail
+    // signs in again.
+    open.desk(|desk, cx| {
+        let source = desk.book().sources()[0].id.clone();
+        desk.remove_source(&source, cx);
+        desk.sync_all(cx);
+    });
+    open.synced();
+    mail_signs_in(&mut open, &id);
+    assert_eq!(sources(&mut open), 0);
+    assert!(!open.has("Button", "Add them"));
+    // Asked for, they do, still without a page.
+    open.press("Button", "Add a calendar");
+    let tree = open.tree();
+    let sheet = tree.expect("Dialog", "Add a calendar");
+    let theirs = tree.descendants(&sheet).into_iter();
+    let theirs = { theirs }.find(|n| n.role() == "Button" && n.label() == Some("me@example.com"));
+    press(open.cx, &theirs.expect("the mail account"));
+    open.synced();
+    open.sees("Button", "Synced at");
+    assert!(open.cx.opened_url().is_none());
+    assert!(!open.over());
+}
+
+#[test]
+fn an_account_from_before_is_offered_its_calendars_once() {
+    let mut app = gpui::TestAppContext::single();
+    let graph = Arc::new(FakeGraph::default());
+    let provided = provided(graph, fake_graph::TOKEN);
+    // Its sign-in was for the mail alone, which Microsoft says so.
+    provided.ended.store(true, Ordering::Relaxed);
+    let mut open = Open::new(&mut app);
+    let id = microsoft_mail(&mut open, &provided);
+    mail_signs_in(&mut open, &id);
+    assert_eq!(sources(&mut open), 0);
+    assert_eq!(open.notice(), "");
+    open.press("Button", "Calendar");
+    open.press("Button", "Add them");
+    let (page, asked) = open.page();
+    assert_eq!(page.host_str(), Some("login.microsoftonline.com"));
+    assert_eq!(asked["login_hint"], "me@example.com");
+    provided.ended.store(false, Ordering::Relaxed);
+    open.comes_back("code=the-code");
+    open.sees("Button", "Synced at");
+    assert_eq!(sources(&mut open), 1);
+    // Signed in on the page of the calendars, it stands by itself.
+    let needs = |open: &mut Open| open.desk(|desk, _| desk.needs_mail(&id));
+    assert!(!needs(&mut open));
+}
+
+#[test]
+fn calendars_not_wanted_are_not_offered_again() {
+    let mut app = gpui::TestAppContext::single();
+    let provided = provided(Arc::new(FakeGraph::default()), fake_graph::TOKEN);
+    provided.ended.store(true, Ordering::Relaxed);
+    let mut open = Open::new(&mut app);
+    let id = microsoft_mail(&mut open, &provided);
+    mail_signs_in(&mut open, &id);
+    open.press("Button", "Calendar");
+    open.sees("Button", "Add them");
+    open.press("Button", "No thanks");
+    assert!(!open.has("Button", "Add them"));
+    provided.ended.store(false, Ordering::Relaxed);
+    open.desk(|desk, cx| desk.sync_all(cx));
+    open.synced();
+    assert_eq!(sources(&mut open), 0);
+    assert!(!open.has("Button", "Add them"));
+}
+
+#[test]
+fn calendars_that_could_not_be_reached_come_later() {
+    let mut app = gpui::TestAppContext::single();
+    let graph = Arc::new(FakeGraph::default());
+    let provided = provided(graph.clone(), fake_graph::TOKEN);
+    let mut open = Open::new(&mut app);
+    let id = microsoft_mail(&mut open, &provided);
+    let passwords = open.passwords.clone();
+    // Nobody answers there.
+    let nobody = open.server.clone();
+    nobody.state.lock().unwrap().offline = true;
+    open.desk(|desk, cx| {
+        desk.ask(nobody, passwords, cx);
+        desk.use_keychain();
+    });
+    mail_signs_in(&mut open, &id);
+    open.press("Button", "Calendar");
+    assert_eq!(sources(&mut open), 0);
+    assert!(!open.has("Button", "Add them"));
+    let passwords = open.passwords.clone();
+    open.desk(|desk, cx| {
+        desk.ask(provided, passwords, cx);
+        desk.use_keychain();
+        desk.sync_all(cx);
+    });
+    open.synced();
+    assert_eq!(sources(&mut open), 1);
+}
+
+#[test]
+fn signing_out_of_the_mail_takes_the_calendars_that_came_with_it() {
+    let mut app = gpui::TestAppContext::single();
+    let provided = provided(Arc::new(FakeGraph::default()), fake_graph::TOKEN);
+    let mut open = Open::new(&mut app);
+    let id = microsoft_mail(&mut open, &provided);
+    mail_signs_in(&mut open, &id);
+    open.desk(|desk, cx| desk.add_here("Family", 0x3366ff, cx));
+    assert_eq!(sources(&mut open), 2);
+    assert!(calendar::prefs().with_mail.contains(&id));
+    open.nimbra
+        .update(open.cx, |n, cx| n.remove_account(id.clone(), cx));
+    open.synced();
+    // Those of this computer stay.
+    let left = open.desk(|desk, _| desk.book().sources().to_vec());
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].kind, nimbra_calendar::book::Kind::Here);
+    assert!(calendar::prefs().with_mail.is_empty());
+}
+
+#[test]
+fn signing_in_again_asks_for_the_calendars_here_until_it_is_turned_down() {
+    let mut app = gpui::TestAppContext::single();
+    let provided = provided(Arc::new(FakeGraph::default()), fake_graph::TOKEN);
+    let mut open = Open::new(&mut app);
+    let id = microsoft_mail(&mut open, &provided);
+    let asks = |open: &mut Open| {
+        let asks = |n: &Nimbra, cx: &gpui::App| n.asks_for_calendars(&id, cx);
+        open.nimbra.read_with(open.cx, asks)
+    };
+    // An account without calendars here: its organization may not allow them.
+    assert!(!asks(&mut open));
+    mail_signs_in(&mut open, &id);
+    assert!(asks(&mut open));
+    // Turned down: the mail alone the next time, so that it is not lost over them.
+    open.nimbra
+        .update(open.cx, |n, _| n.not_with_calendars(&id));
+    assert!(!asks(&mut open));
+    // Its sign-in ended, then it signed in again: its calendars go on by themselves.
+    provided.ended.store(true, Ordering::Relaxed);
+    open.press("Button", "Calendar");
+    open.desk(|desk, cx| desk.mail_signed_in(&id, cx));
+    open.synced();
+    open.sees("Button", "Sign in");
+    provided.ended.store(false, Ordering::Relaxed);
+    mail_signs_in(&mut open, &id);
+    open.sees("Button", "Synced at");
+    assert!(!open.has("Button", "Sign in"));
+    assert!(asks(&mut open));
 }

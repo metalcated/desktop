@@ -316,6 +316,12 @@ calendar-remove = Remove
 ## Adding calendars
 
 calendar-add = Add a calendar
+# $email (String) - a Microsoft account just added for its mail.
+calendar-came-with-mail = The calendars of { $email } are in Calendar.
+# Under the address of a mail account, with the two buttons after it.
+calendar-offer = Its mail is in Nimbra, but not its calendars. Microsoft asks you to allow them once.
+calendar-offer-add = Add them
+calendar-offer-not-now = No thanks
 calendar-use-login = The calendars of this mail account
 calendar-add-microsoft = Microsoft 365 or Outlook.com
 calendar-add-microsoft-about = Work, school and personal accounts

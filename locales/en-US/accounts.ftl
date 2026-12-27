@@ -52,7 +52,7 @@ accounts-accounts = Accounts
 accounts-add-account = Add account
 accounts-card-google = Gmail and Google Workspace. Sign in on Google’s page.
 accounts-card-google-app-password = Gmail, with an app password from your Google Account.
-accounts-card-microsoft = Outlook.com, Hotmail and Microsoft 365. Sign in on Microsoft’s page.
+accounts-card-microsoft = Outlook.com, Hotmail and Microsoft 365, mail and calendars. Sign in on Microsoft’s page.
 accounts-card-other = Fastmail, iCloud, Zoho or your own domain. Nimbra finds the servers.
 accounts-fastmail-title = Fastmail signs in with an API token
 accounts-fastmail-body = Make one in Fastmail’s settings with access to Mail, and to Email submission so Nimbra can send. Your password stays with Fastmail.
@@ -135,6 +135,9 @@ accounts-smtp-login-refused = The outgoing (SMTP) server did not take its userna
 # { $provider } is a provider’s name, such as Yahoo.
 accounts-oauth-missing = { $provider } accounts need { $provider }’s own sign-in, which Nimbra does not have yet.
 accounts-microsoft-off = Signing in with Microsoft is off in this preview copy.
+# After a sign-in at Microsoft that did not work out, before the link accounts-microsoft-mail-alone.
+accounts-microsoft-both = Nimbra asked for your calendars too. Your organization may allow only the mail.
+accounts-microsoft-mail-alone = Add the mail alone
 accounts-microsoft-unreachable = Microsoft’s mail server could not be reached. Check the connection and try again.
 accounts-no-jmap = Nimbra could not find a JMAP server for this address. Check the address, or add it under Another address with a password.
 accounts-jmap-not-found = Nimbra could not find a JMAP server for this address. Enter its address above, or switch to IMAP.

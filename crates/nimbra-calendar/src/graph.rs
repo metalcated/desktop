@@ -1399,8 +1399,8 @@ mod tests {
                 ["ann@example.com", "ann.ames@corp.example.com"]
             );
             let mut book = Book::default();
-            let (source, _) = book.add_microsoft(&account);
-            assert_eq!(book.add_microsoft(&account).0, source);
+            let (source, _) = book.add_microsoft(&account, None);
+            assert_eq!(book.add_microsoft(&account, None).0, source);
             let mut desk = Desk {
                 graph,
                 book,
@@ -1500,7 +1500,7 @@ mod tests {
                 name: String::new(),
                 emails: vec!["ann@example.com".into()],
             };
-            fresh.source = fresh.book.add_microsoft(&account).0;
+            fresh.source = fresh.book.add_microsoft(&account, None).0;
             fresh.sync();
             assert_eq!(fresh.shows(), shown);
         }

@@ -54,6 +54,11 @@ impl Keys for Passwords {
     fn of_mail(&self, account: &str) -> anyhow::Result<Option<String>> {
         self.password(&format!("mail {account}"))
     }
+
+    fn microsoft_of_mail(&self, _: &str) -> anyhow::Result<Option<String>> {
+        // Its tests keep it as the app does (`Desk::use_keychain`).
+        Ok(None)
+    }
 }
 
 /// Microsoft's or Google's sign-in, before the server with the calendars.

@@ -61,7 +61,12 @@ pub enum Kind {
         mail: Option<String>,
     },
     /// A Microsoft 365 or Outlook.com account, by the address that signed in.
-    Microsoft { user: String },
+    Microsoft {
+        user: String,
+        /// The mail account whose sign-in it uses, if not one of its own.
+        #[serde(default)]
+        mail: Option<String>,
+    },
     /// A Google account: CalDAV too, but signed in to on Google's page.
     Google { user: String, home: String },
 }
@@ -76,9 +81,17 @@ impl Kind {
     pub fn user(&self) -> Option<&str> {
         match self {
             Kind::Here | Kind::Link { .. } => None,
-            Kind::Dav { user, .. } | Kind::Microsoft { user } | Kind::Google { user, .. } => {
+            Kind::Dav { user, .. } | Kind::Microsoft { user, .. } | Kind::Google { user, .. } => {
                 Some(user)
             }
+        }
+    }
+
+    /// The mail account it signs in as, if not by itself.
+    pub fn mail(&self) -> Option<&str> {
+        match self {
+            Kind::Dav { mail, .. } | Kind::Microsoft { mail, .. } => mail.as_deref(),
+            Kind::Here | Kind::Link { .. } | Kind::Google { .. } => None,
         }
     }
 }
@@ -518,10 +531,24 @@ impl Book {
     }
 
     /// A Microsoft account, its calendars listed by its first sync. The one there is, when
-    /// it has been added before.
-    pub fn add_microsoft(&mut self, account: &graph::Account) -> (String, Dirty) {
+    /// it has been added before. `mail` is the mail account whose sign-in it uses.
+    pub fn add_microsoft(
+        &mut self,
+        account: &graph::Account,
+        mail: Option<&str>,
+    ) -> (String, Dirty) {
         let user = account.emails.first().cloned().unwrap_or_default();
-        self.add_signed_in(Kind::Microsoft { user }, account.emails.clone())
+        let mail = mail.map(str::to_string);
+        self.add_signed_in(Kind::Microsoft { user, mail }, account.emails.clone())
+    }
+
+    /// The Microsoft account known by one of these addresses.
+    pub fn microsoft(&self, emails: &[String]) -> Option<&Source> {
+        let known = |own: &String| emails.iter().any(|e| e.eq_ignore_ascii_case(own));
+        self.index.sources.iter().find(|s| match &s.kind {
+            Kind::Microsoft { user, .. } => known(user) || s.emails.iter().any(known),
+            _ => false,
+        })
     }
 
     /// A Google account, by the address that signed in and its place on `GOOGLE`.
@@ -630,11 +657,11 @@ impl Book {
         Some(gone.iter().fold(Dirty::index(), |dirty, c| dirty.with(c)))
     }
 
-    /// Signs in with a password of its own from now on, no longer its mail account's.
+    /// Signs in by itself from now on, no longer as its mail account.
     pub fn own_sign_in(&mut self, id: &str) -> Dirty {
         for source in &mut self.index.sources {
             if source.id == id
-                && let Kind::Dav { mail, .. } = &mut source.kind
+                && let Kind::Dav { mail, .. } | Kind::Microsoft { mail, .. } = &mut source.kind
             {
                 *mail = None;
             }
@@ -1645,6 +1672,30 @@ mod tests {
             title: title.into(),
             ..Draft::new(at(10), at(11))
         }
+    }
+
+    #[test]
+    fn a_microsoft_account_is_its_mail_accounts_or_its_own() {
+        let ann = |emails: &[&str]| graph::Account {
+            name: "Ann".into(),
+            emails: emails.iter().map(|e| e.to_string()).collect(),
+        };
+        let account = ann(&["ann@example.com", "ann.ames@corp.example.com"]);
+        let mut book = Book::default();
+        let (id, _) = book.add_microsoft(&account, Some("0123456789ab"));
+        let mail = |book: &Book| book.source(&id).unwrap().kind.mail().map(str::to_string);
+        assert_eq!(mail(&book).as_deref(), Some("0123456789ab"));
+        // Known by any address of its own.
+        let by = |email: &str| book.microsoft(&[email.to_string()]).map(|s| s.id.clone());
+        assert_eq!(by("Ann.Ames@corp.example.com"), Some(id.clone()));
+        assert_eq!(by("bob@example.com"), None);
+        // Signed in by itself, it is the same account still.
+        assert_eq!(book.add_microsoft(&account, None).0, id);
+        assert_eq!(mail(&book), None);
+        // One kept before there was a mail account to it.
+        let kept: Kind = serde_json::from_str(r#"{"Microsoft":{"user":"ann@example.com"}}"#)
+            .expect("as it was kept");
+        assert_eq!(kept, book.source(&id).unwrap().kind);
     }
 
     fn ics(uid: &str, title: &str, more: &str) -> String {

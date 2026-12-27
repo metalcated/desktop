@@ -178,7 +178,7 @@ Offline, archive, star, read and the like still work: changes are kept (encrypte
 
 ## Calendar
 
-**Calendar**, above Settings in the sidebar and in the slim sidebar (or `G` then `C`), shows your calendars where the list and the conversation are; any mailbox or account, Mail in the slim sidebar, or `G` then `I`, goes back to your mail.
+**Calendar**, in the slim sidebar (or `G` then `C`), shows your calendars where the list and the conversation are; any mailbox or account, Mail in the slim sidebar, or `G` then `I`, goes back to your mail. With the slim sidebar off, Calendar is above Settings in the sidebar.
 
 **Add a calendar** has these kinds:
 

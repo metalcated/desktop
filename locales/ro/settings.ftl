@@ -393,7 +393,7 @@ settings-contacts-try-again = Încearcă din nou
 settings-contacts-allow = Permite accesul
 settings-contacts-open-settings = Deschide Configurări sistem
 settings-encrypted-dns = DNS criptat
-settings-encrypted-dns-detail = Căutările de poze merg la 1.1.1.1 prin HTTPS.
+settings-encrypted-dns-detail = Rețeaua ta nu vede ale cui poze sunt căutate.
 
 # Settings › Reading
 

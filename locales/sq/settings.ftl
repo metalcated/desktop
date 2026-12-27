@@ -388,7 +388,7 @@ settings-contacts-try-again = Provo përsëri
 settings-contacts-allow = Lejo qasjen
 settings-contacts-open-settings = Hap preferencat e sistemit
 settings-encrypted-dns = DNS e enkriptuar
-settings-encrypted-dns-detail = Kërkimet e fotove shkojnë te 1.1.1.1 përmes HTTPS.
+settings-encrypted-dns-detail = Rrjeti yt nuk sheh se fotot e kujt kërkohen.
 
 # Settings › Reading
 

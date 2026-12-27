@@ -409,7 +409,7 @@ settings-contacts-try-again = Zkusit znovu
 settings-contacts-allow = Povolit přístup
 settings-contacts-open-settings = Otevřít Nastavení systému
 settings-encrypted-dns = Šifrované DNS
-settings-encrypted-dns-detail = Dotazy na obrázky jdou na 1.1.1.1 přes HTTPS.
+settings-encrypted-dns-detail = Vaše síť tak nevidí, čí obrázky se vyhledávají.
 
 # Settings › Reading
 

@@ -385,7 +385,7 @@ settings-contacts-try-again = Prøv igen
 settings-contacts-allow = Giv adgang
 settings-contacts-open-settings = Åbn Systemindstillinger
 settings-encrypted-dns = Krypteret DNS
-settings-encrypted-dns-detail = Opslag af billeder går til 1.1.1.1 via HTTPS.
+settings-encrypted-dns-detail = Så kan dit netværk ikke se, hvis billeder der slås op.
 
 # Settings › Reading
 

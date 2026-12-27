@@ -373,7 +373,7 @@ settings-contacts-try-again = Yeniden Dene
 settings-contacts-allow = Erişime İzin Ver
 settings-contacts-open-settings = Sistem Ayarları’nı Aç
 settings-encrypted-dns = Şifreli DNS
-settings-encrypted-dns-detail = Resim aramaları HTTPS üzerinden 1.1.1.1’e gider.
+settings-encrypted-dns-detail = Ağınız, kimin resimlerinin arandığını görmez.
 
 # Settings › Reading
 

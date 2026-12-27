@@ -543,3 +543,80 @@ fn the_accounts_leave_the_sidebar_only_while_the_slim_one_is_on() {
     flip(&mut scx, &slim);
     assert_eq!(now(&mut scx), [(true, true), (false, true)]);
 }
+
+/// Privacy & Security › Encrypted DNS: the server is a list with the one asked as its value,
+/// and what came of asking it is said as it shows.
+#[test]
+fn the_dns_server_is_a_list_and_whether_it_answers_is_said() {
+    use super::settings_dns::tests::ANSWER;
+    use nimbra_core::private_net::{NoAnswer, Provider};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Privacy);
+    let pick = |provider: Option<Provider>, scx: &mut VisualTestContext| {
+        settings
+            .update(scx, |settings, _, cx| settings.pick_dns(provider, cx))
+            .unwrap();
+        redraw(scx);
+        A11yTree::of(scx)
+    };
+    let tree = A11yTree::of(&mut scx);
+    let list = tree.expect("ComboBox", &t!("settings-dns-server"));
+    assert_eq!(list.value(), Some("Cloudflare (1.1.1.1)"));
+    assert_eq!(
+        list.description(),
+        Some(t!("settings-dns-server-detail").as_ref())
+    );
+    assert!(
+        tree.find("TextInput", &t!("settings-dns-address"))
+            .is_none()
+    );
+
+    let tree = pick(Some(Provider::Quad9), &mut scx);
+    let list = tree.expect("ComboBox", &t!("settings-dns-server"));
+    assert_eq!(list.value(), Some("Quad9 (9.9.9.9)"));
+    let says = tree.expect("Status", &t!("settings-dns-answers", server = "Quad9"));
+    assert_eq!(says.live(), Some("Polite"));
+    for (failure, says) in [
+        (
+            NoAnswer::Unreachable,
+            t!("settings-dns-unreachable", server = "Google"),
+        ),
+        (
+            NoAnswer::Certificate,
+            t!("settings-dns-certificate", server = "Google"),
+        ),
+        (
+            NoAnswer::NotDns,
+            t!("settings-dns-no-answer-https", server = "Google"),
+        ),
+    ] {
+        ANSWER.set(Err(failure));
+        pick(Some(Provider::Google), &mut scx).expect("Status", &says);
+    }
+
+    // Custom: a named field, a named button, and an address refused is an alert.
+    let tree = pick(None, &mut scx);
+    let list = tree.expect("ComboBox", &t!("settings-dns-server"));
+    assert_eq!(list.value(), Some(t!("settings-dns-custom").as_ref()));
+    tree.expect("Status", &t!("settings-dns-not-saved", server = "Google"));
+    tree.expect("TextInput", &t!("settings-dns-address"));
+    let save = tree.expect("Button", &t!("settings-dns-save"));
+    press(&mut scx, &save);
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    let alert = tree.expect("Alert", &t!("settings-dns-address-empty"));
+    assert_eq!(alert.live(), Some("Assertive"));
+
+    // Off: neither shows.
+    let switch = tree.expect("Switch", &t!("settings-encrypted-dns"));
+    press(&mut scx, &switch);
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert!(tree.find("ComboBox", &t!("settings-dns-server")).is_none());
+    assert!(
+        tree.find("TextInput", &t!("settings-dns-address"))
+            .is_none()
+    );
+}

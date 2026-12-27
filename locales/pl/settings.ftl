@@ -401,7 +401,7 @@ settings-contacts-try-again = Spróbuj ponownie
 settings-contacts-allow = Zezwól na dostęp
 settings-contacts-open-settings = Otwórz Ustawienia systemowe
 settings-encrypted-dns = Szyfrowany DNS
-settings-encrypted-dns-detail = Wyszukiwanie zdjęć idzie do 1.1.1.1 przez HTTPS.
+settings-encrypted-dns-detail = Dzięki temu Twoja sieć nie widzi, czyje zdjęcia są wyszukiwane.
 
 # Settings › Reading
 

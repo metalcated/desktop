@@ -401,7 +401,7 @@ settings-contacts-try-again = Спробувати ще раз
 settings-contacts-allow = Дозволити доступ
 settings-contacts-open-settings = Відкрити Системні параметри
 settings-encrypted-dns = Зашифрований DNS
-settings-encrypted-dns-detail = Пошук зображень іде до 1.1.1.1 через HTTPS.
+settings-encrypted-dns-detail = Ваша мережа не бачить, чиї зображення шукаються.
 
 # Settings › Reading
 

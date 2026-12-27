@@ -368,7 +368,7 @@ settings-contacts-try-again = 重试
 settings-contacts-allow = 允许访问
 settings-contacts-open-settings = 打开系统设置
 settings-encrypted-dns = 加密 DNS
-settings-encrypted-dns-detail = 头像查询通过 HTTPS 发送到 1.1.1.1。
+settings-encrypted-dns-detail = 让你的网络看不到正在查询谁的头像。
 
 # Settings › Reading
 

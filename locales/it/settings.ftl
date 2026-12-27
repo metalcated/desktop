@@ -389,7 +389,7 @@ settings-contacts-try-again = Riprova
 settings-contacts-allow = Consenti accesso
 settings-contacts-open-settings = Apri Impostazioni di Sistema
 settings-encrypted-dns = DNS crittografato
-settings-encrypted-dns-detail = Le ricerche delle immagini vanno a 1.1.1.1 tramite HTTPS.
+settings-encrypted-dns-detail = La tua rete non vede di chi vengono cercate le immagini.
 
 # Settings › Reading
 

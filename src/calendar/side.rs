@@ -20,6 +20,7 @@ use super::pane::{Pane, now, same, stop};
 use super::popup::Item;
 use super::prefs::View;
 use super::sheets::Ask;
+use super::signin::Provider;
 use super::words;
 use crate::a11y::Accessible as _;
 use crate::theme::{Theme, c};
@@ -298,6 +299,12 @@ impl Pane {
             )
             .children(rows)
             .children(problem.map(|problem| {
+                let said = match Provider::of(&source.kind).filter(|_| sign_in) {
+                    Some(provider) => {
+                        t!("calendar-browser-ended", provider = provider.name())
+                    }
+                    None => words::failure(&problem),
+                };
                 div()
                     .px(dp(6.))
                     .pt(dp(4.))
@@ -313,7 +320,7 @@ impl Pane {
                             .line_height(dp(16.))
                             .text_color(t.text2)
                             .child(div().pt(dp(2.)).child(icon("alert", 12., t.amber)))
-                            .child(div().flex_1().min_w(dp(0.)).child(words::failure(&problem))),
+                            .child(div().flex_1().min_w(dp(0.)).child(said)),
                     )
                     .when(sign_in, |d| {
                         d.child(
@@ -448,10 +455,15 @@ impl Pane {
                     .icon("reload")
                     .apart(),
                 );
-                if matches!(kind, Kind::Dav { .. }) {
+                if kind.user().is_some() {
                     let again = id.clone();
+                    let said = if matches!(kind, Kind::Dav { .. }) {
+                        t!("calendar-change-password")
+                    } else {
+                        t!("calendar-sign-in-again")
+                    };
                     items.push(
-                        Item::new(t!("calendar-change-password"), move |this, window, cx| {
+                        Item::new(said, move |this, window, cx| {
                             this.open_sign_in(&again, window, cx)
                         })
                         .icon("key"),

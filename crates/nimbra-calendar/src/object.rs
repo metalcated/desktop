@@ -187,6 +187,11 @@ impl Object {
         self.root.write()
     }
 
+    /// The zones its times name.
+    pub(crate) fn zones(&self) -> &Zones {
+        &self.zones
+    }
+
     pub fn uid(&self) -> &str {
         self.events.first().map_or("", |(_, e)| e.uid.as_str())
     }
@@ -346,7 +351,7 @@ impl Object {
     }
 
     /// Whether two ids name the same occurrence.
-    fn same(&self, a: &When, b: &When, here: &TimeZone) -> bool {
+    pub(crate) fn same(&self, a: &When, b: &When, here: &TimeZone) -> bool {
         match (a, b) {
             (When::At(..), When::At(..)) => {
                 a.moment(&self.zones, here) == b.moment(&self.zones, here)
@@ -976,7 +981,7 @@ impl Object {
 
     /// Stamps every event as changed `now`, describes the zones it names, and reads itself
     /// again.
-    fn settle(&mut self, now: Timestamp) {
+    pub(crate) fn settle(&mut self, now: Timestamp) {
         let mut named: Vec<(String, i16)> = Vec::new();
         for event in self.root.children.iter_mut().filter(|c| c.name == "VEVENT") {
             event.set(Prop::new("DTSTAMP", stamp(now)));
@@ -1004,7 +1009,7 @@ impl Object {
     }
 }
 
-fn envelope() -> Component {
+pub(crate) fn envelope() -> Component {
     let mut root = Component::new("VCALENDAR");
     root.props.push(Prop::new("VERSION", "2.0"));
     root.props.push(Prop::new("PRODID", PRODUCT));

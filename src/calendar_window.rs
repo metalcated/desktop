@@ -9,9 +9,10 @@ use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window,
 use nimbra_calendar::book::{Key, Seen};
 use nimbra_calendar::jiff::Timestamp;
 use nimbra_core::accounts::Kind as AccountKind;
+use nimbra_core::settings::AccountRef;
 
 use super::{Nimbra, Pane};
-use crate::calendar::{self, Desk, DeskEvent, Login, PaneEvent};
+use crate::calendar::{self, Desk, DeskEvent, Login, PaneEvent, Provider};
 use crate::ui::dp;
 
 /// The reminders shown whose click still finds its event. Older ones open the calendar.
@@ -64,26 +65,34 @@ impl Calendar {
     }
 }
 
-/// The mail accounts whose password may open their provider's calendars: those that sign in
-/// with one to servers of their own. A sign-in on Google's or Microsoft's page is for their
-/// mail alone, and a JMAP token for JMAP.
+/// The mail accounts whose provider may have calendars for them: with the same password, for
+/// those that sign in with one to servers of their own, or with a sign-in of the calendar's
+/// own on Google's or Microsoft's page, as the mail's is for the mail alone. A JMAP token is
+/// for JMAP.
 fn logins(settings: &nimbra_core::settings::Settings) -> Vec<Login> {
-    settings
-        .accounts
-        .iter()
-        .filter(|account| account.kind() == AccountKind::Imap && account.oauth.is_none())
-        .filter_map(|account| {
+    let of = |account: &AccountRef| {
+        let on = match account.kind() {
+            AccountKind::Gmail => Some(Provider::Google),
+            AccountKind::Microsoft => Some(Provider::Microsoft),
+            AccountKind::Imap if account.oauth.is_none() => None,
+            AccountKind::Imap | AccountKind::Jmap => return None,
+        };
+        let (mut user, mut hosts) = (account.email.clone(), Vec::new());
+        if on.is_none() {
             let servers = account.servers.as_ref()?;
-            let mut hosts = vec![servers.imap.host.clone(), servers.smtp.host.clone()];
+            user.clone_from(&servers.username);
+            hosts = vec![servers.imap.host.clone(), servers.smtp.host.clone()];
             hosts.dedup();
-            Some(Login {
-                account: account.id.clone(),
-                email: account.email.clone(),
-                user: servers.username.clone(),
-                hosts,
-            })
+        }
+        Some(Login {
+            account: account.id.clone(),
+            email: account.email.clone(),
+            user,
+            hosts,
+            on,
         })
-        .collect()
+    };
+    settings.accounts.iter().filter_map(of).collect()
 }
 
 impl Nimbra {

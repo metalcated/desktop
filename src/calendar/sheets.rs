@@ -8,7 +8,7 @@ use gpui::{
     AnyElement, App, Context, Div, Entity, FocusHandle, Focusable as _, FontWeight, MouseButton,
     Pixels, Point, SharedString, Stateful, Task, Window, div,
 };
-use nimbra_calendar::book::{COLORS, Calendar, Kind, Seen};
+use nimbra_calendar::book::{COLORS, Calendar, Seen};
 use nimbra_calendar::dav::{Failure, feed_address};
 use nimbra_calendar::event::{Answer, Privacy};
 use nimbra_calendar::jiff::civil::Date;
@@ -21,6 +21,7 @@ use super::net::Search;
 use super::pane::{Login, Pane, PaneEvent, stop, zone_name};
 use super::popup::Run;
 use super::side::calendar_title;
+use super::signin::Provider;
 use super::{prefs, words};
 use crate::a11y::Accessible as _;
 use crate::input::{InputEvent, TextInput};
@@ -145,6 +146,13 @@ pub enum Step {
         source: String,
         user: String,
     },
+    /// An account whose provider has a page to sign in to.
+    Browser {
+        provider: Provider,
+        /// The account and who signs in to it, when it is there already.
+        again: Option<(String, String)>,
+        hint: Option<String>,
+    },
     Rename(String),
 }
 
@@ -159,6 +167,8 @@ pub struct Add {
     pub busy: bool,
     pub error: Option<SharedString>,
     focus: FocusHandle,
+    /// The page the browser has open for the sign-in.
+    page: Option<String>,
     _find: Option<Task<()>>,
     _subs: Vec<gpui::Subscription>,
 }
@@ -817,10 +827,19 @@ impl Pane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let user = match self.desk.read(cx).book().source(source).map(|s| &s.kind) {
-            Some(Kind::Dav { user, .. }) => user.clone(),
-            _ => return,
+        let kind = self.desk.read(cx).book().source(source).map(|s| &s.kind);
+        let Some((kind, user)) = kind.and_then(|k| Some((k, k.user()?.to_string()))) else {
+            return;
         };
+        if let Some(provider) = Provider::of(kind) {
+            let step = Step::Browser {
+                provider,
+                again: Some((source.to_string(), user.clone())),
+                hint: Some(user),
+            };
+            self.open_step(step, window, cx);
+            return self.open_page(cx);
+        }
         let step = Step::Again {
             source: source.to_string(),
             user,
@@ -881,6 +900,7 @@ impl Pane {
             busy: false,
             error: None,
             focus: cx.focus_handle(),
+            page: None,
             _find: None,
             _subs: Vec::new(),
         };
@@ -910,6 +930,9 @@ impl Pane {
         if let Some(Sheet::Add(add)) = self.sheets.last_mut() {
             add.step = step;
             add.error = None;
+            add.page = None;
+            add.busy = false;
+            add._find = None;
             let focus = first_field(add, cx);
             window.focus(&focus, cx);
             cx.notify();
@@ -921,7 +944,7 @@ impl Pane {
         let Some(Sheet::Add(add)) = self.sheets.last() else {
             return;
         };
-        if add.busy {
+        if add.busy && !matches!(add.step, Step::Browser { .. }) {
             return;
         }
         let text = |input: &Entity<TextInput>| input.read(cx).text().trim().to_string();
@@ -950,6 +973,10 @@ impl Pane {
                     },
                     hosts: Vec::new(),
                 };
+                // Its password would not do.
+                if let Some(provider) = self.page_for(&search, cx) {
+                    return self.sign_in_on(provider, Some(user), window, cx);
+                }
                 let name = user.clone();
                 self.look(search, user, name, None, Some(password), cx);
             }
@@ -981,6 +1008,7 @@ impl Pane {
                     .update(cx, |desk, cx| desk.set_password(&source, password, cx));
                 self.done_adding(window, cx);
             }
+            Step::Browser { .. } => self.open_page(cx),
             Step::Rename(id) => {
                 if name.is_empty() {
                     return self.add_error(t!("calendar-need-name"), cx);
@@ -992,8 +1020,95 @@ impl Pane {
         }
     }
 
-    /// Uses a mail account's own sign-in.
-    fn use_login(&mut self, login: Login, cx: &mut Context<Self>) {
+    /// Whose page opens the calendars looked for, if this copy of the app can use it.
+    fn page_for(&self, search: &Search, cx: &App) -> Option<Provider> {
+        let provider = provider_of(search)?;
+        self.desk.read(cx).provider(provider).then_some(provider)
+    }
+
+    fn sign_in_on(
+        &mut self,
+        provider: Provider,
+        hint: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let step = Step::Browser {
+            provider,
+            again: None,
+            hint,
+        };
+        self.go_to_step(step, window, cx);
+        self.open_page(cx);
+    }
+
+    /// Opens the provider's page in the browser, and waits for what comes of it. Asked
+    /// again while it waits, the same page opens once more.
+    fn open_page(&mut self, cx: &mut Context<Self>) {
+        let Some(Sheet::Add(add)) = self.sheets.last_mut() else {
+            return;
+        };
+        let Step::Browser {
+            provider,
+            again,
+            hint,
+        } = add.step.clone()
+        else {
+            return;
+        };
+        if let Some(page) = add.page.as_ref().filter(|_| add.busy) {
+            return cx.open_url(page);
+        }
+        let begun = match self.desk.read(cx).begin(provider, hint.as_deref(), cx) {
+            Ok(begun) => begun,
+            Err(why) => return self.add_error(words::trouble(&why, provider), cx),
+        };
+        cx.open_url(&begun.page);
+        let arrives = begun.arrives;
+        let find = cx.spawn(async move |this, cx| {
+            let arrived = arrives.await;
+            this.update(cx, |this, cx| {
+                let Some(Sheet::Add(add)) = this.sheets.last_mut() else {
+                    return;
+                };
+                add.busy = false;
+                add.page = None;
+                let other = |user: &str| {
+                    let again = again.as_ref();
+                    again.filter(|(_, own)| !own.eq_ignore_ascii_case(user))
+                };
+                match arrived {
+                    Ok(arrived) => match other(&arrived.user) {
+                        Some((_, own)) => {
+                            let said = t!("calendar-browser-other", user = own.clone());
+                            this.add_error(said, cx);
+                        }
+                        None => {
+                            this.desk
+                                .update(cx, |desk, cx| desk.add_arrived(arrived, cx));
+                            this.sheets.retain(|s| !matches!(s, Sheet::Add(_)));
+                            cx.notify();
+                        }
+                    },
+                    Err(why) => this.add_error(words::trouble(&why, provider), cx),
+                }
+            })
+            .ok();
+        });
+        if let Some(Sheet::Add(add)) = self.sheets.last_mut() {
+            add.busy = true;
+            add.error = None;
+            add.page = Some(begun.page);
+            add._find = Some(find);
+        }
+        cx.notify();
+    }
+
+    /// Uses a mail account's own sign-in, or its provider's page.
+    fn use_login(&mut self, login: Login, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(provider) = login.on {
+            return self.sign_in_on(provider, Some(login.email), window, cx);
+        }
         let search = Search {
             typed: login.email.clone(),
             hosts: login.hosts.clone(),
@@ -1011,7 +1126,7 @@ impl Pane {
         password: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let hint = by_link_only(&search);
+        let hint = provider_of(&search).map(by_link_only);
         let looking = self.desk.read(cx).find(
             search,
             user.clone(),
@@ -1128,6 +1243,9 @@ impl Pane {
             Step::Link => t!("calendar-add-link"),
             Step::Here => t!("calendar-add-here"),
             Step::Again { .. } => t!("calendar-sign-in"),
+            Step::Browser { provider, .. } => {
+                t!("calendar-browser-title", provider = provider.name())
+            }
             Step::Rename(_) => t!("calendar-rename"),
         };
         let labelled = |label: SharedString, input: &Entity<TextInput>| {
@@ -1142,20 +1260,44 @@ impl Pane {
         let body: Vec<AnyElement> = match &add.step {
             Step::Kind => {
                 let mut rows = Vec::new();
-                for (n, login) in self.logins.iter().enumerate() {
+                let desk = self.desk.read(cx);
+                let can = |provider: &Provider| desk.provider(*provider);
+                let pages = [Provider::Microsoft, Provider::Google].into_iter();
+                let pages: Vec<Provider> = pages.filter(can).collect();
+                let logins = self.logins.iter();
+                let logins = logins.filter(|l| l.on.as_ref().is_none_or(can));
+                for (n, login) in logins.enumerate() {
                     let with = login.clone();
                     rows.push(
                         kind_row(
                             ("calendar-login", n),
-                            "mail",
+                            login.on.map_or_else(|| glyph("mail", t), logo),
                             login.email.clone().into(),
                             t!("calendar-use-login"),
                             t,
                         )
-                        .on_click(
-                            cx.listener(move |this, _, _, cx| this.use_login(with.clone(), cx)),
-                        )
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.use_login(with.clone(), window, cx)
+                        }))
                         .into_any_element(),
+                    );
+                }
+                for (n, provider) in pages.into_iter().enumerate() {
+                    let (label, about) = match provider {
+                        Provider::Microsoft => (
+                            t!("calendar-add-microsoft"),
+                            t!("calendar-add-microsoft-about"),
+                        ),
+                        Provider::Google => {
+                            (t!("calendar-add-google"), t!("calendar-add-google-about"))
+                        }
+                    };
+                    rows.push(
+                        kind_row(("calendar-page", n), logo(provider), label, about, t)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.sign_in_on(provider, None, window, cx)
+                            }))
+                            .into_any_element(),
                     );
                 }
                 let other = [
@@ -1180,7 +1322,7 @@ impl Pane {
                 ];
                 for (n, (name, label, about, step)) in other.into_iter().enumerate() {
                     rows.push(
-                        kind_row(("calendar-kind", n), name, label, about, t)
+                        kind_row(("calendar-kind", n), glyph(name, t), label, about, t)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.go_to_step(step.clone(), window, cx)
                             }))
@@ -1252,6 +1394,12 @@ impl Pane {
                     .into_any_element(),
                 labelled(t!("calendar-password"), &add.password).into_any_element(),
             ],
+            Step::Browser { provider, .. } => vec![
+                div()
+                    .text_color(t.text2)
+                    .child(t!("calendar-browser-body", provider = provider.name()))
+                    .into_any_element(),
+            ],
             Step::Rename(_) => {
                 vec![labelled(t!("calendar-calendar-name"), &add.name).into_any_element()]
             }
@@ -1260,13 +1408,21 @@ impl Pane {
             Step::Kind => None,
             Step::Rename(_) => Some(t!("calendar-save")),
             Step::Again { .. } => Some(t!("calendar-sign-in")),
+            Step::Browser { .. } if add.busy => Some(t!("calendar-browser-open")),
+            Step::Browser { .. } => Some(t!("calendar-browser-again")),
             _ => Some(t!("calendar-add-go")),
         };
+        let browser = matches!(add.step, Step::Browser { .. });
         let looking = add.busy.then(|| {
+            let said = if browser {
+                t!("calendar-browser-waiting")
+            } else {
+                t!("calendar-looking")
+            };
             div()
                 .id("calendar-looking")
                 .role(gpui::Role::Status)
-                .aria_label(t!("calendar-looking"))
+                .aria_label(said.clone())
                 .aria_live(gpui::Live::Polite)
                 .flex()
                 .items_center()
@@ -1276,7 +1432,7 @@ impl Pane {
                     icon("loader-circle", 14., t.violet),
                     std::time::Duration::from_millis(900),
                 ))
-                .child(t!("calendar-looking"))
+                .child(said)
         });
         let cancel = stop(
             button(t, ButtonKind::Ghost, &t!("calendar-cancel"), None).id("calendar-add-cancel"),
@@ -1292,8 +1448,8 @@ impl Pane {
                 t,
             )
             .a11y_button(label)
-            .aria_disabled(add.busy)
-            .when(add.busy, |d| d.opacity(0.6))
+            .aria_disabled(add.busy && !browser)
+            .when(add.busy && !browser, |d| d.opacity(0.6))
             .press_soft()
             .on_click(cx.listener(|this, _, window, cx| this.add_go(window, cx)))
             .into_any_element()
@@ -1314,10 +1470,24 @@ impl Pane {
     }
 }
 
+fn glyph(name: &str, t: &Theme) -> AnyElement {
+    icon(name, 18., t.text2).into_any_element()
+}
+
+/// The provider's own mark.
+fn logo(provider: Provider) -> AnyElement {
+    match provider {
+        Provider::Microsoft => crate::ui::microsoft_logo(8.5).into_any_element(),
+        Provider::Google => gpui::img(crate::ui::GOOGLE_LOGO.clone())
+            .size(dp(18.))
+            .into_any_element(),
+    }
+}
+
 /// A kind of calendar to add: its icon, its name, and a line about it.
 fn kind_row(
     id: (&'static str, usize),
-    name: &str,
+    mark: AnyElement,
     label: SharedString,
     about: SharedString,
     t: &Theme,
@@ -1342,7 +1512,7 @@ fn kind_row(
     .a11y_button(label.clone())
     .aria_description(about.clone())
     .press(t)
-    .child(icon(name, 18., t.text2))
+    .child(div().flex_none().w(dp(18.)).child(mark))
     .child(
         div()
             .flex_1()
@@ -1357,7 +1527,7 @@ fn kind_row(
 
 fn first_field(add: &Add, cx: &App) -> FocusHandle {
     match &add.step {
-        Step::Kind => add.focus.clone(),
+        Step::Kind | Step::Browser { .. } => add.focus.clone(),
         Step::Account => add.user.focus_handle(cx),
         Step::Link => add.link.focus_handle(cx),
         Step::Again { .. } => add.password.focus_handle(cx),
@@ -1365,8 +1535,8 @@ fn first_field(add: &Add, cx: &App) -> FocusHandle {
     }
 }
 
-/// Providers whose calendars only open to apps they have approved: what to do instead.
-fn by_link_only(search: &Search) -> Option<SharedString> {
+/// The provider whose calendars are looked for, where they only open on its own page.
+fn provider_of(search: &Search) -> Option<Provider> {
     let typed = search.typed.to_lowercase();
     let is = |names: &[&str]| {
         names.iter().any(|name| {
@@ -1378,7 +1548,7 @@ fn by_link_only(search: &Search) -> Option<SharedString> {
         })
     };
     if is(&["gmail.com", "googlemail.com", "google.com"]) {
-        Some(t!("calendar-google"))
+        Some(Provider::Google)
     } else if is(&[
         "outlook.com",
         "hotmail.com",
@@ -1386,9 +1556,17 @@ fn by_link_only(search: &Search) -> Option<SharedString> {
         "office365.com",
         "msn.com",
     ]) {
-        Some(t!("calendar-microsoft"))
+        Some(Provider::Microsoft)
     } else {
         None
+    }
+}
+
+/// What to do instead, in a copy of the app its provider does not know.
+fn by_link_only(provider: Provider) -> SharedString {
+    match provider {
+        Provider::Google => t!("calendar-google"),
+        Provider::Microsoft => t!("calendar-microsoft"),
     }
 }
 

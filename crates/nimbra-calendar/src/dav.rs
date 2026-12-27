@@ -72,6 +72,8 @@ pub enum Failure {
     Elsewhere(String),
     /// What answered is no calendar server.
     NoCalendars,
+    /// Its calendars cannot repeat an event that way.
+    Repeat,
 }
 
 impl Failure {
@@ -94,6 +96,7 @@ impl fmt::Display for Failure {
             }
             Failure::Elsewhere(url) => write!(f, "the calendars are at {url}"),
             Failure::NoCalendars => write!(f, "this is not a calendar server"),
+            Failure::Repeat => write!(f, "the calendar server cannot repeat an event like this"),
         }
     }
 }

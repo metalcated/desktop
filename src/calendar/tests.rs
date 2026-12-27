@@ -5,7 +5,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use gpui::{AppContext as _, Context};
-use nimbra_calendar::dav::Transport;
+use nimbra_calendar::Url;
+use nimbra_calendar::dav::{Request, Response, Transport};
 use nimbra_calendar::event::Draft;
 use nimbra_calendar::jiff::{self, Timestamp};
 use nimbra_calendar::object::{Change, Scope};
@@ -19,6 +20,10 @@ use super::desk::{Desk, Keys, kept_book};
 pub(crate) struct Passwords(Mutex<HashMap<String, String>>);
 
 impl Passwords {
+    pub(crate) fn kept(&self) -> Vec<String> {
+        self.0.lock().unwrap().values().cloned().collect()
+    }
+
     pub(crate) fn names(&self) -> Vec<String> {
         self.0.lock().unwrap().keys().cloned().collect()
     }
@@ -40,6 +45,54 @@ impl Keys for Passwords {
     }
 }
 
+/// Microsoft's or Google's sign-in, before the server with the calendars.
+pub(crate) struct Provided {
+    pub(crate) calendars: Arc<dyn Transport>,
+    /// The access token it gives, for `lasts` seconds.
+    pub(crate) token: &'static str,
+    pub(crate) lasts: i64,
+    /// The address the ID token names.
+    pub(crate) email: &'static str,
+    /// Each form it was sent.
+    pub(crate) forms: Mutex<Vec<HashMap<String, String>>>,
+    /// The sign-in was taken back.
+    pub(crate) ended: std::sync::atomic::AtomicBool,
+}
+
+impl Transport for Provided {
+    fn send(&self, request: &Request) -> Result<Response, String> {
+        let host = Url::parse(&request.url).unwrap();
+        let host = host.host_str().unwrap();
+        if !matches!(host, "login.microsoftonline.com" | "oauth2.googleapis.com") {
+            return self.calendars.send(request);
+        }
+        let form = request.body.clone().unwrap_or_default();
+        let form = url::form_urlencoded::parse(form.as_bytes()).into_owned();
+        self.forms.lock().unwrap().push(form.collect());
+        let answer = |status, body: serde_json::Value| Response {
+            status,
+            headers: Vec::new(),
+            body: body.to_string().into_bytes(),
+        };
+        if self.ended.load(std::sync::atomic::Ordering::Relaxed) {
+            return Ok(answer(400, serde_json::json!({ "error": "invalid_grant" })));
+        }
+        let claims = serde_json::json!({ "email": self.email }).to_string();
+        let claims =
+            base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, claims);
+        let n = self.forms.lock().unwrap().len();
+        Ok(answer(
+            200,
+            serde_json::json!({
+                "access_token": self.token,
+                "expires_in": self.lasts,
+                "refresh_token": format!("refresh-{n}"),
+                "id_token": format!("e30.{claims}.x"),
+            }),
+        ))
+    }
+}
+
 impl Desk {
     /// Asks `server` in place of the network, starting now.
     pub(crate) fn ask(
@@ -49,9 +102,19 @@ impl Desk {
         cx: &mut Context<Self>,
     ) {
         self.transport = server;
-        self.keys = passwords;
+        self.sign_ins.keys = passwords;
         self.reminded = Some(Timestamp::now());
         cx.notify();
+    }
+
+    /// As if the app were registered with Microsoft and Google.
+    pub(crate) fn register(&mut self) {
+        self.sign_ins.client = |_| {
+            Some(super::signin::Client {
+                id: "the-app".into(),
+                secret: None,
+            })
+        };
     }
 
     /// The clock says `now`.

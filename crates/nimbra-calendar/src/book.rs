@@ -18,8 +18,11 @@ use url::Url;
 
 use crate::dav::{self, Auth, Dav, Delta, Failure, File, Listed, Place, Transport};
 use crate::event::{Draft, Person};
+use crate::graph::{self, Graph};
 use crate::object::{Change, Left, Object, Occurrence, Scope};
 
+/// Google's CalDAV server.
+pub const GOOGLE: &str = "https://apidata.googleusercontent.com/caldav/v2/";
 /// The colours calendars get that say none of their own, in turn.
 pub const COLORS: [u32; 8] = [
     0x7c5cff, 0x2f9bff, 0x1fa88a, 0xe0862b, 0xd9566a, 0xb35bd6, 0x5a8f29, 0x8a7a5c,
@@ -57,6 +60,27 @@ pub enum Kind {
         #[serde(default)]
         mail: Option<String>,
     },
+    /// A Microsoft 365 or Outlook.com account, by the address that signed in.
+    Microsoft { user: String },
+    /// A Google account: CalDAV too, but signed in to on Google's page.
+    Google { user: String, home: String },
+}
+
+impl Kind {
+    /// Whether an event there has one reminder at most, and none once it began.
+    pub fn one_alarm(&self) -> bool {
+        matches!(self, Kind::Microsoft { .. })
+    }
+
+    /// Who signs in to it.
+    pub fn user(&self) -> Option<&str> {
+        match self {
+            Kind::Here | Kind::Link { .. } => None,
+            Kind::Dav { user, .. } | Kind::Microsoft { user } | Kind::Google { user, .. } => {
+                Some(user)
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,6 +195,9 @@ pub struct Book {
     files: HashMap<String, Files>,
     /// As they show: the files with what waits made to them.
     shown: HashMap<String, BTreeMap<String, Arc<Object>>>,
+    /// Events made here that their server gave an address of its own since: by the one they
+    /// had, which the screen may still know them by.
+    renamed: HashMap<Key, Key>,
 }
 
 impl Book {
@@ -184,6 +211,7 @@ impl Book {
                 .collect(),
             index,
             shown: HashMap::new(),
+            renamed: HashMap::new(),
         };
         let ids: Vec<String> = book.index.calendars.iter().map(|c| c.id.clone()).collect();
         for id in ids {
@@ -220,12 +248,19 @@ impl Book {
         self.source(&self.calendar(calendar)?.source)
     }
 
+    /// The event's address now.
+    pub fn now_at<'a>(&'a self, key: &'a Key) -> &'a Key {
+        self.renamed.get(key).unwrap_or(key)
+    }
+
     pub fn object(&self, key: &Key) -> Option<&Arc<Object>> {
+        let key = self.now_at(key);
         self.shown.get(&key.calendar)?.get(&key.href)
     }
 
     /// Whether the event has changes its server does not have yet.
     pub fn waits(&self, key: &Key) -> bool {
+        let key = self.now_at(key);
         self.index
             .waiting
             .iter()
@@ -482,6 +517,51 @@ impl Book {
         (id, Dirty::index())
     }
 
+    /// A Microsoft account, its calendars listed by its first sync. The one there is, when
+    /// it has been added before.
+    pub fn add_microsoft(&mut self, account: &graph::Account) -> (String, Dirty) {
+        let user = account.emails.first().cloned().unwrap_or_default();
+        self.add_signed_in(Kind::Microsoft { user }, account.emails.clone())
+    }
+
+    /// A Google account, by the address that signed in and its place on `GOOGLE`.
+    pub fn add_google(&mut self, user: &str, place: &Place) -> (String, Dirty) {
+        let kind = Kind::Google {
+            user: user.to_string(),
+            home: place.home.clone(),
+        };
+        let mut emails = vec![user.to_string()];
+        let others = place.emails.iter();
+        emails.extend(others.filter(|e| !e.eq_ignore_ascii_case(user)).cloned());
+        self.add_signed_in(kind, emails)
+    }
+
+    /// An account signed in to on its provider's page, which sends the invitations itself.
+    fn add_signed_in(&mut self, kind: Kind, emails: Vec<String>) -> (String, Dirty) {
+        let user = kind.user().unwrap_or_default().to_string();
+        let there = self.index.sources.iter_mut().find(|s| {
+            std::mem::discriminant(&s.kind) == std::mem::discriminant(&kind)
+                && s.kind.user().is_some_and(|u| u.eq_ignore_ascii_case(&user))
+        });
+        if let Some(source) = there {
+            source.kind = kind;
+            source.emails = emails;
+            return (source.id.clone(), Dirty::index());
+        }
+        let id = self.fresh(match kind {
+            Kind::Google { .. } => "google",
+            _ => "microsoft",
+        });
+        self.index.sources.push(Source {
+            id: id.clone(),
+            kind,
+            name: user,
+            emails,
+            invites: true,
+        });
+        (id, Dirty::index())
+    }
+
     /// Signs in with a password of its own from now on, no longer its mail account's.
     pub fn own_sign_in(&mut self, id: &str) -> Dirty {
         for source in &mut self.index.sources {
@@ -646,6 +726,7 @@ impl Book {
         now: Timestamp,
         here: &TimeZone,
     ) -> Result<Dirty> {
+        let key = &self.now_at(key).clone();
         let Some(object) = self.object(key).cloned() else {
             bail!("this event is no longer in the calendar");
         };
@@ -695,6 +776,7 @@ impl Book {
 
     /// Moves an event, all of it, to another calendar.
     pub fn move_to(&mut self, key: &Key, calendar: &str, here: &TimeZone) -> Result<(Key, Dirty)> {
+        let key = &self.now_at(key).clone();
         let Some(object) = self.object(key).cloned() else {
             bail!("this event is no longer in the calendar");
         };
@@ -870,13 +952,20 @@ impl Book {
                 href: waiting.href.clone(),
             };
             match sent {
-                Sent::Done(kept) => {
+                Sent::Done(there) => {
                     dirty = dirty.with(&key.calendar);
                     let files = self.files.entry(key.calendar.clone()).or_default();
-                    match kept {
-                        Some(kept) => files.insert(key.href.clone(), kept),
-                        None => files.remove(&key.href),
-                    };
+                    match there {
+                        Some((href, kept)) => {
+                            files.insert(href.clone(), kept);
+                            if href != key.href {
+                                self.rename(&key, href, here);
+                            }
+                        }
+                        None => {
+                            files.remove(&key.href);
+                        }
+                    }
                 }
                 Sent::Refused(why) => {
                     let title = self
@@ -947,6 +1036,21 @@ impl Book {
             dirty.index = true;
         }
         (dirty, refused)
+    }
+
+    /// The event at `key` has another address on its server: what waits goes there.
+    fn rename(&mut self, key: &Key, href: String, here: &TimeZone) {
+        let new = Key {
+            calendar: key.calendar.clone(),
+            href,
+        };
+        for waiting in &mut self.index.waiting {
+            if waiting.calendar == key.calendar && waiting.href == key.href {
+                waiting.href.clone_from(&new.href);
+            }
+        }
+        self.show(&new, here);
+        self.renamed.insert(key.clone(), new);
     }
 
     /// The calendars the server lists now: new ones added, those it no longer has let go.
@@ -1038,7 +1142,7 @@ pub struct Refused {
 }
 
 /// The event with `what` made to it; `None` when that leaves nothing.
-fn make(
+pub(crate) fn make(
     object: Option<&Object>,
     what: &What,
     now: Timestamp,
@@ -1074,6 +1178,25 @@ fn file_name(uid: &str) -> String {
     format!("{name}.ics")
 }
 
+/// Where a Google account's calendars are, by the address that signed in.
+pub fn google_place(
+    transport: Arc<dyn Transport>,
+    auth: Auth,
+    user: &str,
+) -> Result<Place, Failure> {
+    let base = Url::parse(GOOGLE).expect("a good address");
+    let own = |what: &str| {
+        let mut url = base.clone();
+        if let Ok(mut path) = url.path_segments_mut() {
+            path.pop_if_empty().push(user).push(what);
+        }
+        url
+    };
+    // The account, or else its first calendar alone.
+    let (_, place) = dav::find(&transport, &auth, &[own("user"), own("events")])?;
+    Ok(place)
+}
+
 /// A sync of one source, with all it needs: it runs on any thread.
 #[derive(Clone, Debug)]
 pub struct Job {
@@ -1087,8 +1210,8 @@ pub struct Job {
 
 #[derive(Clone, Debug, PartialEq)]
 enum Sent {
-    /// The server has it: the event's file there, or none any more.
-    Done(Option<Kept>),
+    /// The server has it: the event's address and file there, or none any more.
+    Done(Option<(String, Kept)>),
     Refused(Failure),
     /// Not sent: what it was to come after was refused.
     Dropped,
@@ -1122,23 +1245,42 @@ impl Job {
         let done = match &self.source.kind {
             Kind::Here => Ok(()),
             Kind::Link { url } => self.follow(&*transport, url, &mut report),
-            Kind::Dav { address, home, .. } => match (Url::parse(address), Url::parse(home)) {
-                (Ok(address), Ok(home)) => {
-                    let dav = Dav::new(transport, auth, &address);
-                    self.sync(&dav, &home, &mut report)
-                }
-                _ => Err(Failure::NoCalendars),
-            },
+            Kind::Dav { address, home, .. } => {
+                self.on_dav(transport, auth, address, home, &mut report)
+            }
+            Kind::Google { home, .. } => self.on_dav(transport, auth, GOOGLE, home, &mut report),
+            Kind::Microsoft { .. } => {
+                let mine = self.source.emails.clone();
+                let graph = Graph::new(transport, auth, mine, self.here.clone());
+                self.sync(&graph, &mut report)
+            }
         };
         report.failure = done.err();
         report
     }
 
+    fn on_dav(
+        &self,
+        transport: Arc<dyn Transport>,
+        auth: Auth,
+        address: &str,
+        home: &str,
+        report: &mut Report,
+    ) -> Result<(), Failure> {
+        let (Ok(address), Ok(home)) = (Url::parse(address), Url::parse(home)) else {
+            return Err(Failure::NoCalendars);
+        };
+        let dav = Dav::new(transport, auth, &address);
+        let here = self.here.clone();
+        self.sync(&OnDav { dav, home, here }, report)
+    }
+
     /// What was changed here first, then what was changed there.
-    fn sync(&self, dav: &Dav, home: &Url, report: &mut Report) -> Result<(), Failure> {
+    fn sync(&self, server: &dyn Server, report: &mut Report) -> Result<(), Failure> {
         let mut kept = self.kept.clone();
         let mut etags = self.etags.clone();
         let mut refused: Vec<u64> = Vec::new();
+        let mut renamed: HashMap<(String, String), String> = HashMap::new();
         for waiting in &self.waiting {
             if waiting.after.is_some_and(|a| refused.contains(&a)) {
                 refused.push(waiting.id);
@@ -1148,20 +1290,24 @@ impl Job {
             let Some(calendar) = self.calendars.iter().find(|c| c.id == waiting.calendar) else {
                 continue;
             };
-            let key = (waiting.calendar.clone(), waiting.href.clone());
-            let url = Url::parse(&calendar.url)
-                .and_then(|u| u.join(&waiting.href))
-                .map_err(|_| Failure::NoCalendars)?;
-            match self.send(dav, &url, kept.get(&key), &waiting.what) {
+            let mut key = (waiting.calendar.clone(), waiting.href.clone());
+            if let Some(href) = renamed.get(&key) {
+                key.1.clone_from(href);
+            }
+            match server.send(calendar, &key.1, kept.get(&key), &waiting.what) {
                 Ok(done) => {
                     let known = etags.entry(waiting.calendar.clone()).or_default();
                     match &done {
-                        Some(k) => {
-                            known.insert(waiting.href.clone(), k.etag.clone());
+                        Some((href, k)) => {
+                            known.insert(href.clone(), k.etag.clone());
+                            if *href != key.1 {
+                                renamed.insert(key.clone(), href.clone());
+                                key.1.clone_from(href);
+                            }
                             kept.insert(key, k.clone());
                         }
                         None => {
-                            known.remove(&waiting.href);
+                            known.remove(&key.1);
                             kept.remove(&key);
                         }
                     }
@@ -1175,7 +1321,7 @@ impl Job {
                 }
             }
         }
-        let listed = dav.calendars(home)?;
+        let listed = server.calendars()?;
         report.listed = Some(listed.clone());
         let mut failed = None;
         for new in &listed {
@@ -1191,7 +1337,7 @@ impl Job {
                 continue;
             }
             let token = was.and_then(|c| c.token.as_deref());
-            match dav.changes(new, token, known) {
+            match server.changes(new, token, known) {
                 Ok(delta) => report
                     .deltas
                     .push((new.url.clone(), delta, new.ctag.clone())),
@@ -1203,76 +1349,6 @@ impl Job {
             }
         }
         failed.map_or(Ok(()), Err)
-    }
-
-    /// Sends one change, made to the event as the server has it. When someone else changed
-    /// it in the meantime, it is made again to theirs.
-    fn send(
-        &self,
-        dav: &Dav,
-        url: &Url,
-        kept: Option<&Kept>,
-        what: &What,
-    ) -> Result<Option<Kept>, Failure> {
-        let mut kept = kept.cloned();
-        let removes = matches!(what, What::Change(Change::Remove { .. }));
-        let mut last = Failure::Changed;
-        for _ in 0..MOST_TRIES {
-            let object = kept
-                .as_ref()
-                .and_then(|k| Object::read(k.ics.as_bytes()).ok());
-            let made = match make(object.as_ref(), what, Timestamp::now(), &self.here) {
-                Ok(made) => made,
-                // Gone there already, as was asked.
-                Err(_) if removes => return Ok(kept),
-                Err(_) => return Err(Failure::Gone),
-            };
-            let etag = kept.as_ref().map(|k| &k.etag);
-            let done = match &made {
-                Some(object) => {
-                    let ics = object.write();
-                    dav.put(url, &ics, etag).map(|etag| Some((etag, ics)))
-                }
-                None => dav
-                    .delete(url, etag.and_then(|e| e.as_deref()))
-                    .map(|()| None),
-            };
-            match done {
-                Ok(None) => return Ok(None),
-                Ok(Some((Some(etag), ics))) => {
-                    return Ok(Some(Kept {
-                        etag: Some(etag),
-                        ics,
-                    }));
-                }
-                // The server says no version: it changed something of it (sent the
-                // invitations, say). Its copy is the event now.
-                Ok(Some((None, ics))) => {
-                    return Ok(Some(match dav.file(url) {
-                        Ok(file) => Kept::from(file),
-                        Err(_) => Kept { etag: None, ics },
-                    }));
-                }
-                Err(Failure::Changed) => match dav.file(url) {
-                    // Sent before, and the answer never came.
-                    Ok(file) if matches!(what, What::Add { .. }) => {
-                        return Ok(Some(Kept::from(file)));
-                    }
-                    Ok(file) => kept = Some(Kept::from(file)),
-                    Err(Failure::Gone) if removes => return Ok(None),
-                    Err(Failure::Gone) => return Err(Failure::Gone),
-                    Err(why) => return Err(why),
-                },
-                Err(Failure::Gone) if !matches!(what, What::Add { .. }) => {
-                    return Err(Failure::Gone);
-                }
-                Err(why) => {
-                    last = why;
-                    break;
-                }
-            }
-        }
-        Err(last)
     }
 
     /// A calendar by link: its file, taken apart, when it is not as it was.
@@ -1315,6 +1391,155 @@ impl Job {
             .extend(known.keys().filter(|h| !there.contains(*h)).cloned());
         report.deltas.push((calendar.url.clone(), delta, feed.etag));
         Ok(())
+    }
+}
+
+/// What a sync asks of a server, whatever it speaks.
+trait Server {
+    fn calendars(&self) -> Result<Vec<Listed>, Failure>;
+    /// What changed in a calendar since `token`, or since its events were at `known`.
+    fn changes(
+        &self,
+        calendar: &Listed,
+        token: Option<&str>,
+        known: &BTreeMap<String, Option<String>>,
+    ) -> Result<Delta, Failure>;
+    /// Sends one change to the event at `href`: its address, which can be a new one, and
+    /// its file then. `None` when it is there no more.
+    fn send(
+        &self,
+        calendar: &Calendar,
+        href: &str,
+        kept: Option<&Kept>,
+        what: &What,
+    ) -> Result<Option<(String, Kept)>, Failure>;
+}
+
+impl Server for Graph {
+    fn calendars(&self) -> Result<Vec<Listed>, Failure> {
+        self.calendars()
+    }
+
+    fn changes(
+        &self,
+        calendar: &Listed,
+        _token: Option<&str>,
+        known: &BTreeMap<String, Option<String>>,
+    ) -> Result<Delta, Failure> {
+        self.changes(&calendar.url, known)
+    }
+
+    fn send(
+        &self,
+        calendar: &Calendar,
+        href: &str,
+        _kept: Option<&Kept>,
+        what: &What,
+    ) -> Result<Option<(String, Kept)>, Failure> {
+        self.send(calendar, href, what)
+    }
+}
+
+/// An account on a CalDAV server.
+struct OnDav {
+    dav: Dav,
+    home: Url,
+    here: TimeZone,
+}
+
+impl Server for OnDav {
+    fn calendars(&self) -> Result<Vec<Listed>, Failure> {
+        self.dav.calendars(&self.home)
+    }
+
+    fn changes(
+        &self,
+        calendar: &Listed,
+        token: Option<&str>,
+        known: &BTreeMap<String, Option<String>>,
+    ) -> Result<Delta, Failure> {
+        self.dav.changes(calendar, token, known)
+    }
+
+    fn send(
+        &self,
+        calendar: &Calendar,
+        href: &str,
+        kept: Option<&Kept>,
+        what: &What,
+    ) -> Result<Option<(String, Kept)>, Failure> {
+        let url = Url::parse(&calendar.url)
+            .and_then(|u| u.join(href))
+            .map_err(|_| Failure::NoCalendars)?;
+        let done = self.put(&url, kept, what)?;
+        Ok(done.map(|kept| (href.to_string(), kept)))
+    }
+}
+
+impl OnDav {
+    /// Sends one change, made to the event as the server has it. When someone else changed
+    /// it in the meantime, it is made again to theirs.
+    fn put(&self, url: &Url, kept: Option<&Kept>, what: &What) -> Result<Option<Kept>, Failure> {
+        let mut kept = kept.cloned();
+        let removes = matches!(what, What::Change(Change::Remove { .. }));
+        let mut last = Failure::Changed;
+        for _ in 0..MOST_TRIES {
+            let object = kept
+                .as_ref()
+                .and_then(|k| Object::read(k.ics.as_bytes()).ok());
+            let made = match make(object.as_ref(), what, Timestamp::now(), &self.here) {
+                Ok(made) => made,
+                // Gone there already, as was asked.
+                Err(_) if removes => return Ok(kept),
+                Err(_) => return Err(Failure::Gone),
+            };
+            let etag = kept.as_ref().map(|k| &k.etag);
+            let done = match &made {
+                Some(object) => {
+                    let ics = object.write();
+                    self.dav.put(url, &ics, etag).map(|etag| Some((etag, ics)))
+                }
+                None => self
+                    .dav
+                    .delete(url, etag.and_then(|e| e.as_deref()))
+                    .map(|()| None),
+            };
+            match done {
+                Ok(None) => return Ok(None),
+                Ok(Some((Some(etag), ics))) => {
+                    return Ok(Some(Kept {
+                        etag: Some(etag),
+                        ics,
+                    }));
+                }
+                // The server says no version: it changed something of it (sent the
+                // invitations, say). Its copy is the event now.
+                Ok(Some((None, ics))) => {
+                    return Ok(Some(match self.dav.file(url) {
+                        Ok(file) => Kept::from(file),
+                        Err(_) => Kept { etag: None, ics },
+                    }));
+                }
+                Err(Failure::Changed) => match self.dav.file(url) {
+                    // Sent before, and the answer never came.
+                    Ok(file) if matches!(what, What::Add { .. }) => {
+                        return Ok(Some(Kept::from(file)));
+                    }
+                    Ok(file) => kept = Some(Kept::from(file)),
+                    Err(Failure::Gone) if removes => return Ok(None),
+                    Err(Failure::Gone) => return Err(Failure::Gone),
+                    Err(why) => return Err(why),
+                },
+                Err(Failure::Gone) if !matches!(what, What::Add { .. }) => {
+                    return Err(Failure::Gone);
+                }
+                Err(why) => {
+                    last = why;
+                    break;
+                }
+            }
+        }
+        Err(last)
     }
 }
 
@@ -1460,6 +1685,33 @@ DTSTART:20261203T120000Z\r\nDTEND:20261203T130000Z\r\n{more}END:VEVENT\r\nEND:VC
             .iter()
             .map(|s| s.at.event.title.clone())
             .collect()
+    }
+
+    #[test]
+    fn a_google_account_is_signed_in_to_with_a_token() {
+        let fake = Arc::new(Fake::new(Ways::default()));
+        fake.state.lock().unwrap().token = Some("key".into());
+        let auth = Auth::Token("key".into());
+        let place = google_place(fake.clone(), auth.clone(), "ann@example.com").unwrap();
+        assert_eq!(place.home, "https://apidata.googleusercontent.com/dav/ann/");
+        let mut book = Book::default();
+        let (source, _) = book.add_google("ann@example.com", &place);
+        assert_eq!(book.add_google("Ann@example.com", &place).0, source);
+        let own = book.source(&source).unwrap();
+        assert!(own.invites && own.emails == ["Ann@example.com"]);
+        fake.write(&format!("{WORK}a.ics"), &ics("a", "Lunch", ""));
+        let run = |book: &mut Book, auth: &Auth| {
+            let job = book.job(&source, &here()).unwrap();
+            let report = job.run(fake.clone(), auth.clone());
+            let failure = report.failure.clone();
+            book.take(report, &here());
+            failure
+        };
+        assert_eq!(run(&mut book, &auth), None);
+        assert_eq!(all(&book), ["Lunch"]);
+        let old = Auth::Token("old".into());
+        assert_eq!(run(&mut book, &old), Some(Failure::SignIn));
+        assert_eq!(all(&book), ["Lunch"]);
     }
 
     #[test]

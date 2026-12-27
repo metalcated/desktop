@@ -221,6 +221,34 @@ pub fn known(name: &str) -> Option<TimeZone> {
     TimeZone::get(windows.1).ok()
 }
 
+/// Windows' name for a zone, for a server that knows no other: its own, or that of one that
+/// goes by the same clock around `year`.
+pub(crate) fn windows(zone: &TimeZone, year: i16) -> Option<String> {
+    let name = zone.iana_name();
+    if *zone == TimeZone::UTC || name.is_some_and(is_utc) {
+        return Some("UTC".into());
+    }
+    if let Some((own, _)) = WINDOWS.iter().find(|(_, theirs)| Some(*theirs) == name) {
+        return Some(own.to_string());
+    }
+    // Twice a month for two years: the clocks go forward and back in different weeks.
+    let days: Vec<Timestamp> = (0..24)
+        .flat_map(|month| [1, 15].map(|day| (month, day)))
+        .filter_map(|(month, day)| {
+            let date = Date::new(year + month / 12, (month % 12 + 1) as i8, day);
+            Some(moment(date.ok()?.at(12, 0, 0, 0), &TimeZone::UTC))
+        })
+        .collect();
+    let same = |other: &TimeZone| {
+        days.iter()
+            .all(|at| other.to_offset(*at) == zone.to_offset(*at))
+    };
+    WINDOWS
+        .iter()
+        .find(|(_, theirs)| TimeZone::get(theirs).is_ok_and(|other| same(&other)))
+        .map(|(own, _)| own.to_string())
+}
+
 /// A zone from the file's own description: its standard and daylight times as they are now,
 /// put as a POSIX rule.
 fn described_zone(zone: &Component) -> Option<TimeZone> {

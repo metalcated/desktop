@@ -294,6 +294,25 @@ pub fn png(bytes: &[u8]) -> std::sync::Arc<gpui::Image> {
     ))
 }
 
+/// Google’s "G", in its colours. A PNG made from `assets/google.svg`
+/// (`rsvg-convert -h 64 assets/google.svg -o assets/google.png`): GPUI draws an SVG image
+/// with its red and blue swapped.
+pub static GOOGLE_LOGO: std::sync::LazyLock<std::sync::Arc<gpui::Image>> =
+    std::sync::LazyLock::new(|| png(include_bytes!("../assets/google.png")));
+
+/// Microsoft's four squares, each `square` wide.
+pub fn microsoft_logo(square: f32) -> Div {
+    let tile = |hex: u32| div().size(dp(square)).bg(gpui::rgb(hex));
+    let row = |a: u32, b: u32| div().flex().gap(dp(1.)).child(tile(a)).child(tile(b));
+    div()
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap(dp(1.))
+        .child(row(0xF25022, 0x7FBA00))
+        .child(row(0x00A4EF, 0xFFB900))
+}
+
 /// Design points as screen points, for what takes only those.
 pub fn to_screen(n: f32) -> Pixels {
     px(n * zoom())

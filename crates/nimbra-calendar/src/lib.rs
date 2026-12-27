@@ -5,6 +5,7 @@
 //! - `event`, `object`: an event as a person sees it, its series with the occurrences
 //!   changed on their own, and the changes a person makes to them.
 //! - `dav`: CalDAV servers and calendars by link, through the app's own `Transport`.
+//! - `graph`: Microsoft 365 and Outlook.com, the same way.
 //! - `book`: every calendar the app has, with the changes the servers don't have yet, and
 //!   what a sync does.
 
@@ -13,6 +14,9 @@ pub mod dav;
 pub mod event;
 #[cfg(any(test, feature = "testing"))]
 pub mod fake;
+#[cfg(any(test, feature = "testing"))]
+pub mod fake_graph;
+pub mod graph;
 pub mod ics;
 pub mod object;
 pub mod recur;

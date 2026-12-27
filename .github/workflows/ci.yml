@@ -35,8 +35,9 @@ jobs:
                         found && /^source = / { print; exit }
                         found && /^$/ { exit }' Cargo.lock)
           case "$source" in
-            # A release tag, or a merged commit pinned by rev between core releases.
-            'source = "git+https://github.com/nimbra-mail/core?tag='*|'source = "git+https://github.com/nimbra-mail/core?rev='*) echo "$source" ;;
+            # A release tag, or a merged commit pinned by rev between core releases; or this
+            # fork's own engine, by rev (the end of Cargo.toml).
+            'source = "git+https://github.com/nimbra-mail/core?tag='*|'source = "git+https://github.com/nimbra-mail/core?rev='*|'source = "git+https://github.com/metalcated/core?rev='*) echo "$source" ;;
             *)
               echo "::error file=Cargo.lock::nimbra-core is not from github.com/nimbra-mail/core (${source:-a local path}). Run scripts/local-core.sh off and commit Cargo.lock again."
               exit 1

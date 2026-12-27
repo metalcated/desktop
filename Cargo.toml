@@ -223,3 +223,11 @@ cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # rev on nimbra-core's tag's commit. Drop it once the imap crate uses an imap-proto that
 # does all four.
 imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "2ce345d3e1ee867be9f683c13f6e660e06b9f70b" }
+
+# This fork's own mail engine: the release named above plus the fork's changes, from
+# github.com/metalcated/core, by commit. The tag lines above stay as Nimbra has them, so its
+# releases merge cleanly. Cargo uses this one whatever tag they name: when a release brings
+# a newer tag, merge that tag into the fork's core too and move this rev, or the app is built
+# with an older engine than it asks for. Drop it once Nimbra's engine has the fork's changes.
+[patch."https://github.com/nimbra-mail/core"]
+nimbra-core = { git = "https://github.com/metalcated/core", rev = "1644b122060adf90bcf6723944cdaad0c73b6d1e" }

@@ -113,6 +113,9 @@ mod turns;
 mod ui;
 mod update;
 mod usage;
+// Not used: the sidebar shows what is behind the window itself, with nothing done to it
+// (`ui::main_window_background`). Kept as Nimbra has it, so that its releases still merge.
+#[allow(dead_code, unused_imports)]
 mod wallpaper;
 // The same on Windows, drawn by the app (its tests run everywhere).
 #[cfg(any(test, target_os = "windows"))]
@@ -1073,7 +1076,6 @@ pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Nimbra>>) 
                 // Where Geist's capitals sit in a line, so avatars centre their initials. Not
                 // before the window is made: it waits for the system's fonts (Linux).
                 crate::ui::measure_capitals(cx);
-                blur::apply(window, crate::ui::sidebar_blur());
                 // The desktop switching between light and dark (macOS tells the app
                 // through AppKit, `integration`).
                 #[cfg(not(target_os = "macos"))]
@@ -1082,8 +1084,6 @@ pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Nimbra>>) 
                         integration::post(integration::Event::Appearance)
                     })
                     .detach();
-                // The glass shows the desktop picture, not the windows behind.
-                wallpaper::install(window);
                 // Hovers and the pointer follow it with another app in front too.
                 blur::track_pointer_always(window);
                 // The close button hides it, sends it to the tray or quits.

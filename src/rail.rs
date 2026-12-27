@@ -372,7 +372,8 @@ fn with_unread(item: Stateful<Div>, t: &Theme, dot: Hsla, unread: u32) -> Statef
                 .size(dp(UNREAD_DOT + 2. * UNREAD_RING))
                 .rounded_full()
                 .border(dp(UNREAD_RING))
-                .border_color(t.sidebar)
+                // Whole, however see-through the sidebar is, or the ring joins the dot.
+                .border_color(t.solid_sidebar())
                 .bg(dot),
         )
     })

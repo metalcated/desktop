@@ -348,6 +348,9 @@ pub use system_events::{
 // The mail text size: the Aa button's popover, ⌘+ and ⌘-.
 #[path = "text_size.rs"]
 mod text_size;
+// The slider in it, and in Settings › Appearance.
+#[path = "slider.rs"]
+mod slider;
 
 actions!(
     nimbra,

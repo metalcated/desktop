@@ -1297,8 +1297,8 @@ impl Nimbra {
     }
 
     /// Settings › Appearance: whether the system's text size is followed, the contrast,
-    /// Sidebar transparency and Sidebar icons; remembered (`display.json`), and followed at
-    /// once.
+    /// Sidebar transparency and opacity, and Sidebar icons; remembered (`display.json`), and
+    /// followed at once.
     pub(super) fn set_display_prefs(
         &mut self,
         prefs: crate::display_prefs::DisplayPrefs,
@@ -1310,16 +1310,16 @@ impl Nimbra {
 
     /// The system's accessibility display settings changed (`Event::DisplayOptions`), or
     /// how they are followed did (Settings › Appearance): read again, then the zoom, the
-    /// sidebar's glass, the colours and every window follow.
+    /// sidebar's opacity, the colours and every window follow.
     pub(super) fn display_options_changed(&mut self, cx: &mut Context<Self>) {
         crate::integration::read_display_options();
         self.refit_zoom(cx);
-        // After this update: the main window's view is this one, already being updated.
+        // After this update: the main window's view is this one, already being updated. A
+        // Mac's is always see-through, and Windows' never.
+        #[cfg(target_os = "linux")]
         if let Some(main) = crate::main_window(cx) {
             cx.defer(move |cx| {
                 main.update(cx, |_, window, _| {
-                    crate::blur::apply(window, crate::ui::sidebar_blur());
-                    #[cfg(target_os = "linux")]
                     window.set_background_appearance(crate::ui::main_window_background());
                 })
                 .ok();

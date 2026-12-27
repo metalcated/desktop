@@ -625,7 +625,7 @@ struct AppPart {
     /// (`notes::restore`).
     notes: Option<crate::notes::Notes>,
     /// Settings › Appearance: the system's text size followed, the contrast, Sidebar
-    /// transparency, Sidebar icons, and the interface size as picked (`display_prefs.rs`).
+    /// transparency and opacity, Sidebar icons, and the interface size as picked (`display_prefs.rs`).
     display: Option<DisplayPart>,
     /// Settings › Reading: each account's own switch for remote images, by its address
     /// (`image_prefs.rs`).
@@ -1187,6 +1187,7 @@ mod tests {
                     follow_text_size: false,
                     contrast: crate::display_prefs::Contrast::Increased,
                     sidebar_transparency: false,
+                    sidebar_opacity: 45,
                     sidebar_icons: crate::display_prefs::SidebarIcons::OneColor,
                 },
                 interface_size: Some(200),
@@ -1213,6 +1214,7 @@ mod tests {
                 "follow_text_size": false,
                 "contrast": "increased",
                 "sidebar_transparency": false,
+                "sidebar_opacity": 45,
                 "sidebar_icons": "one_color",
                 "interface_size": 200
             })
@@ -1229,6 +1231,8 @@ mod tests {
         assert!(!display.prefs.follow_text_size);
         // And Sidebar transparency on, in a file from before it.
         assert!(display.prefs.sidebar_transparency);
+        // And as opaque as it was before that could be chosen.
+        assert_eq!(display.prefs.sidebar_opacity, 88);
         // And Sidebar icons as each theme has them.
         assert_eq!(
             display.prefs.sidebar_icons,

@@ -180,9 +180,11 @@ Offline, archive, star, read and the like still work: changes are kept (encrypte
 
 **Calendar**, in the slim sidebar (or `G` then `C`), shows your calendars where the list and the conversation are; any mailbox or account, Mail in the slim sidebar, or `G` then `I`, goes back to your mail. With the slim sidebar off, Calendar is above Settings in the sidebar.
 
+The calendars of a Microsoft account come with its mail: when you add the account, Microsoft's page asks for both, and its calendars show in Calendar. If your organization allows only the mail, choose **Add the mail alone** after the sign-in was turned down. For an account added before, the calendar offers its calendars, and Microsoft asks you once. Calendars that came with an account's mail leave with it when you remove the account; you can also remove them by themselves, and they don't come back until you add them.
+
 **Add a calendar** has these kinds:
 
-- **A mail account's.** An account that signs in with a password often has calendars under the same one. Its row looks for them on its provider's servers. The row of a Google or Microsoft account opens that provider's page, as the next two do.
+- **A mail account's.** An account that signs in with a password often has calendars under the same one. Its row looks for them on its provider's servers. The row of a Microsoft account uses the sign-in of its mail where Microsoft allows it. Otherwise it opens Microsoft's page, as that of a Google account opens Google's.
 - **Microsoft 365 or Outlook.com,** and **Google Calendar.** Your browser opens the provider's own page, where you let Nimbra use your calendars. This sign-in is for the calendars alone, whether or not the account's mail is in Nimbra too. A work or school account may need its administrator to allow Nimbra first. A build shows them once it [has a client](accounts.md#calendars-of-google-and-microsoft) of that provider's.
 - **Another account,** on any CalDAV server: iCloud, Fastmail, Nextcloud, mailbox.org and others. Many want an app password, made in the account's security settings. Nimbra finds the server from your address; type it when it can't. If the server sends the sign-in on to another site, Nimbra names that site and asks before your password goes there.
 - **By link.** A calendar someone shares as an `.ics` or `webcal` link, to read. Google and Outlook calendars can be added this way too: their settings have a secret or published link.

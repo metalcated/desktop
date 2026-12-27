@@ -52,6 +52,9 @@ pub(super) fn kept_book(store: &Store) -> Book {
 pub enum DeskEvent {
     /// These are due now.
     Remind(Vec<Seen>),
+    /// The servers are being asked what is new: as the app starts, wakes or is online again,
+    /// and every so often.
+    Asking,
 }
 
 impl EventEmitter<DeskEvent> for Desk {}
@@ -117,14 +120,6 @@ impl SignIns {
     /// The sign-in of an account: its own password or its mail account's, or access given
     /// for the sign-in on its provider's page. Blocking.
     fn auth(&self, source: &Source, transport: &dyn Transport) -> Result<Auth, Failure> {
-        let kept = |found: anyhow::Result<Option<String>>| {
-            let kept = found.map_err(|why| {
-                eprintln!("nimbra: the calendar's sign-in could not be read: {why:#}");
-                Failure::SignIn
-            })?;
-            // Without it there is nothing to try.
-            kept.ok_or(Failure::SignIn)
-        };
         if let Kind::Dav { user, mail, .. } = &source.kind {
             let password = kept(match mail {
                 Some(account) => self.keys.of_mail(account),
@@ -148,9 +143,15 @@ impl SignIns {
             return Ok(Auth::Token(access.token));
         }
         let client = (self.client)(provider).ok_or(Failure::SignIn)?;
-        let refresh = kept(self.keys.password(&source.id))?;
+        let mail = source.kind.mail();
+        let refresh = kept(match mail {
+            Some(account) => self.keys.microsoft_of_mail(account),
+            None => self.keys.password(&source.id),
+        })?;
         let tokens = signin::renew(transport, provider, &client, &refresh)?;
-        if let Some(new) = tokens.refresh.as_ref().filter(|new| **new != refresh)
+        // A mail account's is renewed and kept by its mail: the one there stays good.
+        let new = tokens.refresh.as_ref().filter(|_| mail.is_none());
+        if let Some(new) = new.filter(|new| **new != refresh)
             && let Err(why) = self.keys.keep(&source.id, new)
         {
             // The one there is stays good for weeks.
@@ -177,6 +178,8 @@ pub struct Arrived {
     pub user: String,
     from: From,
     tokens: Tokens,
+    /// The mail account whose sign-in it is.
+    mail: Option<String>,
 }
 
 enum From {
@@ -190,14 +193,14 @@ pub struct Begun {
     pub arrives: Task<Result<Arrived, Trouble>>,
 }
 
-/// Who it is that signed in, and where their calendars are. Blocking.
+/// Who it is that signed in, and where their calendars are. `mail` is the mail account whose
+/// sign-in it is, if it is one's. Blocking.
 fn arrive(
     provider: Provider,
-    sign_in: SignIn,
-    code: &str,
+    tokens: Tokens,
+    mail: Option<String>,
     transport: Arc<dyn Transport>,
-) -> Result<Arrived, Trouble> {
-    let tokens = sign_in.finish(code, &*transport)?;
+) -> Result<Arrived, Failure> {
     let auth = Auth::Token(tokens.access.token.clone());
     Ok(match provider {
         Provider::Microsoft => {
@@ -209,6 +212,7 @@ fn arrive(
                 user: account.emails.first().cloned().unwrap_or_default(),
                 from: From::Microsoft(account),
                 tokens,
+                mail,
             }
         }
         Provider::Google => {
@@ -218,6 +222,7 @@ fn arrive(
                 user,
                 from: From::Google(place),
                 tokens,
+                mail,
             }
         }
     })
@@ -339,6 +344,11 @@ impl Desk {
 
     pub fn state(&self) -> &State {
         &self.state
+    }
+
+    /// Whether accounts can be added by themselves: what is here is known, and is no sample.
+    pub fn ready(&self) -> bool {
+        self.state == State::Ready && !self.sample
     }
 
     pub fn syncing(&self) -> bool {
@@ -628,6 +638,9 @@ impl Desk {
         for id in ids {
             self.sync(&id, cx);
         }
+        if self.state == State::Ready {
+            cx.emit(DeskEvent::Asking);
+        }
     }
 
     fn sync_soon(&mut self, calendar: &str, cx: &mut Context<Self>) {
@@ -758,13 +771,6 @@ impl Desk {
     pub fn find(&self, look: Look, cx: &App) -> Task<Result<Found, Failure>> {
         let (transport, keys) = (self.transport.clone(), self.sign_ins.keys.clone());
         cx.background_spawn(async move {
-            let kept = |found: anyhow::Result<Option<String>>| {
-                let kept = found.map_err(|why| {
-                    eprintln!("nimbra: the account's password could not be read: {why:#}");
-                    Failure::SignIn
-                })?;
-                kept.ok_or(Failure::SignIn)
-            };
             let (password, mail) = match look.with {
                 With::Typed(password) => (password, None),
                 With::Mail(account) => (kept(keys.of_mail(&account))?, Some(account)),
@@ -846,24 +852,90 @@ impl Desk {
                     None => clock.timer(LOOK).await,
                 }
             };
-            arrive(provider, sign_in, &code, transport)
+            let tokens = sign_in.finish(&code, &*transport)?;
+            Ok(arrive(provider, tokens, None, transport)?)
         });
         Ok(Begun { page, arrives })
     }
 
     /// Adds the account that signed in, or signs it in again when it is there already.
     pub fn add_arrived(&mut self, arrived: Arrived, cx: &mut Context<Self>) {
+        let own = |s: &Source| s.kind.mail().is_none().then(|| s.id.clone());
+        let unused = match &arrived.from {
+            From::Microsoft(account) if arrived.mail.is_some() => {
+                self.book.microsoft(&account.emails).and_then(own)
+            }
+            _ => None,
+        };
+        // It had a sign-in of its own, and uses its mail account's from now on.
+        if let Some(id) = unused {
+            let keys = self.sign_ins.keys.clone();
+            cx.background_spawn(async move { keys.forget(&id) })
+                .detach();
+        }
         let (id, dirty) = match &arrived.from {
-            From::Microsoft(account) => self.book.add_microsoft(account),
+            From::Microsoft(account) => self.book.add_microsoft(account, arrived.mail.as_deref()),
             From::Google(place) => self.book.add_google(&arrived.user, place),
         };
         self.sign_ins.remember(&id, arrived.tokens.access);
         self.changed(dirty, None, cx);
-        match arrived.tokens.refresh {
+        match arrived.tokens.refresh.filter(|_| arrived.mail.is_none()) {
             Some(refresh) => self.keep_password(&id, refresh, cx),
             None => self.sync(&id, cx),
         }
     }
+
+    /// Looks for the calendars of a mail account that signed in on Microsoft's page, with
+    /// that sign-in. `SignIn` when it was not asked for them there.
+    pub fn look_with_mail(&self, account: &str, cx: &App) -> Task<Result<Arrived, Failure>> {
+        let (transport, sign_ins) = (self.transport.clone(), self.sign_ins.clone());
+        let mail = account.to_string();
+        cx.background_spawn(async move {
+            let provider = Provider::Microsoft;
+            let client = (sign_ins.client)(provider).ok_or(Failure::SignIn)?;
+            let refresh = kept(sign_ins.keys.microsoft_of_mail(&mail))?;
+            let tokens = signin::renew(&*transport, provider, &client, &refresh)?;
+            arrive(provider, tokens, Some(mail), transport)
+        })
+    }
+
+    /// The Microsoft accounts here that use a mail account's sign-in.
+    fn with_mail(&self, account: &str) -> Vec<String> {
+        let microsoft = |s: &&Source| Provider::of(&s.kind) == Some(Provider::Microsoft);
+        let sources = self.book.sources().iter().filter(microsoft);
+        let theirs = sources.filter(|s| s.kind.mail() == Some(account));
+        theirs.map(|s| s.id.clone()).collect()
+    }
+
+    /// Whether the calendars here need a mail account's sign-in at Microsoft.
+    pub fn needs_mail(&self, account: &str) -> bool {
+        !self.with_mail(account).is_empty()
+    }
+
+    /// A mail account signed in again: so did its calendars.
+    pub fn mail_signed_in(&mut self, account: &str, cx: &mut Context<Self>) {
+        for id in self.with_mail(account) {
+            self.sign_ins.drop_access(&id);
+            self.sync(&id, cx);
+        }
+    }
+
+    /// A mail account was signed out and its sign-in is gone: the calendars that used it go
+    /// too. Those with a sign-in of their own stay.
+    pub fn mail_gone(&mut self, account: &str, cx: &mut Context<Self>) {
+        for id in self.with_mail(account) {
+            self.remove_source(&id, cx);
+        }
+    }
+}
+
+/// What the keychain has of a sign-in. Without it there is nothing to try.
+fn kept(found: anyhow::Result<Option<String>>) -> Result<String, Failure> {
+    let kept = found.map_err(|why| {
+        eprintln!("nimbra: the calendar's sign-in could not be read: {why:#}");
+        Failure::SignIn
+    })?;
+    kept.ok_or(Failure::SignIn)
 }
 
 /// The password an account's calendars are looked for with.

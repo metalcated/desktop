@@ -137,6 +137,9 @@ pub(super) struct AccountSheet {
     slid: [(Option<std::time::Instant>, u64); 2],
     /// Waiting for Microsoft's sign-in in the browser (with `busy`).
     microsoft: bool,
+    /// The last sign-in at Microsoft asked for the calendars too, and did not come back or
+    /// was not allowed: the mail alone is offered.
+    mail_alone: bool,
     error: Option<Problem>,
     /// The button that opens the page for making an app password: a Tab stop.
     how: FocusHandle,
@@ -438,6 +441,7 @@ impl Nimbra {
             busy: false,
             slid: [(None, 0); 2],
             microsoft: false,
+            mail_alone: false,
             error: None,
             how: cx.focus_handle().tab_stop(true),
             steps: cx.focus_handle().tab_stop(true),
@@ -809,7 +813,7 @@ impl Nimbra {
                 cx.notify();
             }
             Checked::OAuth("Microsoft") if self.microsoft.is_some() => {
-                self.continue_with_microsoft(cx);
+                self.continue_with_microsoft(true, cx);
             }
             Checked::OAuth(provider) => {
                 sheet.error = Some(t!("accounts-oauth-missing", provider = provider).into());
@@ -889,8 +893,9 @@ impl Nimbra {
 
     /// Continue with Microsoft: signs in in the browser (to the address typed, if any),
     /// checks that the mailbox lets Nimbra in over IMAP, and keeps the account. The sheet
-    /// stays open, saying what it waits for; closing it drops the sign-in.
-    pub(super) fn continue_with_microsoft(&mut self, cx: &mut Context<Self>) {
+    /// stays open, saying what it waits for; closing it drops the sign-in. `calendars`: its
+    /// page asks for the account's calendars too, which are added with it.
+    pub(super) fn continue_with_microsoft(&mut self, calendars: bool, cx: &mut Context<Self>) {
         let Some(config) = self.microsoft.clone() else {
             return;
         };
@@ -905,6 +910,7 @@ impl Nimbra {
         let typed = sheet.email.read(cx).text().trim().to_string();
         let hint = mail::is_address(&typed).then_some(typed);
         let (pending, url) = match crate::microsoft::SignIn::start(&config, hint.as_deref()) {
+            Ok((pending, url)) if calendars => (pending, crate::calendar::with_calendars(&url)),
             Ok(started) => started,
             Err(error) => {
                 sheet.error = Some(error_text(&error).into());
@@ -915,6 +921,7 @@ impl Nimbra {
         cx.open_url(&url);
         sheet.busy = true;
         sheet.microsoft = true;
+        sheet.mail_alone = calendars;
         sheet.error = None;
         sheet.attempt = next_attempt();
         let attempt = sheet.attempt;
@@ -923,11 +930,16 @@ impl Nimbra {
             let outcome = cx
                 .background_executor()
                 .spawn(async move {
-                    let (signed_in, tokens) = pending.finish(&config)?;
-                    let tokens = Arc::new(tokens);
-                    let servers = signed_in.servers();
-                    let email = signed_in.email;
-                    crate::imap_mail::check_login(&servers, Credential::Microsoft(tokens.clone()))
+                    let back = pending.finish(&config);
+                    let allowed = back.is_ok();
+                    let checked = back.and_then(|(signed_in, tokens)| {
+                        let tokens = Arc::new(tokens);
+                        let servers = signed_in.servers();
+                        let email = signed_in.email;
+                        crate::imap_mail::check_login(
+                            &servers,
+                            Credential::Microsoft(tokens.clone()),
+                        )
                         .map_err(|error| {
                             if error.is::<mail::Offline>() {
                                 anyhow::anyhow!(t!("accounts-microsoft-unreachable").to_string())
@@ -935,7 +947,9 @@ impl Nimbra {
                                 error
                             }
                         })?;
-                    anyhow::Ok((email, tokens, servers))
+                        anyhow::Ok((email, tokens, servers))
+                    });
+                    (allowed, checked)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -946,6 +960,8 @@ impl Nimbra {
                 };
                 sheet.busy = false;
                 sheet.microsoft = false;
+                let (allowed, outcome) = outcome;
+                sheet.mail_alone &= !allowed;
                 let kept = match outcome {
                     Ok((email, tokens, servers)) => {
                         let for_account = sheet.for_account.clone();
@@ -1077,6 +1093,7 @@ impl Nimbra {
         servers: Servers,
         cx: &mut Context<Self>,
     ) {
+        let microsoft = oauth.as_deref() == Some(crate::microsoft::PROVIDER);
         match self.settings.accounts.iter_mut().find(|a| a.id == id) {
             Some(entry) => {
                 entry.email = email.clone();
@@ -1110,6 +1127,9 @@ impl Nimbra {
         self.settings.active = id.clone();
         self.save_settings(cx);
         self.close_account_sheet(cx);
+        if microsoft {
+            self.calendars_with_mail(Some(&id), cx);
+        }
         // A connection to it from before (the old password or sign-in) goes.
         self.others.remove(&id);
         if self.account_id != id
@@ -3399,7 +3419,7 @@ impl Nimbra {
                 self.account_sheet_focus(email);
                 cx.notify();
             }
-            Choice::Microsoft => self.continue_with_microsoft(cx),
+            Choice::Microsoft => self.continue_with_microsoft(true, cx),
             Choice::Other => {
                 sheet.choosing = false;
                 sheet.error = None;
@@ -3481,6 +3501,7 @@ impl Nimbra {
             sheet.gmail = false;
             sheet.use_password(cx);
         }
+        sheet.mail_alone = false;
         if sheet.busy {
             sheet.busy = false;
             sheet.microsoft = false;
@@ -3616,6 +3637,45 @@ impl Nimbra {
             .gap(dp(10.))
             .children(cards)
             .children(below)
+            .children(self.mail_alone_offer(t, cx))
+    }
+
+    /// Under the cards, after a sign-in at Microsoft that asked for the calendars too came to
+    /// nothing: the mail alone, as an organization may allow only that.
+    fn mail_alone_offer(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let sheet = self.account_sheet.as_ref()?;
+        if !sheet.mail_alone || sheet.busy || !sheet.choosing {
+            return None;
+        }
+        let bright = t.text;
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(dp(4.))
+                .child(
+                    div()
+                        .w_full()
+                        .child(meta(t!("accounts-microsoft-both"), t.text3)),
+                )
+                .child(
+                    div()
+                        .id("account-microsoft-mail-alone")
+                        .a11y_button(t!("accounts-microsoft-mail-alone"))
+                        .text_size(dp(12.))
+                        .line_height(dp(16.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(t.violet)
+                        .cursor_pointer()
+                        .hover(move |s| s.text_color(bright).underline())
+                        .child(t!("accounts-microsoft-mail-alone"))
+                        .on_click(
+                            cx.listener(|this, _, _, cx| this.continue_with_microsoft(false, cx)),
+                        ),
+                )
+                .into_any_element(),
+        )
     }
 
     /// What the form is for, under its title: another address's providers, or, for

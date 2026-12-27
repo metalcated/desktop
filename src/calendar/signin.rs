@@ -1,6 +1,7 @@
 //! Signing in on Microsoft's or Google's own page, for the calendars that only open that
 //! way. A sign-in of the calendar's own, beside the mail account's: it asks for the
-//! calendars and nothing of the mail, and leaves the mail's as it is.
+//! calendars and nothing of the mail, and leaves the mail's as it is. A Microsoft account
+//! added for its mail needs none: its own page asks for the calendars too (`with_calendars`).
 //!
 //! The authorization code flow with PKCE (S256) and a random `state`, in the user's browser,
 //! which comes back to a port on this computer alone. What is kept is the refresh token, in
@@ -22,6 +23,8 @@ use sha2::{Digest as _, Sha256};
 
 /// How long the browser is waited for.
 const PATIENCE: Duration = Duration::from_secs(600);
+/// Microsoft's permission for the calendars.
+const CALENDARS: &str = "https://graph.microsoft.com/Calendars.ReadWrite";
 /// An access token this close to its end is not used any more.
 const MARGIN: SignedDuration = SignedDuration::from_mins(3);
 
@@ -368,6 +371,22 @@ Referrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{page}",
     );
 }
 
+/// The page a mail account signs in to Microsoft on (`microsoft::SignIn::start`), asking for
+/// its calendars too, so that they come with its mail. The engine asks only for the mail.
+pub fn with_calendars(page: &str) -> String {
+    let Ok(mut page) = Url::parse(page) else {
+        return page.to_string();
+    };
+    let asked: Vec<(String, String)> = page.query_pairs().into_owned().collect();
+    page.query_pairs_mut()
+        .clear()
+        .extend_pairs(asked.into_iter().map(|(key, value)| match key.as_str() {
+            "scope" => (key, format!("{value} {CALENDARS}")),
+            _ => (key, value),
+        }));
+    page.into()
+}
+
 /// New access with the refresh token kept. `SignIn` when it is no good any more. Blocking.
 pub fn renew(
     transport: &dyn Transport,
@@ -443,4 +462,33 @@ fn address(token: &str) -> Option<String> {
     let claims: serde_json::Value = serde_json::from_slice(&claims).ok()?;
     let email = claims["email"].as_str()?.trim();
     email.contains('@').then(|| email.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mail_accounts_page_asks_for_its_calendars_too() {
+        let config = nimbra_core::microsoft::Config::new("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
+        let hint = Some("ann+x@example.com");
+        let sign_in = nimbra_core::microsoft::SignIn::start(&config.unwrap(), hint);
+        let (_, page) = sign_in.unwrap();
+        let both = with_calendars(&page);
+        let asked = |page: &str| -> Vec<(String, String)> {
+            let page = Url::parse(page).unwrap();
+            page.query_pairs().into_owned().collect()
+        };
+        let (mail, both) = (asked(&page), asked(&both));
+        assert_eq!(mail.len(), both.len());
+        for ((name, was), (same, now)) in mail.iter().zip(&both) {
+            assert_eq!(name, same);
+            if name == "scope" {
+                assert!(was.contains("IMAP") && !was.contains("Calendars"), "{was}");
+                assert_eq!(*now, format!("{was} {CALENDARS}"));
+            } else {
+                assert_eq!(was, now);
+            }
+        }
+    }
 }

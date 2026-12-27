@@ -126,6 +126,9 @@ pub struct Login {
     pub hosts: Vec<String>,
     /// Whose page its calendars are signed in to on, apart from the mail's own sign-in.
     pub on: Option<Provider>,
+    /// Its calendars did not come with its mail, as that sign-in was not asked for them:
+    /// they are offered.
+    pub offered: bool,
 }
 
 /// What a new event starts with, from outside the calendar.
@@ -1269,6 +1272,7 @@ impl Pane {
                     .text_color(t.text2)
                     .child(t!("calendar-empty-body")),
             )
+            .children(self.offers(t, cx))
             .child(
                 div().pt(dp(8.)).child(
                     stop(

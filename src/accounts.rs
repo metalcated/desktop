@@ -171,7 +171,8 @@ impl Nimbra {
     /// pointed at its address, which is the only one accepted. Nothing is saved until it
     /// comes back. `send`: it also asks to send through Microsoft (Mail.Send), for an
     /// account whose organization turned SMTP off; never asked otherwise, as an
-    /// organization that allows only what its admin approved would refuse the sign-in.
+    /// organization that allows only what its admin approved would refuse the sign-in. For
+    /// the same reason its calendars are asked for only when they are here already.
     fn sign_in_to_microsoft_again(&mut self, send: bool, cx: &mut Context<Self>) {
         let Some(mut config) = self.microsoft.clone() else {
             self.status = Status::Failed(no_microsoft());
@@ -184,8 +185,12 @@ impl Nimbra {
         let login = BrowserLogin::new(self);
         let account = login.id.clone();
         let expected = self.email_of(&account);
+        let calendars = self.asks_for_calendars(&account, cx);
         match crate::microsoft::SignIn::start(&config, expected.as_deref()) {
-            Ok((pending, url)) => {
+            Ok((pending, mut url)) => {
+                if calendars {
+                    url = crate::calendar::with_calendars(&url);
+                }
                 cx.open_url(&url);
                 self.status = Status::SigningIn;
                 self.notice = None;
@@ -208,6 +213,9 @@ impl Nimbra {
                             this.account_ref(&account).is_some(),
                         ) {
                             return;
+                        }
+                        if calendars && result.is_err() {
+                            this.not_with_calendars(&account);
                         }
                         let kept = match result {
                             Ok((signed_in, tokens)) => this.keep_imap_account(
@@ -2121,8 +2129,10 @@ impl Nimbra {
     }
 
     /// Deletes what this computer keeps of an account signed out or removed: its sign-in, its
-    /// store, and its mail in the other accounts' stores. Off the main thread (keychain, disk).
-    fn wipe_account(&self, account: &str, cx: &mut Context<Self>) {
+    /// store, and its mail in the other accounts' stores; and the calendars that used its
+    /// sign-in. Off the main thread (keychain, disk).
+    fn wipe_account(&mut self, account: &str, cx: &mut Context<Self>) {
+        self.calendars_without_mail(account, cx);
         let gone = account.to_string();
         let others: Vec<_> = self
             .settings

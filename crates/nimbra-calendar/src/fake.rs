@@ -37,6 +37,8 @@ pub struct State {
     pub asked: Vec<String>,
     pub offline: bool,
     pub password: String,
+    /// An access token it takes too, as Google does.
+    pub token: Option<String>,
     /// Tokens before this one are no longer known.
     pub forgot: u64,
     /// The status any write is refused with.
@@ -166,13 +168,20 @@ impl Transport for Fake {
                 format!("ann:{}", state.password)
             )
         );
-        if header("Authorization").as_deref() != Some(&*expected) {
+        let bearer = state.token.as_ref().map(|t| format!("Bearer {t}"));
+        let signed_in = header("Authorization");
+        if signed_in.is_none() || (signed_in.as_ref() != Some(&expected) && signed_in != bearer) {
             return Ok(answer(401, "Unauthorized"));
         }
         let body = request.body.clone().unwrap_or_default();
         let etag = |v: u64| format!("\"v{v}\"");
         Ok(match request.method {
             "OPTIONS" => answer(200, ""),
+            "PROPFIND" if path == "/caldav/v2/ann@example.com/user" => many(&found(
+                &path,
+                "<D:resourcetype><D:collection/><D:principal/></D:resourcetype>\
+<C:calendar-home-set><D:href>/dav/ann/</D:href></C:calendar-home-set>",
+            )),
             "PROPFIND" if path == "/dav/" => many(&found(
                 "/dav/",
                 "<D:resourcetype><D:collection/></D:resourcetype><D:current-user-principal>\

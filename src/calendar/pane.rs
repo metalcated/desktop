@@ -21,6 +21,7 @@ use super::layout::{self, plus};
 use super::popup::{Item, Popup, below, noted};
 use super::prefs::{self, View};
 use super::sheets::{Ask, Sheet};
+use super::signin::Provider;
 use super::words;
 use crate::a11y::Accessible as _;
 use crate::input::{InputEvent, TextInput};
@@ -123,6 +124,8 @@ pub struct Login {
     pub user: String,
     /// Its mail servers, which often have its calendars.
     pub hosts: Vec<String>,
+    /// Whose page its calendars are signed in to on, apart from the mail's own sign-in.
+    pub on: Option<Provider>,
 }
 
 /// What a new event starts with, from outside the calendar.

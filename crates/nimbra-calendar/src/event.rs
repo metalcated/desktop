@@ -43,7 +43,7 @@ impl Person {
         (name.is_some() || !email.is_empty()).then_some(Person { name, email })
     }
 
-    fn write(&self, prop: &str) -> Prop {
+    pub(crate) fn write(&self, prop: &str) -> Prop {
         let out = Prop::new(prop, format!("mailto:{}", self.email.trim()));
         match &self.name {
             Some(name) => out.with("CN", name),
@@ -536,7 +536,7 @@ impl Draft {
     }
 }
 
-fn trigger(minutes: i64) -> String {
+pub(crate) fn trigger(minutes: i64) -> String {
     let sign = if minutes > 0 { "-" } else { "" };
     let minutes = minutes.abs();
     match minutes {

@@ -303,6 +303,7 @@ calendar-delete-calendar = Delete calendar
 calendar-delete-calendar-title = Delete “{ $name }”?
 calendar-delete-calendar-body = It is only on this device, so its events are gone for good.
 calendar-change-password = Change the password
+calendar-sign-in-again = Sign in again
 calendar-remove-source = Remove from Nimbra
 calendar-remove-title = Remove { $name }?
 calendar-remove-body = Its calendars leave Nimbra. Nothing changes on the server, but changes that have not synced yet are lost.
@@ -312,6 +313,10 @@ calendar-remove = Remove
 
 calendar-add = Add a calendar
 calendar-use-login = The calendars of this mail account
+calendar-add-microsoft = Microsoft 365 or Outlook.com
+calendar-add-microsoft-about = Work, school and personal accounts
+calendar-add-google = Google Calendar
+calendar-add-google-about = Gmail and Google Workspace
 calendar-add-account = Another account
 calendar-add-account-about = iCloud, Fastmail, Nextcloud and any other CalDAV server
 calendar-add-link = By link
@@ -343,6 +348,21 @@ calendar-need-name = Give it a name.
 calendar-elsewhere-title = Sign in at { $host }?
 calendar-elsewhere-body = The calendars are on another server than the one you entered. Your password is sent to { $host } only if you agree.
 calendar-elsewhere-go = Sign in
+# $provider (String) - Microsoft or Google, here and below.
+calendar-browser-title = Sign in with { $provider }
+calendar-browser-body = Your browser opens { $provider }’s own page. Choose your account there and let Nimbra use its calendars. This sign-in is for your calendars only, not your mail.
+calendar-browser-waiting = Waiting for your browser
+calendar-browser-open = Open the page again
+calendar-browser-again = Try again
+calendar-browser-start = The sign-in could not start. Try again.
+calendar-browser-cancelled = The sign-in was not allowed. If it is a work or school account, its administrator may have to allow Nimbra first.
+calendar-browser-late = The browser did not come back from the sign-in.
+calendar-browser-refused = { $provider } did not take the sign-in.
+# $said (String) - the provider's own word, such as server_error.
+calendar-browser-said = { $provider } did not complete the sign-in ({ $said }).
+# $user (String) - the address of the account that was meant.
+calendar-browser-other = That was another account. Sign in as { $user }.
+calendar-browser-ended = { $provider } asks you to sign in again.
 calendar-google = Google opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Google Calendar’s settings, copy its secret address in iCal format.
 calendar-microsoft = Microsoft opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Outlook’s calendar settings, publish it and copy the ICS link.
 
@@ -355,6 +375,9 @@ calendar-failure-gone = The calendar is not there any more.
 calendar-failure-changed = It was changed somewhere else in the meantime.
 # $status (Number) - the server's answer, such as 403.
 calendar-failure-refused = The server refused it ({ $status }).
+# $said (String) - the server's own words, in its language.
+calendar-failure-refused-said = The server refused it: { $said }
+calendar-failure-repeat = This account’s calendars cannot repeat an event that way.
 calendar-failure-elsewhere = The calendars are on another server.
 calendar-failure-none = There are no calendars there.
 # $title (String) - the event's; $why (String) - one of the above.

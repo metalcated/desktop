@@ -1,11 +1,15 @@
 //! The calendar as it is used in the window, against a CalDAV server and a mail server that
 //! answer from memory, through what a screen reader is told is there.
 
+use std::io::{Read as _, Write as _};
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use gpui::{Entity, VisualTestContext};
+use nimbra_calendar::dav::Transport;
 use nimbra_calendar::fake::{self, WORK};
+use nimbra_calendar::fake_graph::{self, FakeGraph};
 use nimbra_calendar::jiff::{SignedDuration, Timestamp, Zoned};
 use nimbra_core::testing::Fake as Mail;
 
@@ -13,7 +17,7 @@ use super::Nimbra;
 use super::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
 use super::app_tests::{OneApp, launched_with, server_with, wait};
 use super::calendar_invites::Invite;
-use crate::calendar::tests::Passwords;
+use crate::calendar::tests::{Passwords, Provided};
 use crate::calendar::{self, Desk};
 use crate::mail;
 
@@ -594,4 +598,204 @@ fn an_invitation_declined_is_put_in_no_calendar_and_an_event_for_others_can_be_a
     open.synced();
     assert!(open.file().contains("SUMMARY:Planning"));
     open.sees("Button", "Open in Calendar");
+}
+
+// ------------------------------------------------- a sign-in on the provider's own page
+
+impl<'a> Open<'a> {
+    /// The same window, with a copy of the app Microsoft and Google know.
+    fn registered(app: &'a mut gpui::TestAppContext, provided: &Arc<Provided>) -> Self {
+        let mut open = Self::new(app);
+        let (server, passwords) = (provided.clone(), open.passwords.clone());
+        open.desk(|desk, cx| {
+            desk.ask(server, passwords, cx);
+            desk.register();
+        });
+        open.press("Button", "Calendar");
+        open
+    }
+
+    /// What the page the browser was sent to was asked.
+    fn page(
+        &self,
+    ) -> (
+        nimbra_calendar::Url,
+        std::collections::HashMap<String, String>,
+    ) {
+        let url = self.cx.opened_url().expect("a page in the browser");
+        let url = nimbra_calendar::Url::parse(&url).unwrap();
+        let asked = url.query_pairs().into_owned().collect();
+        (url, asked)
+    }
+
+    /// The browser comes back with `more`: the page it is shown.
+    fn comes_back(&mut self, more: &str) -> String {
+        let (_, asked) = self.page();
+        let back = nimbra_calendar::Url::parse(&asked["redirect_uri"]).unwrap();
+        let port = back.port().unwrap();
+        let ask = |path: &str| {
+            let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+            write!(stream, "GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+            stream
+        };
+        // An icon, and someone who does not know the state: neither ends the wait.
+        let _icon = ask("/favicon.ico");
+        let _other = ask("/?state=guess&code=stolen");
+        let mut stream = ask(&format!("/?state={}&{more}", asked["state"]));
+        self.synced();
+        let mut page = String::new();
+        stream.read_to_string(&mut page).unwrap();
+        page
+    }
+}
+
+fn provided(calendars: Arc<dyn Transport>, token: &'static str) -> Arc<Provided> {
+    Arc::new(Provided {
+        calendars,
+        token,
+        lasts: 3600,
+        email: "ann@example.com",
+        forms: Default::default(),
+        ended: false.into(),
+    })
+}
+
+#[test]
+fn a_microsoft_account_signs_in_on_its_page_and_syncs_both_ways() {
+    let mut app = gpui::TestAppContext::single();
+    let graph = Arc::new(FakeGraph::default());
+    let provided = provided(graph.clone(), fake_graph::TOKEN);
+    let mut open = Open::registered(&mut app, &provided);
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Microsoft 365 or Outlook.com");
+    open.sees("Status", "Waiting for your browser");
+    let (page, asked) = open.page();
+    assert_eq!(page.host_str(), Some("login.microsoftonline.com"));
+    assert!(asked["scope"].contains("https://graph.microsoft.com/Calendars.ReadWrite"));
+    assert!(!asked["scope"].contains("Mail"), "{}", asked["scope"]);
+    assert_eq!(asked["code_challenge_method"], "S256");
+    assert!(asked["redirect_uri"].starts_with("http://localhost:"));
+    // The same page again, not another sign-in.
+    open.press("Button", "Open the page again");
+    assert_eq!(open.page().1["state"], asked["state"]);
+
+    let shown = open.comes_back("code=the-code");
+    assert!(shown.starts_with("HTTP/1.1 200 OK"), "{shown}");
+    open.sees("Button", "Synced at");
+    assert!(!open.has("Dialog", "Sign in with Microsoft"));
+    let form = provided.forms.lock().unwrap()[0].clone();
+    assert_eq!(form["code"], "the-code");
+    assert_eq!(form["client_id"], "the-app");
+    assert!(!form["code_verifier"].is_empty() && !form.contains_key("client_secret"));
+    // What is kept is the lasting sign-in, never the access.
+    assert_eq!(open.passwords.kept(), ["refresh-1"]);
+
+    open.keys("c");
+    open.types("Plan the week");
+    open.keys("secondary-enter");
+    open.synced();
+    {
+        let state = graph.state.lock().unwrap();
+        let (_, event) = state.events.values().next().expect("the event there");
+        assert_eq!(event["subject"], "Plan the week");
+    }
+    // Its card opens and it is changed by the address it has there now.
+    open.keys("a");
+    open.press("ListItem", "Plan the week");
+    open.press("Button", "Edit");
+    open.keys("secondary-a");
+    open.types("Plan the month");
+    open.keys("secondary-enter");
+    open.synced();
+    assert_eq!(graph.state.lock().unwrap().events.len(), 1);
+    open.sees("ListItem", "Plan the month");
+    // One access did for all of it.
+    assert_eq!(provided.forms.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_sign_in_that_ended_is_made_again_as_the_same_account() {
+    let mut app = gpui::TestAppContext::single();
+    let graph = Arc::new(FakeGraph::default());
+    let provided = Arc::new(Provided {
+        // Each access is over as soon as it is given.
+        lasts: 0,
+        ..Arc::into_inner(provided(graph.clone(), fake_graph::TOKEN)).unwrap()
+    });
+    let mut open = Open::registered(&mut app, &provided);
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Microsoft 365 or Outlook.com");
+    let shown = open.comes_back("error=access_denied");
+    assert!(shown.starts_with("HTTP/1.1 200 OK"), "{shown}");
+    open.sees("Alert", "The sign-in was not allowed.");
+    assert!(open.desk(|desk, _| desk.book().sources().is_empty()));
+    open.press("Button", "Try again");
+    open.comes_back("code=the-code");
+    open.sees("Button", "Synced at");
+    // Renewed for each sync, and the newest sign-in kept.
+    open.keys("secondary-r");
+    open.synced();
+    let count = provided.forms.lock().unwrap().len();
+    assert!(count > 1);
+    assert_eq!(open.passwords.kept(), [format!("refresh-{count}")]);
+
+    provided.ended.store(true, Ordering::Relaxed);
+    open.keys("secondary-r");
+    open.synced();
+    open.press("Button", "Sign in");
+    assert_eq!(open.page().1["login_hint"], "ann@example.com");
+    // Leaving the sheet stops the waiting: nobody is at the port any more.
+    open.press("Button", "Cancel");
+    open.synced();
+    let (_, asked) = open.page();
+    let port = nimbra_calendar::Url::parse(&asked["redirect_uri"]).unwrap();
+    let port = port.port().unwrap();
+    assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_err());
+
+    provided.ended.store(false, Ordering::Relaxed);
+    open.press("Button", "Sign in");
+    open.comes_back("code=the-code");
+    open.sees("Button", "Synced at");
+    assert!(!open.has("Button", "Sign in"));
+    assert_eq!(open.desk(|desk, _| desk.book().sources().len()), 1);
+}
+
+#[test]
+fn a_google_account_signs_in_on_its_page() {
+    let mut app = gpui::TestAppContext::single();
+    let google = Arc::new(fake::Fake::new(Default::default()));
+    google.state.lock().unwrap().token = Some("key".into());
+    let provided = provided(google.clone(), "key");
+    let mut open = Open::registered(&mut app, &provided);
+    let soon = SignedDuration::from_hours(2);
+    google.write(&format!("{WORK}a.ics"), &event("a", "Lunch", soon, ""));
+    open.press("Button", "Add a calendar");
+    // A password would not do: an address of Google's goes to its page.
+    open.press("Button", "Another account");
+    open.types("ann@gmail.com");
+    open.keys("tab");
+    open.types("secret");
+    open.press("Button", "Add");
+    let (page, asked) = open.page();
+    assert_eq!(page.host_str(), Some("accounts.google.com"));
+    assert_eq!(asked["login_hint"], "ann@gmail.com");
+    assert_eq!(asked["access_type"], "offline");
+    assert!(asked["redirect_uri"].starts_with("http://127.0.0.1:"));
+    open.comes_back("code=the-code");
+    open.sees("Button", "Synced at");
+    open.keys("a");
+    open.sees("ListItem", "Lunch");
+    let asked = google.asked();
+    assert!(asked.contains(&"PROPFIND /caldav/v2/ann@example.com/user".to_string()));
+}
+
+#[test]
+fn a_copy_nobody_registered_offers_no_page() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    assert!(!open.has("Button", "Microsoft 365 or Outlook.com"));
+    assert!(!open.has("Button", "Google Calendar"));
+    open.sees("Button", "Another account");
 }

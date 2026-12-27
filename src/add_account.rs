@@ -35,16 +35,7 @@ fn next_attempt() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
-/// Google’s "G", in its colours, for the Add account cards. A PNG made from
-/// `assets/google.svg` (`rsvg-convert -h 64 assets/google.svg -o assets/google.png`): GPUI
-/// draws an SVG image with its red and blue swapped.
-pub(super) static GOOGLE_LOGO: std::sync::LazyLock<Arc<gpui::Image>> =
-    std::sync::LazyLock::new(|| {
-        Arc::new(gpui::Image::from_bytes(
-            gpui::ImageFormat::Png,
-            include_bytes!("../assets/google.png").to_vec(),
-        ))
-    });
+pub(super) use crate::ui::{GOOGLE_LOGO, microsoft_logo};
 
 /// Whether a new Gmail account signs in with Google in the browser. Off while Google
 /// reviews Nimbra: until then Google lets at most 100 people ever grant it access, and
@@ -3033,19 +3024,6 @@ fn text_link(
         .focus(move |s| s.text_color(bright).underline())
         .child(label);
     as_link(link, url, focus, cx)
-}
-
-/// Microsoft's four squares, each `square` wide.
-pub(super) fn microsoft_logo(square: f32) -> Div {
-    let tile = |hex: u32| div().size(dp(square)).bg(gpui::rgb(hex));
-    let row = |a: u32, b: u32| div().flex().gap(dp(1.)).child(tile(a)).child(tile(b));
-    div()
-        .flex_none()
-        .flex()
-        .flex_col()
-        .gap(dp(1.))
-        .child(row(0xF25022, 0x7FBA00))
-        .child(row(0x00A4EF, 0xFFB900))
 }
 
 /// Google, the mail glyph on the brand's colours and Microsoft, on raised tiles that

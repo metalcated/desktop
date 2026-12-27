@@ -10,6 +10,7 @@ use nimbra_calendar::object::Occurrence;
 use nimbra_calendar::recur::{Freq, Rule, Until};
 
 use super::layout;
+use super::signin::{Provider, Trouble};
 use crate::when::{self, Pattern};
 
 pub fn day(date: Date, pattern: Pattern) -> String {
@@ -269,9 +270,39 @@ pub fn failure(failure: &Failure) -> SharedString {
         Failure::SignIn => t!("calendar-failure-sign-in"),
         Failure::Gone => t!("calendar-failure-gone"),
         Failure::Changed => t!("calendar-failure-changed"),
-        Failure::Refused(status, _) => t!("calendar-failure-refused", status = *status),
+        Failure::Refused(status, said) if said.trim().is_empty() => {
+            t!("calendar-failure-refused", status = *status)
+        }
+        Failure::Refused(_, said) => {
+            t!(
+                "calendar-failure-refused-said",
+                said = said.trim().to_string()
+            )
+        }
         Failure::Elsewhere(_) => t!("calendar-failure-elsewhere"),
         Failure::NoCalendars => t!("calendar-failure-none"),
+        Failure::Repeat => t!("calendar-failure-repeat"),
+    }
+}
+
+/// Why a sign-in on a provider's page came to nothing.
+pub fn trouble(trouble: &Trouble, provider: Provider) -> SharedString {
+    let provider = provider.name();
+    match trouble {
+        Trouble::Start => t!("calendar-browser-start"),
+        Trouble::Cancelled => t!("calendar-browser-cancelled"),
+        Trouble::Late => t!("calendar-browser-late"),
+        Trouble::Failed(Failure::SignIn) => {
+            t!("calendar-browser-refused", provider = provider)
+        }
+        Trouble::Failed(why) => failure(why),
+        Trouble::Said(said) => {
+            t!(
+                "calendar-browser-said",
+                provider = provider,
+                said = said.clone()
+            )
+        }
     }
 }
 

@@ -3,19 +3,23 @@
 //! reminders as they come due. One for the app, whether or not the calendar is on screen.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gpui::{App, AppContext as _, Context, Entity, EventEmitter, SharedString, Task};
 use nimbra_calendar::Url;
-use nimbra_calendar::book::{Book, Dirty, Files, Index, Key, Kind, Refused, Report, Seen, Source};
+use nimbra_calendar::book::{
+    self, Book, Dirty, Files, Index, Key, Kind, Refused, Report, Seen, Source,
+};
 use nimbra_calendar::dav::{Auth, Failure, Place, Transport};
 use nimbra_calendar::event::{Draft, Event};
+use nimbra_calendar::graph::{self, Graph};
 use nimbra_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
 use nimbra_calendar::object::{Change, Object};
 use nimbra_core::store::Store;
 
 use super::net::{self, Net, Search};
+use super::signin::{self, Access, Client, Provider, SignIn, Tokens, Trouble};
 
 const STORE: &str = "calendar";
 const INDEX: &str = "calendars";
@@ -27,6 +31,8 @@ const SOON: Duration = Duration::from_secs(2);
 /// How often the clock is looked at, for reminders and the next sync. A computer that slept
 /// is caught up within this.
 const BEAT: Duration = Duration::from_secs(20);
+/// How often the port is looked at that a browser comes back to from a sign-in.
+const LOOK: Duration = Duration::from_millis(150);
 /// How far ahead the reminders are worked out at once.
 const AHEAD: SignedDuration = SignedDuration::from_hours(6);
 
@@ -102,7 +108,7 @@ pub struct Desk {
     /// Sample calendars: nothing is kept, and nothing is asked of a server.
     sample: bool,
     pub(super) transport: Arc<dyn Transport>,
-    pub(super) keys: Arc<dyn Keys>,
+    pub(super) sign_ins: SignIns,
     syncing: HashSet<String>,
     /// Asked to sync while it did: once more after.
     again: HashSet<String>,
@@ -124,18 +130,121 @@ pub fn here() -> TimeZone {
     TimeZone::system()
 }
 
-/// The sign-in of an account: its own password, or its mail account's.
-fn signed_in(source: &Source, keys: &dyn Keys) -> anyhow::Result<Auth> {
-    let Kind::Dav { user, mail, .. } = &source.kind else {
-        return Ok(Auth::None);
-    };
-    let own = secret(&source.id);
-    Ok(match keys.password(mail.as_deref().unwrap_or(&own))? {
-        Some(password) => Auth::Password {
-            user: user.clone(),
-            password,
-        },
-        None => Auth::None,
+/// What signs in to the accounts: kept secrets, and the access they gave for now. Used off
+/// the main thread, by one sync of an account at a time.
+#[derive(Clone)]
+pub(super) struct SignIns {
+    pub(super) keys: Arc<dyn Keys>,
+    /// By account; never written down.
+    access: Arc<Mutex<HashMap<String, Access>>>,
+    /// The app's registration with a provider.
+    pub(super) client: fn(Provider) -> Option<Client>,
+}
+
+impl SignIns {
+    /// The sign-in of an account: its own password or its mail account's, or access given
+    /// for the sign-in on its provider's page. Blocking.
+    fn auth(&self, source: &Source, transport: &dyn Transport) -> Result<Auth, Failure> {
+        let own = secret(&source.id);
+        let kept = |name: &str| {
+            let kept = self.keys.password(name).map_err(|why| {
+                eprintln!("nimbra: the calendar's sign-in could not be read: {why:#}");
+                Failure::SignIn
+            })?;
+            // Without it there is nothing to try.
+            kept.ok_or(Failure::SignIn)
+        };
+        if let Kind::Dav { user, mail, .. } = &source.kind {
+            return Ok(Auth::Password {
+                user: user.clone(),
+                password: kept(mail.as_deref().unwrap_or(&own))?,
+            });
+        }
+        let Some(provider) = Provider::of(&source.kind) else {
+            return Ok(Auth::None);
+        };
+        let access = self
+            .access
+            .lock()
+            .expect("no panic here")
+            .get(&source.id)
+            .cloned();
+        if let Some(access) = access.filter(|a| a.lasts(Timestamp::now())) {
+            return Ok(Auth::Token(access.token));
+        }
+        let client = (self.client)(provider).ok_or(Failure::SignIn)?;
+        let refresh = kept(&own)?;
+        let tokens = signin::renew(transport, provider, &client, &refresh)?;
+        if let Some(new) = tokens.refresh.as_ref().filter(|new| **new != refresh)
+            && let Err(why) = self.keys.keep(&own, new)
+        {
+            // The one there is stays good for weeks.
+            eprintln!("nimbra: the calendar's sign-in was not kept: {why:#}");
+        }
+        let token = tokens.access.token.clone();
+        self.remember(&source.id, tokens.access);
+        Ok(Auth::Token(token))
+    }
+
+    fn remember(&self, source: &str, access: Access) {
+        let mut all = self.access.lock().expect("no panic here");
+        all.insert(source.to_string(), access);
+    }
+
+    /// Access that was turned away, or belongs to an account that was removed.
+    fn drop_access(&self, source: &str) {
+        self.access.lock().expect("no panic here").remove(source);
+    }
+}
+
+/// An account that signed in on its provider's page, not added yet.
+pub struct Arrived {
+    pub user: String,
+    from: From,
+    tokens: Tokens,
+}
+
+enum From {
+    Microsoft(graph::Account),
+    Google(Place),
+}
+
+/// A sign-in begun: the page to open, and what comes of it, waited for until it is dropped.
+pub struct Begun {
+    pub page: String,
+    pub arrives: Task<Result<Arrived, Trouble>>,
+}
+
+/// Who it is that signed in, and where their calendars are. Blocking.
+fn arrive(
+    provider: Provider,
+    sign_in: SignIn,
+    code: &str,
+    transport: Arc<dyn Transport>,
+) -> Result<Arrived, Trouble> {
+    let tokens = sign_in.finish(code, &*transport)?;
+    let auth = Auth::Token(tokens.access.token.clone());
+    Ok(match provider {
+        Provider::Microsoft => {
+            let graph = Graph::new(transport, auth, Vec::new(), here());
+            let account = graph.account()?;
+            // An account without a mailbox has no calendars either: better known now.
+            graph.calendars()?;
+            Arrived {
+                user: account.emails.first().cloned().unwrap_or_default(),
+                from: From::Microsoft(account),
+                tokens,
+            }
+        }
+        Provider::Google => {
+            let user = tokens.email.clone().unwrap_or_default();
+            let place = book::google_place(transport, auth, &user)?;
+            Arrived {
+                user,
+                from: From::Google(place),
+                tokens,
+            }
+        }
     })
 }
 
@@ -164,7 +273,11 @@ impl Desk {
             unsaved: Dirty::default(),
             sample: false,
             transport: Arc::new(Net::new()),
-            keys: Arc::new(Keychain),
+            sign_ins: SignIns {
+                keys: Arc::new(Keychain),
+                access: Arc::default(),
+                client: Provider::client,
+            },
             syncing: HashSet::new(),
             again: HashSet::new(),
             problems: HashMap::new(),
@@ -422,7 +535,7 @@ impl Desk {
     fn keep_password(&mut self, source: &str, password: String, cx: &mut Context<Self>) {
         let source = source.to_string();
         let name = secret(&source);
-        let keys = self.keys.clone();
+        let keys = self.sign_ins.keys.clone();
         cx.spawn(async move |this, cx| {
             let kept = cx
                 .background_spawn(async move { keys.keep(&name, &password) })
@@ -443,7 +556,8 @@ impl Desk {
         self.problems.remove(id);
         self.changed(dirty, None, cx);
         if !self.sample {
-            let (name, keys) = (secret(id), self.keys.clone());
+            self.sign_ins.drop_access(id);
+            let (name, keys) = (secret(id), self.sign_ins.keys.clone());
             cx.background_spawn(async move { keys.forget(&name) })
                 .detach();
         }
@@ -581,22 +695,19 @@ impl Desk {
         };
         self.syncing.insert(source.to_string());
         cx.notify();
-        let (transport, keys) = (self.transport.clone(), self.keys.clone());
+        let (transport, sign_ins) = (self.transport.clone(), self.sign_ins.clone());
         cx.spawn(async move |this, cx| {
             let id = job.source.id.clone();
             let report = cx
                 .background_spawn(async move {
-                    match signed_in(&job.source, &*keys) {
-                        // Without its password there is nothing to try.
-                        Ok(Auth::None) if matches!(job.source.kind, Kind::Dav { .. }) => {
-                            Err(Failure::SignIn)
-                        }
-                        Ok(auth) => Ok(job.run(transport, auth)),
-                        Err(why) => {
-                            eprintln!("nimbra: the calendar's password could not be read: {why:#}");
-                            Err(Failure::SignIn)
-                        }
+                    let auth = sign_ins.auth(&job.source, &*transport)?;
+                    let source = job.source.id.clone();
+                    let report = job.run(transport, auth);
+                    // Turned away before its time: the next sync asks for another.
+                    if report.failure == Some(Failure::SignIn) {
+                        sign_ins.drop_access(&source);
                     }
+                    Ok(report)
                 })
                 .await;
             this.update(cx, |this, cx| this.synced(&id, report, cx))
@@ -679,7 +790,7 @@ impl Desk {
         password: Option<String>,
         cx: &App,
     ) -> Task<Result<Found, Failure>> {
-        let (transport, keys) = (self.transport.clone(), self.keys.clone());
+        let (transport, keys) = (self.transport.clone(), self.sign_ins.keys.clone());
         cx.background_spawn(async move {
             let password = match (password, &mail) {
                 (Some(password), _) => Some(password),
@@ -702,6 +813,51 @@ impl Desk {
                 mail,
             })
         })
+    }
+}
+
+impl Desk {
+    /// The providers whose page can be signed in to: those this copy of the app is
+    /// registered with.
+    pub fn provider(&self, provider: Provider) -> bool {
+        (self.sign_ins.client)(provider).is_some()
+    }
+
+    /// Starts a sign-in on the provider's page. `hint` is an address to fill in there.
+    pub fn begin(
+        &self,
+        provider: Provider,
+        hint: Option<&str>,
+        cx: &App,
+    ) -> Result<Begun, Trouble> {
+        let client = (self.sign_ins.client)(provider).ok_or(Trouble::Start)?;
+        let (sign_in, page) = SignIn::start(provider, client, hint)?;
+        let transport = self.transport.clone();
+        let clock = cx.background_executor().clone();
+        let arrives = cx.background_spawn(async move {
+            let code = loop {
+                match sign_in.code() {
+                    Some(code) => break code?,
+                    None => clock.timer(LOOK).await,
+                }
+            };
+            arrive(provider, sign_in, &code, transport)
+        });
+        Ok(Begun { page, arrives })
+    }
+
+    /// Adds the account that signed in, or signs it in again when it is there already.
+    pub fn add_arrived(&mut self, arrived: Arrived, cx: &mut Context<Self>) {
+        let (id, dirty) = match &arrived.from {
+            From::Microsoft(account) => self.book.add_microsoft(account),
+            From::Google(place) => self.book.add_google(&arrived.user, place),
+        };
+        self.sign_ins.remember(&id, arrived.tokens.access);
+        self.changed(dirty, None, cx);
+        match arrived.tokens.refresh {
+            Some(refresh) => self.keep_password(&id, refresh, cx),
+            None => self.sync(&id, cx),
+        }
     }
 }
 

@@ -35,6 +35,13 @@ fn record(calendar: &str) -> String {
     format!("events-{calendar}")
 }
 
+/// The calendars as they were kept.
+pub(super) fn kept_book(store: &Store) -> Book {
+    let index = store.load::<Index>(INDEX).unwrap_or_default();
+    let files = |id: &str| store.load::<Files>(&record(id));
+    Book::new(index, files, &here())
+}
+
 /// The name a calendar account's own password is under in the system's keychain.
 fn secret(source: &str) -> String {
     format!("calendar-{source}")
@@ -62,19 +69,40 @@ fn knows(source: &Source, event: &Event) -> bool {
     source.emails.iter().any(has)
 }
 
-/// Finds the sign-in of a source. Blocking: the keychain may ask.
-type SignIn = Arc<dyn Fn(&Source) -> Result<Auth, String> + Send + Sync>;
+/// Where passwords are kept, by the name each is under. Blocking: the keychain may ask.
+pub(super) trait Keys: Send + Sync {
+    fn password(&self, name: &str) -> anyhow::Result<Option<String>>;
+    fn keep(&self, name: &str, password: &str) -> anyhow::Result<()>;
+    fn forget(&self, name: &str);
+}
+
+/// The system's keychain, where the mail accounts' passwords are too.
+struct Keychain;
+
+impl Keys for Keychain {
+    fn password(&self, name: &str) -> anyhow::Result<Option<String>> {
+        nimbra_core::servers::stored_password(name)
+    }
+
+    fn keep(&self, name: &str, password: &str) -> anyhow::Result<()> {
+        nimbra_core::servers::store_password(name, password)
+    }
+
+    fn forget(&self, name: &str) {
+        nimbra_core::servers::forget_password(name);
+    }
+}
 
 pub struct Desk {
     book: Book,
     state: State,
-    store: Option<Arc<Store>>,
+    pub(super) store: Option<Arc<Store>>,
     opening: bool,
     unsaved: Dirty,
     /// Sample calendars: nothing is kept, and nothing is asked of a server.
     sample: bool,
     pub(super) transport: Arc<dyn Transport>,
-    pub(super) sign_in: SignIn,
+    pub(super) keys: Arc<dyn Keys>,
     syncing: HashSet<String>,
     /// Asked to sync while it did: once more after.
     again: HashSet<String>,
@@ -82,7 +110,7 @@ pub struct Desk {
     updated: Option<Timestamp>,
     asked: Option<Timestamp>,
     refused: Vec<Refused>,
-    reminded: Option<Timestamp>,
+    pub(super) reminded: Option<Timestamp>,
     due: Vec<(Timestamp, Seen)>,
     due_until: Option<Timestamp>,
     /// The addresses of the mail accounts, which the user is invited by too.
@@ -96,14 +124,13 @@ pub fn here() -> TimeZone {
     TimeZone::system()
 }
 
-fn signed_in(source: &Source) -> Result<Auth, String> {
+/// The sign-in of an account: its own password, or its mail account's.
+fn signed_in(source: &Source, keys: &dyn Keys) -> anyhow::Result<Auth> {
     let Kind::Dav { user, mail, .. } = &source.kind else {
         return Ok(Auth::None);
     };
     let own = secret(&source.id);
-    let password = nimbra_core::servers::stored_password(mail.as_deref().unwrap_or(&own))
-        .map_err(|e| e.to_string())?;
-    Ok(match password {
+    Ok(match keys.password(mail.as_deref().unwrap_or(&own))? {
         Some(password) => Auth::Password {
             user: user.clone(),
             password,
@@ -137,7 +164,7 @@ impl Desk {
             unsaved: Dirty::default(),
             sample: false,
             transport: Arc::new(Net::new()),
-            sign_in: Arc::new(signed_in),
+            keys: Arc::new(Keychain),
             syncing: HashSet::new(),
             again: HashSet::new(),
             problems: HashMap::new(),
@@ -169,9 +196,7 @@ impl Desk {
             let read = cx
                 .background_spawn(async move {
                     let store = Arc::new(Store::open_shared(STORE)?);
-                    let index = store.load::<Index>(INDEX).unwrap_or_default();
-                    let files = |id: &str| store.load::<Files>(&record(id));
-                    let book = Book::new(index, files, &here());
+                    let book = kept_book(&store);
                     let reminded = store.load::<Timestamp>(REMINDED);
                     anyhow::Ok((store, book, reminded))
                 })
@@ -397,16 +422,14 @@ impl Desk {
     fn keep_password(&mut self, source: &str, password: String, cx: &mut Context<Self>) {
         let source = source.to_string();
         let name = secret(&source);
+        let keys = self.keys.clone();
         cx.spawn(async move |this, cx| {
             let kept = cx
-                .background_spawn(async move {
-                    nimbra_core::servers::store_password(&name, &password)
-                        .map_err(|e| format!("{e:#}"))
-                })
+                .background_spawn(async move { keys.keep(&name, &password) })
                 .await;
             this.update(cx, |this, cx| {
                 if let Err(why) = kept {
-                    eprintln!("nimbra: the calendar's password was not kept: {why}");
+                    eprintln!("nimbra: the calendar's password was not kept: {why:#}");
                 }
                 this.sync(&source, cx);
             })
@@ -420,8 +443,8 @@ impl Desk {
         self.problems.remove(id);
         self.changed(dirty, None, cx);
         if !self.sample {
-            let name = secret(id);
-            cx.background_spawn(async move { nimbra_core::servers::forget_password(&name) })
+            let (name, keys) = (secret(id), self.keys.clone());
+            cx.background_spawn(async move { keys.forget(&name) })
                 .detach();
         }
     }
@@ -558,19 +581,19 @@ impl Desk {
         };
         self.syncing.insert(source.to_string());
         cx.notify();
-        let (transport, sign_in) = (self.transport.clone(), self.sign_in.clone());
+        let (transport, keys) = (self.transport.clone(), self.keys.clone());
         cx.spawn(async move |this, cx| {
             let id = job.source.id.clone();
             let report = cx
                 .background_spawn(async move {
-                    match sign_in(&job.source) {
+                    match signed_in(&job.source, &*keys) {
                         // Without its password there is nothing to try.
                         Ok(Auth::None) if matches!(job.source.kind, Kind::Dav { .. }) => {
                             Err(Failure::SignIn)
                         }
                         Ok(auth) => Ok(job.run(transport, auth)),
                         Err(why) => {
-                            eprintln!("nimbra: the calendar's password could not be read: {why}");
+                            eprintln!("nimbra: the calendar's password could not be read: {why:#}");
                             Err(Failure::SignIn)
                         }
                     }
@@ -656,16 +679,14 @@ impl Desk {
         password: Option<String>,
         cx: &App,
     ) -> Task<Result<Found, Failure>> {
-        let transport = self.transport.clone();
+        let (transport, keys) = (self.transport.clone(), self.keys.clone());
         cx.background_spawn(async move {
             let password = match (password, &mail) {
                 (Some(password), _) => Some(password),
-                (None, Some(mail)) => {
-                    nimbra_core::servers::stored_password(mail).map_err(|why| {
-                        eprintln!("nimbra: the account's password could not be read: {why:#}");
-                        Failure::SignIn
-                    })?
-                }
+                (None, Some(mail)) => keys.password(mail).map_err(|why| {
+                    eprintln!("nimbra: the account's password could not be read: {why:#}");
+                    Failure::SignIn
+                })?,
                 (None, None) => None,
             };
             let auth = Auth::Password {
@@ -681,12 +702,6 @@ impl Desk {
                 mail,
             })
         })
-    }
-
-    #[cfg(test)]
-    pub(super) fn with_store(mut self, store: Arc<Store>) -> Self {
-        self.store = Some(store);
-        self
     }
 }
 

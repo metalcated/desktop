@@ -56,6 +56,14 @@ impl Calendar {
     }
 }
 
+#[cfg(test)]
+impl Calendar {
+    /// The numbers of the reminders shown.
+    pub fn reminders(&self) -> Vec<i64> {
+        self.reminders.iter().map(|(n, ..)| *n).collect()
+    }
+}
+
 /// The mail accounts whose password may open their provider's calendars: those that sign in
 /// with one to servers of their own. A sign-in on Google's or Microsoft's page is for their
 /// mail alone, and a JMAP token for JMAP.

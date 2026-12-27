@@ -129,20 +129,6 @@ impl Ask {
         });
         self
     }
-
-    #[cfg(test)]
-    pub fn labels(&self) -> Vec<String> {
-        self.choices.iter().map(|c| c.label.to_string()).collect()
-    }
-
-    #[cfg(test)]
-    pub fn run_of(&self, label: &str) -> Run {
-        let found = self.choices.iter().find(|c| c.label == label);
-        found
-            .unwrap_or_else(|| panic!("no {label} in {:?}", self.labels()))
-            .run
-            .clone()
-    }
 }
 
 /// What is being added, or signed in to again.

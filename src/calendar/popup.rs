@@ -141,26 +141,6 @@ impl Popup {
         let most = if find.is_some() { FOUND } else { usize::MAX };
         all.map(|(i, _)| i).take(most).collect()
     }
-
-    #[cfg(test)]
-    pub fn labels(&self) -> Vec<String> {
-        match &self.what {
-            What::List { items, .. } => items.iter().map(|i| i.label.to_string()).collect(),
-            What::Days { .. } => Vec::new(),
-        }
-    }
-
-    #[cfg(test)]
-    pub fn run_of(&self, label: &str) -> Run {
-        let What::List { items, .. } = &self.what else {
-            panic!("not a list");
-        };
-        let found = items.iter().find(|i| i.label == label);
-        found
-            .unwrap_or_else(|| panic!("no {label} in {:?}", self.labels()))
-            .run
-            .clone()
-    }
 }
 
 impl Pane {

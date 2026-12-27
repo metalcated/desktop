@@ -22,7 +22,7 @@ mod sample;
 mod sheets;
 mod side;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod words;
 
 pub use desk::{Desk, DeskEvent, here};

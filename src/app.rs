@@ -123,6 +123,9 @@ mod widget_content;
 // The calendar in the main window, and invitations in emails.
 #[path = "calendar_invites.rs"]
 mod calendar_invites;
+#[cfg(test)]
+#[path = "calendar_tests.rs"]
+mod calendar_tests;
 #[path = "calendar_window.rs"]
 mod calendar_window;
 // `.eml` files opened from the file manager, and messages attached to others, each in a

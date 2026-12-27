@@ -1,0 +1,597 @@
+//! The calendar as it is used in the window, against a CalDAV server and a mail server that
+//! answer from memory, through what a screen reader is told is there.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use gpui::{Entity, VisualTestContext};
+use nimbra_calendar::fake::{self, WORK};
+use nimbra_calendar::jiff::{SignedDuration, Timestamp, Zoned};
+use nimbra_core::testing::Fake as Mail;
+
+use super::Nimbra;
+use super::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
+use super::app_tests::{OneApp, launched_with, server_with, wait};
+use super::calendar_invites::Invite;
+use crate::calendar::tests::Passwords;
+use crate::calendar::{self, Desk};
+use crate::mail;
+
+/// The calendar shown on an account with one email, with the calendars of nobody yet.
+struct Open<'a> {
+    _one: OneApp,
+    nimbra: Entity<Nimbra>,
+    cx: &'a mut VisualTestContext,
+    mail: Arc<Mail>,
+    server: Arc<fake::Fake>,
+    passwords: Arc<Passwords>,
+}
+
+impl<'a> Open<'a> {
+    fn new(app: &'a mut gpui::TestAppContext) -> Self {
+        let mail = server_with("me@example.com", "t1");
+        let (_one, _, nimbra, cx) = launched_with(app, &[mail.clone()]);
+        screen_reader_on(cx);
+        let server = Arc::new(fake::Fake::new(Default::default()));
+        let passwords = Arc::new(Passwords::default());
+        nimbra.update(cx, |n, cx| {
+            let (server, passwords) = (server.clone(), passwords.clone());
+            let desk = n.calendar.desk.clone();
+            desk.update(cx, |desk, cx| desk.ask(server, passwords, cx));
+        });
+        Open {
+            _one,
+            nimbra,
+            cx,
+            mail,
+            server,
+            passwords,
+        }
+    }
+
+    /// The same, with the server's calendars already added.
+    fn signed_in(app: &'a mut gpui::TestAppContext) -> Self {
+        let mut open = Self::new(app);
+        open.press("Button", "Calendar");
+        open.press("Button", "Add a calendar");
+        open.press("Button", "Another account");
+        open.fill("ann", "secret");
+        open.press("Button", "Add");
+        open.sees("Button", "Synced at");
+        open
+    }
+
+    fn tree(&mut self) -> A11yTree {
+        redraw(self.cx);
+        A11yTree::of(self.cx)
+    }
+
+    /// What has this role and name, or failing that one that starts so.
+    fn find(&mut self, role: &str, label: &str) -> Option<A11yNode> {
+        let tree = self.tree();
+        let exact = tree.find(role, label);
+        exact.or_else(|| {
+            let mut all = tree.with_role(role).into_iter();
+            all.find(|n| n.label().is_some_and(|l| l.starts_with(label)))
+        })
+    }
+
+    fn has(&mut self, role: &str, label: &str) -> bool {
+        self.find(role, label).is_some()
+    }
+
+    fn sees(&mut self, role: &str, label: &str) -> A11yNode {
+        match self.find(role, label) {
+            Some(node) => node,
+            None => panic!("no {role} “{label}” in {}", self.tree().dump()),
+        }
+    }
+
+    fn press(&mut self, role: &str, label: &str) {
+        let node = self.sees(role, label);
+        press(self.cx, &node);
+        self.cx.run_until_parked();
+    }
+
+    fn keys(&mut self, keys: &str) {
+        self.cx.simulate_keystrokes(keys);
+        self.cx.run_until_parked();
+    }
+
+    fn types(&mut self, text: &str) {
+        self.cx.simulate_input(text);
+        self.cx.run_until_parked();
+    }
+
+    /// The account's sheet, from its first field.
+    fn fill(&mut self, user: &str, password: &str) {
+        self.types(user);
+        self.keys("tab");
+        self.types(password);
+        self.keys("tab");
+        self.types("cal.example.com");
+    }
+
+    /// What was changed is on its way to the server.
+    fn synced(&mut self) {
+        wait(self.cx, Duration::from_secs(3));
+    }
+
+    fn desk<R>(&mut self, f: impl FnOnce(&mut Desk, &mut gpui::Context<Desk>) -> R) -> R {
+        let desk = self
+            .nimbra
+            .read_with(self.cx, |n, _| n.calendar.desk.clone());
+        desk.update(self.cx, f)
+    }
+
+    /// The one file on the server.
+    fn file(&self) -> String {
+        let paths = self.server.paths();
+        let [path] = &paths[..] else {
+            panic!("one event on the server, not {paths:?}");
+        };
+        self.server.read(path).unwrap()
+    }
+
+    fn notice(&mut self) -> String {
+        let notice = self.nimbra.read_with(self.cx, |n, _| n.notice.clone());
+        notice.unwrap_or_default().to_string()
+    }
+}
+
+fn now() -> Zoned {
+    Timestamp::now().to_zoned(calendar::here())
+}
+
+/// A calendar file with one event, an hour long, `ahead` of now.
+fn event(uid: &str, title: &str, ahead: SignedDuration, more: &str) -> String {
+    let at = |t: Timestamp| t.strftime("%Y%m%dT%H%M%SZ").to_string();
+    let start = Timestamp::now() + ahead;
+    format!(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:{uid}\r\nSUMMARY:{title}\r\n\
+DTSTART:{}\r\nDTEND:{}\r\n{more}END:VEVENT\r\nEND:VCALENDAR\r\n",
+        at(start),
+        at(start + SignedDuration::from_hours(1)),
+    )
+}
+
+#[test]
+fn an_account_is_added_once_its_password_is_right() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.press("Button", "Calendar");
+    assert!(open.nimbra.read_with(open.cx, |n, _| n.calendar.shown));
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Another account");
+    // Nothing typed yet: it says what is missing, and asks nobody.
+    open.press("Button", "Add");
+    open.sees("Alert", "Enter the address and the password.");
+    open.fill("ann", "wrong");
+    open.press("Button", "Add");
+    assert!(
+        open.passwords.names().is_empty(),
+        "a password that is wrong"
+    );
+    assert!(open.desk(|desk, _| desk.book().sources().is_empty()));
+    // The same sheet, with what was typed: only the password again.
+    open.sees("Alert", "The server did not take the password.");
+    open.keys("shift-tab");
+    open.keys("secondary-a");
+    open.types("secret");
+    open.press("Button", "Add");
+    open.sees("Button", "Synced at");
+    assert_eq!(open.passwords.names().len(), 1);
+    let names: Vec<_> = open.desk(|desk, _| {
+        let all = desk.book().calendars().iter();
+        all.map(|c| (c.name.clone(), c.writable)).collect()
+    });
+    assert_eq!(
+        names,
+        [("Work & play".into(), true), ("shared".into(), false)]
+    );
+    // Esc has nothing left to close, and stays in the calendar.
+    open.keys("escape");
+    assert!(open.nimbra.read_with(open.cx, |n, _| n.calendar.shown));
+}
+
+#[test]
+fn an_event_is_made_changed_taken_back_and_deleted_on_the_server() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    open.keys("c");
+    open.types("Lunch with Bea");
+    open.keys("secondary-enter");
+    open.synced();
+    let file = open.file();
+    assert!(file.contains("SUMMARY:Lunch with Bea"), "{file}");
+    assert!(
+        file.contains("BEGIN:VALARM"),
+        "a reminder of its own: {file}"
+    );
+    assert!(open.server.paths()[0].starts_with(WORK));
+
+    // Its card, and the editor from there.
+    open.keys("a");
+    open.press("ListItem", "Lunch with Bea");
+    open.press("Button", "Edit");
+    open.keys("secondary-a");
+    open.types("Lunch with Bea and Theo");
+    open.keys("secondary-enter");
+    open.synced();
+    assert!(open.file().contains("SUMMARY:Lunch with Bea and Theo"));
+
+    // Esc leaves the editor once it is sure, and the event as it was.
+    open.press("ListItem", "Lunch with Bea and Theo");
+    open.press("Button", "Edit");
+    open.types("Nothing of this");
+    open.keys("escape");
+    open.press("Button", "Discard");
+    open.synced();
+    assert!(open.file().contains("SUMMARY:Lunch with Bea and Theo"));
+
+    // Deleting asks. Cancel keeps it.
+    open.keys("escape");
+    open.keys("backspace");
+    open.sees("AlertDialog", "Delete “Lunch with Bea and Theo”?");
+    open.press("Button", "Cancel");
+    open.synced();
+    assert_eq!(open.server.paths().len(), 1);
+    open.keys("backspace");
+    open.press("Button", "Delete");
+    open.synced();
+    assert!(open.server.paths().is_empty());
+    assert!(!open.has("ListItem", "Lunch with Bea"));
+}
+
+#[test]
+fn one_of_a_series_is_deleted_alone_or_all_of_it() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    let path = format!("{WORK}daily.ics");
+    let daily = event(
+        "daily",
+        "Standup",
+        SignedDuration::from_hours(1),
+        "RRULE:FREQ=DAILY;COUNT=5\r\n",
+    );
+    open.server.write(&path, &daily);
+    open.keys("secondary-r a");
+    open.press("ListItem", "Standup");
+    open.press("Button", "Delete");
+    open.press("Button", "Only this event");
+    open.synced();
+    let file = open.file();
+    assert_eq!(file.matches("EXDATE").count(), 1, "{file}");
+    open.press("ListItem", "Standup");
+    open.press("Button", "Delete");
+    open.press("Button", "All events");
+    open.synced();
+    assert!(open.server.paths().is_empty());
+}
+
+#[test]
+fn a_change_made_offline_waits_and_one_refused_is_taken_back() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    open.server.state.lock().unwrap().offline = true;
+    open.keys("c");
+    open.types("On the train");
+    open.keys("secondary-enter a");
+    open.synced();
+    open.sees("ListItem", "On the train");
+    assert!(open.server.paths().is_empty());
+    open.server.state.lock().unwrap().offline = false;
+    open.keys("secondary-r");
+    assert!(open.file().contains("SUMMARY:On the train"));
+
+    // A calendar that takes no more: the event goes, and it is said why.
+    open.server.state.lock().unwrap().refuse = Some(403);
+    open.keys("c");
+    open.types("Not allowed");
+    open.keys("secondary-enter");
+    open.synced();
+    assert!(!open.has("ListItem", "Not allowed"));
+    open.press("Button", "OK");
+    assert!(!open.has("Button", "OK"));
+    assert_eq!(open.server.paths().len(), 1);
+}
+
+#[test]
+fn the_keys_of_the_calendar_do_nothing_to_the_mail_behind_it() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    // Done, delete, star, reply, unread, spam and undo of the list.
+    for key in [
+        "e",
+        "#",
+        "s",
+        "r",
+        "u",
+        "!",
+        "x",
+        "j",
+        "k",
+        "backspace",
+        "z",
+    ] {
+        open.keys(key);
+    }
+    wait(open.cx, Duration::from_secs(30));
+    assert_eq!(open.mail.asked(), Vec::new());
+    assert!(open.nimbra.read_with(open.cx, |n, _| n.compose.is_none()));
+    // Back to the mail, whose keys work again.
+    open.keys("g i");
+    assert!(!open.nimbra.read_with(open.cx, |n, _| n.calendar.shown));
+    // The first opens the email, and the second files it.
+    open.keys("e");
+    open.keys("e");
+    wait(open.cx, Duration::from_secs(30));
+    assert_eq!(open.mail.asked().len(), 1);
+}
+
+#[test]
+fn a_calendar_only_on_this_device_asks_no_server() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.keys("g c");
+    open.press("Button", "Add a calendar");
+    open.press("Button", "On this device");
+    open.types("Family");
+    open.keys("enter");
+    open.keys("c");
+    open.types("Dinner");
+    open.keys("secondary-enter a");
+    open.synced();
+    open.sees("ListItem", "Dinner");
+    assert_eq!(open.server.asked(), Vec::<String>::new());
+    assert!(open.passwords.names().is_empty());
+}
+
+#[test]
+fn a_reminder_opens_its_event() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    let alarm = "BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT10M\r\nEND:VALARM\r\n";
+    let soon = event("soon", "Dentist", SignedDuration::from_mins(20), alarm);
+    open.server.write(&format!("{WORK}soon.ics"), &soon);
+    open.keys("secondary-r");
+    open.keys("g i");
+    let reminders = |open: &mut Open| {
+        let read = |n: &Nimbra, _: &_| n.calendar.reminders();
+        open.nimbra.read_with(open.cx, read)
+    };
+    let at = |mins| Timestamp::now() + SignedDuration::from_mins(mins);
+    open.desk(|desk, cx| desk.look(at(5), cx));
+    open.cx.run_until_parked();
+    assert_eq!(reminders(&mut open).len(), 0);
+    open.desk(|desk, cx| desk.look(at(11), cx));
+    open.desk(|desk, cx| desk.look(at(12), cx));
+    open.cx.run_until_parked();
+    let shown = reminders(&mut open);
+    assert_eq!(shown.len(), 1, "once");
+    let nimbra = open.nimbra.clone();
+    nimbra.update(open.cx, |n, cx| n.open_reminder(&shown[0].to_string(), cx));
+    open.cx.run_until_parked();
+    open.sees("Dialog", "Dentist");
+}
+
+#[test]
+fn the_week_and_the_month_are_reached_by_their_keys() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    let path = format!("{WORK}now.ics");
+    let now_on = event("now", "Workshop", SignedDuration::ZERO, "");
+    open.server.write(&path, &now_on);
+    open.keys("secondary-r");
+    for key in ["d", "2", "3", "w", "m"] {
+        open.keys(key);
+        open.sees("Grid", "");
+        // The work week has no weekend.
+        let weekend = now().weekday().to_monday_zero_offset() > 4;
+        if !(key == "3" && weekend) {
+            open.sees("Button", "Workshop");
+        }
+        // The next days, weeks or months have it no more, and Today comes back to it.
+        open.keys("n n n");
+        assert!(!open.has("Button", "Workshop"), "after {key}");
+        open.keys("t");
+    }
+}
+
+#[test]
+fn an_event_dragged_moves_by_quarters_and_z_puts_it_back() {
+    use gpui::{Modifiers, MouseButton, point, px};
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    // At noon today, whatever the hour is now: its place is in the day either way.
+    let noon = now().date().at(12, 0, 0, 0);
+    let file = format!(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:drag\r\nSUMMARY:Lunch\r\n\
+DTSTART:{}\r\nDTEND:{}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+        noon.strftime("%Y%m%dT%H%M%S"),
+        noon.date().at(13, 0, 0, 0).strftime("%Y%m%dT%H%M%S"),
+    );
+    open.server.write(&format!("{WORK}drag.ics"), &file);
+    open.keys("secondary-r d");
+    let starts = |open: &Open| {
+        let file = open.file();
+        let line = file.lines().find(|l| l.starts_with("DTSTART")).unwrap();
+        line.rsplit('T').next().unwrap().to_string()
+    };
+    let node = open.sees("Button", "Lunch");
+    let scale = open.cx.update(|window, _| window.scale_factor());
+    let [x0, y0, x1, y1] = node.bounds().unwrap().map(|at| at as f32 / scale);
+    // An hour is as tall as the event.
+    let (at, hour) = (point(px((x0 + x1) / 2.), px((y0 + y1) / 2.)), y1 - y0);
+    let none = Modifiers::none();
+    // A press that hardly moves is no drag: it opens the event.
+    open.cx.simulate_mouse_down(at, MouseButton::Left, none);
+    open.cx.simulate_mouse_up(at, MouseButton::Left, none);
+    open.sees("Dialog", "Lunch");
+    open.keys("escape");
+    open.cx.simulate_mouse_down(at, MouseButton::Left, none);
+    for part in [0.4, 1., 1.52] {
+        let to = at + point(px(0.), px(hour * part));
+        open.cx.simulate_mouse_move(to, MouseButton::Left, none);
+        open.cx.run_until_parked();
+    }
+    let to = at + point(px(0.), px(hour * 1.52));
+    open.cx.simulate_mouse_up(to, MouseButton::Left, none);
+    open.sees("Status", "Event moved");
+    open.synced();
+    assert_eq!(starts(&open), "133000");
+    open.keys("z");
+    open.synced();
+    assert_eq!(starts(&open), "120000");
+}
+
+/// An invitation from Ann's colleague to the mail account, or to who else `to` is.
+fn invitation(method: &str, number: u32, to: &str, more: &str) -> Vec<u8> {
+    let more = format!(
+        "SEQUENCE:{number}\r\nORGANIZER;CN=Cleo:mailto:cleo@example.com\r\n\
+ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:{to}\r\n{more}"
+    );
+    event("plan", "Planning", SignedDuration::from_hours(3), &more)
+        .replace(
+            "VERSION:2.0\r\n",
+            &format!("VERSION:2.0\r\nMETHOD:{method}\r\n"),
+        )
+        .into_bytes()
+}
+
+impl Open<'_> {
+    /// Opens the email, with this file on it.
+    fn receives(&mut self, file: &[u8]) {
+        let nimbra = self.nimbra.clone();
+        nimbra.update(self.cx, |n, cx| {
+            n.leave_calendar(cx);
+            n.open(0);
+            n.open_selected(cx);
+        });
+        self.cx.run_until_parked();
+        nimbra.update(self.cx, |n, cx| {
+            let att = mail::Attachment {
+                message_id: "m1".into(),
+                attachment_id: "a1".into(),
+                name: "invite.ics".into(),
+                mime: "text/calendar".into(),
+                size: file.len() as u64,
+                rfc_message_id: None,
+            };
+            let key = (att.message_id.clone(), att.attachment_id.clone());
+            n.invites.insert(key, Some(Invite::read(file)));
+            n.mails[0].header.attachments = vec![att];
+            cx.notify();
+        });
+        self.cx.run_until_parked();
+    }
+
+    /// The message being written: to whom, its subject and its file.
+    fn written(&mut self) -> Option<(String, String, String)> {
+        self.nimbra.read_with(self.cx, |n, cx| {
+            let composer = n.compose.as_ref()?;
+            let to = composer.chips[0].join(", ");
+            let subject = composer.subject.read(cx).text().to_string();
+            let file = composer.files.first()?;
+            assert_eq!(file.mime, "text/calendar");
+            Some((to, subject, String::from_utf8(file.bytes.clone()).unwrap()))
+        })
+    }
+}
+
+#[test]
+fn an_invitation_is_opened_by_the_system_until_there_is_a_calendar() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.receives(&invitation("REQUEST", 0, "me@example.com", ""));
+    open.sees("Button", "Add to Calendar");
+    assert!(!open.has("RadioButton", "Accept"));
+}
+
+#[test]
+fn an_invitation_is_accepted_into_the_calendar_and_answered_by_email() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    open.receives(&invitation("REQUEST", 0, "me@example.com", ""));
+    open.press("RadioButton", "Accept");
+    let (to, subject, file) = open.written().expect("an answer to send");
+    assert_eq!(to, "cleo@example.com");
+    assert_eq!(subject, "Accepted: Planning");
+    assert!(file.contains("METHOD:REPLY") && file.contains("PARTSTAT=ACCEPTED"));
+    open.synced();
+    let kept = open.file();
+    assert!(
+        kept.contains("PARTSTAT=ACCEPTED") && !kept.contains("METHOD"),
+        "{kept}"
+    );
+
+    // While that is being written there is no other answer.
+    open.press("RadioButton", "Decline");
+    assert!(
+        open.notice().starts_with("Finish the message"),
+        "{}",
+        open.notice()
+    );
+    open.nimbra.clone().update(open.cx, |n, cx| {
+        n.compose = None;
+        cx.notify();
+    });
+    open.cx.run_until_parked();
+
+    // It moved: the user is asked again, and the calendar has the new time once answered.
+    let moved = invitation("REQUEST", 1, "me@example.com", "LOCATION:Room 9\r\n");
+    open.receives(&moved);
+    let accept = open.sees("RadioButton", "Accept");
+    assert_eq!(accept.selected(), Some(false));
+    open.press("RadioButton", "Maybe");
+    assert_eq!(open.written().unwrap().1, "Maybe: Planning");
+    open.synced();
+    let kept = open.file();
+    assert!(
+        kept.contains("Room 9") && kept.contains("PARTSTAT=TENTATIVE"),
+        "{kept}"
+    );
+    let maybe = open.sees("RadioButton", "Maybe");
+    assert_eq!(maybe.selected(), Some(true));
+    open.nimbra.clone().update(open.cx, |n, _| n.compose = None);
+
+    // It is called off.
+    open.receives(&invitation("CANCEL", 2, "me@example.com", ""));
+    assert!(!open.has("RadioButton", "Accept"));
+    open.press("Button", "Remove from Calendar");
+    open.synced();
+    assert!(open.server.paths().is_empty());
+    assert!(!open.has("Button", "Remove from Calendar"));
+}
+
+#[test]
+fn the_calendars_server_answers_for_the_address_it_knows() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    open.receives(&invitation("REQUEST", 0, "ann@example.com", ""));
+    open.press("RadioButton", "Accept");
+    assert!(open.written().is_none(), "the server sends it");
+    open.synced();
+    assert!(open.file().contains("PARTSTAT=ACCEPTED"));
+    open.press("Button", "Open in Calendar");
+    open.sees("Dialog", "Planning");
+}
+
+#[test]
+fn an_invitation_declined_is_put_in_no_calendar_and_an_event_for_others_can_be_added() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::signed_in(&mut app);
+    open.receives(&invitation("REQUEST", 0, "me@example.com", ""));
+    open.press("RadioButton", "Decline");
+    assert_eq!(open.written().unwrap().1, "Declined: Planning");
+    open.synced();
+    assert!(open.server.paths().is_empty());
+    open.nimbra.clone().update(open.cx, |n, _| n.compose = None);
+
+    open.receives(&invitation("PUBLISH", 0, "someone@example.com", ""));
+    open.press("Button", "Add to Calendar");
+    assert_eq!(open.notice(), "Added to Work & play.");
+    open.synced();
+    assert!(open.file().contains("SUMMARY:Planning"));
+    open.sees("Button", "Open in Calendar");
+}

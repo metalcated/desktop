@@ -49,7 +49,6 @@ actions!(
         ShowMonth,
         ShowAgenda,
         UndoChange,
-        Refresh,
         Leave,
         StopNext,
         StopPrev,
@@ -81,7 +80,6 @@ pub fn bindings() -> Vec<KeyBinding> {
         fixed("k", PrevPeriod, plain),
         fixed("t", GoToday, plain),
         fixed("c", CreateEvent, plain),
-        fixed("secondary-n", CreateEvent, calendar),
         fixed("/", FindEvent, plain),
         fixed("secondary-f", FindEvent, calendar),
         fixed("left", DayLeft, plain),
@@ -103,7 +101,6 @@ pub fn bindings() -> Vec<KeyBinding> {
         fixed("6", ShowAgenda, plain),
         fixed("z", UndoChange, plain),
         fixed("secondary-z", UndoChange, plain),
-        fixed("secondary-r", Refresh, calendar),
         fixed("g i", Leave, plain),
         fixed("tab", StopNext, plain),
         fixed("shift-tab", StopPrev, plain),
@@ -873,7 +870,10 @@ impl Pane {
             self.day_at(at).map(|day| (day, 0))
         } else {
             self.edge_scroll(at);
-            self.minute_at(at)
+            match drag.grab {
+                Grab::New => self.minute_at(at),
+                _ => self.exact_at(at),
+            }
         };
         if let (Some(drag), Some(to)) = (&mut self.drag, to) {
             drag.to = to;
@@ -1380,9 +1380,6 @@ impl Render for Pane {
             .on_action(cx.listener(|this, _: &ShowMonth, _, cx| this.show(View::Month, cx)))
             .on_action(cx.listener(|this, _: &ShowAgenda, _, cx| this.show(View::Agenda, cx)))
             .on_action(cx.listener(|this, _: &UndoChange, _, cx| this.undo_change(cx)))
-            .on_action(cx.listener(|this, _: &Refresh, _, cx| {
-                this.desk.update(cx, |desk, cx| desk.sync_all(cx));
-            }))
             .on_action(cx.listener(|_, _: &Leave, _, cx| cx.emit(PaneEvent::Leave)))
             .on_action(cx.listener(|_, _: &StopNext, window, cx| window.focus_next(cx)))
             .on_action(cx.listener(|_, _: &StopPrev, window, cx| window.focus_prev(cx)))
@@ -1424,11 +1421,13 @@ impl Pane {
 }
 
 impl Drag {
-    /// How far it went, in days and minutes.
+    /// How far it went, in days and minutes, to the nearest quarter of an hour.
     pub fn by(&self) -> (i64, i32) {
+        const SNAP: i32 = super::grids::SNAP;
+        let minutes = self.to.1 - self.from.1;
         (
             layout::between(self.from.0, self.to.0),
-            self.to.1 - self.from.1,
+            (minutes + SNAP / 2).div_euclid(SNAP) * SNAP,
         )
     }
 

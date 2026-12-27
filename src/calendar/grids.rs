@@ -143,7 +143,7 @@ impl Pane {
                 let from = if days {
                     this.day_at(event.position).map(|day| (day, 0))
                 } else {
-                    this.minute_at(event.position)
+                    this.exact_at(event.position)
                 };
                 if let Some(from) = from {
                     let grab = Grab::Move(Box::new(seen.clone()));
@@ -453,8 +453,14 @@ impl Pane {
 
     // ---------------------------------------------------------------------- the hours
 
-    /// The day and the minute under the pointer, by the quarter of an hour.
+    /// The day under the pointer, and the quarter of an hour it is in.
     pub(super) fn minute_at(&self, at: Point<Pixels>) -> Option<(Date, i32)> {
+        let (day, minute) = self.exact_at(at)?;
+        Some((day, minute.div_euclid(SNAP) * SNAP))
+    }
+
+    /// The day and the minute under the pointer.
+    pub(super) fn exact_at(&self, at: Point<Pixels>) -> Option<(Date, i32)> {
         let b = self.hours.bounds();
         let days = self.columns();
         let width = from_screen(b.size.width) - GUTTER;
@@ -464,7 +470,7 @@ impl Pane {
         let x = (from_screen(at.x - b.origin.x) - GUTTER).clamp(0., width - 1.);
         let y = from_screen(at.y - b.origin.y - self.hours.offset().y);
         let day = days[((x / width * days.len() as f32) as usize).min(days.len() - 1)];
-        let minute = (y / HOUR * 60. / SNAP as f32).floor() as i32 * SNAP;
+        let minute = (y / HOUR * 60.).floor() as i32;
         Some((day, minute.clamp(0, DAY)))
     }
 
@@ -788,7 +794,7 @@ impl Pane {
                                     cx.listener(
                                         move |this, event: &gpui::MouseDownEvent, _, cx| {
                                             cx.stop_propagation();
-                                            if let Some(from) = this.minute_at(event.position) {
+                                            if let Some(from) = this.exact_at(event.position) {
                                                 let grab = Grab::End(Box::new(seen.clone()));
                                                 this.grab(grab, false, from, event.position, cx);
                                             }

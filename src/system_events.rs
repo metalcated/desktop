@@ -1286,8 +1286,8 @@ impl Nimbra {
         self.set_interface_zoom(steps[to], cx);
     }
 
-    /// Settings › Appearance: whether the system's text size is followed, and the contrast;
-    /// remembered (`display.json`), and followed at once.
+    /// Settings › Appearance: whether the system's text size is followed, the contrast, and
+    /// Sidebar transparency; remembered (`display.json`), and followed at once.
     pub(super) fn set_display_prefs(
         &mut self,
         prefs: crate::display_prefs::DisplayPrefs,

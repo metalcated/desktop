@@ -1,6 +1,6 @@
 //! Settings › Appearance: how the interface follows the system's accessibility display
-//! settings. Only the desktop app's: kept in `display.json` in the data folder, and in the
-//! backup (`settings_backup.rs`).
+//! settings, and whether the sidebar is see-through. Only the desktop app's: kept in
+//! `display.json` in the data folder, and in the backup (`settings_backup.rs`).
 //!
 //! - Follow the system's text size (off unless turned on, so an update changes nothing
 //!   on screen): the interface is drawn at
@@ -8,6 +8,8 @@
 //! - Contrast: as the system asks (macOS Increase Contrast, a Windows contrast theme, a
 //!   Linux desktop's high contrast through the Settings portal), or always increased, for
 //!   desktops that have no such setting or don't tell (Hyprland, KDE's older portals).
+//! - Sidebar transparency (on unless turned off): the desktop shows through the sidebar
+//!   where the system lets it. Off, the sidebar is the theme's colour exactly.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -27,6 +29,8 @@ pub enum Contrast {
 pub struct DisplayPrefs {
     pub follow_text_size: bool,
     pub contrast: Contrast,
+    /// The desktop shows through the sidebar, where `opaque_sidebar` finds nothing against it.
+    pub sidebar_transparency: bool,
 }
 
 impl Default for DisplayPrefs {
@@ -34,12 +38,14 @@ impl Default for DisplayPrefs {
         DisplayPrefs {
             follow_text_size: false,
             contrast: Contrast::System,
+            sidebar_transparency: true,
         }
     }
 }
 
 static FOLLOW_TEXT_SIZE: AtomicBool = AtomicBool::new(false);
 static INCREASED: AtomicBool = AtomicBool::new(false);
+static SIDEBAR_TRANSPARENCY: AtomicBool = AtomicBool::new(true);
 
 #[cfg(test)]
 thread_local! {
@@ -62,6 +68,7 @@ pub fn current() -> DisplayPrefs {
         } else {
             Contrast::System
         },
+        sidebar_transparency: SIDEBAR_TRANSPARENCY.load(Ordering::Relaxed),
     }
 }
 
@@ -81,6 +88,7 @@ fn apply(prefs: DisplayPrefs) {
     TEST_PREFS.with(|p| p.set(prefs));
     FOLLOW_TEXT_SIZE.store(prefs.follow_text_size, Ordering::Relaxed);
     INCREASED.store(prefs.contrast == Contrast::Increased, Ordering::Relaxed);
+    SIDEBAR_TRANSPARENCY.store(prefs.sidebar_transparency, Ordering::Relaxed);
 }
 
 /// Whether the interface is drawn with increased contrast: chosen here, or asked by the
@@ -90,11 +98,13 @@ pub fn increased_contrast() -> bool {
         || crate::integration::display_options().increase_contrast
 }
 
-/// Whether the sidebar is drawn opaque, without the desktop showing through it: the system
-/// reduces transparency (Windows' transparency effects are off; a Linux desktop gives windows
-/// no blur), or contrast is increased.
+/// Whether the sidebar is drawn opaque, without the desktop showing through it: Sidebar
+/// transparency is off, the system reduces transparency (Windows' transparency effects are
+/// off; a Linux desktop gives windows no blur), or contrast is increased.
 pub fn opaque_sidebar() -> bool {
-    crate::integration::display_options().reduce_transparency || increased_contrast()
+    !current().sidebar_transparency
+        || crate::integration::display_options().reduce_transparency
+        || increased_contrast()
 }
 
 /// The system's text size the interface is drawn at, in percent: the system's while it is
@@ -153,15 +163,25 @@ mod tests {
         let prefs = DisplayPrefs {
             follow_text_size: false,
             contrast: Contrast::Increased,
+            sidebar_transparency: false,
         };
         let json = serde_json::to_vec(&prefs).unwrap();
         assert_eq!(parse(&json), prefs);
         assert_eq!(
             String::from_utf8(json).unwrap(),
-            r#"{"follow_text_size":false,"contrast":"increased"}"#
+            r#"{"follow_text_size":false,"contrast":"increased","sidebar_transparency":false}"#
         );
         // A file this version can't read is the defaults.
         let newer = parse(br#"{"follow_text_size":false,"contrast":"maximum"}"#);
         assert_eq!(newer, DisplayPrefs::default());
+    }
+
+    #[test]
+    fn a_file_from_before_sidebar_transparency_keeps_the_sidebar_see_through() {
+        assert!(DisplayPrefs::default().sidebar_transparency);
+        let older = parse(br#"{"follow_text_size":true,"contrast":"increased"}"#);
+        assert!(older.sidebar_transparency);
+        assert!(older.follow_text_size && older.contrast == Contrast::Increased);
+        assert!(!parse(br#"{"sidebar_transparency":false}"#).sidebar_transparency);
     }
 }

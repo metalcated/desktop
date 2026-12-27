@@ -79,10 +79,11 @@ pub struct Theme {
 }
 
 /// How opaque the sidebar is: 88% over the blur on macOS, and on Linux where the desktop
-/// blurs what is behind windows; solid once the system reduces transparency, the desktop has
-/// no blur or contrast is increased (`display_prefs::opaque_sidebar`). On Windows the window
-/// is opaque (`ui::main_window_background`), and so is this colour: the app lays the blurred
-/// desktop picture over it (`wallpaper_windows`).
+/// blurs what is behind windows; solid once Sidebar transparency is off, the system reduces
+/// transparency, the desktop has no blur or contrast is increased
+/// (`display_prefs::opaque_sidebar`). On Windows the window is opaque
+/// (`ui::main_window_background`), and so is this colour: the app lays the blurred desktop
+/// picture over it (`wallpaper_windows`).
 fn sidebar_alpha() -> f32 {
     if !cfg!(target_os = "windows") && !crate::display_prefs::opaque_sidebar() {
         0.88
@@ -1383,6 +1384,27 @@ mod tests {
         assert_eq!(side.label_tint(Some("#4a86e8"), 0), c(0x4a86e8, 1.));
         assert_eq!(hex_color("#fb4c2f"), Some(c(0xfb4c2f, 1.)));
         assert_eq!(hex_color("#fb4c2"), None);
+    }
+
+    #[test]
+    fn a_custom_sidebar_is_its_own_colour_once_transparency_is_off() {
+        use crate::display_prefs::{DisplayPrefs, set};
+        let side = CustomPalette {
+            sidebar: "#0a0a0a".into(),
+            ..Default::default()
+        };
+        for dark in [false, true] {
+            set(DisplayPrefs {
+                sidebar_transparency: false,
+                ..DisplayPrefs::default()
+            });
+            assert_eq!(Theme::of_custom(&side, dark).sidebar, c(0x0a0a0a, 1.));
+            set(DisplayPrefs::default());
+            assert_eq!(
+                Theme::of_custom(&side, dark).sidebar,
+                c(0x0a0a0a, sidebar_alpha())
+            );
+        }
     }
 
     #[test]

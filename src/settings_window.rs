@@ -5312,6 +5312,38 @@ impl SettingsWindow {
                 },
             )
         });
+        // The desktop through the sidebar, or the theme's colour alone
+        // (`display_prefs::opaque_sidebar`). Under the custom colours' Sidebar icons.
+        let transparency_row = self.setting_row(
+            t,
+            setting!(
+                Appearance,
+                "sidebar-transparency",
+                "settings-sidebar-transparency",
+                "settings-sidebar-transparency-detail",
+                keywords = [
+                    "glass",
+                    "blur",
+                    "opaque",
+                    "solid",
+                    "wallpaper",
+                    "translucent"
+                ]
+            ),
+            |id| {
+                switch(t, id, display.sidebar_transparency)
+                    .stop(self.stops.get(id, cx).round(10.5), t)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let prefs = crate::display_prefs::DisplayPrefs {
+                            sidebar_transparency: !display.sidebar_transparency,
+                            ..display
+                        };
+                        this.owner
+                            .update(cx, |n, cx| n.set_display_prefs(prefs, cx));
+                        cx.notify();
+                    }))
+            },
+        );
         // Every window draws them, or not, from its next frame (`scrollbars.rs`).
         let scrollbars = crate::scrollbars::shown();
         let scrollbars_row = self.setting_row(
@@ -5425,6 +5457,7 @@ impl SettingsWindow {
                         .into_iter()
                         .flatten(),
                 )
+                .chain([transparency_row])
                 .collect(),
             ),
             group(

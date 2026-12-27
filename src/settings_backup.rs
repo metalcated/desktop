@@ -600,8 +600,8 @@ struct AppPart {
     /// Notes on conversations, by account address (`Notes::for_backup`), added to those here
     /// (`notes::restore`).
     notes: Option<crate::notes::Notes>,
-    /// Settings › Appearance: the system's text size followed, the contrast, and the
-    /// interface size as picked (`display_prefs.rs`).
+    /// Settings › Appearance: the system's text size followed, the contrast, Sidebar
+    /// transparency, and the interface size as picked (`display_prefs.rs`).
     display: Option<DisplayPart>,
 }
 
@@ -1146,6 +1146,7 @@ mod tests {
                 prefs: crate::display_prefs::DisplayPrefs {
                     follow_text_size: false,
                     contrast: crate::display_prefs::Contrast::Increased,
+                    sidebar_transparency: false,
                 },
                 interface_size: Some(200),
             }),
@@ -1160,6 +1161,7 @@ mod tests {
             serde_json::json!({
                 "follow_text_size": false,
                 "contrast": "increased",
+                "sidebar_transparency": false,
                 "interface_size": 200
             })
         );
@@ -1173,6 +1175,8 @@ mod tests {
         assert_eq!(display.interface_size, None);
         // A missing choice is its default: Follow the system's text size off.
         assert!(!display.prefs.follow_text_size);
+        // And Sidebar transparency on, in a file from before it.
+        assert!(display.prefs.sidebar_transparency);
         assert_eq!(
             display.prefs.contrast,
             crate::display_prefs::Contrast::Increased

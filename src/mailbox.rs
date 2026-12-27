@@ -296,6 +296,7 @@ impl Nimbra {
         if view.is_every() {
             self.leave_unconnected(cx);
         }
+        self.leave_calendar(cx);
         self.leave_sidebar(cx);
         self.show_list(true, cx);
         // Chosen now: where the window was last time no longer matters, nor a thread asked
@@ -1859,6 +1860,7 @@ impl Nimbra {
             // Leave a message being written alone; just bring the app forward.
             return;
         }
+        self.leave_calendar(cx);
         let (account, thread) = match id
             .strip_prefix("acct:")
             .and_then(|rest| rest.split_once(':'))

@@ -9,6 +9,10 @@ publish = false
 # No network, disk or keychain of its own: the app gives it a `dav::Transport` and keeps
 # what `book` hands back. So it builds unchanged for macOS, Windows, Linux, iOS and Android,
 # and brings nothing the apps don't build already.
+[features]
+# A calendar server in memory, for the tests of the apps built on this.
+testing = []
+
 [dependencies]
 anyhow = "1.0.105"
 base64 = "0.23"

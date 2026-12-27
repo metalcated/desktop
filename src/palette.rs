@@ -538,6 +538,9 @@ impl Nimbra {
                     };
                     (icon, title.to_string(), hint)
                 }
+                SidebarRow::Calendar => {
+                    ("calendar", t!("calendar-name").to_string(), String::new())
+                }
                 SidebarRow::Search
                 | SidebarRow::Spaces
                 | SidebarRow::Settings

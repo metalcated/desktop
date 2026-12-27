@@ -20,6 +20,8 @@ pub enum Row {
     Mailbox(View),
     /// The Space switcher, between the rows and Settings: ← and → move along its Spaces.
     Spaces,
+    /// The calendar, in the footer.
+    Calendar,
     Settings,
     /// A section's title ("accounts", "split", "mailbox", "labels", "tags", "shared"):
     /// Return folds its rows away, or back.
@@ -877,6 +879,7 @@ impl Sidebar<'_> {
         if self.spaces {
             rows.push(Row::Spaces);
         }
+        rows.push(Row::Calendar);
         rows.push(Row::Settings);
         rows
     }
@@ -974,7 +977,7 @@ pub enum Piece {
 }
 
 /// The Go to actions, in the sheet's order.
-const GO_TO: [&str; 7] = [
+const GO_TO: [&str; 8] = [
     "go-inbox",
     "go-starred",
     "go-snoozed",
@@ -982,6 +985,7 @@ const GO_TO: [&str; 7] = [
     "go-sent",
     "go-drafts",
     "go-all-mail",
+    "go-calendar",
 ];
 
 /// A row's caps as drawn, with the keys in effect now.

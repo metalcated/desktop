@@ -11,9 +11,12 @@
 pub mod book;
 pub mod dav;
 pub mod event;
-#[cfg(test)]
-mod fake;
+#[cfg(any(test, feature = "testing"))]
+pub mod fake;
 pub mod ics;
 pub mod object;
 pub mod recur;
 pub mod time;
+
+pub use jiff;
+pub use url::Url;

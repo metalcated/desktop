@@ -36,6 +36,11 @@ pub const FULL_WEEKDAY: Pattern = Pattern {
     template: "EEEE",
     fallback: "date-format-full-weekday",
 };
+/// "Fri".
+pub const SHORT_WEEKDAY: Pattern = Pattern {
+    template: "EEE",
+    fallback: "date-format-short-weekday",
+};
 /// "Nov 21".
 pub const DAY_MONTH: Pattern = Pattern {
     template: "MMMd",

@@ -146,6 +146,10 @@ pub struct Dirty {
 }
 
 impl Dirty {
+    pub fn is_empty(&self) -> bool {
+        !self.index && self.files.is_empty()
+    }
+
     fn index() -> Self {
         Dirty {
             index: true,
@@ -474,6 +478,18 @@ impl Book {
             invites: place.invites,
         });
         (id, Dirty::index())
+    }
+
+    /// Signs in with a password of its own from now on, no longer its mail account's.
+    pub fn own_sign_in(&mut self, id: &str) -> Dirty {
+        for source in &mut self.index.sources {
+            if source.id == id
+                && let Kind::Dav { mail, .. } = &mut source.kind
+            {
+                *mail = None;
+            }
+        }
+        Dirty::index()
     }
 
     /// Takes a source off this device, with its calendars. Its server keeps them.
@@ -1002,7 +1018,7 @@ impl Book {
 }
 
 impl Dirty {
-    fn and(mut self, other: Dirty) -> Self {
+    pub fn and(mut self, other: Dirty) -> Self {
         self.index |= other.index;
         for id in &other.files {
             self = self.with(id);

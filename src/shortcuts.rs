@@ -26,13 +26,14 @@ use crate::app::keyboard_menus::{
 use crate::app::{
     AddLabel, AddNote, AiCompose, AiSummarize, AiTranslateMessage, AiTranslateTo, AttachFiles,
     Back, Compose, Confirm, CopySenderAddress, FindFromSender, FindSameSubject, FindWithSender,
-    First, FocusSearch, FocusSidebar, Forward, ForwardMessage, GoAllMail, GoDrafts, GoInbox,
-    GoScheduled, GoSent, GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone, MarkUnread,
-    Minimize, MoveTo, Next, NextSpace, OpenInWindow, OpenSettings, OpenSnooze, PageDown, PageUp,
-    PickDown, PickThread, PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll,
-    ReportSpam, SaveDraft, SearchAnywhere, SelectAllThreads, SendLaterMenu, SendMail,
-    SendScheduledNow, ToggleCcBcc, ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette,
-    ToggleReaderImages, ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme, Trash, Undo,
+    First, FocusSearch, FocusSidebar, Forward, ForwardMessage, GoAllMail, GoCalendar, GoDrafts,
+    GoInbox, GoScheduled, GoSent, GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone,
+    MarkUnread, Minimize, MoveTo, Next, NextSpace, OpenInWindow, OpenSettings, OpenSnooze,
+    PageDown, PageUp, PickDown, PickThread, PickUp, Prev, PrevSpace, Print, PrintMessage, Reload,
+    Reply, ReplyAll, ReportSpam, SaveDraft, SearchAnywhere, SelectAllThreads, SendLaterMenu,
+    SendMail, SendScheduledNow, ToggleCcBcc, ToggleFullCompose, ToggleList, ToggleOriginal,
+    TogglePalette, ToggleReaderImages, ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme,
+    Trash, Undo,
 };
 
 /// The operating system key bindings are read and written for: GPUI spells the platform
@@ -207,6 +208,7 @@ pub static TABLE: &[Shortcut] = {
         s("go-sent", Reading, &["g t"], M, boxed::<GoSent>),
         s("go-drafts", Reading, &["g d"], M, boxed::<GoDrafts>),
         s("go-all-mail", Reading, &["g a"], M, boxed::<GoAllMail>),
+        s("go-calendar", Reading, &["g c"], M, boxed::<GoCalendar>),
         s(
             "unread-only",
             Reading,
@@ -1533,6 +1535,7 @@ mod tests {
         ("g t", M, "GoSent"),
         ("g d", M, "GoDrafts"),
         ("g a", M, "GoAllMail"),
+        ("g c", M, "GoCalendar"),
         ("cmd-a", M, "SelectAllThreads"),
         ("ctrl-a", M, "SelectAllThreads"),
         // Added since, in the composer.

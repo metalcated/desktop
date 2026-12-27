@@ -197,7 +197,7 @@ pub fn show_from(
         title,
         body,
         code,
-        about.as_ref().is_some_and(|a| a.thread != "more"),
+        about.as_ref().is_some_and(|a| a.acts()),
         picture.as_deref(),
         ACTIVATOR_READY.load(Ordering::Acquire),
     );

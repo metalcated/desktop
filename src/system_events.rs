@@ -209,7 +209,8 @@ impl Nimbra {
     pub(super) fn menu_state(&self) -> MenuState {
         // A sheet or dialog over the window: nothing under it is acted on from the menu bar
         // either.
-        let modal = self.modal_open();
+        // The same behind the calendar.
+        let modal = self.modal_open() || self.calendar.shown;
         // No split with no row lit: nothing is aimed at (`aimless`).
         let open = !modal && !self.aimless() && self.visible().contains(&self.selected);
         let targets = !modal && !self.palette && !self.aimless() && !self.targets().is_empty();
@@ -618,10 +619,14 @@ impl Nimbra {
                 self.tell(t!("system-quit-would-lose"));
                 cx.notify();
             }
-            Event::Woke => self.check_when_settled(cx),
+            Event::Woke => {
+                self.check_when_settled(cx);
+                self.sync_calendars(cx);
+            }
             Event::Online => {
                 self.no_network = false;
                 self.check_when_settled(cx);
+                self.sync_calendars(cx);
             }
             Event::NoNetwork => self.no_network = true,
             Event::DisplayOptions => self.display_options_changed(cx),
@@ -894,6 +899,9 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         let account = account.unwrap_or_else(|| self.account_id.clone());
+        if account == crate::calendar::NOTICES {
+            return self.open_reminder(&thread, cx);
+        }
         let change = match action {
             NoteAction::Open => {
                 self.open_thread(format!("acct:{account}:{thread}"), cx);

@@ -507,3 +507,39 @@ fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
         .unwrap();
     assert_eq!(read, Some(Some(false)));
 }
+
+/// Settings › Appearance › Sidebar: Accounts in the sidebar is a choice only while the slim
+/// sidebar has them, and the choice is kept while that is off.
+#[test]
+fn the_accounts_leave_the_sidebar_only_while_the_slim_one_is_on() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Appearance);
+    let (slim, accounts) = (t!("settings-sidebar-slim"), t!("settings-sidebar-accounts"));
+    // Each switch: on or off, and whether it can be changed.
+    let now = |scx: &mut VisualTestContext| {
+        redraw(scx);
+        let tree = A11yTree::of(scx);
+        [&slim, &accounts].map(|name| {
+            let switch = tree.expect("Switch", name);
+            (switch.toggled() == Some("True"), !switch.disabled())
+        })
+    };
+    let flip = |scx: &mut VisualTestContext, name: &str| {
+        let switch = A11yTree::of(scx).expect("Switch", name);
+        press(scx, &switch);
+    };
+    assert_eq!(now(&mut scx), [(true, true), (true, true)]);
+    flip(&mut scx, &accounts);
+    assert_eq!(now(&mut scx), [(true, true), (false, true)]);
+    assert!(!nimbra.read_with(cx, |n, _| n.sidebar_prefs.lists_accounts()));
+    // Without the slim sidebar the accounts are in the sidebar, and that can't be changed.
+    flip(&mut scx, &slim);
+    assert_eq!(now(&mut scx), [(false, true), (true, false)]);
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.sidebar_prefs.lists_accounts() && !n.sidebar_prefs.accounts)
+    });
+    flip(&mut scx, &slim);
+    assert_eq!(now(&mut scx), [(true, true), (false, true)]);
+}

@@ -121,10 +121,8 @@ fn each_icon_does_what_its_row_in_the_sidebar_does() {
             (n.account_id.clone(), n.mailbox, n.calendar.shown)
         })
     };
-    // With the pointer: an account's inbox, the other's and back (each as it was left),
-    // then every one of them.
-    click(cx, "rail-account-0");
-    assert_eq!(shown(cx), (ids[0].clone(), View::Inbox, false));
+    // With the pointer: an account's inbox, the other's (last left on every account's), then
+    // every one of them.
     click(cx, "rail-account-1");
     assert_eq!(shown(cx), (ids[1].clone(), View::Inbox, false));
     assert_eq!(lit(cx), ["team@work.example", &*t!("sidebar-mail")]);
@@ -197,7 +195,7 @@ fn the_accounts_can_be_left_to_it_and_come_back_without_it() {
         );
     });
     // ⌘1 to ⌘9 keep their numbers.
-    for (keys, id) in [("secondary-2", &ids[0]), ("secondary-3", &ids[1])] {
+    for (keys, id) in [("secondary-3", &ids[1]), ("secondary-2", &ids[0])] {
         cx.simulate_keystrokes(keys);
         cx.run_until_parked();
         nimbra.read_with(cx, |n, _| {

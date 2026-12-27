@@ -865,7 +865,15 @@ fn a_mail_account_s_password_adds_its_calendars() {
     open.passwords.keep_of_mail(&id, "secret");
     open.press("Button", "Calendar");
     open.press("Button", "Add a calendar");
-    open.press("Button", "me@example.com");
+    // In the sheet: the slim sidebar has a button of that name too.
+    let tree = open.tree();
+    let sheet = tree.expect("Dialog", "Add a calendar");
+    let account = tree
+        .descendants(&sheet)
+        .into_iter()
+        .find(|n| n.role() == "Button" && n.label() == Some("me@example.com"));
+    press(open.cx, &account.expect("the mail account"));
+    open.cx.run_until_parked();
     open.sees("Button", "Synced at");
     // The mail's own is used, and no copy of it is made.
     assert_eq!(open.passwords.names().len(), 1);

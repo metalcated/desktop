@@ -1149,7 +1149,12 @@ mod tests {
             shortcuts: Some(mark_done_on_d()),
             quick_actions: Some(done_and_read()),
             swipes: Some(crate::swipe::Swipes::default()),
-            sidebar: Some(crate::sidebar_prefs::SidebarPrefs::default()),
+            sidebar: Some(crate::sidebar_prefs::SidebarPrefs {
+                hidden_row: false,
+                show_space_switcher: false,
+                slim: false,
+                accounts: false,
+            }),
             icon: Some("night".into()),
             list: Some(crate::list_look::ListLook {
                 no_split: true,

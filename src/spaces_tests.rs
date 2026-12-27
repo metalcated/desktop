@@ -807,16 +807,13 @@ fn the_keyboard_reaches_the_switcher_and_switches_with_return() {
     nimbra.update(cx, |n, cx| {
         n.focus_sidebar(cx);
         assert_eq!(n.space_band_cursor(), None);
-        // ↓ to the end: the switcher, before the calendar and Settings.
+        // ↓ to the end: the switcher, before Settings.
         let rows = n.sidebar_now().rows();
         let band = rows
             .iter()
             .position(|r| *r == SidebarRow::Spaces)
             .expect("a stop");
-        assert_eq!(
-            rows[band + 1..],
-            [SidebarRow::Calendar, SidebarRow::Settings]
-        );
+        assert_eq!(rows[band + 1..], [SidebarRow::Settings]);
         while n.sidebar_now().rows()[n.sidebar_cursor] != SidebarRow::Spaces {
             n.step(1, cx);
         }
@@ -840,7 +837,7 @@ fn the_keyboard_reaches_the_switcher_and_switches_with_return() {
     nimbra.update(cx, |n, cx| {
         assert_eq!(n.settings.active_space_id(), home);
         assert_eq!(n.account_id, ids[2]);
-        // Back in the sidebar, ↓ from the switcher goes on to the calendar and out of it.
+        // Back in the sidebar, ↓ from the switcher goes on to Settings and out of it.
         n.focus_sidebar(cx);
         while n.sidebar_now().rows()[n.sidebar_cursor] != SidebarRow::Spaces {
             n.step(1, cx);
@@ -849,7 +846,7 @@ fn the_keyboard_reaches_the_switcher_and_switches_with_return() {
         assert_eq!(n.space_band_cursor(), None);
         assert_eq!(
             n.sidebar_now().rows()[n.sidebar_cursor],
-            SidebarRow::Calendar
+            SidebarRow::Settings
         );
         // Return on + opens New Space.
         n.step(-1, cx);

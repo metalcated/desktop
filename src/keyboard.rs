@@ -36,6 +36,9 @@ pub struct Sidebar<'a> {
     /// sidebar (`sidebar_prefs::SidebarPrefs::lists_accounts`). All inboxes, and ⌘1 to ⌘9,
     /// stay either way.
     pub lists_accounts: bool,
+    /// The Calendar row, above Settings: not while the slim sidebar has it
+    /// (`sidebar_prefs::SidebarPrefs::lists_calendar`).
+    pub lists_calendar: bool,
     /// The account shown.
     pub shown: &'a str,
     pub mailbox: View,
@@ -883,7 +886,9 @@ impl Sidebar<'_> {
         if self.spaces {
             rows.push(Row::Spaces);
         }
-        rows.push(Row::Calendar);
+        if self.lists_calendar {
+            rows.push(Row::Calendar);
+        }
         rows.push(Row::Settings);
         rows
     }
@@ -1177,6 +1182,7 @@ mod tests {
         Sidebar {
             accounts: accounts.to_vec(),
             lists_accounts: true,
+            lists_calendar: true,
             shown: "",
             mailbox,
             demo: false,
@@ -1987,6 +1993,15 @@ mod tests {
         assert_eq!(
             rows[rows.len() - 3..],
             [Row::Mailbox(View::Label(2)), Row::Calendar, Row::Settings]
+        );
+        // Left to the slim sidebar, the calendar is not among them.
+        let slim = Sidebar {
+            lists_calendar: false,
+            ..sidebar(&accounts, &[], View::Inbox)
+        };
+        assert_eq!(
+            slim.rows()[rows.len() - 3..],
+            [Row::Mailbox(View::Label(2)), Row::Settings]
         );
         // Mailbox has 11 rows: Files under Done.
         assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 11 + 1 + 3 + 2);

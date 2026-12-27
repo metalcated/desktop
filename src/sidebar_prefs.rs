@@ -28,6 +28,12 @@ impl SidebarPrefs {
     pub fn lists_accounts(&self) -> bool {
         self.accounts || !self.slim
     }
+
+    /// Whether the sidebar has its Calendar row, above Settings: only without the slim
+    /// sidebar, which has the calendar's icon.
+    pub fn lists_calendar(&self) -> bool {
+        !self.slim
+    }
 }
 
 impl Default for SidebarPrefs {

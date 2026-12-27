@@ -17,6 +17,9 @@ pub trait Keys: Send + Sync {
     fn forget(&self, source: &str);
     /// The password of a mail account, for its calendars.
     fn of_mail(&self, account: &str) -> anyhow::Result<Option<String>>;
+    /// The sign-in of a mail account that signed in on Microsoft's page. Only read: its mail
+    /// renews it.
+    fn microsoft_of_mail(&self, account: &str) -> anyhow::Result<Option<String>>;
 }
 
 /// The system's keychain, where the mail accounts' passwords are too.
@@ -82,6 +85,10 @@ impl Keys for Keychain {
 
     fn of_mail(&self, account: &str) -> anyhow::Result<Option<String>> {
         stored_password(account)
+    }
+
+    fn microsoft_of_mail(&self, account: &str) -> anyhow::Result<Option<String>> {
+        nimbra_core::microsoft::stored_refresh_token(account)
     }
 }
 

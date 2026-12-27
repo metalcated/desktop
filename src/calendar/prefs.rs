@@ -55,6 +55,10 @@ pub struct Prefs {
     /// own id for it, so it is not in a backup.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub calendar: Option<String>,
+    /// The mail accounts, by id, whose calendars came with them once, or were not wanted:
+    /// they do not come again by themselves. This computer's own too.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub with_mail: Vec<String>,
 }
 
 impl Default for Prefs {
@@ -65,6 +69,7 @@ impl Default for Prefs {
             reminders: true,
             alarm: Some(15),
             calendar: None,
+            with_mail: Vec::new(),
         }
     }
 }
@@ -73,14 +78,17 @@ impl Prefs {
     pub fn for_backup(&self) -> Self {
         Prefs {
             calendar: None,
+            with_mail: Vec::new(),
             ..self.clone()
         }
     }
 
     /// Out of a backup: new events still go in this computer's own calendar.
     pub fn restored(self) -> Self {
+        let own = current();
         Prefs {
-            calendar: current().calendar,
+            calendar: own.calendar,
+            with_mail: own.with_mail,
             ..self
         }
     }
@@ -142,6 +150,16 @@ pub fn set(prefs: Prefs) {
             .and_then(|json| crate::folders::write_whole(&path, &json));
         if written.is_err() {
             eprintln!("nimbra: could not save the calendar's preferences");
+        }
+    });
+}
+
+/// The calendars of the mail account `account` are here, or were not wanted: they do not come
+/// with its mail again.
+pub fn came_with_mail(account: &str) {
+    edit(|prefs| {
+        if !prefs.with_mail.iter().any(|a| a == account) {
+            prefs.with_mail.push(account.to_string());
         }
     });
 }

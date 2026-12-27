@@ -16,9 +16,9 @@ use nimbra_calendar::jiff::civil::Date;
 
 use super::desk::here;
 use super::layout::{self, days_of, plus};
-use super::pane::{Pane, now, same, stop};
+use super::pane::{Login, Pane, now, same, stop};
 use super::popup::Item;
-use super::prefs::View;
+use super::prefs::{self, View};
 use super::sheets::Ask;
 use super::signin::Provider;
 use super::words;
@@ -229,6 +229,7 @@ impl Pane {
             .gap(dp(14.))
             .child(month)
             .children(groups)
+            .children(self.offers(t, cx))
             .child(
                 div().flex_none().child(
                     stop(
@@ -241,6 +242,80 @@ impl Pane {
                 ),
             )
             .into_any_element()
+    }
+
+    /// The mail accounts whose calendars are not here for want of a sign-in at Microsoft:
+    /// each with a button for it, until the user has them or does not want them.
+    pub(super) fn offers(&self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let offered = self.logins.iter().filter(|login| login.offered);
+        let offer = |(n, login): (usize, &Login)| {
+            let (with, account) = (login.clone(), login.account.clone());
+            div()
+                .id(("calendar-offer", n))
+                .flex()
+                .flex_col()
+                .flex_none()
+                .gap(dp(8.))
+                .w(dp(SIDE - 20.))
+                .p(dp(10.))
+                .rounded(dp(9.))
+                .border_1()
+                .border_color(t.border_strong)
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(dp(8.))
+                        .child(crate::ui::microsoft_logo(6.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(dp(0.))
+                                .truncate()
+                                .text_size(dp(12.))
+                                .line_height(dp(16.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(login.email.clone()),
+                        ),
+                )
+                .child(crate::ui::meta(t!("calendar-offer"), t.text2))
+                .child(
+                    div()
+                        .flex()
+                        .gap(dp(4.))
+                        .child(
+                            stop(
+                                button(t, ButtonKind::Secondary, &t!("calendar-offer-add"), None)
+                                    .id("add"),
+                                t,
+                            )
+                            .a11y_button(t!("calendar-offer-add"))
+                            .press_soft()
+                            .on_click(cx.listener(
+                                move |this, _, window, cx| {
+                                    this.open_offer(with.clone(), window, cx)
+                                },
+                            )),
+                        )
+                        .child(
+                            stop(
+                                button(t, ButtonKind::Ghost, &t!("calendar-offer-not-now"), None)
+                                    .id("not-now"),
+                                t,
+                            )
+                            .a11y_button(t!("calendar-offer-not-now"))
+                            .press_soft()
+                            .on_click(cx.listener(
+                                move |_, _, _, cx| {
+                                    prefs::came_with_mail(&account);
+                                    cx.notify();
+                                },
+                            )),
+                        ),
+                )
+                .into_any_element()
+        };
+        offered.enumerate().map(offer).collect()
     }
 
     fn source_group(&self, source: &Source, t: &Theme, cx: &mut Context<Self>) -> AnyElement {

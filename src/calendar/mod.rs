@@ -31,8 +31,8 @@ mod words;
 
 pub use desk::{Desk, DeskEvent, here};
 pub use pane::{Login, Pane, PaneEvent, bindings};
-pub use prefs::{Prefs, current as prefs, set as set_prefs};
-pub use signin::Provider;
+pub use prefs::{Prefs, came_with_mail, current as prefs, edit as edit_prefs, set as set_prefs};
+pub use signin::{Provider, with_calendars};
 pub use words::{answer_note, span as span_words, title as title_words};
 
 /// The account a reminder's notification is under, where mail's have an account's id: a

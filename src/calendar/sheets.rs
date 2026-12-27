@@ -1252,8 +1252,23 @@ impl Pane {
         cx.notify();
     }
 
+    /// The provider's page, for the calendars of a mail account (`offers`).
+    pub(super) fn open_offer(&mut self, login: Login, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(provider) = login.on else { return };
+        let step = Step::Browser {
+            provider,
+            again: None,
+            hint: Some(login.email),
+        };
+        self.open_step(step, window, cx);
+        self.open_page(cx);
+    }
+
     /// Uses a mail account's own sign-in, or its provider's page.
     fn use_login(&mut self, login: Login, window: &mut Window, cx: &mut Context<Self>) {
+        if login.on == Some(Provider::Microsoft) {
+            return self.use_microsoft(login, window, cx);
+        }
         if let Some(provider) = login.on {
             return self.sign_in_on(provider, Some(login.email), window, cx);
         }
@@ -1269,6 +1284,38 @@ impl Pane {
             whole: false,
         };
         self.look(look, None, cx);
+    }
+
+    /// The calendars of a Microsoft account whose mail is here: with the sign-in of its mail
+    /// when that was given for them too, else on Microsoft's page.
+    fn use_microsoft(&mut self, login: Login, window: &mut Window, cx: &mut Context<Self>) {
+        let looking = self.desk.read(cx).look_with_mail(&login.account, cx);
+        let find = cx.spawn_in(window, async move |this, cx| {
+            let arrived = looking.await;
+            this.update_in(cx, |this, window, cx| {
+                let Some(Sheet::Add(add)) = this.sheets.last_mut() else {
+                    return;
+                };
+                add.busy = false;
+                match arrived {
+                    Ok(arrived) => {
+                        prefs::came_with_mail(&login.account);
+                        this.desk
+                            .update(cx, |desk, cx| desk.add_arrived(arrived, cx));
+                        this.done_adding(window, cx);
+                    }
+                    Err(why) if why.passes() => this.add_error(words::failure(&why), cx),
+                    Err(_) => this.sign_in_on(Provider::Microsoft, Some(login.email), window, cx),
+                }
+            })
+            .ok();
+        });
+        if let Some(Sheet::Add(add)) = self.sheets.last_mut() {
+            add.busy = true;
+            add.error = None;
+            add._find = Some(find);
+        }
+        cx.notify();
     }
 
     /// Looks for an account's calendars: to add it, or as the new place of the account

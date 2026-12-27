@@ -102,6 +102,21 @@ impl<'a> Open<'a> {
         self.cx.run_until_parked();
     }
 
+    /// A click near the window's corner, beside any sheet.
+    fn click_outside(&mut self) {
+        let at = gpui::point(gpui::px(12.), gpui::px(12.));
+        self.cx.simulate_click(at, gpui::Modifiers::none());
+        self.cx.run_until_parked();
+    }
+
+    /// Whether a sheet or a menu of the calendar's is open.
+    fn over(&mut self) -> bool {
+        self.nimbra.read_with(self.cx, |n, cx| {
+            let pane = n.calendar.pane.as_ref();
+            pane.is_some_and(|pane| pane.read(cx).over())
+        })
+    }
+
     fn types(&mut self, text: &str) {
         self.cx.simulate_input(text);
         self.cx.run_until_parked();
@@ -196,6 +211,48 @@ fn an_account_is_added_once_its_password_is_right() {
     // Esc has nothing left to close, and stays in the calendar.
     open.keys("escape");
     assert!(open.nimbra.read_with(open.cx, |n, _| n.calendar.shown));
+}
+
+#[test]
+fn a_click_outside_keeps_the_sheet_an_account_is_added_in() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.press("Button", "Calendar");
+    // Every kind there is to add, and the keyboard stays in the field it was in.
+    open.press("Button", "Add a calendar");
+    open.click_outside();
+    open.press("Button", "Another account");
+    open.types("an");
+    open.click_outside();
+    open.types("n");
+    open.keys("tab");
+    open.types("secret");
+    open.keys("tab");
+    open.types("cal.example.com");
+    open.click_outside();
+    open.press("Button", "Add");
+    open.sees("Button", "Synced at");
+    assert!(!open.over());
+    // One there is already, until Cancel.
+    open.press("Button", "Options for ann");
+    open.press("MenuItem", "Edit the account");
+    open.click_outside();
+    open.sees("Dialog", "Edit the account");
+    open.press("Button", "Cancel");
+    assert!(!open.over());
+    // Or Esc.
+    open.press("Button", "Add a calendar");
+    open.click_outside();
+    assert!(open.over());
+    open.keys("escape");
+    assert!(!open.over());
+    // A question is still left by a click outside it.
+    open.press("Button", "Options for ann");
+    open.press("MenuItem", "Remove from Nimbra");
+    assert!(open.over());
+    open.click_outside();
+    assert!(!open.over());
+    assert_eq!(open.desk(|desk, _| desk.book().sources().len()), 1);
 }
 
 #[test]

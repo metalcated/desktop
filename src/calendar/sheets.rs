@@ -323,10 +323,14 @@ impl Pane {
             .justify_center()
             .bg(t.scrim)
             .occlude()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, window, cx| this.close_sheet(window, cx)),
-            )
+            // Not while an account or a calendar is added: what is typed stays, and Cancel
+            // or Esc closes it.
+            .when(!matches!(sheet, Sheet::Add(_)), |d| {
+                d.on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, window, cx| this.close_sheet(window, cx)),
+                )
+            })
             .child(panel)
             .into_any_element()
     }

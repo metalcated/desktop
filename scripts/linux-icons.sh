@@ -18,6 +18,8 @@ ICTOOL="/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents
 # The icon in a 1024 px picture, with the margin a Dock icon has (824 of 1024).
 MASTER=1024
 BODY=824
+# Icon Composer can answer in Display P3; the PNGs carry no profile, so they are made sRGB.
+SRGB="/System/Library/ColorSync/Profiles/sRGB Profile.icc"
 
 if command -v magick >/dev/null; then
   im() { magick "$@"; }
@@ -47,7 +49,7 @@ elif [ -x "$ICTOOL" ]; then
   "$ICTOOL" assets/AppIcon.icon --export-image --output-file "$master" \
     --platform macOS --rendition Default --width "$BODY" --height "$BODY" --scale 1 >/dev/null
   # Icon Composer draws the icon edge to edge; the margin goes around it.
-  im "$master" -background none -gravity center -extent "${MASTER}x${MASTER}" "PNG32:$master"
+  im "$master" -profile "$SRGB" -strip -background none -gravity center -extent "${MASTER}x${MASTER}" "PNG32:$master"
 else
   echo "error: Icon Composer not found; pass a PNG of the icon (512 px or more)" >&2
   exit 1

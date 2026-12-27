@@ -41,6 +41,8 @@ ICTOOL = Path(
     "/Applications/Xcode.app/Contents/Applications/Icon Composer.app"
     "/Contents/Executables/ictool"
 )
+# Icon Composer can answer in Display P3; the pictures carry no profile, so they are made sRGB.
+SRGB = "/System/Library/ColorSync/Profiles/sRGB Profile.icc"
 SIZE = 512
 # The icon itself, centred in SIZE: the margin every Dock icon has (824 of 1024).
 BODY = 412
@@ -149,11 +151,12 @@ def alternate_document(doc, picture):
 # Rendering
 
 def ictool(doc, out, body, rendition="Default"):
-    """Icon Composer's picture of `doc`, `body` px, edge to edge."""
+    """Icon Composer's picture of `doc`, `body` px, edge to edge, in sRGB."""
     subprocess.run([str(ICTOOL), str(doc), "--export-image", "--output-file", str(out),
                     "--platform", "macOS", "--rendition", rendition,
                     "--width", str(body), "--height", str(body), "--scale", "1"],
                    check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["magick", str(out), "-profile", SRGB, "-strip", f"PNG32:{out}"], check=True)
 
 
 def render(doc, out, size, body, rendition="Default"):

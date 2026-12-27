@@ -1421,11 +1421,9 @@ impl Nimbra {
             // Room at the window's edges: a narrow tile's sheet is as wide as it less this.
             .p(dp(12.))
             .bg(t.scrim)
+            // A press outside the sheet does nothing: what is typed in it stays. Its own
+            // buttons and Esc close it.
             .occlude()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.close_account_sheet(cx)),
-            )
             .child(
                 div()
                     .id("account-sheet")
@@ -4954,6 +4952,72 @@ mod window_tests {
         nimbra.read_with(cx, |n, _| {
             n.account_sheet.as_ref().expect("the sheet").attempt
         })
+    }
+
+    /// A click beside the sheet, near the window's corner.
+    fn click_outside(cx: &mut gpui::VisualTestContext) {
+        let at = gpui::point(gpui::px(12.), gpui::px(12.));
+        let sheet = cx.debug_bounds("account-sheet").expect("the sheet");
+        assert!(!sheet.contains(&at), "{sheet:?}");
+        cx.simulate_click(at, gpui::Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    #[test]
+    fn a_click_outside_the_sheet_keeps_it_and_what_is_typed() {
+        use crate::app::a11y_tests::{A11yTree, press, redraw, screen_reader_on};
+        let mut app = gpui::TestAppContext::single();
+        let (_one, ids, nimbra, cx) =
+            launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+        screen_reader_on(cx);
+        let click = |cx: &mut gpui::VisualTestContext, name: &str| {
+            redraw(cx);
+            // The sheet's own: the window behind it has a Back too.
+            let tree = A11yTree::of(cx);
+            let sheet = tree.by_element_id("account-sheet").expect("the sheet");
+            let mut inside = tree.descendants(&sheet).into_iter();
+            let button = inside.find(|n| n.role() == "Button" && n.label() == Some(name));
+            press(
+                cx,
+                &button.unwrap_or_else(|| panic!("no {name} in the sheet")),
+            );
+            cx.run_until_parked();
+        };
+        let open = |cx: &mut gpui::VisualTestContext| {
+            nimbra.read_with(cx, |n, _| n.account_sheet_over_main())
+        };
+        let email = |cx: &mut gpui::VisualTestContext| {
+            nimbra.read_with(cx, |n, cx| {
+                let sheet = n.account_sheet.as_ref().expect("the sheet is open");
+                sheet.email.read(cx).text()
+            })
+        };
+        // The form: what is typed stays, and so does the keyboard.
+        typed(&nimbra, cx, "me@home");
+        click_outside(cx);
+        assert!(open(cx));
+        cx.simulate_input(".example");
+        cx.run_until_parked();
+        assert_eq!(email(cx), "me@home.example");
+        // Back to the cards, which stay too, until their X.
+        click(cx, &t!("accounts-back"));
+        click_outside(cx);
+        assert!(open(cx));
+        click(cx, &t!("accounts-close"));
+        assert!(!open(cx));
+        // Signing in again to an account there is: Cancel closes it.
+        nimbra.update(cx, |n, cx| n.open_account_sheet(Some(ids[0].clone()), cx));
+        cx.run_until_parked();
+        click_outside(cx);
+        assert!(open(cx));
+        click(cx, &t!("app-cancel"));
+        assert!(!open(cx));
+        // And Esc does.
+        typed(&nimbra, cx, "me@home");
+        click_outside(cx);
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(!open(cx));
     }
 
     /// What the check (`find_and_check`, off the main thread) answers for that attempt.

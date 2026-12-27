@@ -3452,6 +3452,36 @@ fn a_theme_is_pasted_undone_and_copied_as_json() {
 }
 
 #[test]
+fn the_sidebars_opacity_is_found_and_leads_to_its_switch() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    // Its row is there only while transparency is on: the switch over it always is.
+    crate::display_prefs::set(crate::display_prefs::DisplayPrefs {
+        sidebar_transparency: false,
+        ..Default::default()
+    });
+    let settings = open_settings(&nimbra, cx);
+    let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
+    search_for(settings, cx, "sidebar opacity");
+    settle(&mut scx, 2);
+    assert!(
+        scx.debug_bounds("settings-result-sidebar-opacity")
+            .is_some()
+    );
+    keys(settings, cx, "enter");
+    release(settings, cx, "enter");
+    settle(&mut scx, 3);
+    assert_eq!(section(settings, cx), Tab::Appearance.label());
+    settings
+        .update(cx, |s, window, cx| {
+            let switch = s.stops.handle("sidebar-transparency", cx);
+            assert!(switch.is_focused(window));
+        })
+        .unwrap();
+    crate::display_prefs::set(Default::default());
+}
+
+#[test]
 fn sidebar_icons_are_found_by_folder_color_and_picked_with_the_keys_in_a_preset() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);

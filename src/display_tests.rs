@@ -1,6 +1,6 @@
 //! Settings › Appearance and the system's display settings (`display_prefs.rs`): every
 //! interface size on offer, the system's text size followed or not, the contrast, Sidebar
-//! transparency, Sidebar icons; and at 200% on a small screen, what still fits the window.
+//! transparency and opacity, Sidebar icons; and at 200% on a small screen, what still fits the window.
 
 use super::*;
 use crate::app::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
@@ -133,7 +133,15 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
     let see_through = sidebar();
     // Windows draws the desktop picture over a solid colour (`wallpaper_windows`).
     assert_eq!(see_through.a < 1., !cfg!(target_os = "windows"));
-    assert_eq!(crate::ui::sidebar_blur(), 40);
+    // Its colour over what is behind the window, and no blur of that.
+    let behind = crate::ui::main_window_background();
+    if cfg!(target_os = "windows") {
+        assert_eq!(behind, gpui::WindowBackgroundAppearance::Opaque);
+    } else {
+        assert_eq!(behind, gpui::WindowBackgroundAppearance::Transparent);
+    }
+    let opacity = t!("settings-sidebar-opacity");
+    assert!(tree.find("Slider", &opacity).is_some());
 
     // Off: the theme's colour and nothing under it, at the normal contrast.
     press(&mut scx, &switch);
@@ -142,7 +150,8 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
     assert!(crate::display_prefs::opaque_sidebar());
     assert!(!crate::display_prefs::increased_contrast());
     assert_eq!(sidebar(), c(preset_hexes(Colors::Nimbra, true)[2], 1.));
-    assert_eq!(crate::ui::sidebar_blur(), 0);
+    // With nothing to show, there is no opacity to choose.
+    assert!(A11yTree::of(&mut scx).find("Slider", &opacity).is_none());
     if cfg!(target_os = "linux") {
         assert_eq!(
             crate::ui::main_window_background(),
@@ -170,6 +179,82 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
         ..DisplayPrefs::default()
     });
     assert!(crate::display_prefs::opaque_sidebar());
+    crate::display_prefs::set(DisplayPrefs::default());
+}
+
+#[test]
+fn the_sidebars_opacity_is_dragged_stepped_with_the_keys_and_told_to_a_screen_reader() {
+    use crate::app::a11y_tests::a11y_action;
+    use crate::theme::{Colors, Theme, c, preset_hexes};
+    use gpui::{AccessibleAction, Modifiers, MouseButton, point, px};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_appearance(&nimbra, cx);
+    let opacity = || crate::display_prefs::current().sidebar_opacity;
+    let slider = |scx: &mut VisualTestContext| {
+        redraw(scx);
+        A11yTree::of(scx).expect("Slider", &t!("settings-sidebar-opacity"))
+    };
+    let shown = slider(&mut scx);
+    assert_eq!(shown.numeric_value(), Some(88.));
+    assert_eq!(shown.value(), Some("88%"));
+
+    // The keys and a screen reader go by fives, on fives.
+    a11y_action(&mut scx, &shown, AccessibleAction::Increment);
+    assert_eq!(opacity(), 90);
+    let shown = slider(&mut scx);
+    assert_eq!(shown.value(), Some("90%"));
+    a11y_action(&mut scx, &shown, AccessibleAction::Decrement);
+    assert_eq!(opacity(), 85);
+    settings
+        .update(&mut scx, |s, window, cx| {
+            let focus = s.stops.handle("sidebar-opacity", cx);
+            window.focus(&focus, cx);
+        })
+        .unwrap();
+    redraw(&mut scx);
+    scx.simulate_keystrokes("left left");
+    assert_eq!(opacity(), 75);
+    scx.simulate_keystrokes("right");
+    assert_eq!(opacity(), 80);
+
+    // The pointer takes any percent. In a window tall enough to show it.
+    scx.simulate_resize(gpui::size(px(900.), px(3000.)));
+    redraw(&mut scx);
+    let track = scx
+        .debug_bounds("sidebar-opacity-track")
+        .expect("the opacity's track is drawn");
+    let y = track.center().y;
+    let at = |share: f32| point(track.left() + track.size.width * share, y);
+    let (left, none) = (MouseButton::Left, Modifiers::none());
+    scx.simulate_mouse_down(at(0.5), left, none);
+    assert_eq!(opacity(), 55);
+    scx.simulate_mouse_move(at(0.3), left, none);
+    assert_eq!(opacity(), 37);
+    // The sidebar follows while it is dragged, in the theme's own colour.
+    let sidebar = Theme::of_colors(Colors::Nimbra, true).sidebar;
+    let own = preset_hexes(Colors::Nimbra, true)[2];
+    if cfg!(target_os = "windows") {
+        assert_eq!(sidebar, c(own, 1.));
+    } else {
+        assert_eq!(sidebar, c(own, 0.37));
+    }
+    // Off the track the drag goes on, and past its ends stops at them.
+    scx.simulate_mouse_move(at(0.4) + point(px(0.), px(90.)), left, none);
+    assert_eq!(opacity(), 46);
+    scx.simulate_mouse_move(at(-2.), left, none);
+    assert_eq!(opacity(), *crate::display_prefs::OPACITY.start());
+    scx.simulate_mouse_move(at(3.), left, none);
+    assert_eq!(opacity(), 100);
+    // Whole, the sidebar is as with transparency off.
+    assert!(crate::display_prefs::opaque_sidebar());
+    let solid = Theme::of_colors(Colors::Nimbra, true).sidebar;
+    assert_eq!(solid, c(own, 1.));
+    // Let go, it no longer follows.
+    scx.simulate_mouse_up(at(3.), left, none);
+    scx.simulate_mouse_move(at(0.5), None, none);
+    scx.simulate_mouse_move(at(0.5), left, none);
+    assert_eq!(opacity(), 100);
     crate::display_prefs::set(DisplayPrefs::default());
 }
 

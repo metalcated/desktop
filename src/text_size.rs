@@ -5,6 +5,7 @@
 //! written (`Nimbra::sync_editor` zooms its page): the list, the headers and the rest of
 //! the window keep their size (⌥⌘+ and ⌥⌘- zoom everything).
 
+use super::slider::SliderState;
 use super::*;
 use crate::settings::TextSize;
 
@@ -13,9 +14,6 @@ use crate::settings::TextSize;
 const WIDTH: f32 = 268.;
 const HEIGHT: f32 = 2. + 2. * 12. + ROW + 10. + ROW;
 const ROW: f32 = 22.;
-/// The slider's thumb, and how far its centre stays from the track's ends.
-const THUMB: f32 = 16.;
-const INSET: f32 = 7.;
 
 /// What the size is called, in the popover and in Settings.
 pub(super) fn size_name(size: TextSize) -> SharedString {
@@ -53,28 +51,6 @@ pub(super) fn anchor(anchors: &Anchors, message: usize) -> impl IntoElement {
     )
     .absolute()
     .inset_0()
-}
-
-/// What a slider needs to keep between frames: where its track was drawn, and whether the
-/// pointer is dragging its thumb.
-#[derive(Clone, Default)]
-pub(super) struct SliderState {
-    track: std::rc::Rc<std::cell::Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
-    dragging: std::rc::Rc<std::cell::Cell<bool>>,
-}
-
-impl SliderState {
-    /// The size under `x` (window pixels), from where the track was drawn.
-    fn size_at(&self, x: gpui::Pixels) -> Option<TextSize> {
-        let track = self.track.get()?;
-        let width = f32::from(track.size.width);
-        if width <= 0. {
-            return None;
-        }
-        let along = (f32::from(x - track.left()) / width).clamp(0., 1.);
-        let last = TextSize::ALL.len() - 1;
-        Some(TextSize::ALL[(along * last as f32).round() as usize])
-    }
 }
 
 /// The small A, the slider over every size and the big A. A click on either A is a step;
@@ -133,26 +109,6 @@ fn slider_in<V: 'static>(
                 pick(this, size.step(by), cx);
             }))
     };
-    let track_state = state.clone();
-    let (down, moving) = (state.clone(), state.clone());
-    let (pick_down, pick_move) = (pick.clone(), pick.clone());
-    let stop = state.dragging.clone();
-    let stop_out = state.dragging.clone();
-    let steps = (0..=last).map(|i| {
-        let reached = i <= at;
-        div()
-            .absolute()
-            .top(dp(7.5))
-            .left(gpui::relative(i as f32 / last as f32))
-            .ml(dp(-1.5))
-            .size(dp(3.))
-            .rounded_full()
-            .bg(if reached {
-                t.text.opacity(0.55)
-            } else {
-                t.text3.opacity(0.8)
-            })
-    });
     // For a screen reader, a slider over the sizes, by name, that its increment and
     // decrement actions step.
     let me = cx.entity().downgrade();
@@ -165,107 +121,35 @@ fn slider_in<V: 'static>(
     };
     // Only the popover's track is the slider: Settings' row is one around it already
     // (`settings-text-size-keys`), and two would be said twice.
-    let track = div()
-        .id((id, 100usize))
-        .when(keys, |d| {
-            d.role(gpui::Role::Slider)
-                .aria_label(t!("reading-text-size"))
-                .aria_value(size_name(size))
-                .aria_numeric_value(at as f64)
-                .aria_min_numeric_value(0.)
-                .aria_max_numeric_value(last as f64)
-                .aria_numeric_value_step(1.)
-                .on_a11y_action(gpui::AccessibleAction::Increment, step(1))
-                .on_a11y_action(gpui::AccessibleAction::Decrement, step(-1))
-                .aria_active_descendant()
-        })
-        .flex_1()
-        .h(dp(18.))
-        .px(dp(INSET))
-        .cursor_pointer()
-        .on_mouse_down(
-            gpui::MouseButton::Left,
-            cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
-                cx.stop_propagation();
-                down.dragging.set(true);
-                if let Some(size) = down.size_at(event.position.x) {
-                    pick_down(this, size, cx);
-                }
-            }),
-        )
-        .on_mouse_move(
-            cx.listener(move |this, event: &gpui::MouseMoveEvent, _, cx| {
-                if !moving.dragging.get() {
-                    return;
-                }
-                if event.pressed_button != Some(gpui::MouseButton::Left) {
-                    moving.dragging.set(false);
-                    return;
-                }
-                if let Some(size) = moving.size_at(event.position.x) {
-                    pick_move(this, size, cx);
-                }
-            }),
-        )
-        .on_mouse_up(gpui::MouseButton::Left, move |_, _, _| stop.set(false))
-        .on_mouse_up_out(gpui::MouseButton::Left, move |_, _, _| stop_out.set(false))
-        .child(
-            div()
-                .relative()
-                .size_full()
-                // Where the track is, for the pointer: its ends are the first and last size.
-                .child(
-                    gpui::canvas(
-                        move |bounds, _, _| track_state.track.set(Some(bounds)),
-                        |_, _, _, _| {},
-                    )
-                    .absolute()
-                    .inset_0(),
-                )
-                .child(
-                    div()
-                        .absolute()
-                        .top(dp(7.))
-                        .left(dp(-INSET))
-                        .right(dp(-INSET))
-                        .h(dp(4.))
-                        .rounded(dp(2.))
-                        .bg(t.border_strong),
-                )
-                // Filled up to the thumb's centre: the track's end before the first size,
-                // then the part to the size picked.
-                .child(
-                    div()
-                        .absolute()
-                        .top(dp(7.))
-                        .left(dp(-INSET))
-                        .w(dp(INSET + 2.))
-                        .h(dp(4.))
-                        .rounded_l(dp(2.))
-                        .bg(t.violet),
-                )
-                .child(
-                    div()
-                        .absolute()
-                        .top(dp(7.))
-                        .left_0()
-                        .w(gpui::relative(along))
-                        .h(dp(4.))
-                        .bg(t.violet),
-                )
-                .children(steps)
-                .child(
-                    div()
-                        .absolute()
-                        .top(dp(1.))
-                        .left(gpui::relative(along))
-                        .ml(dp(-THUMB / 2.))
-                        .size(dp(THUMB))
-                        .rounded_full()
-                        .bg(t.text)
-                        .shadow(vec![shadow(gpui::hsla(0., 0., 0., 0.35), 1., 3., 0.)]),
-                ),
-        );
+    let stops: Vec<f32> = (0..=last).map(|i| i as f32 / last as f32).collect();
+    let pick_at = pick.clone();
+    let track = super::slider::track(
+        t,
+        (id, 100usize),
+        along,
+        &stops,
+        state,
+        cx,
+        move |this, along, cx| {
+            pick_at(
+                this,
+                TextSize::ALL[(along * last as f32).round() as usize],
+                cx,
+            );
+        },
+    )
+    .when(keys, |d| {
+        d.role(gpui::Role::Slider)
+            .aria_label(t!("reading-text-size"))
+            .aria_value(size_name(size))
+            .aria_numeric_value(at as f64)
+            .aria_min_numeric_value(0.)
+            .aria_max_numeric_value(last as f64)
+            .aria_numeric_value_step(1.)
+            .on_a11y_action(gpui::AccessibleAction::Increment, step(1))
+            .on_a11y_action(gpui::AccessibleAction::Decrement, step(-1))
+            .aria_active_descendant()
+    });
     div()
         .flex()
         .items_center()

@@ -9,8 +9,11 @@
 //! - Contrast: as the system asks (macOS Increase Contrast, a Windows contrast theme, a
 //!   Linux desktop's high contrast through the Settings portal), or always increased, for
 //!   desktops that have no such setting or don't tell (Hyprland, KDE's older portals).
-//! - Sidebar transparency (on unless turned off): the desktop shows through the sidebar
-//!   where the system lets it. Off, the sidebar is the theme's colour exactly.
+//! - Sidebar transparency (on unless turned off): what is behind the window shows through
+//!   the sidebar where the system lets it. Off, the sidebar is the theme's colour exactly.
+//! - Sidebar opacity: how much of the theme's colour is over it, in percent. Nothing else
+//!   is: no blur, and no picture of the desktop (but on Windows, `wallpaper_windows`). At 100 the
+//!   sidebar is as with transparency off.
 //! - Sidebar icons (as each theme has them unless chosen): folders and labels each in their
 //!   own colour, or all in one, in every theme but Custom, whose colours have their own
 //!   choice for light and dark (`CustomPalette::sidebar_icons_plain`).
@@ -47,13 +50,29 @@ impl SidebarIcons {
     ];
 }
 
+/// How opaque the sidebar can be made, in percent. Under 10, macOS starts to pass clicks on
+/// it to the window behind.
+pub const OPACITY: std::ops::RangeInclusive<u8> = 10..=100;
+/// As opaque as it always was.
+const OPACITY_DEFAULT: u8 = 88;
+
+/// A percent from a file, brought within `OPACITY`.
+fn opacity<'de, D: serde::Deserializer<'de>>(from: D) -> Result<u8, D::Error> {
+    let percent = <i64 as serde::Deserialize>::deserialize(from)?;
+    let (least, most) = (i64::from(*OPACITY.start()), i64::from(*OPACITY.end()));
+    Ok(percent.clamp(least, most) as u8)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct DisplayPrefs {
     pub follow_text_size: bool,
     pub contrast: Contrast,
-    /// The desktop shows through the sidebar, where `opaque_sidebar` finds nothing against it.
+    /// What is behind the window shows through the sidebar, where `opaque_sidebar` finds nothing against it.
     pub sidebar_transparency: bool,
+    /// In percent, within `OPACITY`.
+    #[serde(deserialize_with = "opacity")]
+    pub sidebar_opacity: u8,
     pub sidebar_icons: SidebarIcons,
 }
 
@@ -63,6 +82,7 @@ impl Default for DisplayPrefs {
             follow_text_size: false,
             contrast: Contrast::System,
             sidebar_transparency: true,
+            sidebar_opacity: OPACITY_DEFAULT,
             sidebar_icons: SidebarIcons::Theme,
         }
     }
@@ -71,6 +91,7 @@ impl Default for DisplayPrefs {
 static FOLLOW_TEXT_SIZE: AtomicBool = AtomicBool::new(false);
 static INCREASED: AtomicBool = AtomicBool::new(false);
 static SIDEBAR_TRANSPARENCY: AtomicBool = AtomicBool::new(true);
+static SIDEBAR_OPACITY: AtomicU8 = AtomicU8::new(OPACITY_DEFAULT);
 /// `SidebarIcons`, by its place in `SidebarIcons::ALL`.
 static SIDEBAR_ICONS: AtomicU8 = AtomicU8::new(0);
 
@@ -96,13 +117,26 @@ pub fn current() -> DisplayPrefs {
             Contrast::System
         },
         sidebar_transparency: SIDEBAR_TRANSPARENCY.load(Ordering::Relaxed),
+        sidebar_opacity: SIDEBAR_OPACITY.load(Ordering::Relaxed),
         sidebar_icons: SidebarIcons::ALL[SIDEBAR_ICONS.load(Ordering::Relaxed) as usize],
     }
 }
 
-/// Reads the saved choices as the app starts.
+/// Reads the saved choices as the app starts. `NIMBRA_SIDEBAR_OPACITY=40` (a percent; 100 is
+/// solid) starts with that sidebar, for the sample data's screenshots, which keep no
+/// preferences.
 pub fn init() {
-    apply(load());
+    let saved = load();
+    let asked = std::env::var("NIMBRA_SIDEBAR_OPACITY").ok();
+    let asked = asked.and_then(|percent| percent.parse().ok());
+    apply(match asked.filter(|percent| OPACITY.contains(percent)) {
+        Some(percent) => DisplayPrefs {
+            sidebar_transparency: true,
+            sidebar_opacity: percent,
+            ..saved
+        },
+        None => saved,
+    });
 }
 
 /// Takes `prefs` from the next frame, and remembers them.
@@ -117,6 +151,7 @@ fn apply(prefs: DisplayPrefs) {
     FOLLOW_TEXT_SIZE.store(prefs.follow_text_size, Ordering::Relaxed);
     INCREASED.store(prefs.contrast == Contrast::Increased, Ordering::Relaxed);
     SIDEBAR_TRANSPARENCY.store(prefs.sidebar_transparency, Ordering::Relaxed);
+    SIDEBAR_OPACITY.store(prefs.sidebar_opacity, Ordering::Relaxed);
     SIDEBAR_ICONS.store(prefs.sidebar_icons as u8, Ordering::Relaxed);
 }
 
@@ -128,12 +163,24 @@ pub fn increased_contrast() -> bool {
 }
 
 /// Whether the sidebar is drawn opaque, without the desktop showing through it: Sidebar
-/// transparency is off, the system reduces transparency (Windows' transparency effects are
-/// off; a Linux desktop gives windows no blur), or contrast is increased.
+/// transparency is off or its opacity whole, the system reduces transparency (Windows'
+/// transparency effects are off; a Linux desktop gives windows no blur), or contrast is
+/// increased.
 pub fn opaque_sidebar() -> bool {
-    !current().sidebar_transparency
+    let prefs = current();
+    !prefs.sidebar_transparency
+        || prefs.sidebar_opacity >= *OPACITY.end()
         || crate::integration::display_options().reduce_transparency
         || increased_contrast()
+}
+
+/// How opaque the sidebar's colour is over what shows through it (0 to 1).
+pub fn sidebar_opacity() -> f32 {
+    if opaque_sidebar() {
+        1.
+    } else {
+        f32::from(current().sidebar_opacity) / 100.
+    }
 }
 
 /// The system's text size the interface is drawn at, in percent: the system's while it is
@@ -163,12 +210,23 @@ fn parse(bytes: &[u8]) -> DisplayPrefs {
     serde_json::from_slice(bytes).unwrap_or_default()
 }
 
-/// Saves them off the main thread, written whole or not at all.
+/// Saves them off the main thread, written whole or not at all. A drag of the opacity's
+/// slider saves many times a second: one write at a time, each of the newest choices, so an
+/// older one never lands last.
 fn save(prefs: DisplayPrefs) {
+    use std::sync::{Mutex, PoisonError};
+    static NEWEST: Mutex<Option<DisplayPrefs>> = Mutex::new(None);
+    static WRITING: Mutex<()> = Mutex::new(());
     let Some(path) = prefs_path().filter(|_| crate::window_frame::kept()) else {
         return;
     };
+    *NEWEST.lock().unwrap_or_else(PoisonError::into_inner) = Some(prefs);
     std::thread::spawn(move || {
+        let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+        let newest = NEWEST.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let Some(prefs) = newest else {
+            return;
+        };
         let written = serde_json::to_vec(&prefs)
             .map_err(std::io::Error::other)
             .and_then(|json| crate::folders::write_whole(&path, &json));
@@ -193,13 +251,14 @@ mod tests {
             follow_text_size: false,
             contrast: Contrast::Increased,
             sidebar_transparency: false,
+            sidebar_opacity: 60,
             sidebar_icons: SidebarIcons::OneColor,
         };
         let json = serde_json::to_vec(&prefs).unwrap();
         assert_eq!(parse(&json), prefs);
         assert_eq!(
             String::from_utf8(json).unwrap(),
-            r#"{"follow_text_size":false,"contrast":"increased","sidebar_transparency":false,"sidebar_icons":"one_color"}"#
+            r#"{"follow_text_size":false,"contrast":"increased","sidebar_transparency":false,"sidebar_opacity":60,"sidebar_icons":"one_color"}"#
         );
         // A file this version can't read is the defaults.
         let newer = parse(br#"{"follow_text_size":false,"contrast":"maximum"}"#);
@@ -213,6 +272,62 @@ mod tests {
         assert!(older.sidebar_transparency);
         assert!(older.follow_text_size && older.contrast == Contrast::Increased);
         assert!(!parse(br#"{"sidebar_transparency":false}"#).sidebar_transparency);
+    }
+
+    #[test]
+    fn a_file_from_before_the_opacity_keeps_the_sidebar_as_opaque_as_it_was() {
+        let older = parse(br#"{"sidebar_transparency":true,"sidebar_icons":"one_color"}"#);
+        assert_eq!(older.sidebar_opacity, 88);
+        // Off stays off, with the same waiting for when it is turned on.
+        let off = parse(br#"{"sidebar_transparency":false}"#);
+        assert!(!off.sidebar_transparency && off.sidebar_opacity == 88);
+        // A percent out of range is brought into it, and loses nothing else.
+        for (percent, read) in [
+            (-5, 10),
+            (0, 10),
+            (10, 10),
+            (37, 37),
+            (100, 100),
+            (400, 100),
+        ] {
+            let json = format!(r#"{{"sidebar_opacity":{percent},"follow_text_size":true}}"#);
+            let prefs = parse(json.as_bytes());
+            assert_eq!(prefs.sidebar_opacity, read, "{percent}");
+            assert!(prefs.follow_text_size);
+        }
+    }
+
+    #[test]
+    fn the_sidebar_is_as_opaque_as_chosen_and_whole_once_solid() {
+        let with = |prefs: DisplayPrefs| {
+            set(prefs);
+            let seen = (sidebar_opacity(), opaque_sidebar());
+            set(DisplayPrefs::default());
+            seen
+        };
+        let some = DisplayPrefs {
+            sidebar_opacity: 40,
+            ..DisplayPrefs::default()
+        };
+        assert_eq!(with(DisplayPrefs::default()), (0.88, false));
+        assert_eq!(with(some), (0.4, false));
+        // Solid at 100%, with transparency off and with increased contrast.
+        for solid in [
+            DisplayPrefs {
+                sidebar_opacity: 100,
+                ..some
+            },
+            DisplayPrefs {
+                sidebar_transparency: false,
+                ..some
+            },
+            DisplayPrefs {
+                contrast: Contrast::Increased,
+                ..some
+            },
+        ] {
+            assert_eq!(with(solid), (1., true), "{solid:?}");
+        }
     }
 
     #[test]

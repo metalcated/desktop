@@ -1,38 +1,6 @@
-//! Backdrop blur for the translucent sidebar.
-//!
-//! GPUI's `WindowBackgroundAppearance::Blurred` makes the window transparent, but on
-//! current macOS its effect view no longer blurs what is behind the window. This asks the
-//! window server for the blur directly, the same call GPUI itself uses on older macOS.
-//! It is a private (but long-stable) API, so treat it as a prototype-only measure.
-
-#[cfg(target_os = "macos")]
-pub fn apply(window: &gpui::Window, radius: i64) {
-    use objc2::msg_send;
-    use objc2::runtime::AnyObject;
-
-    #[link(name = "CoreGraphics", kind = "framework")]
-    unsafe extern "C" {
-        fn CGSMainConnectionID() -> *mut AnyObject;
-        fn CGSSetWindowBackgroundBlurRadius(
-            connection: *mut AnyObject,
-            window_number: isize,
-            radius: i64,
-        ) -> i32;
-    }
-
-    let Some(ns_window) = crate::appkit::ns_window(window) else {
-        return;
-    };
-    // SAFETY: a live NSWindow, and we are on the main thread (GPUI only hands out `&Window`
-    // there).
-    unsafe {
-        let number: isize = msg_send![ns_window, windowNumber];
-        CGSSetWindowBackgroundBlurRadius(CGSMainConnectionID(), number, radius);
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn apply(_window: &gpui::Window, _radius: i64) {}
+//! What macOS and Windows do to a window's edges and to the pointer over it, beside what GPUI
+//! asks of them. The name is from the blur once drawn behind the sidebar, which is now plainly
+//! see-through (`ui::main_window_background`).
 
 /// Removes the outline and shadow macOS draws around a window. Used for the pop-ups
 /// (menus, tooltips), transparent windows that draw their own panel and shadow: the

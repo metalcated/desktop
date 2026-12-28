@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail keeps its color; the other accounts keep it on 
 labels-nest-under = Nest under
 labels-no-parent-folder = No parent folder
 labels-no-parent-label = No parent label
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = “/” can’t be part of a folder’s name. Mail servers use it to put one folder inside another.
+labels-slash-label = “/” can’t be part of a label’s name. It puts one label inside another.
+labels-slash-nests = With “/”, this is “{ $name }” inside “{ $parent }”.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Use a look-alike slash: “{ $name }”
 # Proton Mail Bridge keeps each of your own folders and labels inside its Folders or
 # its Labels: a new one is nested under one of these.
 labels-proton-folders = Folders

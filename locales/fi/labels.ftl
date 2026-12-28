@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail säilyttää sen värin. Muilla tileillä se s�
 labels-nest-under = Sijoita kohteen alle
 labels-no-parent-folder = Ei yläkansiota
 labels-no-parent-label = Ei ylätunnistetta
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = ”/” ei voi olla osa kansion nimeä. Sähköpostipalvelimet sijoittavat sillä kansion toisen sisään.
+labels-slash-label = ”/” ei voi olla osa tunnisteen nimeä. Se sijoittaa tunnisteen toisen sisään.
+labels-slash-nests = Merkin ”/” kanssa tämä on ”{ $name }” kohteen ”{ $parent }” sisällä.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Käytä samannäköistä vinoviivaa: ”{ $name }”
 labels-proton-folders = Kansiot
 labels-proton-labels = Tunnisteet
 

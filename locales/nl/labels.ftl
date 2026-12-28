@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail bewaart de kleur; de andere accounts bewaren di
 labels-nest-under = Plaats onder
 labels-no-parent-folder = Geen bovenliggende map
 labels-no-parent-label = Geen bovenliggend label
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = “/” kan geen deel zijn van een mapnaam. Mailservers gebruiken het om een map in een andere te plaatsen.
+labels-slash-label = “/” kan geen deel zijn van een labelnaam. Het plaatst een label in een ander label.
+labels-slash-nests = Met “/” is dit “{ $name }” in “{ $parent }”.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Gebruik een schuine streep die er hetzelfde uitziet: “{ $name }”
 labels-proton-folders = Mappen
 labels-proton-labels = Labels
 

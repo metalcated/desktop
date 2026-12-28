@@ -50,6 +50,13 @@ labels-color-kept-partly = カラーはGmailでは保存され、ほかのアカ
 labels-nest-under = 配置先
 labels-no-parent-folder = 親フォルダなし
 labels-no-parent-label = 親ラベルなし
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = フォルダ名に「/」は使えません。メールサーバーでは、フォルダを別のフォルダの中に入れる記号です。
+labels-slash-label = ラベル名に「/」は使えません。ラベルを別のラベルの中に入れる記号です。
+labels-slash-nests = 「/」を使うと、「{ $parent }」の中の「{ $name }」になります。
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = 見た目が同じスラッシュを使う：「{ $name }」
 labels-proton-folders = フォルダ
 labels-proton-labels = ラベル
 

@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail зберігає її колір; інші об
 labels-nest-under = Вкласти в
 labels-no-parent-folder = Без батьківської папки
 labels-no-parent-label = Без батьківської мітки
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = Знак «/» не може бути частиною назви папки. За його допомогою поштові сервери вкладають одну папку в іншу.
+labels-slash-label = Знак «/» не може бути частиною назви мітки. Він вкладає одну мітку в іншу.
+labels-slash-nests = Зі знаком «/» це «{ $name }» всередині «{ $parent }».
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Використати схожу косу риску: «{ $name }»
 labels-proton-folders = Папки
 labels-proton-labels = Мітки
 

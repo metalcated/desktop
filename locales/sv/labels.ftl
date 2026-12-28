@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail sparar färgen; de andra kontona sparar den på
 labels-nest-under = Placera under
 labels-no-parent-folder = Ingen överordnad mapp
 labels-no-parent-label = Ingen överordnad etikett
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = ”/” kan inte vara en del av en mapps namn. E-postservrar använder det för att placera en mapp i en annan.
+labels-slash-label = ”/” kan inte vara en del av en etiketts namn. Det placerar en etikett i en annan.
+labels-slash-nests = Med ”/” är detta ”{ $name }” i ”{ $parent }”.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Använd ett snedstreck som ser likadant ut: ”{ $name }”
 labels-proton-folders = Mappar
 labels-proton-labels = Etiketter
 

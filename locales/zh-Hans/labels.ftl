@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail 会保存其颜色；其他账户将颜色存�
 labels-nest-under = 嵌套于
 labels-no-parent-folder = 无上级文件夹
 labels-no-parent-label = 无上级标签
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = 文件夹名称不能包含“/”。邮件服务器用它把一个文件夹放进另一个文件夹。
+labels-slash-label = 标签名称不能包含“/”。它会把一个标签放进另一个标签。
+labels-slash-nests = 使用“/”时，这是“{ $parent }”中的“{ $name }”。
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = 使用外观相同的斜杠：“{ $name }”
 labels-proton-folders = 文件夹
 labels-proton-labels = 标签
 

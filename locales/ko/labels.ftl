@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail은 색상을 직접 보관하고, 다른 계정
 labels-nest-under = 상위 항목
 labels-no-parent-folder = 상위 폴더 없음
 labels-no-parent-label = 상위 라벨 없음
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = 폴더 이름에는 “/”를 쓸 수 없습니다. 메일 서버에서 폴더를 다른 폴더 안에 넣을 때 쓰는 기호입니다.
+labels-slash-label = 라벨 이름에는 “/”를 쓸 수 없습니다. 라벨을 다른 라벨 안에 넣을 때 쓰는 기호입니다.
+labels-slash-nests = “/”를 쓰면 “{ $parent }” 안의 “{ $name }”이(가) 됩니다.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = 모양이 같은 빗금 사용: “{ $name }”
 labels-proton-folders = 폴더
 labels-proton-labels = 라벨
 

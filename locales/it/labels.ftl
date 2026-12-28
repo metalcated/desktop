@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail salva il colore; gli altri account lo salvano s
 labels-nest-under = Nidifica in
 labels-no-parent-folder = Nessuna cartella principale
 labels-no-parent-label = Nessuna etichetta principale
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = «/» non può far parte del nome di una cartella. I server di posta lo usano per mettere una cartella dentro un’altra.
+labels-slash-label = «/» non può far parte del nome di un’etichetta. Mette un’etichetta dentro un’altra.
+labels-slash-nests = Con «/», questa è «{ $name }» dentro «{ $parent }».
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Usa una barra dall’aspetto identico: «{ $name }»
 labels-proton-folders = Cartelle
 labels-proton-labels = Etichette
 

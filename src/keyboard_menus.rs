@@ -533,6 +533,10 @@ impl Nimbra {
             }
             Menu::Mailbox(view) => {
                 let bar = self.sidebar_now();
+                // The first one inside the inbox can only be made from here.
+                if view == View::Inbox && self.inbox_parent(&self.account_id).is_some() {
+                    actions.push(SideAction::NewInside);
+                }
                 if bar.can_hide(view) {
                     actions.push(if bar.is_hidden(view) {
                         SideAction::Show
@@ -569,7 +573,7 @@ impl Nimbra {
     ) -> (&'static str, SharedString, Hsla) {
         let folders = match menu {
             Menu::Label(index) => self.shows_folders() && !self.is_tag_view(View::Label(index)),
-            Menu::EveryLabel(_) => self.shows_folders(),
+            Menu::EveryLabel(_) | Menu::Mailbox(_) => self.shows_folders(),
             _ => false,
         };
         let tag = matches!(menu, Menu::Label(index)
@@ -652,6 +656,7 @@ impl Nimbra {
                 _ => {}
             },
             Menu::Mailbox(view) => match action {
+                SideAction::NewInside => self.open_new_label_in_inbox(cx),
                 SideAction::Hide => self.set_hidden(view, true, cx),
                 SideAction::Show => self.set_hidden(view, false, cx),
                 SideAction::MoveUp => {

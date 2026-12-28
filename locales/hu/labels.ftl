@@ -50,6 +50,13 @@ labels-color-kept-partly = A színét a Gmail tárolja; a többi fiók ezen a sz
 labels-nest-under = Szülő
 labels-no-parent-folder = Nincs szülőmappa
 labels-no-parent-label = Nincs szülőcímke
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = A „/” nem lehet része egy mappa nevének. A levelezőszerverek ezzel tesznek egy mappát egy másikba.
+labels-slash-label = A „/” nem lehet része egy címke nevének. Ezzel kerül egy címke egy másikba.
+labels-slash-nests = A „/” jellel ez „{ $name }” a következőben: „{ $parent }”.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Hasonló kinézetű perjel használata: „{ $name }”
 labels-proton-folders = Mappák
 labels-proton-labels = Címkék
 

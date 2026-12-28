@@ -25,6 +25,17 @@ pub(super) enum LabelAccounts {
     One(String),
 }
 
+/// What a "/" in the name typed in the label sheet does (`Nimbra::slash_typed`): a label's
+/// name is its path, on every kind of account.
+#[derive(Clone, PartialEq, Debug)]
+pub(super) enum Slash {
+    /// The label goes inside another: `name` inside `parent`, as typed.
+    Nests { name: String, parent: String },
+    /// The label edited would go inside itself ("Orders" as "Orders/Shipped"), which no
+    /// server does.
+    Itself,
+}
+
 impl LabelSheet {
     fn edits(&self) -> bool {
         matches!(self, Self::Edit(_) | Self::EditEvery(_))
@@ -1318,6 +1329,34 @@ impl Nimbra {
         self.open_label_sheet_in(LabelSheet::New { apply: false }, Some(parent), cx);
     }
 
+    /// The inbox of `account` as the path of a label made inside it starts ("INBOX"): as
+    /// its labels there spell it, else as its server takes one there (`Provider::
+    /// inbox_folder`). None where it does not, before the account is connected, and where a
+    /// label is named INBOX itself (inside that one is its own menu's).
+    pub(super) fn inbox_parent(&self, account: &str) -> Option<String> {
+        let labels = self.labels_of(account);
+        if let Some(holder) = nimbra_core::listing::inbox_holder(labels) {
+            return Some(holder.to_string());
+        }
+        let own = labels.iter().filter(|l| l.shared.is_none() && !l.is_tag());
+        if own
+            .into_iter()
+            .any(|l| l.name.eq_ignore_ascii_case("INBOX"))
+        {
+            return None;
+        }
+        self.client_for(Some(account))?.inbox_folder()
+    }
+
+    /// Opens the New label sheet for a label inside the shown account's inbox, picked in
+    /// it: from the menu of the sidebar's Inbox.
+    pub(super) fn open_new_label_in_inbox(&mut self, cx: &mut Context<Self>) {
+        let Some(inbox) = self.inbox_parent(&self.account_id) else {
+            return;
+        };
+        self.open_label_sheet_in(LabelSheet::New { apply: false }, Some(inbox), cx);
+    }
+
     /// Opens the New label sheet from the Labels menu, which also labels the open thread,
     /// or from Move to (`moves`), which moves it there.
     pub(super) fn open_new_label(&mut self, moves: bool, cx: &mut Context<Self>) {
@@ -1389,6 +1428,8 @@ impl Nimbra {
         let input = cx.new(|cx| TextInput::new(cx, &name, t.faint, t.violet));
         let subscription = cx.subscribe(&input, |this, _, event: &InputEvent, cx| match event {
             InputEvent::Enter => this.create_label(cx),
+            // What a "/" typed in it does shows as it is typed (`slash_typed`).
+            InputEvent::Changed => cx.notify(),
             // Tab and Shift-Tab go through the sheet (`SheetStop`).
             InputEvent::Tab => this.sheet_step(SheetStop::Name, 1, cx),
             InputEvent::BackTab => this.sheet_step(SheetStop::Name, -1, cx),
@@ -1429,6 +1470,10 @@ impl Nimbra {
             Some(parent) => format!("{parent}/{own}"),
             None => own,
         };
+        // Said in the sheet, which stays: the server would only refuse it.
+        if self.slash_typed(cx) == Some(Slash::Itself) {
+            return;
+        }
         let apply = match self.label_sheet.clone() {
             LabelSheet::Edit(id) => {
                 self.close_new_label(cx);
@@ -1543,7 +1588,8 @@ impl Nimbra {
                             this.label_new(id, cx);
                         }
                     } else {
-                        this.notice = Some(t!("labels-created", name = short(&name, 30)));
+                        let shown = this.label_shown(&account, &name);
+                        this.notice = Some(t!("labels-created", name = short(shown, 30)));
                     }
                     cx.notify();
                 }
@@ -1562,6 +1608,104 @@ impl Nimbra {
         } else {
             self.apply_label(id, cx);
         }
+    }
+
+    /// The whole name of the label the sheet edits, as it was when it opened.
+    fn sheet_was(&self) -> Option<String> {
+        match &self.label_sheet {
+            LabelSheet::Edit(id) => {
+                (self.labels.iter().find(|l| &l.id == id)).map(|l| l.name.clone())
+            }
+            LabelSheet::EditEvery(name) => Some(name.clone()),
+            LabelSheet::New { .. } => None,
+        }
+    }
+
+    /// What a "/" in the name typed in the sheet does, to say so under it. None without
+    /// one, for a tag (they do not nest), and while an edited label keeps its name.
+    pub(super) fn slash_typed(&self, cx: &App) -> Option<Slash> {
+        if self.sheet_tag() {
+            return None;
+        }
+        let typed = self.new_label.as_ref()?.read(cx).text();
+        let own = typed.trim().trim_matches('/').trim();
+        let (parent, name) = own.rsplit_once('/')?;
+        let whole = match self.label_parent.as_deref() {
+            Some(inside) => format!("{inside}/{own}"),
+            None => own.to_string(),
+        };
+        match self.sheet_was() {
+            Some(was) if was == whole => None,
+            Some(was) if renamed_path(&whole, &was, "").is_some() => Some(Slash::Itself),
+            _ => Some(Slash::Nests {
+                name: name.trim().to_string(),
+                parent: parent.trim().to_string(),
+            }),
+        }
+    }
+
+    /// Puts slashes that only look the same in the sheet's name in place of those typed
+    /// (`nimbra_core::listing::look_alike_slash`), so it is one name; the keys are back in it.
+    pub(super) fn keep_slash(&mut self, cx: &mut Context<Self>) {
+        let Some(input) = self.new_label.clone() else {
+            return;
+        };
+        input.update(cx, |input, cx| {
+            let typed = input.text();
+            let own = typed.trim().trim_matches('/').trim();
+            let name = nimbra_core::listing::look_alike_slash(own);
+            input.set(name, usize::MAX, cx);
+        });
+        self.pending_focus = Some(input.read(cx).focus_handle(cx));
+        cx.notify();
+    }
+
+    /// Under the sheet's name: what the "/" typed in it does (`slash_typed`), and the name
+    /// with one that looks the same, to click.
+    fn slash_note(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let slash = self.slash_typed(cx)?;
+        let folders = self.sheet_folders();
+        let typed = self.new_label.as_ref()?.read(cx).text();
+        let own = typed.trim().trim_matches('/').trim();
+        let look_alike = short(&nimbra_core::listing::look_alike_slash(own), 40);
+        let (says, color) = match &slash {
+            Slash::Itself if folders => (t!("labels-slash-folder"), t.error),
+            Slash::Itself => (t!("labels-slash-label"), t.error),
+            Slash::Nests { name, parent } => (
+                t!(
+                    "labels-slash-nests",
+                    name = short(name, 30),
+                    parent = short(parent, 30)
+                ),
+                t.text2,
+            ),
+        };
+        let offer = t!("labels-slash-look-alike", name = look_alike);
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(dp(6.))
+                .child(
+                    meta(says.clone(), color)
+                        .id("label-slash")
+                        .role(gpui::Role::Status)
+                        .aria_live(gpui::Live::Polite)
+                        .aria_label(says),
+                )
+                .child(
+                    meta(offer.clone(), t.violet)
+                        .id("label-slash-keep")
+                        .map(|d| self.sheet_stop(d, SheetStop::Slash, t, cx))
+                        .a11y_button(offer)
+                        .rounded(dp(6.))
+                        .cursor_pointer()
+                        .press_soft()
+                        .on_click(cx.listener(|this, _, _, cx| this.keep_slash(cx))),
+                )
+                .into_any_element(),
+        )
     }
 
     /// The sheet makes or edits a label of one account on Proton Mail Bridge
@@ -1633,6 +1777,9 @@ impl Nimbra {
             (false, true) => t!("labels-new-folder"),
             (false, false) => t!("labels-new-label"),
         };
+        let slash_note = self.slash_note(t, cx);
+        // A name no server takes: said under it, and nothing to save.
+        let refused = self.slash_typed(cx) == Some(Slash::Itself);
         let confirm = if self.label_sheet.edits() {
             t!("labels-save")
         } else {
@@ -1684,6 +1831,7 @@ impl Nimbra {
                             .text_size(dp(14.))
                             .children(input),
                     )
+                    .children(slash_note)
                     .when_some(self.label_account.clone(), |d, chosen| {
                         d.child(self.account_choice(t, &chosen, cx))
                     })
@@ -1723,7 +1871,9 @@ impl Nimbra {
                                     .id("label-create")
                                     .map(|d| self.sheet_stop(d, SheetStop::Create, t, cx))
                                     .a11y_button(confirm.clone())
-                                    .press_soft()
+                                    .aria_disabled(refused)
+                                    .when(refused, |d| d.opacity(0.5).cursor_default())
+                                    .when(!refused, |d| d.press_soft())
                                     .on_click(cx.listener(|this, _, _, cx| this.create_label(cx))),
                                 "label-create",
                                 true,
@@ -1992,20 +2142,35 @@ impl Nimbra {
         in_scope(labels, None)
     }
 
+    /// The inbox as the sheet's "Nest under" offers it: as the labels it offers spell it
+    /// (`keyboard::inbox_holder`), else one account's own (`inbox_parent`), so the first
+    /// label can go inside it too.
+    fn sheet_inbox(&self) -> Option<String> {
+        let labels = self.nest_labels();
+        let holder = keyboard::inbox_holder(labels.iter().map(|l| l.name.as_str()));
+        if let Some(holder) = holder {
+            return Some(holder.to_string());
+        }
+        match (&self.label_account, &self.label_sheet) {
+            (Some(LabelAccounts::Every), _) | (None, LabelSheet::EditEvery(_)) => None,
+            (Some(LabelAccounts::One(account)), _) => self.inbox_parent(account),
+            // For threads of an account that is not the one shown, whose labels it lists.
+            (None, LabelSheet::New { apply: true })
+                if self.targets_account().as_ref() != Some(&self.account_id) =>
+            {
+                None
+            }
+            (None, _) => self.inbox_parent(&self.account_id),
+        }
+    }
+
     /// The choices of the sheet's "Nest under", in order: none (the top, but on Proton Mail
     /// Bridge), then each label it can go inside, by whole name, with how deep it is and
     /// its own name.
     fn nest_rows(&self) -> Vec<(Option<String>, usize, String)> {
-        let editing = match &self.label_sheet {
-            LabelSheet::Edit(id) => self
-                .labels
-                .iter()
-                .find(|l| &l.id == id)
-                .map(|l| l.name.clone()),
-            LabelSheet::EditEvery(name) => Some(name.clone()),
-            LabelSheet::New { .. } => None,
-        };
+        let editing = self.sheet_was();
         let labels = self.nest_labels();
+        let holder = self.sheet_inbox();
         let none = if self.sheet_folders() {
             t!("labels-no-parent-folder")
         } else {
@@ -2019,7 +2184,7 @@ impl Nimbra {
             vec![(None, 0, none.to_string())]
         };
         rows.extend(
-            nest_choices(&labels, editing.as_deref(), &inbox)
+            nest_choices(&labels, editing.as_deref(), &inbox, holder.as_deref())
                 .into_iter()
                 .filter(|(whole, _, _)| !proton || bridge_nest_ok(whole, editing.as_deref()))
                 .map(
@@ -2035,8 +2200,6 @@ impl Nimbra {
     /// The sheet's "Nest under": the label it goes inside, and, once clicked, every label
     /// it can go inside as a tree (not itself, nor one inside it), to pick from.
     fn nest_under(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let labels = self.nest_labels();
-        let labels = labels.as_slice();
         let (none, glyph) = if self.sheet_folders() {
             (t!("labels-no-parent-folder"), "folder")
         } else {
@@ -2045,7 +2208,8 @@ impl Nimbra {
         let picked = self.label_parent.clone();
         // The inbox labels can be kept inside, by its name; one inside it without its part.
         let inbox = t!("app-view-inbox").to_string();
-        let holder = keyboard::inbox_holder(labels.iter().map(|l| l.name.as_str()));
+        let holder = self.sheet_inbox();
+        let holder = holder.as_deref();
         let is_inbox = |name: &str| holder.is_some_and(|h| h.eq_ignore_ascii_case(name));
         // On Proton Mail Bridge, each one is in its Folders or its Labels: by Nimbra's
         // names for them, with no label at the top to pick.
@@ -3261,18 +3425,22 @@ pub(super) fn bridge_nest_ok(whole: &str, editing: Option<&str>) -> bool {
 /// Every label one can go inside, as a tree: each with its whole name, how far in it is,
 /// and its own part of the name. Not `editing` itself, nor the labels inside it. When
 /// labels are kept inside the inbox, the inbox comes first, named `inbox`, with them
-/// under it: a label can go inside it too.
+/// under it: a label can go inside it too. With none there yet, it does when `offered`: how
+/// the path of a label inside it starts (`Nimbra::sheet_inbox`).
 fn nest_choices(
     labels: &[mail::Label],
     editing: Option<&str>,
     inbox: &str,
+    offered: Option<&str>,
 ) -> Vec<(String, usize, String)> {
     let inside =
         |name: &str| editing.is_some_and(|e| name == e || name.starts_with(&format!("{e}/")));
     let all: Vec<&str> = labels.iter().map(|l| l.name.as_str()).collect();
-    let holder = keyboard::inbox_holder(all.iter().copied());
+    let kept = keyboard::inbox_holder(all.iter().copied());
+    let holder = kept.or(offered);
     let mut names: Vec<&str> = with_holders(all, keyboard::on_bridge(labels))
         .into_iter()
+        .chain(offered.filter(|_| kept.is_none()))
         .filter(|name| !inside(name))
         .collect();
     // As the sidebar lists them: the inbox's first, a parent just before the labels
@@ -3339,7 +3507,7 @@ pub(super) fn pick_tree(labels: &[mail::Label], inbox: &str) -> Vec<PickLabel> {
     let holder = keyboard::inbox_holder(labels.iter().map(|l| l.name.as_str()));
     let proton = keyboard::on_bridge(labels);
     let mut tree: Vec<PickLabel> = Vec::new();
-    for (whole, depth, own) in nest_choices(labels, None, inbox) {
+    for (whole, depth, own) in nest_choices(labels, None, inbox, None) {
         let Some(item) = labels.iter().position(|l| l.name == whole) else {
             continue;
         };
@@ -3401,12 +3569,13 @@ pub(super) fn pick_rows<'a>(
 }
 
 /// `text` as the pickers' search compares it: trimmed, lowercase, without accents
-/// ("Français" is found by "francais").
+/// ("Français" is found by "francais"), a look-alike slash as "/" (`Nimbra::keep_slash`).
 pub(super) fn search_fold(text: &str) -> String {
     use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
     text.trim()
         .nfd()
         .filter(|c| !is_combining_mark(*c))
+        .map(|c| if c == '\u{2215}' { '/' } else { c })
         .collect::<String>()
         .to_lowercase()
 }
@@ -3599,7 +3768,7 @@ mod blocked_tests {
             "Finance/Investing",
             "Finance/Investing/Bonds",
         ]);
-        let tree: Vec<(String, usize, String)> = nest_choices(&all, None, "Inbox");
+        let tree: Vec<(String, usize, String)> = nest_choices(&all, None, "Inbox", None);
         let shown: Vec<(usize, &str)> = tree.iter().map(|(_, d, own)| (*d, own.as_str())).collect();
         // A parent right before the labels inside it, even before "Finance Old".
         assert_eq!(
@@ -3613,7 +3782,7 @@ mod blocked_tests {
                 (0, "Travel"),
             ]
         );
-        let editing: Vec<String> = nest_choices(&all, Some("Finance/Investing"), "Inbox")
+        let editing: Vec<String> = nest_choices(&all, Some("Finance/Investing"), "Inbox", None)
             .into_iter()
             .map(|(whole, _, _)| whole)
             .collect();
@@ -3633,7 +3802,7 @@ mod blocked_tests {
             "INBOX/Receipts",
         ]);
         // The sheet: the inbox first, a label can go inside it, as inside a label.
-        let tree = nest_choices(&all, None, "Inbox");
+        let tree = nest_choices(&all, None, "Inbox", None);
         let shown: Vec<(&str, usize, &str)> = tree
             .iter()
             .map(|(whole, d, own)| (whole.as_str(), *d, own.as_str()))
@@ -3669,7 +3838,7 @@ mod blocked_tests {
         let names = with_holders(named.iter().map(|l| l.name.as_str()).collect(), false);
         assert_eq!(names, ["INBOX", "INBOX/Work"]);
         assert_eq!(
-            nest_choices(&named, None, "Inbox")
+            nest_choices(&named, None, "Inbox", None)
                 .into_iter()
                 .map(|(_, d, own)| (d, own))
                 .collect::<Vec<_>>(),
@@ -3742,7 +3911,7 @@ mod blocked_tests {
             (Some("Labels".into()), "Todo".into())
         );
         assert_eq!(
-            nest_choices(&all, None, "Inbox"),
+            nest_choices(&all, None, "Inbox", None),
             [
                 ("Folders".to_string(), 0, "Folders".to_string()),
                 ("Folders/Receipts".into(), 1, "Receipts".into()),
@@ -3754,7 +3923,7 @@ mod blocked_tests {
         );
         // Not when editing one: it is not inside itself.
         assert!(
-            nest_choices(&all, Some("Folders/Work"), "Inbox")
+            nest_choices(&all, Some("Folders/Work"), "Inbox", None)
                 .iter()
                 .all(|(whole, ..)| !whole.starts_with("Folders/Work"))
         );
@@ -3986,6 +4155,8 @@ pub(crate) fn sheet_bindings() -> Vec<gpui::KeyBinding> {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub(super) enum SheetStop {
     Name,
+    /// The name with a look-alike slash, to put in place of the one typed (`slash_note`).
+    Slash,
     /// The accounts' row (a label made from All inboxes): one stop, ← → pick.
     Accounts,
     /// Nest under: ↑ ↓ pick the label it goes in, Return or Space open or close its list.
@@ -4014,9 +4185,10 @@ impl SheetStops {
 
 impl Nimbra {
     /// The sheet's places, in Tab order, as it shows them now.
-    fn sheet_order(&self) -> Vec<SheetStop> {
+    fn sheet_order(&self, cx: &App) -> Vec<SheetStop> {
         [
             (SheetStop::Name, true),
+            (SheetStop::Slash, self.slash_typed(cx).is_some()),
             (SheetStop::Accounts, self.label_account.is_some()),
             (SheetStop::Nest, !self.sheet_tag()),
             (SheetStop::Color, true),
@@ -4030,7 +4202,7 @@ impl Nimbra {
 
     /// Tab (`by` 1) or Shift-Tab from `from`: the keys to the sheet's next place, round.
     pub(super) fn sheet_step(&mut self, from: SheetStop, by: isize, cx: &mut Context<Self>) {
-        let order = self.sheet_order();
+        let order = self.sheet_order(cx);
         let at = order.iter().position(|s| *s == from).unwrap_or(0) as isize;
         let to = order[(at + by).rem_euclid(order.len() as isize) as usize];
         self.label_picking = false;
@@ -4055,6 +4227,7 @@ impl Nimbra {
         // The controls' corners: the colours' and accounts' rows are rounder.
         let radius = match stop {
             SheetStop::Accounts | SheetStop::Color => 13.,
+            SheetStop::Slash => 6.,
             _ => 10.,
         };
         el.track_focus(&focus)
@@ -4124,7 +4297,7 @@ impl Nimbra {
                 }
                 cx.notify();
             }
-            SheetStop::Name | SheetStop::Cancel | SheetStop::Create => {}
+            SheetStop::Name | SheetStop::Slash | SheetStop::Cancel | SheetStop::Create => {}
         }
     }
 }

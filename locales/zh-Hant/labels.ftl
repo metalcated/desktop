@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail 會保存其顏色；其他帳號則保存在�
 labels-nest-under = 放在其下
 labels-no-parent-folder = 無上層資料夾
 labels-no-parent-label = 無上層標籤
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = 資料夾名稱不能包含「/」。郵件伺服器用它把一個資料夾放進另一個資料夾。
+labels-slash-label = 標籤名稱不能包含「/」。它會把一個標籤放進另一個標籤。
+labels-slash-nests = 使用「/」時，這是「{ $parent }」中的「{ $name }」。
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = 使用外觀相同的斜線：「{ $name }」
 labels-proton-folders = 資料夾
 labels-proton-labels = 標籤
 

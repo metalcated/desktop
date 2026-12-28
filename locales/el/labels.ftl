@@ -50,6 +50,13 @@ labels-color-kept-partly = Το Gmail κρατά το χρώμα της· οι �
 labels-nest-under = Μέσα σε
 labels-no-parent-folder = Χωρίς γονικό φάκελο
 labels-no-parent-label = Χωρίς γονική ετικέτα
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = Το «/» δεν μπορεί να είναι μέρος του ονόματος ενός φακέλου. Οι διακομιστές αλληλογραφίας το χρησιμοποιούν για να βάζουν έναν φάκελο μέσα σε άλλον.
+labels-slash-label = Το «/» δεν μπορεί να είναι μέρος του ονόματος μιας ετικέτας. Βάζει μια ετικέτα μέσα σε άλλη.
+labels-slash-nests = Με το «/», αυτό είναι «{ $name }» μέσα σε «{ $parent }».
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Χρήση κάθετου που μοιάζει ίδια: «{ $name }»
 labels-proton-folders = Φάκελοι
 labels-proton-labels = Ετικέτες
 

@@ -41,7 +41,7 @@ enum Stage {
     Making,
     /// This computer is on no network a phone could reach it on.
     Failed,
-    Code(Code),
+    Code(Box<Code>),
 }
 
 struct Code {
@@ -271,7 +271,7 @@ enum Action {
 fn sample(state: OfferState) -> Stage {
     let drawn = Drawn::of("Nimbra's sample data has no accounts to send to a phone.");
     drawn.map_or(Stage::Failed, |drawn| {
-        Stage::Code(Code {
+        Stage::Code(Box::new(Code {
             offer: None,
             drawn: Rc::new(drawn),
             state,
@@ -284,7 +284,7 @@ fn sample(state: OfferState) -> Stage {
             pairing: None,
             sending: false,
             went: Went::default(),
-        })
+        }))
     })
 }
 
@@ -408,7 +408,7 @@ impl SettingsWindow {
                 });
                 match code {
                     Ok((offer, drawn)) => {
-                        sheet.stage = Stage::Code(Code {
+                        sheet.stage = Stage::Code(Box::new(Code {
                             state: offer.state(),
                             left: offer.time_left().as_secs(),
                             offer: Some(Arc::new(offer)),
@@ -417,7 +417,7 @@ impl SettingsWindow {
                             pairing: None,
                             sending: false,
                             went: Went::default(),
-                        });
+                        }));
                         true
                     }
                     Err(error) => {

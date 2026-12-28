@@ -1093,7 +1093,9 @@ impl Nimbra {
         servers: Servers,
         cx: &mut Context<Self>,
     ) {
-        let microsoft = oauth.as_deref() == Some(crate::microsoft::PROVIDER);
+        // Their sign-in opens their calendars too.
+        let calendars = oauth.as_deref() == Some(crate::microsoft::PROVIDER)
+            || oauth.is_none() && servers.is_gmail();
         match self.settings.accounts.iter_mut().find(|a| a.id == id) {
             Some(entry) => {
                 entry.email = email.clone();
@@ -1127,7 +1129,7 @@ impl Nimbra {
         self.settings.active = id.clone();
         self.save_settings(cx);
         self.close_account_sheet(cx);
-        if microsoft {
+        if calendars {
             self.calendars_with_mail(Some(&id), cx);
         }
         // A connection to it from before (the old password or sign-in) goes.

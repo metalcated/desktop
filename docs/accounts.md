@@ -68,12 +68,16 @@ Outlook.com, Hotmail and Microsoft 365 sign in with Microsoft in the browser (th
 
 ## Calendars of Google and Microsoft
 
-The [calendar](guide.md#calendar) signs in to Google and Microsoft with the same clients in `~/.config/nimbra/oauth.env` as mail does. A Microsoft account added for its mail brings its calendars with it; any other is a sign-in of its own that asks for the calendars alone. Without a client, **Add a calendar** doesn't show that provider. When you build Nimbra yourself:
+The [calendar](guide.md#calendar) signs in to Google and Microsoft with the same clients in `~/.config/nimbra/oauth.env` as mail does. A Microsoft account added for its mail brings its calendars with it; any other is a sign-in of its own that asks for the calendars alone. Without a client, **Add a calendar** doesn't show Microsoft, and asks for an [app password](#google-calendars-with-an-app-password) for Google. When you build Nimbra yourself:
 
 - **Microsoft.** In the [Entra admin center](https://entra.microsoft.com), register an app for "Accounts in any organizational directory and personal Microsoft accounts". Under Authentication, add the platform "Mobile and desktop applications" with `http://localhost`. Its Application (client) ID is `NIMBRA_MICROSOFT_CLIENT_ID`; it needs no secret. Nimbra asks for `Calendars.ReadWrite` and `User.Read` of Microsoft Graph, and the calendars are read and changed there.
-- **Google.** In the project of your OAuth client, enable the **CalDAV API** (it is a different one from the Google Calendar API). Nimbra asks for the `calendar` scope and your address. While the consent screen is in Testing, Google ends each sign-in after 7 days, and the calendar asks you to sign in again; publishing the app ends that, with a warning page to click through until Google has verified it.
+- **Google.** In the project of your OAuth client, enable the **CalDAV API** (it is a different one from the Google Calendar API). Nimbra asks for the `calendar` scope and your address. While the consent screen is in Testing, Google ends each sign-in after 7 days, and the calendar asks you to sign in again; publishing the app ends that, with a warning page to click through until Google has verified it. For your own account alone, choose the user type **Personal** as you set up the consent screen: it takes only the Google account that made the project, with neither the warning nor the 7 days, and can't be changed later.
 
 The refresh token is kept in the keychain, and is not the one of the account's mail. Signing out of a Google account's mail ends all of Nimbra's access at Google, so its calendars then ask you to sign in again too.
+
+### Google calendars with an app password
+
+A Google account can also sign in to its calendars with an app password, the same one as its mail (`Kind::Dav` at `www.google.com/calendar/dav/<address>/user`). No client is needed, they can be changed from Nimbra, and a phone set up from here gets them signed in. Google's current CalDAV address takes only its own sign-in page, and Google calls the one used here deprecated: should it close, Nimbra says that Google did not open the calendars, and the secret link and a client of your own are the ways left. Accounts that can't make app passwords can't use it.
 
 ## Apple Contacts
 
@@ -104,6 +108,6 @@ What goes along: the accounts with their passwords and sign-ins, their signature
 Google is the exception, because a sign-in on Google's page belongs to the app it was made in:
 
 - **A Google mail account that signed in on Google's page** is added on the phone and marked **Sign in**. It asks for Google's page there, or for an app password where the phone's Nimbra has no Google sign-in. A Gmail account that already uses an app password comes over signed in.
-- **Google calendars** ask for Google's page again too. Where the phone's Nimbra has no Google sign-in they are not added, and the phone says so: add them there by their secret address in iCal format.
+- **Google calendars** that signed in on Google's page ask for it again too; those with an app password come signed in. Where the phone's Nimbra has no Google sign-in, the first kind is not added, and the phone says so: add them there by their secret address in iCal format.
 
 If the phone says the computer did not answer, check that both are on the same network, that the network lets its devices reach each other (guest Wi-Fi often does not), and that a firewall on this computer allows Nimbra to take connections. On an iPhone or iPad, Nimbra also needs **Local Network** in the Settings app.

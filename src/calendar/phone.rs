@@ -63,6 +63,10 @@ impl ForPhone {
             microsoft,
         } = self;
         let kept = |source: &Source| match keys.password(&source.id) {
+            // As Google takes it, not in the groups it shows it in.
+            Ok(password) if source.kind.by_app_password() => {
+                password.map(|p| p.split_whitespace().collect())
+            }
             Ok(password) => password,
             Err(error) => {
                 eprintln!("nimbra: a calendar's sign-in could not be read: {error:#}");
@@ -244,6 +248,26 @@ mod tests {
             hidden: true,
         };
         assert_eq!(looks, [family]);
+    }
+
+    #[test]
+    fn a_google_account_with_an_app_password_goes_signed_in() {
+        let mut book = Book::default();
+        let place = Place {
+            home: "https://www.google.com/calendar/dav/jo@gmail.example/".into(),
+            emails: Vec::new(),
+            invites: true,
+        };
+        let address = Url::parse(&format!("{}user", place.home)).unwrap();
+        let (source, _) = book.add_dav(&address, &place, "jo@gmail.example", "Jo", None);
+        assert!(!offered(book.sources(), book.calendars())[0].google);
+        let passwords = Passwords::default();
+        passwords.keep(&source, "abcd efgh ijkl mnop").unwrap();
+        let (sign_ins, _) = for_phone(&book, passwords).read(|_| false, |_| None);
+        let [CalendarSignIn::Dav { password, .. }] = &sign_ins[..] else {
+            panic!("one account");
+        };
+        assert!(*password == Some(CalendarPassword::Own("abcdefghijklmnop".into())));
     }
 
     #[test]

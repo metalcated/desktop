@@ -176,6 +176,14 @@ pub struct Dav {
 impl Dav {
     /// `address` is the server the sign-in is for.
     pub fn new(transport: Arc<dyn Transport>, auth: Auth, address: &Url) -> Self {
+        let auth = match auth {
+            // Google shows an app password in groups of four, and it is copied that way.
+            Auth::Password { user, password } if by_app_password(address) => Auth::Password {
+                user,
+                password: password.split_whitespace().collect(),
+            },
+            auth => auth,
+        };
         Dav {
             transport,
             auth,
@@ -311,7 +319,8 @@ impl Dav {
                 .iter()
                 .any(|(k, v)| k == "dav" && v.contains("calendar-auto-schedule"))
         };
-        let mut sends = invites(&response);
+        // Google sends them whether or not it says so.
+        let mut sends = by_app_password(&address) || invites(&response);
         let Some(own) = answers.first() else {
             return Err(Failure::NoCalendars);
         };
@@ -608,6 +617,9 @@ pub fn addresses(typed: &str, hosts: &[String]) -> Vec<Url> {
     let typed = typed.trim();
     let domain = typed.rsplit_once('@').filter(|_| !typed.contains('/'));
     if let Some((_, domain)) = domain {
+        if of_google(domain) || hosts.iter().any(|host| of_google(host)) {
+            add(of_user(GOOGLE_BY_PASSWORD, typed, "user"));
+        }
         if let Some(known) = known(domain) {
             add(Url::parse(known).ok());
         }
@@ -632,6 +644,34 @@ pub fn addresses(typed: &str, hosts: &[String]) -> Vec<Url> {
         }
     }
     all
+}
+
+/// Google's CalDAV server for an app password. The one it has now takes only a sign-in on
+/// its own page (`book::GOOGLE`); Google calls this one deprecated.
+const GOOGLE_BY_PASSWORD: &str = "https://www.google.com/calendar/dav/";
+
+/// Whether `address` is that of a Google account signed in to with an app password.
+pub fn by_app_password(address: &Url) -> bool {
+    address.as_str().starts_with(GOOGLE_BY_PASSWORD)
+}
+
+/// Whether a mail address's domain, or a mail server, is Google's own.
+pub fn of_google(host: &str) -> bool {
+    let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    ["gmail.com", "googlemail.com", "google.com"]
+        .iter()
+        .any(|own| host == *own || host.ends_with(&format!(".{own}")))
+}
+
+/// What Google has at `base` for the account `user`, by its address.
+pub(crate) fn of_user(base: &str, user: &str, what: &str) -> Option<Url> {
+    let mut url = Url::parse(base).ok()?;
+    url.path_segments_mut()
+        .ok()?
+        .pop_if_empty()
+        .push(user)
+        .push(what);
+    Some(url)
 }
 
 /// The calendar servers of mail providers that keep them somewhere their address does not say.
@@ -1201,6 +1241,12 @@ mod tests {
             ]
         );
         assert_eq!(at("ann@icloud.com", &[])[0], "https://caldav.icloud.com/");
+        // Google's by its address there, also for a domain whose mail it runs.
+        let google = |user: &str| format!("https://www.google.com/calendar/dav/{user}/user");
+        assert_eq!(at("ann@gmail.com", &[])[0], google("ann@gmail.com"));
+        let work = at("ann@example.com", &["imap.gmail.com", "smtp.gmail.com"]);
+        assert_eq!(work[0], google("ann@example.com"));
+        assert!(!at("ann@notgmail.com", &[])[0].contains("google"));
         assert_eq!(
             at("cloud.example.com/remote.php/dav", &[]),
             ["https://cloud.example.com/remote.php/dav"]

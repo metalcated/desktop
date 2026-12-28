@@ -316,10 +316,12 @@ calendar-remove = Remove
 ## Adding calendars
 
 calendar-add = Add a calendar
-# $email (String) - a Microsoft account just added for its mail.
+# $email (String) - a Microsoft or Google account just added for its mail.
 calendar-came-with-mail = The calendars of { $email } are in Calendar.
 # Under the address of a mail account, with the two buttons after it.
 calendar-offer = Its mail is in Nimbra, but not its calendars. Microsoft asks you to allow them once.
+# The same, for a Google account whose mail signs in with an app password.
+calendar-offer-google = Its mail is in Nimbra, but not its calendars. The same app password opens them.
 calendar-offer-add = Add them
 calendar-offer-not-now = No thanks
 calendar-use-login = The calendars of this mail account
@@ -344,6 +346,16 @@ calendar-server-note = The server’s address shows all of the account’s calen
 # In the empty password field, where an account is edited.
 calendar-password-kept = Leave empty to keep it
 calendar-account-note = Many providers want an app password here, made in your account’s security settings.
+# A Google account: what is typed, and the two pages that help with it.
+calendar-google-note = Google takes an app password here, not your Google password. Make one on Google’s page (it needs 2-Step Verification on), then paste it below.
+calendar-google-address = Google address
+calendar-app-password = App password
+# The other ways in, under those fields.
+calendar-google-page = Sign in on Google’s page instead
+calendar-google-by-link = No app password? Add one calendar by its secret link
+calendar-google-link-note = In Google Calendar’s settings, choose your calendar on the left, then copy its “Secret address in iCal format”. A calendar added this way can be read, not changed.
+calendar-google-settings = Open Google Calendar’s settings
+calendar-google-link = Secret address in iCal format
 calendar-link = Link
 calendar-link-note = A link to an .ics file, or one that starts with webcal.
 calendar-calendar-name = Name
@@ -355,6 +367,7 @@ calendar-sign-in = Sign in
 # $user (String) - the account's.
 calendar-sign-in-as = Sign in again as { $user }.
 calendar-need-sign-in = Enter the address and the password.
+calendar-need-whole-address = Enter the whole address, such as you@gmail.com.
 calendar-need-server = A user name alone does not say where to look: enter the server too.
 calendar-need-password = Enter the password.
 calendar-need-user = Enter the address or the user name.
@@ -381,7 +394,8 @@ calendar-browser-said = { $provider } did not complete the sign-in ({ $said }).
 # $user (String) - the address of the account that was meant.
 calendar-browser-other = That was another account. Sign in as { $user }.
 calendar-browser-ended = { $provider } asks you to sign in again.
-calendar-google = Google opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Google Calendar’s settings, copy its secret address in iCal format.
+calendar-google-refused = Google did not take that app password. Make a new one for this account and try again.
+calendar-google-closed = Google did not open this account’s calendars to Nimbra. You can still add one by its secret link.
 calendar-microsoft = Microsoft opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Outlook’s calendar settings, publish it and copy the ICS link.
 
 ## What went wrong

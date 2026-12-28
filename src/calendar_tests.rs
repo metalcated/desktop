@@ -862,8 +862,287 @@ fn a_copy_nobody_registered_offers_no_page() {
     open.press("Button", "Calendar");
     open.press("Button", "Add a calendar");
     assert!(!open.has("Button", "Microsoft 365 or Outlook.com"));
-    assert!(!open.has("Button", "Google Calendar"));
     open.sees("Button", "Another account");
+    // Google's opens a form in place of a page: an app password does there.
+    open.press("Button", "Google Calendar");
+    open.sees("PasswordInput", "App password");
+    assert!(!open.has("Button", "Sign in on Google’s page instead"));
+    assert!(open.cx.opened_url().is_none());
+}
+
+// ---------------------------------------------------- Google, with an app password
+
+const GOOGLE_USER: &str = "PROPFIND /calendar/dav/ann@gmail.com/user";
+
+impl Open<'_> {
+    /// Google knows ann@gmail.com by this app password, and has a lunch of theirs.
+    fn google_takes(&self, password: &str) {
+        let soon = SignedDuration::from_hours(2);
+        self.server
+            .write(&format!("{WORK}a.ics"), &event("a", "Lunch", soon, ""));
+        let mut state = self.server.state.lock().unwrap();
+        state.user = "ann@gmail.com".into();
+        state.password = password.into();
+    }
+
+    /// The mail account signs in at Gmail with an app password, and did before. Its id.
+    fn gmail(&mut self, password: &str) -> String {
+        let id = self.nimbra.update(self.cx, |n, _| {
+            let account = &mut n.settings.accounts[0];
+            account.servers = Some(crate::servers::Servers::gmail("ann@gmail.com"));
+            account.id.clone()
+        });
+        self.passwords.keep_of_mail(&id, password);
+        id
+    }
+
+    /// The row of the mail account in the sheet: the slim sidebar has one of that name too.
+    fn press_mail_account(&mut self) {
+        let tree = self.tree();
+        let sheet = tree.expect("Dialog", "Add a calendar");
+        let own = |n: &A11yNode| n.role() == "Button" && n.label() == Some("me@example.com");
+        let row = tree.descendants(&sheet).into_iter().find(own);
+        press(self.cx, &row.expect("the mail account"));
+        self.cx.run_until_parked();
+    }
+}
+
+#[test]
+fn a_gmail_accounts_app_password_opens_its_calendars() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.google_takes("abcdefghijklmnop");
+    open.gmail("abcd efgh ijkl mnop");
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press_mail_account();
+    open.sees("Button", "Synced at");
+    assert!(!open.over());
+    assert!(open.cx.opened_url().is_none());
+    let asked = open.server.asked();
+    assert_eq!(asked[0], GOOGLE_USER);
+    // The mail's own is used, and no copy of it is made.
+    assert_eq!(open.passwords.names().len(), 1);
+    open.keys("a");
+    open.sees("ListItem", "Lunch");
+
+    // Both ways: what is added here is there.
+    open.keys("c");
+    open.types("Plan the week");
+    open.keys("secondary-enter");
+    open.synced();
+    assert_eq!(open.server.paths().len(), 2);
+    let invites = open.desk(|desk, _| desk.book().sources()[0].invites);
+    assert!(invites, "Google sends the invitations itself");
+}
+
+#[test]
+fn a_gmail_account_from_before_is_offered_its_calendars_with_one_press() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.google_takes("abcdefghijklmnop");
+    let id = open.gmail("abcdefghijklmnop");
+    open.desk(|desk, cx| desk.sync_all(cx));
+    open.synced();
+    // Not by themselves: the user is asked.
+    assert!(open.server.asked().is_empty());
+    open.press("Button", "Calendar");
+    open.press("Button", "Add them");
+    open.sees("Button", "Synced at");
+    assert!(!open.over() && !open.has("Button", "Add them"));
+    assert!(calendar::prefs().with_mail.contains(&id));
+    // Taken off, they are not offered again.
+    open.desk(|desk, cx| {
+        let source = desk.book().sources()[0].id.clone();
+        desk.remove_source(&source, cx);
+        desk.sync_all(cx);
+    });
+    open.synced();
+    assert_eq!(sources(&mut open), 0);
+    assert!(!open.has("Button", "Add them"));
+}
+
+#[test]
+fn a_gmail_accounts_calendars_not_wanted_are_not_offered_again() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.google_takes("abcdefghijklmnop");
+    open.gmail("abcdefghijklmnop");
+    open.press("Button", "Calendar");
+    open.press("Button", "No thanks");
+    assert!(!open.has("Button", "Add them"));
+    assert!(open.server.asked().is_empty());
+    // They can still be added by hand.
+    open.press("Button", "Add a calendar");
+    open.press_mail_account();
+    open.sees("Button", "Synced at");
+    assert_eq!(sources(&mut open), 1);
+}
+
+#[test]
+fn a_gmail_account_brings_its_calendars_and_takes_them_with_it() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.google_takes("abcdefghijklmnop");
+    let id = open.gmail("abcdefghijklmnop");
+    let signs_in = |open: &mut Open, password: &str| {
+        open.passwords.keep_of_mail(&id, password);
+        let (id, password) = (id.clone(), password.to_string());
+        open.nimbra.update(open.cx, |n, cx| {
+            n.keep_imap_account(
+                Some(id),
+                "me@example.com".into(),
+                crate::imap_mail::Credential::Password(password),
+                None,
+                crate::servers::Servers::gmail("ann@gmail.com"),
+                false,
+                cx,
+            )
+            .unwrap();
+        });
+        open.synced();
+    };
+    signs_in(&mut open, "abcdefghijklmnop");
+    let told = "The calendars of me@example.com are in Calendar.";
+    assert_eq!(open.notice(), told);
+    assert_eq!(sources(&mut open), 1);
+    open.press("Button", "Calendar");
+    open.sees("Button", "Synced at");
+    assert!(!open.has("Button", "Add them"));
+
+    // The app password was taken back. The mail gets a new one, and the calendars with it.
+    open.server.state.lock().unwrap().password = "ponmlkjihgfedcba".into();
+    open.keys("secondary-r");
+    open.synced();
+    open.sees("Button", "Sign in");
+    signs_in(&mut open, "ponmlkjihgfedcba");
+    open.press("Button", "Calendar");
+    assert!(!open.has("Button", "Sign in"));
+    open.sees("Button", "Synced at");
+
+    let gone = id.clone();
+    open.nimbra
+        .update(open.cx, |n, cx| n.remove_account(gone, cx));
+    open.synced();
+    assert_eq!(sources(&mut open), 0);
+    assert!(calendar::prefs().with_mail.is_empty());
+}
+
+#[test]
+fn a_refused_app_password_is_asked_for_again_where_it_can_be_made() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.google_takes("abcdefghijklmnop");
+    open.gmail("an old one");
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press_mail_account();
+    // Its address is there already, and the keyboard is in the password.
+    open.sees("Dialog", "Google Calendar");
+    open.sees("Alert", "Google did not take that app password.");
+    open.press("Link", "Make an app password");
+    let page = open.cx.opened_url().unwrap();
+    assert_eq!(page, "https://myaccount.google.com/apppasswords");
+    open.press("PasswordInput", "App password");
+    open.types("guess");
+    open.press("Button", "Add");
+    open.sees("Alert", "Google did not take that app password.");
+    open.press("PasswordInput", "App password");
+    open.keys("secondary-a");
+    open.types("abcd efgh ijkl mnop");
+    open.press("Button", "Add");
+    open.sees("Button", "Synced at");
+    assert!(!open.over());
+    assert_eq!(sources(&mut open), 1);
+}
+
+#[test]
+fn a_google_account_is_added_with_an_app_password_alone() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.google_takes("abcdefghijklmnop");
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Google Calendar");
+    open.types("ann");
+    open.keys("tab");
+    open.types("abcdefghijklmnop");
+    open.press("Button", "Add");
+    open.sees("Alert", "Enter the whole address");
+    open.press("TextInput", "Google address");
+    open.keys("secondary-a");
+    open.types("ann@gmail.com");
+    // Nobody answers: that is what is said, and the form stays.
+    open.server.state.lock().unwrap().offline = true;
+    open.press("Button", "Add");
+    open.sees("Alert", "The server cannot be reached.");
+    open.server.state.lock().unwrap().offline = false;
+    open.press("Button", "Add");
+    open.sees("Button", "Synced at");
+    assert_eq!(open.passwords.kept(), ["abcdefghijklmnop"]);
+
+    // It ends there: the sheet that asks for a new one says where to make it.
+    open.server.state.lock().unwrap().password = "ponmlkjihgfedcba".into();
+    open.keys("secondary-r");
+    open.synced();
+    open.press("Button", "Sign in");
+    open.sees("Link", "Make an app password");
+    open.press("PasswordInput", "App password");
+    open.types("ponmlkjihgfedcba");
+    open.keys("enter");
+    open.synced();
+    open.sees("Button", "Synced at");
+    assert_eq!(open.passwords.kept(), ["ponmlkjihgfedcba"]);
+}
+
+#[test]
+fn a_google_address_among_the_other_accounts_works_too() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    open.google_takes("abcdefghijklmnop");
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Another account");
+    open.types("ann@gmail.com");
+    open.keys("tab");
+    open.types("my own password");
+    open.press("Button", "Add");
+    // The form that says what Google takes, with the address as typed.
+    open.sees("Dialog", "Google Calendar");
+    open.sees("Alert", "Google did not take that app password.");
+    open.keys("secondary-a");
+    open.types("abcdefghijklmnop");
+    open.press("Button", "Add");
+    open.sees("Button", "Synced at");
+    assert_eq!(sources(&mut open), 1);
+}
+
+#[test]
+fn a_google_calendar_is_added_by_its_secret_link() {
+    let mut app = gpui::TestAppContext::single();
+    let mut open = Open::new(&mut app);
+    let file = "/calendar/ical/ann/private-1/basic.ics";
+    let soon = SignedDuration::from_hours(2);
+    open.server.state.lock().unwrap().open = Some(file.into());
+    open.server.write(file, &event("a", "Lunch", soon, ""));
+    open.press("Button", "Calendar");
+    open.press("Button", "Add a calendar");
+    open.press("Button", "Google Calendar");
+    open.press("Button", "No app password?");
+    open.press("Link", "Open Google Calendar’s settings");
+    let page = open.cx.opened_url().unwrap();
+    assert!(page.starts_with("https://calendar.google.com/"), "{page}");
+    open.press("TextInput", "Secret address in iCal format");
+    open.types("not a link");
+    open.press("Button", "Add");
+    open.sees("Alert", "That is not a link to a calendar.");
+    open.keys("secondary-a");
+    open.types(&format!("https://calendar.google.com{file}"));
+    open.press("Button", "Add");
+    open.synced();
+    open.sees("Button", "Synced at");
+    open.keys("a");
+    open.sees("ListItem", "Lunch");
 }
 
 #[test]

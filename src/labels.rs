@@ -260,7 +260,8 @@ impl Nimbra {
     /// `labels` (account, label id): one account's, or every account's by that name. The
     /// engine moves the labels inside it along, on every kind of account; each account's
     /// labels are listed again after, as those inside are renamed (and an IMAP folder's id
-    /// is its name). Folds in the sidebar go with them. Dropped there (`dropped`), Undo is
+    /// is its name). Folds in the sidebar go with them, and so do each account's filters
+    /// (`nimbra_core::filters::follow`). Dropped there (`dropped`), Undo is
     /// offered once it is done.
     pub(super) fn edit_label(
         &mut self,
@@ -271,11 +272,14 @@ impl Nimbra {
         dropped: bool,
         cx: &mut Context<Self>,
     ) {
-        let asked: Vec<(String, String, Arc<mail::Client>)> = labels
+        let asked: Vec<_> = labels
             .into_iter()
             .filter_map(|(account, id)| {
                 let client = self.client_for(Some(&account))?;
-                Some((account, id, client))
+                let filters = self
+                    .store_of(&account)
+                    .map(|store| (store, self.labels_of(&account).to_vec()));
+                Some((account, id, client, filters))
             })
             .collect();
         if asked.is_empty() {
@@ -291,7 +295,7 @@ impl Nimbra {
                     let _working = working;
                     asked
                         .into_iter()
-                        .map(|(account, id, client)| {
+                        .map(|(account, id, client, filters)| {
                             // Renamed, then given its colour where the server keeps it (a
                             // Gmail label keeps its id), then listed again with both.
                             let listed = client
@@ -303,6 +307,13 @@ impl Nimbra {
                                     _ => Ok(()),
                                 })
                                 .and_then(|()| client.labels());
+                            if let (Some((store, before)), Ok(after)) = (filters, &listed)
+                                && let Some(label) = before.iter().find(|l| l.id == id)
+                                && nimbra_core::filters::follow(&store, &before, after, label, &to)
+                                    .is_err()
+                            {
+                                eprintln!("nimbra: the filters could not follow a renamed label");
+                            }
                             let keeps = client.keeps_label_colors();
                             (account, listed, keeps)
                         })

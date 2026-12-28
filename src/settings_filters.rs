@@ -1,7 +1,8 @@
 //! Settings › Filters: each account's filters (`nimbra_core::filters`), and the page that
 //! makes or edits one. The page shows what a filter matches as conditions, as Outlook's
 //! rules have them: a part of the message, how it is compared, and what with; all of them
-//! or any, and exceptions. A filter a search says is kept as that search, any other as its
+//! or any, and exceptions. Each way of comparing has its opposite beside it ("doesn't
+//! contain", `rules::How::is_not`). A filter a search says is kept as that search, any other as its
 //! rule (`nimbra_core::rules`).
 //!
 //! A filter made from a message (Filter messages like this) starts with its sender, offers
@@ -177,7 +178,7 @@ impl FiltersPane {
 /// What is typed in a condition's field, as its values: "a OR b" is either. A pattern and a
 /// search have an "or" of their own.
 fn values_of(field: Field, how: How, typed: &str) -> Vec<String> {
-    let whole = how == How::Pattern || field == Field::Words;
+    let whole = how.plain() == How::Pattern || field == Field::Words;
     let parts: Vec<&str> = if whole {
         vec![typed]
     } else {
@@ -191,7 +192,7 @@ fn values_of(field: Field, how: How, typed: &str) -> Vec<String> {
 fn typed_of(condition: &Condition) -> String {
     match condition.values.as_slice() {
         [one] => one.clone(),
-        several if condition.how == How::Pattern => {
+        several if condition.how.plain() == How::Pattern => {
             let each: Vec<String> = several.iter().map(|v| format!("(?:{v})")).collect();
             each.join("|")
         }
@@ -251,6 +252,37 @@ fn alike(a: Suggested, b: Suggested) -> bool {
     about(a) == about(b)
 }
 
+/// What a condition can be about, in its first list. What has nothing to compare there is
+/// there twice, with it and without it, and has no second list.
+const PARTS: [(Field, Option<How>); 12] = [
+    (Field::From, None),
+    (Field::To, None),
+    (Field::Cc, None),
+    (Field::Recipient, None),
+    (Field::Subject, None),
+    (Field::Body, None),
+    (Field::Text, None),
+    (Field::File, None),
+    (Field::Attachment, Some(How::Has)),
+    (Field::Attachment, Some(How::HasNot)),
+    (Field::Words, Some(How::Has)),
+    (Field::Words, Some(How::HasNot)),
+];
+
+/// Whether a condition about this says how it compares in its first list (`PARTS`).
+fn says_how(field: Field) -> bool {
+    matches!(field, Field::Attachment | Field::Words)
+}
+
+/// A condition's part of the message, as its first list and a filter's line name it.
+fn part_name(field: Field, how: How) -> SharedString {
+    match (field, how) {
+        (Field::Attachment, How::HasNot) => t!("settings-filter-no-attachment"),
+        (Field::Words, How::HasNot) => t!("settings-filter-without-words"),
+        _ => field_name(field),
+    }
+}
+
 /// The part of a message, as the field's list and a filter's line name it.
 fn field_name(field: Field) -> SharedString {
     match field {
@@ -275,12 +307,18 @@ fn how_name(how: How) -> SharedString {
         How::Starts => t!("settings-filter-how-starts"),
         How::Ends => t!("settings-filter-how-ends"),
         How::Pattern => t!("settings-filter-how-pattern"),
+        How::HasNot => t!("settings-filter-how-has-not"),
+        How::IsNot => t!("settings-filter-how-is-not"),
+        How::AtNot => t!("settings-filter-how-at-not"),
+        How::StartsNot => t!("settings-filter-how-starts-not"),
+        How::EndsNot => t!("settings-filter-how-ends-not"),
+        How::PatternNot => t!("settings-filter-how-pattern-not"),
     }
 }
 
 /// What a condition's empty field suggests.
 fn hint(field: Field, how: How) -> SharedString {
-    match (field, how) {
+    match (field, how.plain()) {
         (_, How::Pattern) => t!("settings-filter-pattern-placeholder"),
         (_, How::At) => t!("settings-filter-domain-placeholder"),
         (Field::Words, _) => t!("settings-filter-words-placeholder"),
@@ -294,9 +332,10 @@ fn condition_line(condition: &Condition) -> String {
     let Condition { field, how, values } = condition;
     let what = values.join(&t!("settings-filter-or"));
     match field {
-        Field::Attachment => field_name(*field).to_string(),
+        Field::Attachment => part_name(*field, *how).to_string(),
         // A search says it by itself.
-        Field::Words => what,
+        Field::Words if !how.is_not() => what,
+        Field::Words => format!("{} {what}", part_name(*field, *how)),
         _ => {
             let (field, how) = (field_name(*field), how_name(*how));
             t!(
@@ -1443,16 +1482,20 @@ impl SettingsWindow {
                 .min_w(dp(92.))
                 .child(choice)
         };
-        let fields: Vec<SharedString> = Field::ALL.into_iter().map(field_name).collect();
-        let fields: Vec<&str> = fields.iter().map(|f| f.as_ref()).collect();
-        let at = Field::ALL.iter().position(|f| *f == field).unwrap_or(0);
+        let parts = PARTS.iter();
+        let parts: Vec<SharedString> = parts
+            .map(|(field, how)| part_name(*field, how.unwrap_or_default()))
+            .collect();
+        let parts: Vec<&str> = parts.iter().map(|part| part.as_ref()).collect();
+        let is = |part: &(Field, Option<How>)| part.0 == field && part.1.is_none_or(|h| h == how);
+        let at = PARTS.iter().position(is).unwrap_or(0);
         let part = self.choice_tree(
             t,
             ids.0,
             &t!("settings-filter-part"),
             "",
             false,
-            &fields,
+            &parts,
             None,
             at,
             cx,
@@ -1460,16 +1503,19 @@ impl SettingsWindow {
                 if let Some(edit) = &mut this.filters.edit
                     && let Some(line) = side.of(edit).get_mut(n)
                 {
-                    line.field = Field::ALL[i];
-                    if !line.field.hows().contains(&line.how) {
+                    let (field, how) = PARTS[i];
+                    // "Without" was said by the part it was about: it goes with that.
+                    if says_how(line.field) || !field.hows().contains(&line.how) {
                         line.how = How::Has;
                     }
+                    line.field = field;
+                    line.how = how.unwrap_or(line.how);
                 }
                 this.filter_changed(cx);
             },
         );
         let hows = field.hows();
-        let compared = (hows.len() > 1).then(|| {
+        let compared = (!says_how(field)).then(|| {
             let names: Vec<SharedString> = hows.iter().copied().map(how_name).collect();
             let names: Vec<&str> = names.iter().map(|h| h.as_ref()).collect();
             self.choice_tree(
@@ -1493,7 +1539,7 @@ impl SettingsWindow {
             )
         });
         // A pattern that cannot be read says so while it is typed.
-        let why = (how == How::Pattern)
+        let why = (how.plain() == How::Pattern)
             .then(|| {
                 let rule = Rule {
                     when: vec![line.condition(cx)],
@@ -1507,7 +1553,11 @@ impl SettingsWindow {
             .flatten();
         let typed = (field != Field::Attachment).then(|| {
             input.update(cx, |input, cx| {
-                input.set_label(format!("{} {}", field_name(field), how_name(how)));
+                input.set_label(if says_how(field) {
+                    part_name(field, how).to_string()
+                } else {
+                    format!("{} {}", field_name(field), how_name(how))
+                });
                 input.set_placeholder(&hint(field, how), cx);
             });
             let focus = input.read(cx).focus_handle(cx);
@@ -1516,7 +1566,9 @@ impl SettingsWindow {
                 .rounded(dp(8.))
                 .flex_1()
                 .min_w(dp(130.))
-                .when(how == How::Pattern, |d| d.font_family(crate::theme::MONO))
+                .when(how.plain() == How::Pattern, |d| {
+                    d.font_family(crate::theme::MONO)
+                })
                 .child(div().w_full().child(input.clone()))
                 .child(self.stops.reveal_for(&focus, 8., t))
         });
@@ -1534,15 +1586,8 @@ impl SettingsWindow {
                     .flex()
                     .items_center()
                     .gap(dp(8.))
-                    .child(column(
-                        if field == Field::Attachment {
-                            172.
-                        } else {
-                            140.
-                        },
-                        part,
-                    ))
-                    .children(compared.map(|compared| column(146., compared)))
+                    .child(column(if says_how(field) { 172. } else { 140. }, part))
+                    .children(compared.map(|compared| column(164., compared)))
                     .children(typed)
                     .when(field == Field::Attachment, |d| d.child(div().flex_1()))
                     .child(
@@ -2056,6 +2101,13 @@ mod tests {
             self.cx.run_until_parked();
         }
 
+        /// Keys in the list a control opened, a window of its own.
+        fn pick(&mut self, keys: &str) {
+            let list = self.read(|s, _| s.sig_picker.expect("the list is open").into());
+            self.cx.cx.simulate_keystrokes(list, keys);
+            self.cx.run_until_parked();
+        }
+
         fn types(&mut self, text: &str) {
             self.cx.cx.simulate_input(self.settings.into(), text);
             self.cx.run_until_parked();
@@ -2194,6 +2246,75 @@ mod tests {
         assert_eq!(again[0].rule, None);
         assert_eq!(again[0].query, "subject:invoice OR subject:receipt");
         assert!(again[0].read && !again[0].star);
+    }
+
+    #[test]
+    fn what_mail_must_not_have_is_picked_kept_and_shown_again() {
+        let fake = fake(&[("shop", "Invoice 7"), ("bank", "Statement")]);
+        let mut app = gpui::TestAppContext::single();
+        let mut page = Page::of(&mut app, &fake, &[0]);
+        // "Contains", then what is under it in its list: the same the other way around.
+        page.change(|s, cx| {
+            let line = &mut s.filters.edit.as_mut().unwrap().when[0];
+            (line.field, line.how) = (Field::Subject, How::Has);
+            s.filter_changed(cx);
+        });
+        let input = page.read(|s, _| s.filters.edit.as_ref().unwrap().when[0].input.clone());
+        page.change(move |s, cx| {
+            input.update(cx, |input, cx| {
+                input.set("invoice OR receipt".into(), 0, cx)
+            });
+            s.filter_changed(cx);
+        });
+        assert_eq!(page.found().0, Some(1));
+        page.press("filter-how-0");
+        page.pick("down enter");
+        let words = "Subject doesn’t contain invoice or receipt";
+        assert_eq!(page.says(), words);
+        assert_eq!(page.found(), (Some(0), Some((1, true))), "the bank's alone");
+        page.press("filter-star");
+        page.press("filter-also");
+        page.press("save-filter");
+        let saved = page.saved();
+        assert_eq!(matches_line(&saved[0]), words);
+        let starred = |id: &str| fake.labels_of(id).iter().any(|l| l == "STARRED");
+        assert!(starred("bank") && !starred("shop"));
+        page.press(("edit-filter", 1usize));
+        assert_eq!(page.says(), words);
+    }
+
+    #[test]
+    fn a_part_with_nothing_to_compare_is_there_with_it_and_without_it() {
+        // Each part and way of comparing the engine has is somewhere in the lists, once.
+        for field in Field::ALL {
+            let parts: Vec<_> = PARTS.iter().filter(|(f, _)| *f == field).collect();
+            if says_how(field) {
+                let hows: Vec<How> = parts.iter().filter_map(|(_, how)| *how).collect();
+                assert_eq!(hows, field.hows(), "{field:?}");
+            } else {
+                assert_eq!(parts, [&(field, None)]);
+            }
+        }
+        let line = |field, how, values: &[&str]| condition_line(&condition(field, how, values));
+        assert_eq!(
+            line(Field::Attachment, How::HasNot, &[]),
+            "Has no attachment"
+        );
+        assert_eq!(
+            line(Field::Words, How::Has, &["ship OR sale"]),
+            "ship OR sale"
+        );
+        assert_eq!(
+            line(Field::Words, How::HasNot, &["ship OR sale"]),
+            "Doesn’t have the words ship OR sale"
+        );
+        // Every way of comparing has words of its own.
+        let names: std::collections::HashSet<_> = Field::From
+            .hows()
+            .iter()
+            .map(|how| how_name(*how))
+            .collect();
+        assert_eq!(names.len(), Field::From.hows().len());
     }
 
     #[test]

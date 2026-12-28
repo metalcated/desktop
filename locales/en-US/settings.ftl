@@ -1097,6 +1097,8 @@ settings-filter-text = Subject or text
 settings-filter-file = File name
 settings-filter-attachment = Has an attachment
 settings-filter-words = Has the words
+settings-filter-no-attachment = Has no attachment
+settings-filter-without-words = Doesn’t have the words
 # How it is compared, in its second list: "Subject", "contains", "invoice".
 settings-filter-how-has = contains
 settings-filter-how-is = is
@@ -1104,6 +1106,14 @@ settings-filter-how-at = is at
 settings-filter-how-starts = starts with
 settings-filter-how-ends = ends with
 settings-filter-how-pattern = matches pattern
+# The same, the other way around: "Subject", "doesn't contain", "invoice". With several
+# things after it, mail must have none of them.
+settings-filter-how-has-not = doesn’t contain
+settings-filter-how-is-not = is not
+settings-filter-how-at-not = is not at
+settings-filter-how-starts-not = doesn’t start with
+settings-filter-how-ends-not = doesn’t end with
+settings-filter-how-pattern-not = doesn’t match pattern
 # A condition in words: "Subject contains invoice". { $field } and { $how } are from the lists.
 settings-filter-line = { $field } { $how } { $what }
 # Between things any one of which is enough: "invoice or receipt". Spaces are part of it.

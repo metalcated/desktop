@@ -281,13 +281,7 @@ impl Nimbra {
         };
         let key = self.thread_key(m);
         let subject = m.shown_subject().to_string();
-        // No split: the conversation in the list's place, where its note is.
-        if i != self.selected || self.picked.len() >= 2 || self.list_fills() {
-            self.picked.clear();
-            self.open(i);
-            self.show_list(false, cx);
-            self.open_selected(cx);
-        }
+        self.read_row(i, cx);
         let focus = self.write_note_in(Place::Main(key.clone()), key, subject, cx);
         self.pending_focus = Some(focus);
     }

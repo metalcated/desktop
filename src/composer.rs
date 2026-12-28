@@ -264,6 +264,9 @@ pub(super) enum ComposeKind {
     Forward,
     /// A forward with the message as it arrived attached as a `.eml`, nothing quoted.
     ForwardAsAttachment,
+    /// A reply with the message's own files attached again (`Source::files`). Open, it is a
+    /// `Reply` like any other (`Composer::answer_kind`).
+    ReplyWithAttachments,
 }
 
 impl ComposeKind {
@@ -274,6 +277,14 @@ impl ComposeKind {
         )
     }
 
+    /// Goes back to who wrote the message.
+    fn replies(self) -> bool {
+        matches!(
+            self,
+            ComposeKind::Reply | ComposeKind::ReplyAll | ComposeKind::ReplyWithAttachments
+        )
+    }
+
     /// What an answer of this kind is to the engine (a new message is none: `Reply`).
     pub(super) fn answer(self) -> nimbra_core::composing::Answer {
         use nimbra_core::composing::Answer;
@@ -281,7 +292,9 @@ impl ComposeKind {
             ComposeKind::Forward => Answer::Forward,
             ComposeKind::ForwardAsAttachment => Answer::ForwardAsAttachment,
             ComposeKind::ReplyAll => Answer::ReplyAll,
-            ComposeKind::New | ComposeKind::Reply => Answer::Reply,
+            ComposeKind::New | ComposeKind::Reply | ComposeKind::ReplyWithAttachments => {
+                Answer::Reply
+            }
         }
     }
 }
@@ -588,11 +601,14 @@ impl ReplyChoice {
     }
 }
 
-/// The icon and name of a kind of answer, on the composer's switch and in its menu.
+/// The icon and name of a kind of answer, on the composer's switch and in its menu, and in
+/// a row's menu.
 pub(super) fn answer_label(kind: ComposeKind) -> (&'static str, SharedString) {
     match kind {
         ComposeKind::ReplyAll => ("reply-all", t!("compose-answer-reply-all")),
         ComposeKind::Forward => ("forward", t!("compose-answer-forward")),
+        ComposeKind::ForwardAsAttachment => ("forward", t!("actions-menu-forward-attachment")),
+        ComposeKind::ReplyWithAttachments => ("clip", t!("actions-menu-reply-with-attachments")),
         _ => ("reply", t!("compose-answer-reply")),
     }
 }
@@ -969,9 +985,19 @@ impl Composer {
         }
         self.kept.clear();
         self.edits += 1;
-        self.error = Some(t!("compose-forwarded-gone"));
+        self.error = Some(self.files_gone());
         self.save_failed = false;
         true
+    }
+
+    /// Says that the message its files were read from is gone: the one a reply answers
+    /// (Reply with attachments), or the one forwarded.
+    pub(super) fn files_gone(&self) -> SharedString {
+        if self.answering.is_some() {
+            t!("compose-answered-gone")
+        } else {
+            t!("compose-forwarded-gone")
+        }
     }
 
     /// What was typed, without the signature or the quoted earlier message.
@@ -1403,13 +1429,20 @@ impl Nimbra {
             // answer asked for (`switch_answer`).
             let answering =
                 |source: &Source| open.answered.as_ref().map(Source::key) == Some(source.key());
-            if matches!(
-                kind,
-                ComposeKind::Reply | ComposeKind::ReplyAll | ComposeKind::Forward
-            ) && source.as_ref().is_some_and(answering)
-            {
-                self.switch_answer(kind, cx);
-                return;
+            if let Some(source) = source.as_ref().filter(|source| answering(source)) {
+                match kind {
+                    ComposeKind::Reply | ComposeKind::ReplyAll | ComposeKind::Forward => {
+                        self.switch_answer(kind, cx);
+                        return;
+                    }
+                    ComposeKind::ReplyWithAttachments => {
+                        let files = source.files.clone();
+                        self.switch_answer(ComposeKind::Reply, cx);
+                        self.add_original_files(files, cx);
+                        return;
+                    }
+                    ComposeKind::New | ComposeKind::ForwardAsAttachment => {}
+                }
             }
             self.replace_compose(cx);
         }
@@ -1503,7 +1536,7 @@ impl Nimbra {
                 self.new_message_account()
             } else {
                 source.as_ref().and_then(|s| {
-                    if matches!(kind, ComposeKind::Reply | ComposeKind::ReplyAll)
+                    if kind.replies()
                         && let Some(mail) = self.mails.get(self.selected)
                         && !mail.duplicates.is_empty()
                         && let Some(thread) = s.thread.as_deref()
@@ -1560,7 +1593,7 @@ impl Nimbra {
                 (account, thread)
             });
             self.fill_answer(&mut composer, kind, &source, cx);
-            if matches!(kind, ComposeKind::Reply | ComposeKind::ReplyAll) {
+            if kind.replies() {
                 composer.from = self.reply_from(&source);
                 focus = composer.lines[0].read(cx).focus_handle(cx);
             }
@@ -4553,7 +4586,7 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         use nimbra_core::composing;
-        let reply = matches!(kind, ComposeKind::Reply | ComposeKind::ReplyAll);
+        let reply = kind.replies();
         composer.answering = reply.then(|| source.key());
         // Who "me" is: every address of the account the message is in (in All inboxes,
         // not necessarily the one shown), its own and its aliases.
@@ -4633,6 +4666,29 @@ impl Nimbra {
             composer.chipify(field, true, cx);
         }
         composer.reply = answered.reply;
+        if kind == ComposeKind::ReplyWithAttachments {
+            composer.kept = source.files.clone();
+            if composer.kept.is_empty() {
+                composer.error = Some(t!("compose-no-original-files"));
+            }
+        }
+    }
+
+    /// Reply with attachments on the message the reply being written answers already: its
+    /// files go on it, each once.
+    fn add_original_files(&mut self, files: Vec<mail::Attachment>, cx: &mut Context<Self>) {
+        let Some(composer) = &mut self.compose else {
+            return;
+        };
+        let new: Vec<_> = files
+            .into_iter()
+            .filter(|file| !composer.kept.contains(file))
+            .collect();
+        if !new.is_empty() {
+            composer.kept.extend(new);
+            self.composer_changed(cx);
+        }
+        cx.notify();
     }
 
     /// Makes the reply or forward being written the `kind` of answer its switch picked, or

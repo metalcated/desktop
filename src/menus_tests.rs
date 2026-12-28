@@ -25,17 +25,20 @@ fn right_click(
     shown(nimbra, cx)
 }
 
-/// Picks `action` from the open row menu with ↓ and Return.
+/// Picks `action` from the open row menu with the arrow keys and Return.
 fn choose_row(
     nimbra: &Entity<Nimbra>,
     cx: &mut VisualTestContext,
     menu: gpui::AnyWindowHandle,
     action: RowAction,
 ) {
-    let at = nimbra
-        .read_with(cx, |n, _| n.row_actions.iter().position(|a| *a == action))
+    let to = nimbra
+        .read_with(cx, |n, _| {
+            let at = n.row_actions.iter().position(|a| *a == action)?;
+            Some(RowAction::keys_to(&n.row_actions, at))
+        })
         .expect("the row menu offers it");
-    keys(menu, cx, &format!("{}enter", "down ".repeat(at + 1)));
+    keys(menu, cx, &format!("{to}enter"));
 }
 
 /// The window the open menu takes keys in: its own, or the one it is drawn in
@@ -76,8 +79,7 @@ fn a_rows_menu_stars_it_with_the_arrow_keys_and_return() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     let menu = right_click(&nimbra, cx, 0);
-    // Mark as unread, then Star.
-    keys(menu, cx, "down down enter");
+    choose_row(&nimbra, cx, menu, RowAction::Star);
     assert!(!menu_open(&nimbra, cx));
     assert_eq!(asked_of(&work, "w1"), ["Star"]);
     assert_eq!(rows(&nimbra, cx), ["w1+"]);
@@ -681,13 +683,237 @@ fn a_rows_menu_is_in_named_sections_with_what_removes_it_last() {
     };
     // Each section once, named over its first item.
     let names: Vec<String> = breaks.iter().map(|(_, name)| name.to_string()).collect();
-    assert_eq!(names, ["Mark", "Organize", "Find", "Remove"]);
-    assert_eq!(named(0).as_deref(), Some("Mark"));
+    assert_eq!(names, ["Respond", "Mark", "Organize", "Find", "Remove"]);
+    assert_eq!(named(0).as_deref(), Some("Respond"));
     let filter = actions.iter().position(|a| *a == RowAction::Filter);
     assert!(filter.is_some());
     let last = actions.len() - 2;
     assert!(actions[last..] == [RowAction::ReportSpam, RowAction::Trash]);
     assert_eq!(named(last).as_deref(), Some("Remove"));
+}
+
+/// What is being written in the main window: which answer, to whom, about what, and the
+/// names of the files that go along.
+fn written(
+    nimbra: &Entity<Nimbra>,
+    cx: &mut VisualTestContext,
+) -> Option<(Option<ComposeKind>, String, String, Vec<String>)> {
+    nimbra.read_with(cx, |n, cx| {
+        let composer = n.compose.as_ref()?;
+        let out = composer.outgoing(cx);
+        let files = out.kept.iter().map(|a| a.name.clone()).collect();
+        Some((composer.answer_kind(), out.to, out.subject, files))
+    })
+}
+
+fn attached(message: &str, name: &str, mime: &str) -> mail::Attachment {
+    mail::Attachment {
+        message_id: message.into(),
+        attachment_id: format!("{message}-{name}"),
+        name: name.into(),
+        mime: mime.into(),
+        size: 10,
+        rfc_message_id: None,
+    }
+}
+
+/// What a row's menu offers to answer with.
+fn answers(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<ComposeKind> {
+    nimbra.read_with(cx, |n, _| {
+        let kind = |action: &RowAction| match action {
+            RowAction::Answer(kind) => Some(*kind),
+            _ => None,
+        };
+        n.row_actions.iter().filter_map(kind).collect()
+    })
+}
+
+#[test]
+fn a_rows_menu_answers_the_conversation_it_was_opened_on() {
+    let kinds = [
+        (ComposeKind::Reply, "w2@example.com", "Re: Subject w2"),
+        (ComposeKind::ReplyAll, "w2@example.com", "Re: Subject w2"),
+        (ComposeKind::Forward, "", "Fwd: Subject w2"),
+        (ComposeKind::ForwardAsAttachment, "", "Fwd: Subject w2"),
+    ];
+    // Read ahead already, and not yet: then the answer opens once its messages are here.
+    for (at, read) in (0..kinds.len()).flat_map(|at| [(at, true), (at, false)]) {
+        let (kind, to, subject) = kinds[at];
+        let work = server_with("me@work.example", "w1");
+        work.add(Fake::thread("w2", &["INBOX"], 500));
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+        open_the_top(cx);
+        // Read, and from one person alone: nothing for Reply all to add.
+        let menu = right_click(&nimbra, cx, 1);
+        assert!(!answers(&nimbra, cx).contains(&ComposeKind::ReplyAll));
+        keys(menu, cx, "escape");
+        nimbra.update(cx, |n, _| {
+            let mail = &mut n.mails[1];
+            assert!(mail.loaded);
+            mail.loaded = read;
+            if read {
+                mail.header.cc = vec![mail::Person {
+                    name: "Cc".into(),
+                    address: "cc@example.com".into(),
+                }];
+            }
+        });
+        // Not read yet, nothing says Reply all reaches no one else.
+        let menu = right_click(&nimbra, cx, 1);
+        assert!(
+            answers(&nimbra, cx)
+                == [
+                    ComposeKind::Reply,
+                    ComposeKind::ReplyAll,
+                    ComposeKind::Forward,
+                    ComposeKind::ForwardAsAttachment,
+                ]
+        );
+        choose_row(&nimbra, cx, menu, RowAction::Answer(kind));
+        assert!(!menu_open(&nimbra, cx));
+        let (_, went_to, about, _) = written(&nimbra, cx).expect("an answer opens");
+        assert_eq!((went_to.as_str(), about.as_str()), (to, subject));
+        // Its conversation is the one open, the answer under it.
+        let open = nimbra.read_with(cx, |n, _| n.mails[n.selected].id.clone());
+        assert_eq!(open.as_deref(), Some("w2"));
+    }
+}
+
+#[test]
+fn the_answers_side_by_side_are_one_row_for_the_arrow_keys() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let menu = right_click(&nimbra, cx, 0);
+    let lit = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, cx| match (&n.menu_window, &n.menu_inline) {
+            (Some(window), _) => window.read_with(cx, |m, _| m.active).unwrap(),
+            (_, Some((menu, ..))) => menu.read(cx).active,
+            _ => panic!("no menu"),
+        })
+    };
+    // Reply, Reply all, Forward side by side; Forward as attachment under them.
+    for (pressed, at) in [
+        ("down", 0),
+        ("right", 1),
+        ("right", 2),
+        ("right", 0),
+        ("left", 2),
+        ("down", 3),
+        ("right", 3),
+        ("up", 0),
+        ("down", 3),
+        ("down", 4),
+    ] {
+        keys(menu, cx, pressed);
+        assert_eq!(lit(&nimbra, cx), Some(at), "{pressed}");
+    }
+    // ↑ from them wraps to the last item, and ↓ from there back to the first.
+    keys(menu, cx, "up up up");
+    let last = nimbra.read_with(cx, |n, _| n.row_actions.len() - 1);
+    assert_eq!(lit(&nimbra, cx), Some(last));
+    keys(menu, cx, "down");
+    assert_eq!(lit(&nimbra, cx), Some(0));
+}
+
+#[test]
+fn reply_with_attachments_takes_the_messages_files_along() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    open_the_top(cx);
+    let menu = right_click(&nimbra, cx, 0);
+    // Read, and nothing is attached to it.
+    assert!(!answers(&nimbra, cx).contains(&ComposeKind::ReplyWithAttachments));
+    keys(menu, cx, "escape");
+    nimbra.update(cx, |n, _| {
+        n.mails[0].header.attachments = vec![
+            attached("w1-1", "plan.pdf", "application/pdf"),
+            attached("w1-1", "invite.ics", "text/calendar"),
+        ];
+    });
+    let with_files = RowAction::Answer(ComposeKind::ReplyWithAttachments);
+    let menu = right_click(&nimbra, cx, 0);
+    choose_row(&nimbra, cx, menu, with_files);
+    // A reply like any other, with the file and without the invitation.
+    let reply = |files: &[&str]| {
+        Some((
+            Some(ComposeKind::Reply),
+            "w1@example.com".to_string(),
+            "Re: Subject w1".to_string(),
+            files.iter().map(|f| f.to_string()).collect::<Vec<_>>(),
+        ))
+    };
+    assert!(written(&nimbra, cx) == reply(&["plan.pdf"]));
+    assert_eq!(
+        nimbra.read_with(cx, |n, _| n.compose.as_ref().and_then(|c| c.error.clone())),
+        None
+    );
+    // Taken off, it comes back once with the same item, on the reply already open.
+    let serial = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.serial))
+    };
+    let before = serial(&nimbra, cx);
+    nimbra.update(cx, |n, _| {
+        n.compose.as_mut().expect("the reply").kept.clear();
+    });
+    for _ in 0..2 {
+        let menu = right_click(&nimbra, cx, 0);
+        choose_row(&nimbra, cx, menu, with_files);
+        assert!(written(&nimbra, cx) == reply(&["plan.pdf"]));
+    }
+    assert_eq!(serial(&nimbra, cx), before);
+    // From a message's own menu too.
+    let own = nimbra.read_with(cx, |n, _| {
+        n.message_menu(0)
+            .into_iter()
+            .any(|(a, _, _)| a == MessageAction::ReplyWithAttachments)
+    });
+    assert!(own);
+}
+
+#[test]
+fn the_files_are_those_of_the_newest_message_that_has_any() {
+    let earlier = |name: &str| {
+        let mut earlier = nimbra_core::listing::Earlier::default();
+        if !name.is_empty() {
+            earlier.header.attachments = vec![attached(name, name, "application/pdf")];
+        }
+        earlier
+    };
+    let mut row = nimbra_core::listing::Row {
+        loaded: true,
+        ..Default::default()
+    };
+    row.earlier = vec![earlier(""), earlier("second.pdf"), earlier("first.pdf")].into();
+    let mail = Mail::from(row);
+    let names = |at: usize| {
+        let files = crate::app::original_files(&mail, at);
+        files.into_iter().map(|a| a.name).collect::<Vec<_>>()
+    };
+    // "Thanks" answered after the file: the file, not every one before it.
+    assert_eq!(names(0), ["second.pdf"]);
+    assert_eq!(names(2), ["second.pdf"]);
+    assert_eq!(names(3), ["first.pdf"]);
+}
+
+#[test]
+fn several_picked_conversations_are_not_answered_at_once() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _servers, nimbra, cx) = both_inboxes_picked(&mut app);
+    right_click(&nimbra, cx, 0);
+    assert!(answers(&nimbra, cx).is_empty());
+}
+
+#[test]
+fn a_draft_is_written_on_not_answered() {
+    let fake = Fake::new("me@work.example");
+    fake.add(Fake::thread("d1", &["DRAFT"], 1_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    cx.run_until_parked();
+    right_click(&nimbra, cx, 0);
+    assert!(answers(&nimbra, cx).is_empty());
 }
 
 #[test]
@@ -1084,8 +1310,7 @@ fn in_all_inboxes_each_picked_thread_is_changed_on_its_own_accounts_server() {
     let mut app = gpui::TestAppContext::single();
     let (_one, [work, home], nimbra, cx) = both_inboxes_picked(&mut app);
     let menu = right_click(&nimbra, cx, 0);
-    // Mark as unread, Star, then Done.
-    keys(menu, cx, "down down down enter");
+    choose_row(&nimbra, cx, menu, RowAction::Done);
     assert_eq!(work.asked(), [("w1".to_string(), "Archive".to_string())]);
     assert_eq!(home.asked(), [("h1".to_string(), "Archive".to_string())]);
     assert!(rows(&nimbra, cx).is_empty());

@@ -55,6 +55,8 @@ pub(super) enum MessageAction {
     AiTranslate,
     /// The message as it arrived, attached to a new one (`ComposeKind::ForwardAsAttachment`).
     ForwardAsAttachment,
+    /// A reply that takes its files along (`ComposeKind::ReplyWithAttachments`).
+    ReplyWithAttachments,
     /// The raw RFC 5322 message (.eml), shown in the source viewer (`raw_source.rs`).
     ViewSource,
     /// The link to it (`message_links`), by its Message-ID.
@@ -70,7 +72,10 @@ impl MessageAction {
     /// message on, how it reads, what is seldom wanted, and what removes it.
     fn group(self) -> u8 {
         match self {
-            Self::EditDraft | Self::MarkUnreadFromHere | Self::ForwardAsAttachment => 0,
+            Self::EditDraft
+            | Self::MarkUnreadFromHere
+            | Self::ForwardAsAttachment
+            | Self::ReplyWithAttachments => 0,
             Self::AiSummarize | Self::AiTranslate | Self::TextSize | Self::ToggleLight => 1,
             Self::Print | Self::CopyLink | Self::ViewSource => 2,
             Self::Category
@@ -86,6 +91,8 @@ impl MessageAction {
 /// What a row's right-click menu can do.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum RowAction {
+    /// Opens the conversation and answers its latest message (`answer_row`).
+    Answer(ComposeKind),
     MarkRead,
     MarkUnread,
     Star,
@@ -116,6 +123,8 @@ pub(super) enum RowAction {
 /// order, as in the phones' menu for a conversation.
 #[derive(Clone, Copy, PartialEq)]
 enum RowSection {
+    /// Reply and forward, the first ones side by side (`RowAction::abreast`).
+    Respond,
     /// How it is marked where it is.
     Mark,
     /// Where it goes and how it is kept, and mail like it from now on.
@@ -129,6 +138,7 @@ enum RowSection {
 impl RowSection {
     fn name(self) -> SharedString {
         match self {
+            Self::Respond => t!("actions-menu-section-respond"),
             Self::Mark => t!("actions-menu-section-mark"),
             Self::Organize => t!("actions-menu-section-organize"),
             Self::Find => t!("actions-menu-section-find"),
@@ -141,6 +151,7 @@ impl RowSection {
 impl RowAction {
     fn section(self) -> RowSection {
         match self {
+            Self::Answer(_) => RowSection::Respond,
             Self::MarkRead | Self::MarkUnread | Self::Star | Self::Unstar | Self::Done => {
                 RowSection::Mark
             }
@@ -163,9 +174,35 @@ impl RowAction {
             .is_none_or(|before| section(before) != section(index))
     }
 
+    /// How many of `actions`, the first ones, are buttons side by side, to save room: Reply,
+    /// Reply all and Forward, as in the phones' menu.
+    fn abreast(actions: &[RowAction]) -> usize {
+        let short = |action: &&RowAction| {
+            matches!(
+                action,
+                RowAction::Answer(
+                    ComposeKind::Reply | ComposeKind::ReplyAll | ComposeKind::Forward
+                )
+            )
+        };
+        actions.iter().take_while(short).count()
+    }
+
+    /// The keys that light item `at` of the open menu, from none lit.
+    #[cfg(test)]
+    pub(super) fn keys_to(actions: &[RowAction], at: usize) -> String {
+        let abreast = RowAction::abreast(actions);
+        if at < abreast {
+            format!("down {}", "right ".repeat(at))
+        } else {
+            "down ".repeat(at + 1 - abreast.saturating_sub(1))
+        }
+    }
+
     /// Icon and label for the menu.
     pub(super) fn label(self) -> (&'static str, SharedString) {
         match self {
+            RowAction::Answer(kind) => super::composer::answer_label(kind),
             RowAction::MarkRead => ("mail-open", t!("actions-menu-mark-read")),
             RowAction::MarkUnread => ("mail-dot", t!("actions-menu-mark-unread")),
             RowAction::Star => ("star", t!("actions-menu-star")),
@@ -192,6 +229,9 @@ impl RowAction {
     /// The key that does the same, as a screen reader is told it (empty for none).
     fn key(self) -> SharedString {
         let id = match self {
+            RowAction::Answer(ComposeKind::Reply) => "reply",
+            RowAction::Answer(ComposeKind::ReplyAll) => "reply-all",
+            RowAction::Answer(ComposeKind::Forward) => "forward-message",
             RowAction::MarkRead | RowAction::MarkUnread => "mark-unread",
             RowAction::Star | RowAction::Unstar => "toggle-star",
             RowAction::Done => "mark-done",
@@ -203,7 +243,8 @@ impl RowAction {
             RowAction::Find(super::finder::Related::From) => "find-from",
             RowAction::Find(super::finder::Related::With) => "find-with",
             RowAction::Find(super::finder::Related::Subject) => "find-subject",
-            RowAction::MoveToInbox
+            RowAction::Answer(_)
+            | RowAction::MoveToInbox
             | RowAction::DeleteForever
             | RowAction::OpenInGmail
             | RowAction::CopyLink
@@ -923,6 +964,9 @@ pub(super) struct MenuPopup {
     /// The items with a line over them, starting a group, and the group's name where it has
     /// one (a row's menu; "" in a message's).
     pub(super) breaks: Vec<(usize, SharedString)>,
+    /// A row's menu: how many of its items, the first ones, are side by side
+    /// (`RowAction::abreast`).
+    pub(super) abreast: usize,
     /// Words drawn at the right of each item, dimmed (Files' counts).
     pub(super) trail: Vec<SharedString>,
     /// A message's menu: the row with the light and dark switch (`toggle_light`), and
@@ -1029,6 +1073,18 @@ const MENU_ROW: f32 = 32.;
 const MENU_LINE: f32 = 9.;
 /// That line with the group's name on it: little more than the line alone takes.
 const MENU_SECTION: f32 = 20.;
+
+/// The items side by side at the top of a row's menu, each its icon over its word: the
+/// button's height, the word's size, and the room beside it.
+const MENU_BUTTON: f32 = 46.;
+const MENU_BUTTON_TEXT: f32 = 11.;
+const MENU_BUTTON_PAD: f32 = 6.;
+
+/// How much room a menu's first `count` items take, the first `abreast` side by side.
+fn items_height(count: usize, abreast: usize) -> f32 {
+    let row = if abreast == 0 { 0. } else { MENU_BUTTON };
+    row + count.saturating_sub(abreast) as f32 * MENU_ROW
+}
 
 /// How much room the lines over a menu's groups take (`MenuPopup::breaks`).
 fn lines_height(breaks: &[(usize, SharedString)]) -> f32 {
@@ -2236,6 +2292,17 @@ impl MenuPopup {
             "right" | "left" if self.colors.is_some() => {
                 self.step_color(if keystroke.key == "right" { 1 } else { -1 }, cx)
             }
+            // Along the items side by side.
+            "right" | "left" if self.active.is_some_and(|a| a < self.abreast) => {
+                let by = if keystroke.key == "right" {
+                    1
+                } else {
+                    self.abreast - 1
+                };
+                crate::ui::set_keyboard_focus(true);
+                self.active = self.active.map(|a| (a + by) % self.abreast);
+                cx.notify();
+            }
             "right" if self.active.is_some_and(|a| self.arrows.contains(&a)) => {
                 if let Some(index) = self.active {
                     self.choose(index, window, cx)
@@ -2243,11 +2310,19 @@ impl MenuPopup {
             }
             "down" | "up" if rows > 0 => {
                 let by = if keystroke.key == "down" { 1 } else { rows - 1 };
-                let next = match self.active.and_then(|a| order.iter().position(|i| *i == a)) {
+                // The items side by side are one row: left by ↑ and ↓ from any of them, and
+                // come to at its first (← and → move along it).
+                let at = match self.active.and_then(|a| order.iter().position(|i| *i == a)) {
+                    Some(at) if at < self.abreast && by == 1 => Some(self.abreast - 1),
+                    Some(at) if at < self.abreast => Some(0),
+                    at => at,
+                };
+                let next = match at {
                     Some(at) => (at + by) % rows,
                     None if by == 1 => 0,
                     None => rows - 1,
                 };
+                let next = if next < self.abreast { 0 } else { next };
                 crate::ui::set_keyboard_focus(true);
                 self.active = Some(order[next]);
                 if let Some(picker) = &self.picker {
@@ -2551,17 +2626,23 @@ impl Render for MenuPopup {
             .shadow(popup_shadows(&t));
         let card = match &self.picker {
             Some(picker) => self.draw_picker(picker, card, &t, cx),
-            None => card.children((0..self.items.len()).flat_map(|index| {
-                let named = self.breaks.iter().find(|(at, _)| *at == index);
-                let line = named.map(|(_, name)| section_line(name, &t));
-                let row = match &self.colors {
-                    Some((row, picked, side)) if *row == index => {
-                        self.color_row(index, picked.as_deref(), side, &t, cx)
-                    }
-                    _ => self.row(index, None, None, &t, cx).into_any_element(),
-                };
-                line.into_iter().chain([row])
-            })),
+            None => card
+                .when(self.abreast > 0, |d| {
+                    let named = self.breaks.iter().find(|(at, _)| *at == 0);
+                    d.children(named.map(|(_, name)| section_line(name, &t)))
+                        .child(self.buttons(&t, cx))
+                })
+                .children((self.abreast..self.items.len()).flat_map(|index| {
+                    let named = self.breaks.iter().find(|(at, _)| *at == index);
+                    let line = named.map(|(_, name)| section_line(name, &t));
+                    let row = match &self.colors {
+                        Some((row, picked, side)) if *row == index => {
+                            self.color_row(index, picked.as_deref(), side, &t, cx)
+                        }
+                        _ => self.row(index, None, None, &t, cx).into_any_element(),
+                    };
+                    line.into_iter().chain([row])
+                })),
         };
         div()
             .id("menu-popup")
@@ -2663,6 +2744,55 @@ impl MenuPopup {
             return row;
         }
         row.tooltip(tip(t.dark, format!("{} · {}", label.own, label.note), ""))
+    }
+
+    /// The items side by side (`abreast`), sharing the menu's width.
+    fn buttons(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
+        let button = |index: usize, cx: &mut Context<Self>| {
+            let (icon_name, label, tint) = &self.items[index];
+            let lit = self.active == Some(index);
+            let key = self.keys.get(index).filter(|k| !k.is_empty()).cloned();
+            div()
+                .id(("menu-item", index))
+                .role(gpui::Role::MenuItem)
+                .aria_label(label.clone())
+                .aria_position_in_set(index + 1)
+                .aria_size_of_set(self.items.len())
+                .when_some(key, |d, key| d.aria_keyshortcuts(key))
+                .when(lit, |d| d.bg(t.hover).aria_active_descendant())
+                .when(lit && crate::ui::keyboard_focus(), |d| {
+                    d.relative().child(crate::ui::focus_edge(t, 8.))
+                })
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(dp(0.))
+                .items_center()
+                .justify_center()
+                .gap(dp(3.))
+                .h(dp(MENU_BUTTON))
+                .px(dp(MENU_BUTTON_PAD))
+                .rounded(dp(8.))
+                .cursor_pointer()
+                .child(icon(icon_name, 16., *tint))
+                .child(
+                    div()
+                        .max_w_full()
+                        .truncate()
+                        .text_size(dp(MENU_BUTTON_TEXT))
+                        .line_height(dp(14.))
+                        .child(label.clone()),
+                )
+                .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                    this.hover_row(index, *hovered, cx)
+                }))
+                .press(t)
+                .on_click(cx.listener(move |this, _, window, cx| this.choose(index, window, cx)))
+        };
+        div()
+            .flex()
+            .flex_none()
+            .children((0..self.abreast).map(|index| button(index, cx)))
     }
 
     fn row(
@@ -3143,6 +3273,8 @@ impl Nimbra {
         let mut nowhere = false;
         let mut arrows = Vec::new();
         let mut breaks: Vec<(usize, SharedString)> = Vec::new();
+        // A row's: how many of its first items are side by side.
+        let mut abreast = 0;
         // Words at the right of each item (Files' counts).
         let mut trail: Vec<SharedString> = Vec::new();
         let mut switch = None;
@@ -3413,18 +3545,21 @@ impl Nimbra {
                         && rows.iter().all(|i| self.can_mark_done(*i)));
                 // In sections (`RowSection`). For several, as their toolbar's buttons and the
                 // keys do.
-                let mut actions = vec![
-                    if mails.iter().all(|m| m.unread) {
-                        RowAction::MarkRead
-                    } else {
-                        RowAction::MarkUnread
-                    },
-                    if mails.iter().all(|m| m.starred) {
-                        RowAction::Unstar
-                    } else {
-                        RowAction::Star
-                    },
-                ];
+                let mut actions = Vec::new();
+                if !many {
+                    let answers = self.row_answers(mails[0]);
+                    actions.extend(answers.into_iter().map(RowAction::Answer));
+                }
+                actions.push(if mails.iter().all(|m| m.unread) {
+                    RowAction::MarkRead
+                } else {
+                    RowAction::MarkUnread
+                });
+                actions.push(if mails.iter().all(|m| m.starred) {
+                    RowAction::Unstar
+                } else {
+                    RowAction::Star
+                });
                 if archivable {
                     actions.push(RowAction::Done);
                 }
@@ -3514,6 +3649,7 @@ impl Nimbra {
                     .filter(|&i| RowAction::starts_section(&actions, i))
                     .map(|i| (i, actions[i].section().name()))
                     .collect();
+                abreast = RowAction::abreast(&actions);
                 self.row_actions = actions;
                 items
             }
@@ -3668,7 +3804,17 @@ impl Nimbra {
                 })
                 .fold(0., f32::max);
             let tick = if ticks.is_empty() { 0. } else { TICK_ROOM };
-            let width = MENU_WIDTH.max((longest + MENU_ROW_CHROME + tick).ceil());
+            // Those side by side are as wide as the widest of them.
+            let button = items[..abreast]
+                .iter()
+                .map(|(_, label, _)| {
+                    text_width(label, MENU_BUTTON_TEXT, crate::theme::SANS, cx)
+                        + 2. * MENU_BUTTON_PAD
+                })
+                .fold(0., f32::max);
+            let width = MENU_WIDTH
+                .max((longest + MENU_ROW_CHROME + tick).ceil())
+                .max((button.ceil() + 1.) * abreast as f32 + 2. * (1. + 6.));
             // A label's whole name can be long: the picker cuts it off.
             if picking.is_some() {
                 width.min(PICK_WIDTH)
@@ -3695,7 +3841,7 @@ impl Nimbra {
             } else {
                 0.
             };
-            items.len() as f32 * MENU_ROW + lines_height(&breaks) + colors + 14.
+            items_height(items.len(), abreast) + lines_height(&breaks) + colors + 14.
         };
         let anchored = self
             .menu_anchors
@@ -3924,6 +4070,7 @@ impl Nimbra {
                     active: None,
                     arrows: arrows.clone(),
                     breaks,
+                    abreast,
                     trail,
                     switch,
                     colors,
@@ -4385,6 +4532,13 @@ impl Nimbra {
                 "forward",
                 t!("actions-menu-forward-attachment"),
             ));
+            if files_to_answer(&header).next().is_some() {
+                items.push((
+                    MessageAction::ReplyWithAttachments,
+                    "clip",
+                    t!("actions-menu-reply-with-attachments"),
+                ));
+            }
         }
         if !draft && crate::ai::settings::load().ready() && mail.loaded {
             items.push((
@@ -4811,7 +4965,10 @@ impl Nimbra {
                     })
                 }
                 Some(MessageAction::ForwardAsAttachment) => {
-                    self.forward_message_as_attachment(at, cx)
+                    self.answer_message(at, ComposeKind::ForwardAsAttachment, cx)
+                }
+                Some(MessageAction::ReplyWithAttachments) => {
+                    self.answer_message(at, ComposeKind::ReplyWithAttachments, cx)
                 }
                 Some(MessageAction::ViewSource) => {
                     let host = self
@@ -5023,7 +5180,10 @@ impl Nimbra {
         let (left, top, width) = self.row_box;
         // Under the lines of the sections down to its own.
         let lines = (0..=index).filter(|i| RowAction::starts_section(&self.row_actions, *i));
-        let row_top = top + 7. + index as f32 * MENU_ROW + lines.count() as f32 * MENU_SECTION;
+        let row_top = top
+            + 7.
+            + items_height(index, RowAction::abreast(&self.row_actions))
+            + lines.count() as f32 * MENU_SECTION;
         // After what is busy now (the row menu's click), in the window it was in.
         let this = cx.weak_entity();
         cx.defer(move |cx| {
@@ -5062,6 +5222,43 @@ impl Nimbra {
                 })
             })
             .collect()
+    }
+
+    /// How the conversation of a row's menu can be answered: not a draft nor a message
+    /// waiting to be sent, which are the user's own to finish. Reply all where it reaches
+    /// more people than Reply, or its messages are not here yet to say; with attachments
+    /// where it has any.
+    fn row_answers(&self, mail: &Mail) -> Vec<ComposeKind> {
+        if self.in_scheduled() || self.mailbox.base() == View::Drafts {
+            return Vec::new();
+        }
+        let own = self.own_addresses(self.account_of(mail));
+        let others = if !mail.loaded {
+            // What is here may be from before its latest message.
+            true
+        } else if mail.header.from.address.is_empty() {
+            // Sample mail (`Mail::reply_all`).
+            !mail.reply_all.is_empty()
+        } else {
+            answers_several(&mail.header, |a| {
+                own.iter().any(|o| o.eq_ignore_ascii_case(a))
+            })
+        };
+        let files = if mail.loaded {
+            !Source::latest(mail).files.is_empty()
+        } else {
+            mail.has_attachments == Some(true)
+        };
+        [
+            Some(ComposeKind::Reply),
+            others.then_some(ComposeKind::ReplyAll),
+            Some(ComposeKind::Forward),
+            Some(ComposeKind::ForwardAsAttachment),
+            files.then_some(ComposeKind::ReplyWithAttachments),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     /// Whether a filter can be made from `rows`: received mail, all in one account.
@@ -5119,7 +5316,8 @@ impl Nimbra {
             RowAction::ReportSpam => self.remove_selected(mail::Change::Spam, cx),
             RowAction::Filter => self.filter_like_rows(&self.targets(), cx),
             // Offered for one thread only; the pickers open from `menu_choice`.
-            RowAction::OpenInGmail
+            RowAction::Answer(_)
+            | RowAction::OpenInGmail
             | RowAction::CopyLink
             | RowAction::Note(_)
             | RowAction::Find(_)
@@ -5131,6 +5329,10 @@ impl Nimbra {
     /// Runs one action from a row's right-click menu on that row.
     pub(super) fn row_action(&mut self, row: usize, action: RowAction, cx: &mut Context<Self>) {
         match action {
+            RowAction::Answer(kind) => {
+                self.read_row(row, cx);
+                self.open_compose(kind, cx);
+            }
             RowAction::MarkRead => self.set_unread(row, false, cx),
             RowAction::MarkUnread => self.set_unread(row, true, cx),
             RowAction::Star | RowAction::Unstar => {

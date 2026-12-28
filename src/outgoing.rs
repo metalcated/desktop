@@ -1084,7 +1084,7 @@ impl Nimbra {
                     super::composer::draft_gone_on_send()
                 } else if forwarded_gone && composer.drop_forwarded_files() {
                     // Sent again without them when asked again.
-                    t!("compose-forwarded-gone")
+                    composer.files_gone()
                 } else {
                     t!("sending-not-sent-error", error = error_text(&error))
                 });
@@ -1104,6 +1104,8 @@ impl Nimbra {
                 }
                 let why = if unsure {
                     t!("sending-maybe-sent", subject = subject).to_string()
+                } else if forwarded_gone && job.mail().1.reply.is_some() {
+                    t!("sending-answered-gone", subject = subject).to_string()
                 } else if forwarded_gone {
                     t!("sending-forwarded-gone", subject = subject).to_string()
                 } else if sign_in.is_some() {

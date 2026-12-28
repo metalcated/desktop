@@ -117,6 +117,10 @@ compose-sent-elsewhere = This message was already sent from another device. Keep
 # A forward was not saved or sent: the message it forwards was moved or deleted on the server,
 # so the attachments read from it were taken off.
 compose-forwarded-gone = The forwarded message is no longer on the server, so its attachments were removed. Send your message without them, or forward that message again from where it is now.
+# The same for a reply that took the files of the message it answers along.
+compose-answered-gone = The message you're answering is no longer on the server, so its attachments were removed. Send your reply without them, or reply again from where that message is now.
+# Reply with attachments was picked, and no message of the conversation still has any.
+compose-no-original-files = This conversation has no attachments to include. You can still write your reply.
 
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Paste or write the signature's HTML

@@ -3,15 +3,18 @@
 //! (`nimbra_core::phone_setup`). The code alone gives nothing: once a phone scanned it, the
 //! dialog asks whether to send, with a number that phone shows too, and only a yes reads the
 //! passwords and sends. An account that signs in on Google's page goes without its sign-in,
-//! which belongs to this app alone.
+//! which belongs to this app alone. What the phone has already is not sent again.
+//!
+//! Under it are the phones that did (`phones`), with the accounts each has, waits for or is
+//! not to have.
 
 use std::rc::Rc;
 
 use super::*;
 use anyhow::Context as _;
 use gpui::Role;
-use nimbra_core::accounts::Kind;
-use nimbra_core::phone_setup::{self, Offer, OfferState};
+use nimbra_core::phone_setup::{self, Hello, Offer, OfferState, OnPhone, PairedPhone, Pairing};
+use phones::{Item, items_for};
 use qrcodegen::{QrCode, QrCodeEcc};
 
 /// How often the dialog looks at what the phone does.
@@ -26,6 +29,8 @@ pub(super) struct PhoneSheet {
     stage: Stage,
     /// The accounts and calendars not to send, by id.
     left_out: HashSet<String>,
+    /// The phone whose choices from before `left_out` started from.
+    chosen_for: Option<String>,
     /// What went wrong with the phone before, under the code.
     note: Option<SharedString>,
     /// Which code this is, from 1: what comes for one before it is passed over.
@@ -46,17 +51,41 @@ struct Code {
     /// The offer's state and its seconds left, as last looked at.
     state: OfferState,
     left: u64,
+    /// What the phone that asks said it has.
+    hello: Hello,
+    /// The pairing that goes with what is being sent, until the phone has it or not.
+    pairing: Option<Sent>,
     sending: bool,
     went: Went,
 }
 
 /// What a phone did not get, to say once it has the rest.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct Went {
+pub(in crate::app) struct Went {
     /// The accounts and calendars that went without a sign-in, by address or name.
     pub(super) signed_out: Vec<String>,
     /// Those whose filters could not be read.
     pub(super) without_filters: Vec<String>,
+}
+
+/// A pairing on its way to a phone, with the accounts and calendars that go with it.
+struct Sent {
+    id: String,
+    port: u16,
+    /// Made for this phone just now, so it is nothing without it.
+    new: bool,
+    going: HashSet<String>,
+}
+
+/// How a phone's accounts are listed.
+struct PhoneRow {
+    id: String,
+    name: SharedString,
+    hint: Option<SharedString>,
+    /// The hint asks for something later, and stands out.
+    later: bool,
+    /// Its switch, where there is a choice.
+    on: Option<bool>,
 }
 
 /// A QR code to draw: for each row, where its dark runs start and how long they are, in
@@ -117,21 +146,12 @@ fn clock(seconds: u64) -> String {
     format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
-/// An account, or the calendars of one, that the dialog asks about.
-struct Asked {
-    id: String,
-    name: SharedString,
-    calendar: bool,
-    /// It signs in on Google's page. That sign-in is this app's alone, so it needs one of its
-    /// own on the phone.
-    google: bool,
-}
-
 impl PhoneSheet {
     fn new() -> Self {
         Self {
             stage: Stage::Making,
             left_out: HashSet::new(),
+            chosen_for: None,
             note: None,
             round: 0,
         }
@@ -150,6 +170,45 @@ impl PhoneSheet {
             OfferState::Asking { device, number } => Some((device, number)),
             _ => None,
         }
+    }
+
+    /// What the dialog says of each of `items` to the phone that asks: those it has, those it
+    /// can't have, and the others with their switch. Calendars that go with their mail are
+    /// left to that.
+    fn rows(&self, items: &[Item]) -> Vec<PhoneRow> {
+        let Some(hello) = self.code().map(|code| &code.hello) else {
+            return Vec::new();
+        };
+        let has = |mark: &str| hello.has.contains(mark);
+        let shown = items.iter().filter(|item| item.is_asked(items, has));
+        let rows = shown.map(|item| {
+            let there = has(&item.own.mark);
+            let (hint, later) = if there {
+                (Some(t!("settings-phone-there")), false)
+            } else if item.has_no_way_in(hello.google) {
+                (Some(t!("settings-phone-no-google-calendar")), true)
+            } else {
+                item.hint()
+            };
+            let choice = !there && !item.has_no_way_in(hello.google);
+            PhoneRow {
+                id: item.own.id.clone(),
+                name: item.name.clone(),
+                hint,
+                later,
+                on: choice.then(|| !self.left_out.contains(&item.own.id)),
+            }
+        });
+        rows.collect()
+    }
+
+    /// The accounts and calendars that go with a yes now, by id.
+    fn going(&self, items: &[Item]) -> HashSet<String> {
+        let on = self
+            .rows(items)
+            .into_iter()
+            .filter(|row| row.on == Some(true));
+        on.map(|row| row.id).collect()
     }
 
     fn sending(&self) -> bool {
@@ -217,6 +276,12 @@ fn sample(state: OfferState) -> Stage {
             drawn: Rc::new(drawn),
             state,
             left: phone_setup::LIFETIME.as_secs(),
+            hello: Hello {
+                has: [phone_setup::mail_mark("luan@riangle.com")].into(),
+                google: true,
+                ..Hello::default()
+            },
+            pairing: None,
             sending: false,
             went: Went::default(),
         })
@@ -241,41 +306,35 @@ pub(super) fn on_screen(screen: &str) -> Option<PhoneSheet> {
     })
 }
 
-/// What the sample data's dialog asks about: one of each kind.
-fn sample_accounts() -> Vec<Asked> {
-    let asked = |name: &'static str, calendar, google| Asked {
-        id: name.into(),
-        name: name.into(),
-        calendar,
-        google,
-    };
-    vec![
-        asked("luan@riangle.com", false, false),
-        asked("luan@gmail.com", false, true),
-        asked("Family", true, false),
-    ]
+/// The paired phone whose accounts a screenshot state shows (`SCREENS`).
+pub(super) fn open_on_screen(screen: &str) -> Option<String> {
+    (screen == "settings-phone-device").then(|| "Luan's iPad".to_string())
 }
 
-/// Everything the dialog asks about: the accounts, then the calendars with a sign-in of their
-/// own.
-fn offered(n: &Nimbra, cx: &App) -> Vec<Asked> {
-    if n.is_demo() {
-        return sample_accounts();
+/// The pairing that goes with the accounts: the one the phone has (`known`), or a new one.
+/// Blocking (Keychain).
+fn pair(known: Option<&str>, port: Option<u16>) -> anyhow::Result<Pairing> {
+    let port = match port {
+        Some(port) => port,
+        None => phone_setup::free_port()?,
+    };
+    if let Some(id) = known
+        && let Some(pairing) = Pairing::again(id, port)?
+    {
+        return Ok(pairing);
     }
-    let accounts = n.settings.accounts.iter().map(|account| Asked {
-        id: account.id.clone(),
-        name: account.email.clone().into(),
-        calendar: false,
-        google: account.kind() == Kind::Gmail,
-    });
-    let calendars = n.calendar.desk.read(cx).offered_to_phone();
-    let calendars = calendars.into_iter().map(|calendar| Asked {
-        id: calendar.id,
-        name: calendar.name.into(),
-        calendar: true,
-        google: calendar.google,
-    });
-    accounts.chain(calendars).collect()
+    let pairing = Pairing::new(port)?;
+    phone_setup::keep_pairing(&pairing)?;
+    Ok(pairing)
+}
+
+/// The phone did not get what was sent: a pairing made for it is nothing.
+fn forget(sent: Sent, cx: &App) {
+    if sent.new {
+        cx.background_executor()
+            .spawn(async move { phone_setup::forget_pairing(&sent.id) })
+            .detach();
+    }
 }
 
 /// A switch in the dialog, by its account's or calendar's id.
@@ -354,6 +413,8 @@ impl SettingsWindow {
                             left: offer.time_left().as_secs(),
                             offer: Some(Arc::new(offer)),
                             drawn: Rc::new(drawn),
+                            hello: Hello::default(),
+                            pairing: None,
                             sending: false,
                             went: Went::default(),
                         });
@@ -393,6 +454,16 @@ impl SettingsWindow {
         };
         let (state, left) = (offer.state(), offer.time_left().as_secs());
         if state != code.state {
+            if matches!(state, OfferState::Asking { .. }) {
+                code.hello = offer.hello().unwrap_or_default();
+                // What was left out for this phone before stays so until it is switched on.
+                if let Some(phone) = self.owner.read(cx).pairing_of(&code.hello)
+                    && sheet.chosen_for.as_ref() != Some(&phone.id)
+                {
+                    sheet.chosen_for = Some(phone.id.clone());
+                    sheet.left_out.extend(phone.left_out.iter().cloned());
+                }
+            }
             // The phone that asked is gone, or another asks: a yes was not for it.
             if let OfferState::Asking { device, .. } = &code.state
                 && matches!(state, OfferState::Waiting | OfferState::Asking { .. })
@@ -410,11 +481,48 @@ impl SettingsWindow {
             cx.notify();
         }
         code.left = left;
-        matches!(code.state, OfferState::Waiting | OfferState::Asking { .. })
+        let more = matches!(code.state, OfferState::Waiting | OfferState::Asking { .. });
+        self.settle_pairing(cx);
+        more
+    }
+
+    /// Once it is known whether the phone has what was sent: it is a paired one from then on,
+    /// or its pairing is nothing.
+    fn settle_pairing(&mut self, cx: &mut Context<Self>) {
+        let Some(sheet) = &mut self.phone else {
+            return;
+        };
+        let Stage::Code(code) = &mut sheet.stage else {
+            return;
+        };
+        if matches!(code.state, OfferState::Asking { .. }) && code.sending {
+            return;
+        }
+        let Some(sent) = code.pairing.take() else {
+            return;
+        };
+        match code.state {
+            OfferState::Sent { .. } | OfferState::Unconfirmed { .. } => {
+                let hello = code.hello.clone();
+                self.owner.update(cx, |n, cx| {
+                    n.phone_scanned((sent.id, sent.port), &hello, &sent.going, cx)
+                });
+            }
+            _ => forget(sent, cx),
+        }
     }
 
     /// Closes the dialog, which ends the code: a phone that asks is told no.
     pub(super) fn close_phone_sheet(&mut self, cx: &mut Context<Self>) {
+        // The phone may have it since the last look.
+        if let Some(round) = self.phone.as_ref().map(|sheet| sheet.round) {
+            self.look_at_phone(round, cx);
+        }
+        if let Some(Stage::Code(code)) = self.phone.as_mut().map(|sheet| &mut sheet.stage)
+            && let Some(sent) = code.pairing.take()
+        {
+            forget(sent, cx);
+        }
         self.phone = None;
         self.dialog_closed();
         cx.notify();
@@ -428,27 +536,38 @@ impl SettingsWindow {
             return;
         };
         let round = sheet.round;
-        let nothing = offered(owner, cx)
-            .iter()
-            .all(|a| sheet.left_out.contains(&a.id));
+        let going = sheet.going(&owner.phone_items(cx));
         let Stage::Code(code) = &mut sheet.stage else {
             return;
         };
         let OfferState::Asking { number, .. } = &code.state else {
             return;
         };
-        let (Some(offer), false, false) = (&code.offer, nothing, code.sending) else {
+        let (Some(offer), false) = (&code.offer, code.sending) else {
             return;
         };
         let (offer, number) = (offer.clone(), number.clone());
-        let make = owner.for_phone(&sheet.left_out, cx);
+        let make = owner.for_phone(&going, cx);
+        let known = owner.pairing_of(&code.hello).map(|phone| phone.id.clone());
+        let port = owner.settings.phone_port;
         code.sending = true;
         cx.notify();
         cx.spawn(async move |this, cx| {
             let sent = cx
                 .background_executor()
                 .spawn(async move {
-                    let (settings, sign_ins, went) = make()?;
+                    let (settings, mut sign_ins, went) = make()?;
+                    // Its accounts go all the same: the next scan pairs it.
+                    let pairing = pair(known.as_deref(), port).inspect_err(|error| {
+                        eprintln!("nimbra: the phone could not be paired: {error:#}");
+                    });
+                    sign_ins.pairing = pairing.ok();
+                    let sent = sign_ins.pairing.as_ref().map(|pairing| Sent {
+                        id: pairing.id.clone(),
+                        port: pairing.port,
+                        new: known.as_ref() != Some(&pairing.id),
+                        going,
+                    });
                     // Not an error to show when the phone left meanwhile: the next look says so.
                     if let Err(error) = offer.give(&number, settings, &sign_ins)
                         && offer.state() == OfferState::Expired
@@ -456,24 +575,32 @@ impl SettingsWindow {
                     {
                         return Err(error);
                     }
-                    anyhow::Ok(went)
+                    anyhow::Ok((went, sent))
                 })
                 .await;
             this.update(cx, |this, cx| {
-                let Some(sheet) = this.phone.as_mut().filter(|s| s.round == round) else {
+                let sheet = this.phone.as_mut().filter(|s| s.round == round);
+                let Some(sheet) = sheet.filter(|s| s.code().is_some()) else {
+                    if let Ok((_, Some(sent))) = sent {
+                        forget(sent, cx);
+                    }
                     return;
                 };
                 let Stage::Code(code) = &mut sheet.stage else {
                     return;
                 };
                 match sent {
-                    Ok(went) => code.went = went,
+                    Ok((went, sent)) => {
+                        code.went = went;
+                        code.pairing = sent;
+                    }
                     Err(error) => {
                         code.sending = false;
                         let error = format!("{error:#}");
                         sheet.note = Some(t!("settings-phone-not-sent", error = error));
                     }
                 }
+                this.settle_pairing(cx);
                 cx.notify();
             })
             .ok();
@@ -495,12 +622,16 @@ impl SettingsWindow {
     /// The dialog's controls in their Tab order: each account's switch while a phone asks,
     /// then its buttons. `None` while it is closed.
     pub(super) fn phone_stops(&self, cx: &mut Context<Self>) -> Option<Vec<gpui::FocusHandle>> {
+        if let Some(phone) = self.open_phone(cx) {
+            let rows = paired_rows(&self.owner.read(cx).phone_items(cx), &phone);
+            let mut stops = self.switches(rows, cx);
+            stops.push(self.dialog_buttons[0].clone());
+            return Some(stops);
+        }
         let sheet = self.phone.as_ref()?;
         let mut stops = Vec::new();
         if sheet.asking().is_some() {
-            let all = offered(self.owner.read(cx), cx);
-            let ids: Vec<SharedString> = all.iter().map(|a| tick_id(&a.id)).collect();
-            stops.extend(ids.into_iter().map(|id| self.stops.handle(id, cx)));
+            stops.extend(self.switches(sheet.rows(&self.owner.read(cx).phone_items(cx)), cx));
         }
         stops.push(self.dialog_buttons[0].clone());
         if sheet.action().is_some() {
@@ -520,10 +651,19 @@ impl SettingsWindow {
             None | Some((OfferState::Waiting | OfferState::Expired, _)) => {
                 (t!("settings-phone"), t!("settings-phone-how"))
             }
-            Some((OfferState::Asking { device, .. }, _)) => (
-                t!("settings-phone-ask", device = device),
-                t!("settings-phone-ask-detail"),
-            ),
+            Some((OfferState::Asking { device, .. }, _)) => {
+                let rows = sheet.rows(&self.owner.read(cx).phone_items(cx));
+                match rows.iter().any(|row| row.on.is_some()) {
+                    true => (
+                        t!("settings-phone-ask", device = device),
+                        t!("settings-phone-ask-detail"),
+                    ),
+                    false => (
+                        t!("settings-phone-ask-pair", device = device),
+                        t!("settings-phone-ask-pair-detail"),
+                    ),
+                }
+            }
             Some((OfferState::Sent { device }, went)) => (
                 t!("settings-phone-sent", device = device),
                 sent_detail(went),
@@ -554,69 +694,81 @@ impl SettingsWindow {
         let action = sheet
             .action()
             .map(|action| self.phone_action(t, sheet, action, cx));
-        Some(
-            div()
-                .id("phone-scrim")
-                // It has the keyboard while it is up: the dialog a screen reader hears.
-                .role(Role::AlertDialog)
-                .aria_label(title.clone())
-                .aria_description(detail.clone())
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.close_phone_sheet(cx)))
-                .child(
-                    div()
-                        .id("phone-dialog")
-                        .w(dp(400.))
-                        .max_w(gpui::relative(0.9))
-                        .max_h(gpui::relative(0.94))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(title),
-                        )
-                        .child(div().text_color(t.text2).child(detail))
-                        .children(body)
-                        .children(sheet.note.clone().map(|note| {
-                            meta(note.clone(), t.error)
-                                .id("phone-note")
-                                .role(Role::Alert)
-                                .aria_live(gpui::Live::Assertive)
-                                .aria_label(note)
-                        }))
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [close.into_any_element()].into_iter().chain(action),
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        let note = sheet.note.clone().map(|note| {
+            meta(note.clone(), t.error)
+                .id("phone-note")
+                .role(Role::Alert)
+                .aria_live(gpui::Live::Assertive)
+                .aria_label(note)
+                .into_any_element()
+        });
+        let buttons = [close.into_any_element()].into_iter().chain(action);
+        Some(self.phone_card(
+            t,
+            (title, detail),
+            body.into_iter().chain(note).collect(),
+            buttons.collect(),
+            cx.listener(|this, _: &Dismiss, _, cx| this.close_phone_sheet(cx)),
+        ))
+    }
+
+    /// A dialog about a phone: its title and what it says, `body`, and its buttons.
+    fn phone_card(
+        &self,
+        t: &Theme,
+        (title, detail): (SharedString, SharedString),
+        body: Vec<AnyElement>,
+        buttons: Vec<AnyElement>,
+        close: impl Fn(&Dismiss, &mut Window, &mut App) + 'static,
+    ) -> AnyElement {
+        div()
+            .id("phone-scrim")
+            // It has the keyboard while it is up: the dialog a screen reader hears.
+            .role(Role::AlertDialog)
+            .aria_label(title.clone())
+            .aria_description(detail.clone())
+            .absolute()
+            .inset_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(t.scrim)
+            .occlude()
+            .track_focus(&self.dialog_focus)
+            .on_action(close)
+            .child(
+                div()
+                    .id("phone-dialog")
+                    .w(dp(400.))
+                    .max_w(gpui::relative(0.9))
+                    .max_h(gpui::relative(0.94))
+                    .flex()
+                    .flex_col()
+                    .gap(dp(10.))
+                    .p(dp(24.))
+                    .rounded(dp(16.))
+                    .bg(t.raised)
+                    .border_1()
+                    .border_color(t.border_strong)
+                    .shadow(vec![shadow(
+                        c(0x000000, if t.dark { 0.6 } else { 0.2 }),
+                        24.,
+                        60.,
+                        -10.,
+                    )])
+                    .own_press()
+                    .child(
+                        div()
+                            .text_size(dp(15.))
+                            .line_height(dp(20.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(title),
+                    )
+                    .child(div().text_color(t.text2).child(detail))
+                    .children(body)
+                    .child(crate::ui::dialog_buttons(None, buttons).pt(dp(10.))),
+            )
+            .into_any_element()
     }
 
     /// Send, or a new code.
@@ -629,12 +781,13 @@ impl SettingsWindow {
     ) -> AnyElement {
         let label = match &action {
             Action::Send if sheet.sending() => t!("settings-phone-sending"),
+            Action::Send if sheet.going(&self.owner.read(cx).phone_items(cx)).is_empty() => {
+                t!("settings-phone-pair")
+            }
             Action::Send => t!("settings-phone-send"),
             Action::NewCode(label) => label.clone(),
         };
-        let all = offered(self.owner.read(cx), cx);
-        let nothing = all.iter().all(|a| sheet.left_out.contains(&a.id));
-        let off = matches!(action, Action::Send) && (sheet.sending() || nothing);
+        let off = matches!(action, Action::Send) && sheet.sending();
         button(t, ButtonKind::Primary, &label, None)
             .id("phone-action")
             .a11y_button(label)
@@ -658,57 +811,13 @@ impl SettingsWindow {
         number: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let all = offered(self.owner.read(cx), cx);
-        let sending = sheet.sending();
+        let rows = sheet.rows(&self.owner.read(cx).phone_items(cx));
         let spoken = t!("settings-phone-number", number = number);
-        let rows = all.into_iter().enumerate().map(|(at, asked)| {
-            let on = !sheet.left_out.contains(&asked.id);
-            let id = tick_id(&asked.id);
-            let hint = match (asked.calendar, asked.google) {
-                (false, false) => None,
-                (false, true) => Some(t!("settings-phone-sign-in-there")),
-                (true, false) => Some(t!("settings-phone-calendar")),
-                (true, true) => Some(t!("settings-phone-calendar-sign-in-there")),
-            };
-            // What asks for something later stands out from what does not.
-            let color = if asked.google { t.amber } else { t.text3 };
-            divided(
-                t,
-                at > 0,
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(dp(12.))
-                    .px(dp(12.))
-                    .py(dp(8.))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(dp(0.))
-                            .child(
-                                div()
-                                    .overflow_hidden()
-                                    .whitespace_nowrap()
-                                    .text_ellipsis()
-                                    .child(asked.name.clone()),
-                            )
-                            .children(hint.clone().map(|hint| meta(hint, color))),
-                    )
-                    .child(
-                        switch(t, id.clone(), on)
-                            .aria_label(asked.name)
-                            .when_some(hint, |d, hint| d.aria_description(hint))
-                            .aria_disabled(sending)
-                            .stop(self.stops.get(id, cx).round(10.5), t)
-                            .when(sending, |d| d.opacity(0.5))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.tick_phone_account(&asked.id, cx)
-                            })),
-                    ),
-            )
-        });
-        let rows: Vec<AnyElement> = rows.map(IntoElement::into_any_element).collect();
+        let tick = |this: &mut Self, id: &str, _: bool, cx: &mut Context<Self>| {
+            this.tick_phone_account(id, cx)
+        };
+        let sends = rows.iter().any(|row| row.on.is_some());
+        let rows = self.phone_accounts(t, rows, sheet.sending(), tick, cx);
         div()
             .flex()
             .flex_col()
@@ -728,20 +837,262 @@ impl SettingsWindow {
                     .text_center()
                     .child(number.to_string()),
             )
-            .child(
-                div()
-                    .id("phone-accounts")
-                    .min_h(dp(0.))
-                    .max_h(dp(220.))
-                    .overflow_y_scroll()
-                    .rounded(dp(10.))
-                    .border_1()
-                    .border_color(t.border)
-                    .children(rows),
-            )
-            .child(meta(t!("settings-phone-ask-secrets"), t.text3).flex_none())
+            .child(rows)
+            .when(sends, |d| {
+                d.child(meta(t!("settings-phone-ask-secrets"), t.text3).flex_none())
+            })
             .into_any_element()
     }
+
+    /// A list of accounts and calendars, each with its switch where there is a choice. None
+    /// can be switched while they are `sending`.
+    fn phone_accounts(
+        &self,
+        t: &Theme,
+        rows: Vec<PhoneRow>,
+        sending: bool,
+        tick: impl Fn(&mut Self, &str, bool, &mut Context<Self>) + Copy + 'static,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let rows = rows.into_iter().enumerate().map(|(at, row)| {
+            let id = tick_id(&row.id);
+            // What asks for something later stands out from what does not.
+            let color = if row.later { t.amber } else { t.text3 };
+            let switch = row.on.map(|on| {
+                switch(t, id.clone(), on)
+                    .aria_label(row.name.clone())
+                    .when_some(row.hint.clone(), |d, hint| d.aria_description(hint))
+                    .aria_disabled(sending)
+                    .stop(self.stops.get(id, cx).round(10.5), t)
+                    .when(sending, |d| d.opacity(0.5))
+                    .on_click(cx.listener(move |this, _, _, cx| tick(this, &row.id, !on, cx)))
+            });
+            let line = div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(dp(12.))
+                .px(dp(12.))
+                .py(dp(8.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(dp(0.))
+                        .child(
+                            div()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .child(row.name),
+                        )
+                        .children(row.hint.map(|hint| meta(hint, color))),
+                )
+                .children(switch);
+            divided(t, at > 0, line).into_any_element()
+        });
+        let rows: Vec<AnyElement> = rows.collect();
+        div()
+            .id("phone-accounts")
+            .min_h(dp(0.))
+            .max_h(dp(220.))
+            .overflow_y_scroll()
+            .rounded(dp(10.))
+            .border_1()
+            .border_color(t.border)
+            .children(rows)
+            .into_any_element()
+    }
+
+    /// The switches of `rows`, in their Tab order.
+    fn switches(&self, rows: Vec<PhoneRow>, cx: &mut Context<Self>) -> Vec<gpui::FocusHandle> {
+        let ids = rows.into_iter().filter(|row| row.on.is_some());
+        ids.map(|row| self.stops.handle(tick_id(&row.id), cx))
+            .collect()
+    }
+
+    /// The phones paired with this computer, each with what it has, its accounts and Remove.
+    pub(super) fn paired_phones(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let owner = self.owner.read(cx);
+        let phones = owner.paired_phones();
+        if phones.is_empty() {
+            return None;
+        }
+        let items = owner.phone_items(cx);
+        let rows = phones.into_iter().map(|phone| {
+            let name: SharedString = phone.name.clone().into();
+            let detail = phone_detail(&items, &phone);
+            let (open_id, remove_id) = (
+                SharedString::from(format!("phone-open-{}", phone.id)),
+                SharedString::from(format!("phone-remove-{}", phone.id)),
+            );
+            let (accounts, remove) = (t!("settings-phone-accounts"), t!("settings-phone-remove"));
+            let open = button(t, ButtonKind::Secondary, &accounts, None)
+                .id(open_id.clone())
+                .a11y_button(accounts)
+                .in_row(&name, &detail)
+                .stop(self.stops.get(open_id, cx), t)
+                .press_soft()
+                .on_click({
+                    let id = phone.id.clone();
+                    cx.listener(move |this, _, _, cx| this.open_phone_accounts(&id, cx))
+                });
+            let remove = button(t, ButtonKind::Ghost, &remove, None)
+                .id(remove_id.clone())
+                .a11y_button(remove)
+                .in_row(&name, &detail)
+                .stop(self.stops.get(remove_id, cx), t)
+                .press_soft()
+                .on_click({
+                    let (id, name) = (phone.id.clone(), phone.name.clone());
+                    cx.listener(move |this, _, _, cx| this.ask_remove_phone(&id, &name, cx))
+                });
+            let buttons = div().flex().gap(dp(8.)).child(remove).child(open);
+            row(t, &name, &detail, buttons)
+        });
+        let rows = rows.collect();
+        Some(group(t, Some(&t!("settings-phone-devices")), rows))
+    }
+
+    /// The paired phone whose accounts are shown.
+    fn open_phone(&self, cx: &App) -> Option<PairedPhone> {
+        let id = self.phone_open.as_ref()?;
+        let phones = self.owner.read(cx).paired_phones();
+        phones.into_iter().find(|phone| phone.id == *id)
+    }
+
+    fn open_phone_accounts(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.phone_open = Some(id.to_string());
+        let stop = SharedString::from(format!("phone-open-{id}"));
+        self.dialog_return = Some(self.stops.handle(stop, cx));
+        self.pending_focus = Some(self.dialog_focus.clone());
+        cx.notify();
+    }
+
+    fn close_phone_accounts(&mut self, cx: &mut Context<Self>) {
+        self.phone_open = None;
+        self.dialog_closed();
+        cx.notify();
+    }
+
+    /// A paired phone's accounts: what it has, and a switch for each of the others. A switch
+    /// counts at once, and what is switched on goes when the phone comes.
+    pub(super) fn phone_accounts_dialog(
+        &self,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let phone = self.open_phone(cx)?;
+        let rows = paired_rows(&self.owner.read(cx).phone_items(cx), &phone);
+        let choice = rows.iter().any(|row| row.on.is_some());
+        let detail = match choice {
+            true => t!("settings-phone-device-detail"),
+            false => t!("settings-phone-device-all"),
+        };
+        let tick = |this: &mut Self, id: &str, on: bool, cx: &mut Context<Self>| {
+            if let Some(phone) = this.phone_open.clone() {
+                this.owner
+                    .update(cx, |n, cx| n.want_on_phone(&phone, id, on, cx));
+                cx.notify();
+            }
+        };
+        let list = self.phone_accounts(t, rows, false, tick, cx);
+        let note = choice.then(|| {
+            meta(t!("settings-phone-device-secrets"), t.text3)
+                .flex_none()
+                .into_any_element()
+        });
+        let done = button(t, ButtonKind::Secondary, &t!("settings-phone-done"), None)
+            .id("phone-close")
+            .a11y_button(t!("settings-phone-done"))
+            .map(|b| self.dialog_button(b, 0, t))
+            .press_soft()
+            .on_click(cx.listener(|this, _, _, cx| this.close_phone_accounts(cx)));
+        Some(self.phone_card(
+            t,
+            (phone.name.clone().into(), detail),
+            [list].into_iter().chain(note).collect(),
+            vec![done.into_any_element()],
+            cx.listener(|this, _: &Dismiss, _, cx| this.close_phone_accounts(cx)),
+        ))
+    }
+
+    fn ask_remove_phone(&mut self, id: &str, name: &str, cx: &mut Context<Self>) {
+        self.phone_removing = Some((id.to_string(), name.to_string()));
+        let stop = SharedString::from(format!("phone-remove-{id}"));
+        self.dialog_return = Some(self.stops.handle(stop, cx));
+        self.pending_focus = Some(self.dialog_focus.clone());
+        cx.notify();
+    }
+
+    pub(super) fn phone_remove_dialog(
+        &self,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let (_, name) = self.phone_removing.as_ref()?;
+        fn close(this: &mut SettingsWindow, cx: &mut Context<SettingsWindow>) {
+            this.phone_removing = None;
+            this.dialog_closed();
+            cx.notify();
+        }
+        let question = Question {
+            id: "phone-remove",
+            title: t!("settings-phone-remove-title", device = name),
+            detail: Some(t!("settings-phone-remove-detail")),
+            confirm: t!("settings-phone-remove"),
+            on_cancel: close,
+            on_confirm: |this, cx| {
+                if let Some((id, _)) = this.phone_removing.take() {
+                    this.owner.update(cx, |n, cx| n.remove_phone(&id, cx));
+                }
+                close(this, cx);
+            },
+        };
+        Some(self.question_dialog(t, question, cx))
+    }
+}
+
+/// What a paired phone's dialog says of each account.
+fn paired_rows(items: &[Item], phone: &PairedPhone) -> Vec<PhoneRow> {
+    let rows = items_for(items, phone).into_iter().map(|item| {
+        let stands = phone.stands(&item.own);
+        let (hint, later) = match stands {
+            OnPhone::There => (Some(t!("settings-phone-there")), false),
+            OnPhone::Waiting => (Some(t!("settings-phone-waits")), false),
+            OnPhone::LeftOut | OnPhone::New => item.hint(),
+        };
+        PhoneRow {
+            id: item.own.id.clone(),
+            name: item.name.clone(),
+            hint,
+            later,
+            on: (stands != OnPhone::There).then_some(stands == OnPhone::Waiting),
+        }
+    });
+    rows.collect()
+}
+
+/// What a paired phone has, what waits for it, and since when it is paired.
+fn phone_detail(items: &[Item], phone: &PairedPhone) -> SharedString {
+    let items = items_for(items, phone);
+    let count = |stands: OnPhone| {
+        let such = items
+            .iter()
+            .filter(|item| phone.stands(&item.own) == stands);
+        such.count()
+    };
+    let there = count(OnPhone::There);
+    let mut says = vec![match there == items.len() {
+        true => t!("settings-phone-has-all"),
+        false => t!("settings-phone-has", n = there, all = items.len()),
+    }];
+    let waiting = count(OnPhone::Waiting);
+    if waiting > 0 {
+        says.push(t!("settings-phone-waiting", n = waiting));
+    }
+    let since = crate::when::millis(phone.since * 1000, crate::when::DAY_MONTH_YEAR);
+    says.push(t!("settings-phone-since", date = since));
+    says.join(" ").into()
 }
 
 /// The code and how long it still works.

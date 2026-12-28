@@ -4,6 +4,7 @@
 use super::*;
 use crate::app::app_tests::{launched_with, sent, server_with, undo_time, wait, write_new};
 use gpui::{VisualTestContext, WindowHandle};
+use nimbra_core::phone_setup::{self, Hello};
 
 /// ⌘, in the app's window: the Settings window.
 fn open_settings(
@@ -3654,16 +3655,29 @@ fn encrypted_dns_asks_the_server_picked_or_the_users_own_once_its_address_is_sav
     assert_eq!(field(cx), "tls://dns.example.net");
 }
 
-/// A phone that scanned `code`: what the computer gives it, once it answers.
-fn phone(
-    code: String,
-) -> std::thread::JoinHandle<
+type Phone = std::thread::JoinHandle<
     Result<nimbra_core::phone_setup::Received, nimbra_core::phone_setup::SetupError>,
-> {
+>;
+
+/// A phone that scanned `code`: what the computer gives it, once it answers.
+fn phone(code: String) -> Phone {
+    phone_with(code, phone_that_has(&[]))
+}
+
+fn phone_with(code: String, hello: Hello) -> Phone {
     std::thread::spawn(move || {
         let never = std::sync::atomic::AtomicBool::new(false);
-        nimbra_core::phone_setup::receive(&code, "Jo's phone", &never, |_| {})
+        nimbra_core::phone_setup::receive(&code, &hello, &never, |_| {})
     })
+}
+
+/// What a phone with these mail accounts says of itself.
+fn phone_that_has(emails: &[&str]) -> Hello {
+    let marks = emails.iter().map(|email| phone_setup::mail_mark(email));
+    Hello {
+        has: marks.collect(),
+        ..Hello::named("Jo's phone")
+    }
 }
 
 /// The dialog's looks at the phone, until `what` is there: the phone is on a clock of its own.
@@ -3776,8 +3790,212 @@ fn a_phone_told_no_gets_nothing_and_its_code_is_over() {
     assert_ne!(next, code);
 }
 
+/// Keeps the app going until `what` is there: the phones are on a clock of their own.
+fn until_phones<T>(
+    nimbra: &Entity<Nimbra>,
+    cx: &mut VisualTestContext,
+    what: impl Fn(&Nimbra) -> Option<T>,
+) -> T {
+    let end = Instant::now() + Duration::from_secs(20);
+    loop {
+        cx.executor().advance_clock(Duration::from_millis(500));
+        cx.run_until_parked();
+        if let Some(found) = nimbra.read_with(cx, |n, _| what(n)) {
+            return found;
+        }
+        assert!(Instant::now() < end, "it did not come");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// A paired phone that is opened, with this: what waited for it, if anything did.
+fn phone_opened(
+    computer: &phone_setup::PairedComputer,
+    before: Hello,
+    after: Hello,
+) -> std::thread::JoinHandle<Option<phone_setup::Received>> {
+    let computer = computer.clone();
+    std::thread::spawn(move || {
+        let never = std::sync::atomic::AtomicBool::new(false);
+        let mut got = None;
+        let end = Instant::now() + Duration::from_secs(15);
+        // The computer starts listening in its own time.
+        while phone_setup::collect(&computer, &before, &never, |received| {
+            got = Some(received);
+            after.clone()
+        })
+        .is_err()
+        {
+            assert!(Instant::now() < end, "the computer did not answer");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        got
+    })
+}
+
 #[test]
-fn a_click_beside_the_code_leaves_it_up_and_nothing_can_be_sent_with_every_switch_off() {
+fn an_account_added_later_goes_to_the_paired_phones_the_user_picks() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+        server_with("me@old.example", "o1"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    for id in &ids {
+        nimbra_core::servers::store_password(id, "secret").unwrap();
+    }
+    // The third is added later.
+    let later = nimbra.update(cx, |n, cx| {
+        cx.notify();
+        n.settings.accounts.pop().unwrap()
+    });
+    let settings = open_settings(&nimbra, cx);
+    let code = phone_code(settings, cx);
+    let scans = phone_with(code, phone_that_has(&["me@work.example"]));
+    until(settings, cx, |sheet| sheet.number());
+    press_dialog(settings, cx, 1);
+    until(settings, cx, |sheet| sheet.went());
+    let received = scans.join().unwrap().expect("the phone has them");
+    // What the phone had already did not go again.
+    let backup = nimbra_core::backup::Backup::read(&received.settings).unwrap();
+    let emails: Vec<&str> = backup.accounts.iter().map(|a| a.email.as_str()).collect();
+    assert_eq!(emails, ["me@home.example"]);
+    let pairing = received.sign_ins.pairing.expect("the phone is paired");
+    let computer = phone_setup::PairedComputer::of(&pairing);
+    let paired = until_phones(&nimbra, cx, |n| n.settings.paired_phones.first().cloned());
+    assert_eq!(
+        (&paired.id, paired.name.as_str()),
+        (&pairing.id, "Jo's phone")
+    );
+    assert!(!paired.came_back);
+    keys(settings, cx, "escape");
+
+    // It is opened again: it has both, nothing waits, and nothing listens after.
+    let both = || phone_that_has(&["me@work.example", "me@home.example"]);
+    let opened = phone_opened(&computer, both(), both());
+    until_phones(&nimbra, cx, |n| {
+        let phone = &n.settings.paired_phones[0];
+        (phone.came_back && !n.phones.listens()).then_some(())
+    });
+    assert!(opened.join().unwrap().is_none());
+    assert!(nimbra.read_with(cx, |n, _| n.confirm.is_none()));
+
+    // A new account: the user is asked, once, and says yes.
+    let id = later.id.clone();
+    nimbra.update(cx, |n, cx| {
+        n.settings.accounts.push(later);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let asks = |n: &Nimbra| matches!(&n.confirm, Some(crate::app::Ask::SendToPhones(new)) if new.len() == 1);
+    assert!(nimbra.read_with(cx, |n, _| asks(n)));
+    nimbra.update(cx, |n, cx| n.confirm_yes(cx));
+    cx.run_until_parked();
+    let waits = |n: &Nimbra| n.settings.paired_phones[0].waiting.contains(&id);
+    assert!(nimbra.read_with(cx, |n, _| waits(n) && n.confirm.is_none()));
+    let all = phone_that_has(&["me@work.example", "me@home.example", "me@old.example"]);
+    let opened = phone_opened(&computer, both(), all);
+    until_phones(&nimbra, cx, |n| {
+        n.settings.paired_phones[0].waiting.is_empty().then_some(())
+    });
+    let received = opened.join().unwrap().expect("it waited for the phone");
+    let backup = nimbra_core::backup::Backup::read(&received.settings).unwrap();
+    let emails: Vec<&str> = backup.accounts.iter().map(|a| a.email.as_str()).collect();
+    assert_eq!(emails, ["me@old.example"]);
+    assert_eq!(received.sign_ins.accounts.len(), 1);
+    assert_eq!(saved().paired_phones[0].has.len(), 3);
+    until_phones(&nimbra, cx, |n| (!n.phones.listens()).then_some(()));
+    assert!(nimbra.read_with(cx, |n, _| n.confirm.is_none()));
+
+    // Removed: its key is gone, and so is its row.
+    press(
+        settings,
+        cx,
+        SharedString::from(format!("phone-remove-{}", pairing.id)),
+        "space",
+    );
+    assert_eq!(saved().paired_phones.len(), 1, "it asks first");
+    press_dialog(settings, cx, 1);
+    assert!(saved().paired_phones.is_empty());
+    until_phones(&nimbra, cx, |_| {
+        let key = phone_setup::stored_pairing(&pairing.id).unwrap();
+        key.is_none().then_some(())
+    });
+}
+
+#[test]
+fn an_account_not_wanted_on_a_phone_stays_off_until_it_is_switched_on() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    nimbra.update(cx, |n, cx| {
+        let phone = phone_setup::PairedPhone {
+            id: "ab".repeat(12),
+            name: "Jo's phone".into(),
+            has: phone_that_has(&["me@work.example"]).has,
+            came_back: true,
+            ..Default::default()
+        };
+        n.settings.paired_phones = vec![phone];
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| matches!(
+        &n.confirm,
+        Some(crate::app::Ask::SendToPhones(_))
+    )));
+    // Not now, with Escape.
+    nimbra.update(cx, |n, cx| assert!(n.dismiss_confirm(cx)));
+    cx.run_until_parked();
+    let phone = |cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.settings.paired_phones[0].clone())
+    };
+    assert!(phone(cx).left_out.contains(&ids[1]) && phone(cx).waiting.is_empty());
+    nimbra.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    assert!(
+        nimbra.read_with(cx, |n, _| n.confirm.is_none()),
+        "asked once"
+    );
+
+    // Its dialog has a switch for that one alone.
+    let settings = open_settings(&nimbra, cx);
+    settings
+        .update(cx, |s, _, cx| s.show(Tab::Accounts, None, cx))
+        .unwrap();
+    cx.run_until_parked();
+    let open = SharedString::from(format!("phone-open-{}", "ab".repeat(12)));
+    press(settings, cx, open, "space");
+    let stops = settings.update(cx, |s, _, cx| s.phone_stops(cx).unwrap().len());
+    assert_eq!(stops.unwrap(), 2, "one switch, and Done");
+    let switch = SharedString::from(format!("phone-account-{}", ids[1]));
+    press(settings, cx, switch.clone(), "space");
+    assert!(phone(cx).waiting.contains(&ids[1]) && phone(cx).left_out.is_empty());
+    press(settings, cx, switch, "space");
+    assert!(phone(cx).waiting.is_empty() && phone(cx).left_out.contains(&ids[1]));
+    keys(settings, cx, "escape");
+    let closed = settings.read_with(cx, |s, _| s.phone_open.is_none());
+    assert!(closed.unwrap());
+
+    // The account goes from here: so does what was said of it.
+    nimbra.update(cx, |n, cx| {
+        n.settings.accounts.pop();
+        cx.notify();
+    });
+    until_phones(&nimbra, cx, |n| {
+        n.settings.paired_phones[0]
+            .left_out
+            .is_empty()
+            .then_some(())
+    });
+}
+
+#[test]
+fn a_click_beside_the_code_leaves_it_up_and_with_every_switch_off_the_phone_is_only_paired() {
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     let settings = open_settings(&nimbra, cx);
@@ -3796,12 +4014,11 @@ fn a_click_beside_the_code_leaves_it_up_and_nothing_can_be_sent_with_every_switc
         "space",
     );
     press_dialog(settings, cx, 1);
-    assert!(
-        settings
-            .read_with(cx, |s, _| s.phone.as_ref().unwrap().went().is_none())
-            .unwrap()
-    );
-    assert!(!asks.is_finished());
-    keys(settings, cx, "escape");
-    assert!(asks.join().unwrap().is_err());
+    until(settings, cx, |sheet| sheet.went());
+    let received = asks.join().unwrap().unwrap();
+    let backup = nimbra_core::backup::Backup::read(&received.settings).unwrap();
+    assert!(backup.accounts.is_empty() && received.sign_ins.accounts.is_empty());
+    assert!(received.sign_ins.pairing.is_some());
+    let phone = until_phones(&nimbra, cx, |n| n.settings.paired_phones.first().cloned());
+    assert!(phone.left_out.contains(&ids[0]) && phone.has.is_empty());
 }

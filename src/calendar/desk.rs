@@ -343,7 +343,7 @@ impl Desk {
         &self.book
     }
 
-    /// The accounts and links a phone set up from here can have, to ask about.
+    /// The accounts and links a phone set up from here can have.
     pub fn offered_to_phone(&self) -> Vec<Offered> {
         super::phone::offered(self.book.sources(), self.book.calendars())
     }

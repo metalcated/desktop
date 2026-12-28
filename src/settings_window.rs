@@ -38,6 +38,7 @@ mod settings_openpgp;
 // Settings › Accounts › Set up your phone: a QR code that Nimbra on a phone scans.
 #[path = "settings_phone.rs"]
 mod settings_phone;
+pub(super) use settings_backup::{ForPhone, listed};
 #[path = "settings_smime.rs"]
 mod settings_smime;
 #[path = "settings_theme_json.rs"]
@@ -111,6 +112,8 @@ const SCREENS: &[(&str, Tab)] = &[
     ("settings-phone", Tab::Accounts),
     ("settings-phone-ask", Tab::Accounts),
     ("settings-phone-sent", Tab::Accounts),
+    ("settings-phone-devices", Tab::Accounts),
+    ("settings-phone-device", Tab::Accounts),
     ("settings-smime", Tab::Accounts),
     ("settings-openpgp", Tab::Accounts),
     ("settings-appearance", Tab::Appearance),
@@ -543,6 +546,10 @@ pub(super) struct SettingsWindow {
     confirm_import: Option<settings_backup::Import>,
     /// The code for a phone, while its dialog is open.
     phone: Option<settings_phone::PhoneSheet>,
+    /// A paired phone, by its pairing, while the dialog with its accounts is open.
+    phone_open: Option<String>,
+    /// A paired phone (its pairing, its name) that Remove asks about.
+    phone_removing: Option<(String, String)>,
     /// S/MIME: a certificate file picked, waiting for its password (typed in
     /// `smime_password`, a secure field emptied as soon as it is used).
     smime_picked: Option<settings_smime::Picked>,
@@ -1067,6 +1074,8 @@ impl SettingsWindow {
             guide: Default::default(),
             confirm_import: None,
             phone: settings_phone::on_screen(&screen),
+            phone_open: settings_phone::open_on_screen(&screen),
+            phone_removing: None,
             smime_picked: None,
             smime_password,
             smime_note: None,
@@ -1980,7 +1989,9 @@ impl Render for SettingsWindow {
             .or_else(|| self.reset_shortcuts_dialog(&t, cx))
             .or_else(|| self.clear_log_dialog(&t, cx))
             .or_else(|| self.import_dialog(&t, cx))
-            .or_else(|| self.phone_dialog(&t, cx));
+            .or_else(|| self.phone_dialog(&t, cx))
+            .or_else(|| self.phone_accounts_dialog(&t, cx))
+            .or_else(|| self.phone_remove_dialog(&t, cx));
         let sidebar_focus = self.sidebar_focus.clone();
         let back_stop = self.stops.get("settings-back", cx);
         let root = div()
@@ -3896,6 +3907,8 @@ impl SettingsWindow {
             || self.confirm_reset_shortcuts
             || self.confirm_import.is_some()
             || self.phone.is_some()
+            || self.phone_open.is_some()
+            || self.phone_removing.is_some()
             || self.confirm_clear_log
     }
 
@@ -4827,6 +4840,7 @@ impl SettingsWindow {
                 .into_any_element(),
         ];
         out.extend(self.phone_row(t, cx));
+        out.extend(self.paired_phones(t, cx));
         out.extend(self.openpgp_people(t, cx));
         out
     }

@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use nimbra_calendar::book::{Calendar, Kind, Source};
-use nimbra_core::phone_setup::{CalendarLook, CalendarPassword, CalendarSignIn};
+use nimbra_core::phone_setup::{CalendarLook, CalendarPassword, CalendarSignIn, calendar_mark};
 
 use super::keys::Keys;
 
@@ -19,25 +19,44 @@ pub struct ForPhone {
     pub(super) microsoft: Option<String>,
 }
 
-/// A source the user is asked about, with those of its mail account left to that.
+/// A source a phone can have.
 pub struct Offered {
     pub id: String,
+    /// What a phone that has it says (`calendar_mark`).
+    pub mark: String,
     pub name: String,
     /// It is signed in to on Google's page, so it has to be again on the phone.
     pub google: bool,
+    /// The mail account whose password it signs in with: it goes with that.
+    pub mail: Option<String>,
 }
 
-/// Those of `sources` that go by themselves.
+/// Those of `sources` a phone can have.
 pub(super) fn offered(sources: &[Source], calendars: &[Calendar]) -> Vec<Offered> {
-    let own = sources
-        .iter()
-        .filter(|s| s.kind != Kind::Here && s.kind.mail().is_none());
-    own.map(|source| Offered {
-        id: source.id.clone(),
-        name: name(source, calendars),
-        google: matches!(source.kind, Kind::Google { .. }),
-    })
-    .collect()
+    let offered = sources.iter().filter_map(|source| {
+        Some(Offered {
+            id: source.id.clone(),
+            mark: mark(&source.kind)?,
+            name: name(source, calendars),
+            google: matches!(source.kind, Kind::Google { .. }),
+            mail: source.kind.mail().map(str::to_string),
+        })
+    });
+    offered.collect()
+}
+
+/// What this computer and a phone both call a calendar account or link. `None` for one that
+/// comes with its mail there, or is on this computer alone. Phones say the same of theirs
+/// (`nimbra-ffi`).
+fn mark(kind: &Kind) -> Option<String> {
+    let mark = |kind: &str, at: &[&str]| Some(calendar_mark(kind, at));
+    match kind {
+        Kind::Here | Kind::Microsoft { mail: Some(_), .. } => None,
+        Kind::Link { url } => mark("link", &[url]),
+        Kind::Dav { home, user, .. } => mark("dav", &[home, user]),
+        Kind::Microsoft { user, .. } => mark("microsoft", &[&user.to_lowercase()]),
+        Kind::Google { user, .. } => mark("google", &[&user.to_lowercase()]),
+    }
 }
 
 /// What the user knows a source by. A link's own calendar may have been given another name.
@@ -48,12 +67,12 @@ fn name(source: &Source, calendars: &[Calendar]) -> String {
 }
 
 impl ForPhone {
-    /// The sources that go: those of `offered` not in `left_out`, and those that sign in as a
-    /// mail account that goes. `mail` gives such an account's address by its id. Blocking: the
-    /// keychain may ask the user.
+    /// The sources that go: those `goes` says, by id, and those that sign in as a mail account
+    /// that goes. `mail` gives a mail account's address by its id. Blocking: the keychain may
+    /// ask the user.
     pub fn read(
         self,
-        left_out: impl Fn(&str) -> bool,
+        goes: impl Fn(&str) -> bool,
         mail: impl Fn(&str) -> Option<String>,
     ) -> (Vec<CalendarSignIn>, Vec<CalendarLook>) {
         let ForPhone {
@@ -71,14 +90,14 @@ impl ForPhone {
         };
         let (mut sign_ins, mut looks) = (Vec::new(), Vec::new());
         for source in &sources {
-            let of_mail = match source.kind.mail() {
-                Some(account) => match mail(account) {
-                    Some(address) => Some(address),
-                    None => continue,
-                },
-                None if left_out(&source.id) => continue,
-                None => None,
-            };
+            let account = source.kind.mail();
+            if !goes(&source.id) && !account.is_some_and(&goes) {
+                continue;
+            }
+            let of_mail = account.and_then(&mail);
+            if account.is_some() && of_mail.is_none() {
+                continue;
+            }
             let sign_in = match &source.kind {
                 Kind::Here => continue,
                 Kind::Link { url } => Some(CalendarSignIn::Link {
@@ -203,11 +222,36 @@ mod tests {
             .collect();
         let expected = [
             ("Own", false),
+            ("Work", false),
             ("jo@outlook.example", false),
             ("jo@gmail.example", true),
             ("Family", false),
         ];
         assert_eq!(names, expected);
+        let mail: Vec<Option<&str>> = offered.iter().map(|o| o.mail.as_deref()).collect();
+        assert_eq!(mail, [None, Some("m1"), None, None, None]);
+        // Phones say the same of theirs: the engine's own test has these two too.
+        let marks = |email: &str, google| {
+            let mut book = Book::default();
+            let emails = vec![email.to_string()];
+            let account = graph::Account {
+                name: String::new(),
+                emails: emails.clone(),
+            };
+            let place = Place {
+                home: "/google/".into(),
+                emails,
+                invites: true,
+            };
+            match google {
+                true => book.add_google(email, &place),
+                false => book.add_microsoft(&account, None),
+            };
+            let offered = super::offered(book.sources(), book.calendars());
+            offered[0].mark.clone()
+        };
+        assert_eq!(marks("ann@outlook.com", false), "Uca0xLu2tWGvpUHsFqQrBg");
+        assert_eq!(marks("ann@gmail.com", true), "76nzQaTwMqAtadADN3NQrg");
     }
 
     #[test]
@@ -218,8 +262,8 @@ mod tests {
         let outlook = id(&book, "jo@outlook.example");
         passwords.keep(&outlook, "refresh").unwrap();
         let mail = |id: &str| (id == "m1").then(|| "me@work.example".to_string());
-        let (sign_ins, looks) = for_phone(&book, passwords).read(|_| false, mail);
-        // The Microsoft account whose mail does not go is not among them either.
+        let (sign_ins, looks) = for_phone(&book, passwords).read(|_| true, mail);
+        // One whose mail account is gone can't sign in with it.
         let names: Vec<&str> = sign_ins.iter().map(|s| s.name()).collect();
         let expected = [
             "Own",
@@ -250,12 +294,23 @@ mod tests {
     fn what_is_left_out_and_what_signs_in_as_mail_left_out_do_not_go() {
         let book = book();
         let (own, link) = (id(&book, "Own"), id(&book, "Shared"));
-        let left_out = |id: &str| id == own || id == link;
-        let (sign_ins, looks) = for_phone(&book, Passwords::default()).read(left_out, |_| None);
+        let goes = |id: &str| ![own.as_str(), link.as_str(), "m1", "m2"].contains(&id);
+        let goes = |id: &str| goes(id) && id != self::id(&book, "Work");
+        let mail = |_: &str| Some("me@work.example".to_string());
+        let (sign_ins, looks) = for_phone(&book, Passwords::default()).read(goes, mail);
         let names: Vec<&str> = sign_ins.iter().map(|s| s.name()).collect();
         assert_eq!(names, ["jo@outlook.example", "jo@gmail.example"]);
         // One whose sign-in can't be read still goes, to sign in to there.
         assert!(sign_ins.iter().all(|s| !s.is_signed_in()));
         assert!(looks.is_empty());
+
+        // One that signs in as mail goes with that, and by itself to a phone that has it.
+        for of in ["m1".to_string(), id(&book, "Work")] {
+            let goes = |id: &str| id == of;
+            let (sign_ins, _) = for_phone(&book, Passwords::default()).read(goes, mail);
+            let names: Vec<&str> = sign_ins.iter().map(|s| s.name()).collect();
+            assert_eq!(names, ["Work"]);
+            assert!(sign_ins[0].is_signed_in());
+        }
     }
 }

@@ -99,11 +99,21 @@ Nimbra on an iPhone, iPad or Android device can take the accounts from this comp
 2. On the phone, choose **Scan code from computer** on the welcome screen or in Add account, and point the camera at the code.
 3. Both screens then show the same six-digit number. Check that they match, switch off any account or calendar that should stay here, and choose **Send**. If the numbers differ, or nobody is scanning, choose **Don't send**.
 
+What the phone has already is marked **Already on this device** and does not go again: scanning a code on a phone that is in use only adds what you switch on, and leaves its preferences and its other accounts as they are.
+
 What goes along: the accounts with their passwords and sign-ins, their signatures and filters, Nimbra's preferences, and the calendar accounts and calendars by link, with their names and colors. Microsoft calendars come with their mail account. Calendars kept only on this computer stay here.
 
 Google is the exception, because a sign-in on Google's page belongs to the app it was made in:
 
 - **A Google mail account that signed in on Google's page** is added on the phone and marked **Sign in**. It asks for Google's page there, or for an app password where the phone's Nimbra has no Google sign-in. A Gmail account that already uses an app password comes over signed in.
-- **Google calendars** ask for Google's page again too. Where the phone's Nimbra has no Google sign-in they are not added, and the phone says so: add them there by their secret address in iCal format.
+- **Google calendars** ask for Google's page again too. Where the phone's Nimbra has no Google sign-in they are not added, and the dialog says so: add them there by their secret address in iCal format.
+
+### Accounts you add later
+
+A phone that scanned a code stays paired with this computer. When you add an account or a calendar here, Nimbra asks which of your phones should have it too. It goes to those you leave switched on the next time you open Nimbra there, on the same network as this computer, with Nimbra open here. Nothing goes to a phone you did not switch on, and **Not now** leaves them all out.
+
+**Settings › Accounts › Paired phones and tablets** lists them, with how many of your accounts each has and what is still on its way. **Accounts…** has a switch for everything a phone does not have, so you can send it later, or change your mind before it went. An account that is on a phone is removed there, not here. **Remove** ends the pairing: the phone keeps what it has and gets nothing more. Remove a phone you lost or gave away, and change the passwords of the accounts that were on it.
+
+A phone set up before Nimbra kept phones paired needs one more scan. If it has all your accounts already, the dialog offers **Pair**.
 
 If the phone says the computer did not answer, check that both are on the same network, that the network lets its devices reach each other (guest Wi-Fi often does not), and that a firewall on this computer allows Nimbra to take connections. On an iPhone or iPad, Nimbra also needs **Local Network** in the Settings app.

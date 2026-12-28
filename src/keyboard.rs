@@ -101,7 +101,7 @@ pub struct TreeLabel {
     /// What its row says: its own part of the name under a label listed above it, else the
     /// whole name.
     pub name: String,
-    /// The label at the top of its branch: its colour is that one's.
+    /// The label at the top of its branch: its colour is that one's, unless it has its own.
     pub top: View,
     /// Labels are under it.
     pub parent: bool,
@@ -1255,7 +1255,7 @@ mod tests {
                 (0, "Travel/2026"),
             ]
         );
-        // In the colour of the top of their branch; only those with labels under them fold.
+        // Each knows the top of its branch; only those with labels under them fold.
         assert!(tree[2..5].iter().all(|l| l.top == View::Label(2)));
         let parents: Vec<&str> = tree
             .iter()
@@ -1468,7 +1468,7 @@ mod tests {
         );
         let inbox: Vec<bool> = tree.iter().map(|l| l.inbox).collect();
         assert_eq!(inbox, [true, true, true, false, false]);
-        // Each top of the inbox's branches has its own colour, its labels its colour.
+        // Each top of the inbox's branches is its own, and its labels'.
         assert_eq!(tree[1].top, View::Label(0));
         assert_eq!(tree[2].top, View::Label(2));
         // Under the inbox's fold, which is the account's own.

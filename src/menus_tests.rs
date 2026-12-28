@@ -2408,3 +2408,87 @@ fn a_longer_undo_or_cancel_widens_the_pill_not_cuts_its_words() {
         assert!(cancel("Скасувати") > cancel("Cancel"));
     });
 }
+
+/// The sidebar, Label and Move to: a colour given to a label inside another is its own; one
+/// with none keeps that of the label at the top of its branch.
+#[test]
+fn a_nested_label_shows_its_own_colour_and_without_one_the_top_labels() {
+    let fake = Fake::new("me@example.com");
+    fake.labels.lock().unwrap().extend([
+        mail::Label::new("L1", "Archive"),
+        mail::Label::new("L2", "Orders"),
+        mail::Label::new("L3", "Orders/Returned"),
+        mail::Label::new("L4", "Orders/Shipped"),
+        mail::Label::new("L5", "Orders/Shipped/2026"),
+    ]);
+    fake.add(Fake::thread("t1", &["INBOX"], 1_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let at = |n: &Nimbra, name: &str| n.labels.iter().position(|l| l.name == name).unwrap();
+    // As the sidebar has them, under the account itself and under All inboxes.
+    let sidebar = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str| {
+        nimbra.read_with(cx, |n, _| {
+            let t = n.theme().label_icons();
+            let own = n.branch_tint(&t, &ids[0], at(n, name), at(n, "Orders"));
+            let every = |name: &str| {
+                let at = n.every_labels.iter().position(|l| l.name == name);
+                at.expect("listed under All inboxes")
+            };
+            let there = n.every_branch_tint(&t, every(name), every("Orders"));
+            assert_eq!(there, own, "{name}");
+            own
+        })
+    };
+    let menu = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, menu: Menu, name: &str| {
+        toolbar(nimbra, cx, menu);
+        cx.update(|_, cx| {
+            let n = nimbra.read(cx);
+            let popup = match (&n.menu_window, &n.menu_inline) {
+                (Some(handle), _) => handle.read(cx).unwrap(),
+                (None, Some((view, ..))) => view.read(cx),
+                _ => panic!("no menu"),
+            };
+            let item = popup.items.iter().find(|(_, label, _)| label == name);
+            item.expect("its row").2
+        })
+    };
+    let shown = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str| {
+        let tint = sidebar(nimbra, cx, name);
+        for each in [Menu::Labels, Menu::MoveTo] {
+            assert_eq!(menu(nimbra, cx, each, name), tint, "{name}");
+        }
+        tint
+    };
+    let give = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str, color| {
+        nimbra.update(cx, |n, cx| {
+            n.settings.set_label_color(&ids[0], id, color);
+            cx.notify();
+        });
+        cx.run_until_parked();
+    };
+    let hex = |color: &str| crate::theme::hex_color(color).unwrap();
+    let (blue, red) = ("#4a86e8", "#fb4c2f");
+    nimbra.update(cx, |n, _| n.merge_every_labels());
+    pick(&nimbra, cx, &[0]);
+
+    // None given: the whole branch in its top's tint.
+    let top = shown(&nimbra, cx, "Orders");
+    for name in ["Orders/Returned", "Orders/Shipped", "Orders/Shipped/2026"] {
+        assert_eq!(shown(&nimbra, cx, name), top, "{name}");
+    }
+    // Given to one inside: that one's alone.
+    give(&nimbra, cx, "L4", Some(red));
+    assert_eq!(shown(&nimbra, cx, "Orders/Shipped"), hex(red));
+    for name in ["Orders", "Orders/Returned", "Orders/Shipped/2026"] {
+        assert_eq!(shown(&nimbra, cx, name), top, "{name}");
+    }
+    // Then to the top too: those with none take it, the one with its own keeps it.
+    give(&nimbra, cx, "L2", Some(blue));
+    assert_eq!(shown(&nimbra, cx, "Orders/Shipped"), hex(red));
+    for name in ["Orders", "Orders/Returned", "Orders/Shipped/2026"] {
+        assert_eq!(shown(&nimbra, cx, name), hex(blue), "{name}");
+    }
+    // Back to Automatic, it is in its top's again.
+    give(&nimbra, cx, "L4", None);
+    assert_eq!(shown(&nimbra, cx, "Orders/Shipped"), hex(blue));
+}

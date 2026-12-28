@@ -1310,8 +1310,8 @@ impl Nimbra {
                 .any(|(at, _)| folds(at))
     }
 
-    /// A label's row in the sidebar (`label_lines`): in from the label it is under, in the
-    /// colour of the top of its branch, with the arrow that folds those under it. In the
+    /// A label's row in the sidebar (`label_lines`): in from the label it is under, in its own
+    /// colour or the top of its branch's, with the arrow that folds those under it. In the
     /// section `section`: the Labels, the one whose Inbox row it is under, or Shared. A
     /// shared mailbox's folder with a role is drawn as the account's own mailbox of that
     /// kind, and has no menu.
@@ -1378,7 +1378,8 @@ impl Nimbra {
             label_room(self.side_w(), count.as_deref(), cx) - indent - arrow,
             |s| text_width_in(s, 13., crate::theme::SANS, weight, cx),
         );
-        // A nested label is in the colour of the one at the top of its branch.
+        // A nested label with no colour of its own is in that of the one at the top of its
+        // branch (`branch_tint`).
         let top = match label.top.base() {
             View::Label(top) => top,
             _ => index,
@@ -1398,9 +1399,9 @@ impl Nimbra {
         // A shared mailbox's Inbox, Sent and the like are drawn as the account's own are.
         let tint = role.is_none().then(|| {
             if own {
-                self.label_tint(t, &self.account_id, top)
+                self.branch_tint(t, &self.account_id, index, top)
             } else {
-                self.every_label_tint(t, top)
+                self.every_branch_tint(t, index, top)
             }
         });
         let look: crate::glide::Look = {

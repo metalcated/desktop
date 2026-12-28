@@ -307,7 +307,7 @@ mod tests {
         assert!(!offered(book.sources(), book.calendars())[0].google);
         let passwords = Passwords::default();
         passwords.keep(&source, "abcd efgh ijkl mnop").unwrap();
-        let (sign_ins, _) = for_phone(&book, passwords).read(|_| false, |_| None);
+        let (sign_ins, _) = for_phone(&book, passwords).read(|_| true, |_| None);
         let [CalendarSignIn::Dav { password, .. }] = &sign_ins[..] else {
             panic!("one account");
         };

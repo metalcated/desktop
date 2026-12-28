@@ -1068,10 +1068,10 @@ settings-note-color-detail = Used for notes in the list and in open emails.
 settings-quick-actions = Quick actions
 settings-quick-actions-detail = Several steps with one key, like mark read, label and move.
 
-## Settings › Filters: what to do with new mail that matches a search, as Gmail's filters.
+## Settings › Filters: what to do with new mail that matches some conditions, as Outlook's rules.
 settings-filters-what = Sort new mail as it arrives.
 settings-filters-none = No filters
-settings-filters-how = To make one, choose Filter messages like this in a message's ⋯ menu, or New filter.
+settings-filters-how = To make one, right-click a message and choose Filter messages like this, or New filter.
 # Under the list of filters.
 settings-filters-when = Filters sort new mail automatically. Mail that arrives while Nimbra is closed is sorted the next time you launch Nimbra. Filters are kept on this computer.
 settings-filter-new = New filter
@@ -1081,17 +1081,67 @@ settings-filter-delete = Delete
 # Headings of the filter's page.
 settings-filter-matches = When new mail matches
 settings-filter-do = Do this
+# With exceptions: mail that matches any of them is left alone.
+settings-filter-unless = Except if
+# Whether all the conditions must match, or one is enough: a choice of two beside it.
+settings-filter-match = Mail must match
+settings-filter-all = All of these
+settings-filter-some = Any of these
+# The parts of a message a condition is about, in its first list.
 settings-filter-from = From
 settings-filter-to = To
+settings-filter-recipient = To or Cc
 settings-filter-subject = Subject
-settings-filter-words = Has the words
-settings-filter-without = Doesn't have
+settings-filter-body = Message text
+settings-filter-text = Subject or text
+settings-filter-file = File name
 settings-filter-attachment = Has an attachment
-# Placeholders of the filter's fields.
+settings-filter-words = Has the words
+# How it is compared, in its second list: "Subject", "contains", "invoice".
+settings-filter-how-has = contains
+settings-filter-how-is = is
+settings-filter-how-at = is at
+settings-filter-how-starts = starts with
+settings-filter-how-ends = ends with
+settings-filter-how-pattern = matches pattern
+# A condition in words: "Subject contains invoice". { $field } and { $how } are from the lists.
+settings-filter-line = { $field } { $how } { $what }
+# Between things any one of which is enough: "invoice or receipt". Spaces are part of it.
+settings-filter-or = {" or "}
+# A filter in words, with its exceptions.
+settings-filter-line-unless = { $when }, except { $unless }
+settings-filter-line-only-unless = Everything except { $unless }
+# What a screen reader calls a condition's two lists and its button.
+settings-filter-part = Part of the message
+settings-filter-how = How it is compared
+settings-filter-remove = Remove condition
+settings-filter-add = Add condition
+settings-filter-add-unless = Add exception
+# Placeholders of the conditions' fields. OR is typed as it is, in every language.
 settings-filter-from-placeholder = Name, address or domain
-settings-filter-any = Any
+settings-filter-any-placeholder = Words, like invoice OR receipt
 settings-filter-words-placeholder = Words or search terms, like delivery OR shipped
-settings-filter-none = None
+settings-filter-domain-placeholder = company.com
+# A regular expression: only the word before it is translated.
+settings-filter-pattern-placeholder = Pattern, like invoice #\d+
+# A pattern (a regular expression) that cannot be read. { $why } is the reason, in English.
+settings-filter-bad-pattern = This pattern can’t be read: { $why }.
+# Over what a message a filter is made from offers: its sender, its subject. Each is a button.
+settings-filter-offers =
+    { $count ->
+        [one] From this email
+       *[other] From these { $count } emails
+    }
+settings-filter-offer-domain = Anyone at { $domain }
+settings-filter-offer-sent-to = Sent to { $address }
+# Subjects like the message's own, with other numbers and dates in them.
+settings-filter-offer-alike = Subjects like this one
+# Any of several senders or addresses.
+settings-filter-offer-several = Any of these { $count }
+# Whether the filter, as it is on the page, matches the message it is made from.
+settings-filter-fits = Matches the email you started from
+settings-filter-misses = Doesn’t match the email you started from
+settings-filter-fits-some = Matches { $fits } of the { $count } emails you picked
 settings-filter-count =
     { $count ->
         [0] No existing conversations match
@@ -1099,6 +1149,13 @@ settings-filter-count =
        *[other] { $count } existing conversations match
     }
 settings-filter-count-many = More than { $count } existing conversations match
+# There may be more: only some of the mail there could be looked at.
+settings-filter-count-least =
+    { $count ->
+        [one] At least { $count } existing conversation matches
+       *[other] At least { $count } existing conversations match
+    }
+settings-filter-count-unsure = No match in the most recent mail
 settings-filter-archive = Skip the inbox
 settings-filter-read = Mark as read
 settings-filter-star = Star it
@@ -1129,6 +1186,12 @@ settings-filter-applied =
     { $count ->
         [one] Done to { $count } conversation.
        *[other] Done to { $count } conversations.
+    }
+# The same, when there was more mail than it goes through.
+settings-filter-applied-recent =
+    { $count ->
+        [one] Done to { $count } conversation in the most recent mail. Older mail was not looked at.
+       *[other] Done to { $count } conversations in the most recent mail. Older mail was not looked at.
     }
 # Apply to existing messages failed (offline, say): the filter itself is saved.
 settings-filter-not-applied = It could not be applied to existing messages. Check your connection, then edit the filter to try again.

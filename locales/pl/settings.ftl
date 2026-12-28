@@ -1061,12 +1061,9 @@ settings-filter-from = Od
 settings-filter-to = Do
 settings-filter-subject = Temat
 settings-filter-words = Zawiera słowa
-settings-filter-without = Nie zawiera
 settings-filter-attachment = Ma załącznik
 settings-filter-from-placeholder = Nazwa, adres lub domena
-settings-filter-any = Dowolne
 settings-filter-words-placeholder = Słowa lub wyszukiwane frazy, np. dostawa OR wysłano
-settings-filter-none = Brak
 settings-filter-count =
     { $count ->
         [0] Żadna istniejąca rozmowa nie pasuje

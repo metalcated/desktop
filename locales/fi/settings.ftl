@@ -1034,12 +1034,9 @@ settings-filter-from = Lähettäjä
 settings-filter-to = Vastaanottaja
 settings-filter-subject = Aihe
 settings-filter-words = Sisältää sanat
-settings-filter-without = Ei sisällä
 settings-filter-attachment = Sisältää liitteen
 settings-filter-from-placeholder = Nimi, osoite tai verkkotunnus
-settings-filter-any = Mikä tahansa
 settings-filter-words-placeholder = Sanoja tai hakuehtoja, esim. toimitus OR lähetetty
-settings-filter-none = Ei mitään
 settings-filter-count =
     { $count ->
         [0] Mikään olemassa oleva keskustelu ei vastaa

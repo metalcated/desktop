@@ -1018,12 +1018,9 @@ settings-filter-from = Von
 settings-filter-to = An
 settings-filter-subject = Betreff
 settings-filter-words = Enthält die Wörter
-settings-filter-without = Enthält nicht
 settings-filter-attachment = Mit Anhang
 settings-filter-from-placeholder = Name, Adresse oder Domain
-settings-filter-any = Beliebig
 settings-filter-words-placeholder = Wörter oder Suchbegriffe, z. B. Lieferung OR versandt
-settings-filter-none = Keine
 settings-filter-count =
     { $count ->
         [0] Keine vorhandenen Konversationen passen

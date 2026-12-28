@@ -1022,12 +1022,9 @@ settings-filter-from = Feladó
 settings-filter-to = Címzett
 settings-filter-subject = Tárgy
 settings-filter-words = Tartalmazza a szavakat
-settings-filter-without = Nem tartalmazza
 settings-filter-attachment = Van melléklete
 settings-filter-from-placeholder = Név, cím vagy domain
-settings-filter-any = Bármi
 settings-filter-words-placeholder = Szavak vagy keresési kifejezések, pl. szállítás OR feladva
-settings-filter-none = Nincs
 settings-filter-count =
     { $count ->
         [0] Egy meglévő beszélgetés sem egyezik

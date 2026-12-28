@@ -2737,7 +2737,12 @@ impl Nimbra {
                 .child(icon("funnel", 13., t.text3))
                 .child(t!("list-create-filter"))
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    this.open_new_filter(account.clone(), query.clone(), cx)
+                    let new = super::settings_window::NewFilter {
+                        account: account.clone(),
+                        search: query.clone(),
+                        ..Default::default()
+                    };
+                    this.open_new_filter(new, cx)
                 }))
         });
         let count = self.search_total().map(|(n, exact)| {

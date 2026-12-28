@@ -962,12 +962,17 @@ fn assistant_filter_details(t: &Theme, asked: &AssistantFilter) -> impl IntoElem
         .text_size(dp(13.))
         .child(part(
             t!("settings-filter-matches"),
-            asked.filter.query.clone(),
+            settings_window::matches_line(&asked.filter),
         ))
         .child(part(
             t!("settings-filter-do"),
             settings_window::does_line(&asked.filter, &asked.labels).0,
         ))
+}
+
+/// What a filter matches, in words, as Settings › Filters lists it.
+pub(crate) fn filter_in_words(filter: &nimbra_core::filters::Filter) -> String {
+    settings_window::matches_line(filter)
 }
 
 /// The message an assistant wants to send, as the sheet shows it: who it goes to (anyone
@@ -1967,9 +1972,9 @@ pub struct Nimbra {
     account_sheet: Option<AccountSheet>,
     /// What waits for the phones set up from here.
     phones: phones::Phones,
-    /// A filter to make, as Filter messages like this or Create filter asked (account, search):
-    /// Settings › Filters opens its page with it.
-    pending_filter: Option<(String, String)>,
+    /// A filter to make, as Filter messages like this or Create filter asked: Settings ›
+    /// Filters opens its page with it.
+    pending_filter: Option<settings_window::NewFilter>,
     conversion_pending: bool,
     /// Text selected in the reader.
     reader_selection: Option<ReaderSelection>,
@@ -4645,14 +4650,13 @@ impl Nimbra {
         self.open_settings_with(tab, account, false, None, cx);
     }
 
-    /// Settings › Filters, on the page of a new filter in `account` matching `search`.
+    /// Settings › Filters, on the page of a new filter.
     pub(super) fn open_new_filter(
         &mut self,
-        account: String,
-        search: String,
+        new: settings_window::NewFilter,
         cx: &mut Context<Self>,
     ) {
-        self.pending_filter = Some((account, search));
+        self.pending_filter = Some(new);
         self.open_settings_with(Some(settings_window::Tab::Filters), None, false, None, cx);
         // An open window draws again to take it.
         if let Some(handle) = &self.settings_window {

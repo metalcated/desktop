@@ -1,6 +1,7 @@
 //! Menus and the other small pop-ups (the Undo pill, notices). Each is a window of its own,
 //! so it can lie over the email, which is a native view above everything GPUI draws.
 
+use super::settings_window::{LikeMail, NewFilter};
 use super::*;
 
 #[path = "notices.rs"]
@@ -107,9 +108,61 @@ pub(super) enum RowAction {
     CopyLink,
     /// Searches for mail related to the thread (`finder::Related`).
     Find(super::finder::Related),
+    /// A new filter for mail like it (Settings › Filters, `filter_like`).
+    Filter,
+}
+
+/// A row's menu in sections, each named on the line over it. The same ones, in the same
+/// order, as in the phones' menu for a conversation.
+#[derive(Clone, Copy, PartialEq)]
+enum RowSection {
+    /// How it is marked where it is.
+    Mark,
+    /// Where it goes and how it is kept, and mail like it from now on.
+    Organize,
+    Find,
+    Link,
+    /// What takes it away: last, away from the harmless ones.
+    Remove,
+}
+
+impl RowSection {
+    fn name(self) -> SharedString {
+        match self {
+            Self::Mark => t!("actions-menu-section-mark"),
+            Self::Organize => t!("actions-menu-section-organize"),
+            Self::Find => t!("actions-menu-section-find"),
+            Self::Link => t!("actions-menu-section-link"),
+            Self::Remove => t!("actions-menu-section-remove"),
+        }
+    }
 }
 
 impl RowAction {
+    fn section(self) -> RowSection {
+        match self {
+            Self::MarkRead | Self::MarkUnread | Self::Star | Self::Unstar | Self::Done => {
+                RowSection::Mark
+            }
+            Self::MoveToInbox | Self::MoveTo | Self::Label | Self::Note(_) | Self::Filter => {
+                RowSection::Organize
+            }
+            Self::Find(_) => RowSection::Find,
+            Self::OpenInGmail | Self::CopyLink => RowSection::Link,
+            Self::ReportSpam | Self::Trash | Self::DeleteForever | Self::DiscardDraft => {
+                RowSection::Remove
+            }
+        }
+    }
+
+    /// Whether item `index` is the first of its section.
+    fn starts_section(actions: &[RowAction], index: usize) -> bool {
+        let section = |i: usize| actions.get(i).map(|a| a.section());
+        index
+            .checked_sub(1)
+            .is_none_or(|before| section(before) != section(index))
+    }
+
     /// Icon and label for the menu.
     pub(super) fn label(self) -> (&'static str, SharedString) {
         match self {
@@ -130,6 +183,7 @@ impl RowAction {
             RowAction::OpenInGmail => ("link", t!("actions-menu-open-in-gmail")),
             RowAction::CopyLink => ("link", t!("actions-menu-copy-nimbra-link")),
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
+            RowAction::Filter => ("funnel", t!("actions-menu-filter-like-this")),
         }
     }
 }
@@ -152,7 +206,8 @@ impl RowAction {
             RowAction::MoveToInbox
             | RowAction::DeleteForever
             | RowAction::OpenInGmail
-            | RowAction::CopyLink => return SharedString::default(),
+            | RowAction::CopyLink
+            | RowAction::Filter => return SharedString::default(),
         };
         let key = crate::shortcuts::label(id);
         if key.is_empty() {
@@ -865,8 +920,9 @@ pub(super) struct MenuPopup {
     pub(super) active: Option<usize>,
     /// A row's menu: the items that open a menu beside it (Move to, Label), with an arrow.
     pub(super) arrows: Vec<usize>,
-    /// The items with a line over them, starting a group (a message's menu).
-    pub(super) breaks: Vec<usize>,
+    /// The items with a line over them, starting a group, and the group's name where it has
+    /// one (a row's menu; "" in a message's).
+    pub(super) breaks: Vec<(usize, SharedString)>,
     /// Words drawn at the right of each item, dimmed (Files' counts).
     pub(super) trail: Vec<SharedString>,
     /// A message's menu: the row with the light and dark switch (`toggle_light`), and
@@ -971,6 +1027,20 @@ const PICK_ROWS: usize = 8;
 const MENU_ROW: f32 = 32.;
 /// A line between a menu's groups, with the room over and under it.
 const MENU_LINE: f32 = 9.;
+/// That line with the group's name on it: little more than the line alone takes.
+const MENU_SECTION: f32 = 20.;
+
+/// How much room the lines over a menu's groups take (`MenuPopup::breaks`).
+fn lines_height(breaks: &[(usize, SharedString)]) -> f32 {
+    let height = |name: &SharedString| {
+        if name.is_empty() {
+            MENU_LINE
+        } else {
+            MENU_SECTION
+        }
+    };
+    breaks.iter().map(|(_, name)| height(name)).sum()
+}
 /// The widest the picker grows for its labels' names.
 const PICK_WIDTH: f32 = 320.;
 /// The room a Label menu's tick takes after a label's name: the tick and the gap before it.
@@ -2482,14 +2552,8 @@ impl Render for MenuPopup {
         let card = match &self.picker {
             Some(picker) => self.draw_picker(picker, card, &t, cx),
             None => card.children((0..self.items.len()).flat_map(|index| {
-                let line = self.breaks.contains(&index).then(|| {
-                    div()
-                        .flex_none()
-                        .my(dp((MENU_LINE - 1.) / 2.))
-                        .h(dp(1.))
-                        .bg(t.border)
-                        .into_any_element()
-                });
+                let named = self.breaks.iter().find(|(at, _)| *at == index);
+                let line = named.map(|(_, name)| section_line(name, &t));
                 let row = match &self.colors {
                     Some((row, picked, side)) if *row == index => {
                         self.color_row(index, picked.as_deref(), side, &t, cx)
@@ -2519,6 +2583,38 @@ impl Render for MenuPopup {
             .child(card)
             .into_any_element()
     }
+}
+
+/// The line over a menu's group: its name on it, small, or none.
+fn section_line(name: &SharedString, t: &Theme) -> AnyElement {
+    let line = div().h(dp(1.)).bg(t.border);
+    if name.is_empty() {
+        return line
+            .flex_none()
+            .my(dp((MENU_LINE - 1.) / 2.))
+            .into_any_element();
+    }
+    div()
+        .id(SharedString::from(format!("menu-section-{name}")))
+        .role(gpui::Role::Label)
+        .aria_label(name.clone())
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(dp(8.))
+        .h(dp(MENU_SECTION))
+        .px(dp(10.))
+        .child(
+            div()
+                .flex_none()
+                .text_size(dp(11.))
+                .line_height(dp(14.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(t.text3)
+                .child(name.clone()),
+        )
+        .child(line.flex_1())
+        .into_any_element()
 }
 
 /// The light and dark switch in a message's ⋯ menu: a sun and a moon, the one in use on a
@@ -3046,7 +3142,7 @@ impl Nimbra {
         };
         let mut nowhere = false;
         let mut arrows = Vec::new();
-        let mut breaks = Vec::new();
+        let mut breaks: Vec<(usize, SharedString)> = Vec::new();
         // Words at the right of each item (Files' counts).
         let mut trail: Vec<SharedString> = Vec::new();
         let mut switch = None;
@@ -3093,7 +3189,7 @@ impl Nimbra {
             Menu::Quick => {
                 let actions = crate::quick_actions::current();
                 self.menu_quick = actions.iter().map(|a| a.id.clone()).collect();
-                breaks.push(actions.len());
+                breaks.push((actions.len(), SharedString::default()));
                 let actions = actions.into_iter().map(|a| ("zap", a.name.into(), t.text2));
                 let edit = ("settings", t!("quick-menu-edit"), t.text2);
                 actions.chain([edit]).collect()
@@ -3104,7 +3200,7 @@ impl Nimbra {
             Menu::Queue => Vec::new(),
             Menu::FileKinds => {
                 let (items, counts) = self.file_kind_items(&t);
-                breaks = vec![1];
+                breaks = vec![(1, SharedString::default())];
                 trail = counts;
                 items
             }
@@ -3290,6 +3386,7 @@ impl Nimbra {
                 let actions = &self.message_actions;
                 breaks = (1..actions.len())
                     .filter(|&i| actions[i].group() != actions[i - 1].group())
+                    .map(|i| (i, SharedString::default()))
                     .collect();
                 switch = actions
                     .iter()
@@ -3314,7 +3411,8 @@ impl Nimbra {
                 let archivable = inbox_like(self.mailbox)
                     || (self.done_change().is_none()
                         && rows.iter().all(|i| self.can_mark_done(*i)));
-                // For several, as their toolbar's buttons and the keys do.
+                // In sections (`RowSection`). For several, as their toolbar's buttons and the
+                // keys do.
                 let mut actions = vec![
                     if mails.iter().all(|m| m.unread) {
                         RowAction::MarkRead
@@ -3333,8 +3431,8 @@ impl Nimbra {
                 if matches!(self.mailbox.base(), View::Done | View::Trash | View::Spam) {
                     actions.push(RowAction::MoveToInbox);
                 }
-                // Where it goes, then mail like it. As the reading toolbar has them: Labels
-                // only where labels are not folders.
+                // Where it goes. As the reading toolbar has them: Labels only where labels are
+                // not folders.
                 if !self.in_scheduled() {
                     actions.push(RowAction::MoveTo);
                     let mut accounts = mails.iter().map(|m| self.account_of(m));
@@ -3346,6 +3444,9 @@ impl Nimbra {
                 if !many {
                     let noted = self.note_of(&self.mails[index]).is_some();
                     actions.push(RowAction::Note(noted));
+                }
+                if self.can_filter_like(&rows) {
+                    actions.push(RowAction::Filter);
                 }
                 // Outlook's Find Related, for one thread: what it would search is said.
                 let person = (!many)
@@ -3372,7 +3473,7 @@ impl Nimbra {
                 if !many && self.mails[index].message_id().is_some() {
                     actions.push(RowAction::CopyLink);
                 }
-                // What takes it away last, away from the harmless ones (the ⋯ menus' order).
+                // What takes it away last (the ⋯ menus' order).
                 if !self.is_demo() && !matches!(self.mailbox.base(), View::Spam | View::Trash) {
                     actions.push(RowAction::ReportSpam);
                 }
@@ -3408,6 +3509,10 @@ impl Nimbra {
                     .collect();
                 arrows = (0..actions.len())
                     .filter(|&i| matches!(actions[i], RowAction::MoveTo | RowAction::Label))
+                    .collect();
+                breaks = (0..actions.len())
+                    .filter(|&i| RowAction::starts_section(&actions, i))
+                    .map(|i| (i, actions[i].section().name()))
                     .collect();
                 self.row_actions = actions;
                 items
@@ -3590,7 +3695,7 @@ impl Nimbra {
             } else {
                 0.
             };
-            items.len() as f32 * MENU_ROW + breaks.len() as f32 * MENU_LINE + colors + 14.
+            items.len() as f32 * MENU_ROW + lines_height(&breaks) + colors + 14.
         };
         let anchored = self
             .menu_anchors
@@ -4665,17 +4770,27 @@ impl Nimbra {
                 Some(MessageAction::Restore) => self.restore_message(at, cx),
                 Some(MessageAction::MarkUnreadFromHere) => self.mark_unread_from(at, cx),
                 Some(MessageAction::Filter) => {
-                    let address = self
-                        .message_header_at(at)
-                        .map(|h| h.from.address.trim().to_lowercase())
-                        .unwrap_or_default();
-                    let account = self
-                        .mails
-                        .get(self.selected)
-                        .map(|mail| self.account_of(mail).to_string());
-                    if let Some(account) = account.filter(|_| !address.is_empty()) {
-                        self.open_new_filter(account, format!("from:{address}"), cx);
-                    }
+                    let Some(header) = self.message_header_at(at) else {
+                        return;
+                    };
+                    let row = self.selected;
+                    let Some(mail) = self.mails.get(row) else {
+                        return;
+                    };
+                    let Some(id) = mail.id.clone() else {
+                        return;
+                    };
+                    let like = LikeMail {
+                        // That message of its conversation, not its newest.
+                        id: if mail::is_message_row(&id) || header.key.is_empty() {
+                            id
+                        } else {
+                            mail::message_row_id(&id, &header.key)
+                        },
+                        from: header.from,
+                        subject: mail.subject.clone(),
+                    };
+                    self.filter_like(row, vec![like], cx);
                 }
                 Some(MessageAction::Block) => {
                     let from = self.message_header_at(at).map(|h| h.from);
@@ -4906,7 +5021,9 @@ impl Nimbra {
             return self.list_changed(cx);
         };
         let (left, top, width) = self.row_box;
-        let row_top = top + 7. + index as f32 * MENU_ROW;
+        // Under the lines of the sections down to its own.
+        let lines = (0..=index).filter(|i| RowAction::starts_section(&self.row_actions, *i));
+        let row_top = top + 7. + index as f32 * MENU_ROW + lines.count() as f32 * MENU_SECTION;
         // After what is busy now (the row menu's click), in the window it was in.
         let this = cx.weak_entity();
         cx.defer(move |cx| {
@@ -4927,6 +5044,71 @@ impl Nimbra {
         });
     }
 
+    /// The mail of `rows` as a filter for more like it takes it; `None` when one has nobody
+    /// else on it.
+    fn like_rows(&self, rows: &[usize]) -> Option<Vec<LikeMail>> {
+        rows.iter()
+            .map(|row| {
+                let mail = self.mails.get(*row)?;
+                let own = self.own_addresses(self.account_of(mail));
+                let address = super::finder::related_person(&mail.row, &own)?;
+                Some(LikeMail {
+                    id: mail.id.clone()?,
+                    from: mail::Person {
+                        name: String::new(),
+                        address: address.to_string(),
+                    },
+                    subject: mail.subject.clone(),
+                })
+            })
+            .collect()
+    }
+
+    /// Whether a filter can be made from `rows`: received mail, all in one account.
+    fn can_filter_like(&self, rows: &[usize]) -> bool {
+        let mut accounts = rows
+            .iter()
+            .filter_map(|row| self.mails.get(*row))
+            .map(|mail| self.account_of(mail));
+        let first = accounts.next();
+        !self.is_demo()
+            && !self.in_scheduled()
+            && self.mailbox.base() != View::Drafts
+            && accounts.all(|account| Some(account) == first)
+            && self.like_rows(rows).is_some_and(|like| !like.is_empty())
+    }
+
+    pub(super) fn filter_like_rows(&mut self, rows: &[usize], cx: &mut Context<Self>) {
+        if let (Some(first), Some(like)) = (rows.first(), self.like_rows(rows)) {
+            self.filter_like(*first, like, cx);
+        }
+    }
+
+    /// A new filter for mail like `like`, of the account of `row`, putting it in the label or
+    /// folder that is open.
+    fn filter_like(&mut self, row: usize, like: Vec<LikeMail>, cx: &mut Context<Self>) {
+        let Some(account) = self
+            .mails
+            .get(row)
+            .map(|mail| self.account_of(mail).to_string())
+        else {
+            return;
+        };
+        let place = match self.mailbox {
+            View::Label(index) if account == self.account_id => {
+                self.labels.get(index).map(|label| label.id.clone())
+            }
+            _ => None,
+        };
+        let new = NewFilter {
+            account,
+            like,
+            place,
+            ..NewFilter::default()
+        };
+        self.open_new_filter(new, cx);
+    }
+
     /// Runs one action from a picked row's right-click menu on all of them.
     fn picked_action(&mut self, action: RowAction, cx: &mut Context<Self>) {
         match action {
@@ -4935,6 +5117,7 @@ impl Nimbra {
             RowAction::Done | RowAction::MoveToInbox => self.mark_done(cx),
             RowAction::Trash | RowAction::DeleteForever | RowAction::DiscardDraft => self.trash(cx),
             RowAction::ReportSpam => self.remove_selected(mail::Change::Spam, cx),
+            RowAction::Filter => self.filter_like_rows(&self.targets(), cx),
             // Offered for one thread only; the pickers open from `menu_choice`.
             RowAction::OpenInGmail
             | RowAction::CopyLink
@@ -4985,6 +5168,7 @@ impl Nimbra {
             }
             RowAction::Find(related) => self.find_related(row, related, cx),
             RowAction::Note(_) => self.edit_note(row, cx),
+            RowAction::Filter => self.filter_like_rows(&[row], cx),
             // Opened from `menu_choice`.
             RowAction::MoveTo | RowAction::Label => {}
         }

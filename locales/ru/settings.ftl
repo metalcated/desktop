@@ -1073,12 +1073,9 @@ settings-filter-from = От
 settings-filter-to = Кому
 settings-filter-subject = Тема
 settings-filter-words = Содержит слова
-settings-filter-without = Не содержит
 settings-filter-attachment = Есть вложение
 settings-filter-from-placeholder = Имя, адрес или домен
-settings-filter-any = Любые
 settings-filter-words-placeholder = Слова или условия поиска, например доставка OR отправлено
-settings-filter-none = Нет
 settings-filter-count =
     { $count ->
         [0] Нет подходящих цепочек

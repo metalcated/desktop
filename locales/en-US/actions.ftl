@@ -123,6 +123,12 @@ actions-menu-always-show-in = Always show in…
 # The first of those choices: the category their mail says, as Nimbra sorts it.
 actions-menu-category-automatic = Automatic
 actions-menu-filter-like-this = Filter messages like this
+# The sections of a conversation's right-click menu, each named in small on the line over it.
+actions-menu-section-mark = Mark
+actions-menu-section-organize = Organize
+actions-menu-section-find = Find
+actions-menu-section-link = Link
+actions-menu-section-remove = Remove
 actions-menu-block-name = Block { $name }
 actions-menu-unblock-name = Unblock { $name }
 actions-menu-delete-message = Delete this message

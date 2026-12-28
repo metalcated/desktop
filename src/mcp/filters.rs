@@ -29,8 +29,12 @@ pub struct FiltersOut {
 #[derive(Serialize, Deserialize, JsonSchema)]
 pub struct FilterOut {
     pub id: String,
-    /// The search new mail must match (search_threads' words).
+    /// The search new mail must match (search_threads' words). Empty when no search says
+    /// what it matches: `matches` does.
     pub query: String,
+    /// What it matches, in words, as Settings › Filters shows it.
+    #[serde(default)]
+    pub matches: String,
     /// Skip the inbox (archive).
     #[serde(default)]
     pub archive: bool,
@@ -85,6 +89,7 @@ pub struct DeletedOut {
 
 fn out(filter: Filter) -> FilterOut {
     FilterOut {
+        matches: crate::app::filter_in_words(&filter),
         id: filter.id,
         query: filter.query,
         archive: filter.archive,
@@ -114,7 +119,7 @@ fn suits(folders: bool, labels: &[String], move_to: Option<&str>) -> Result<(), 
 #[tool_router(router = filters_router, vis = "pub(super)")]
 impl Tools {
     #[tool(
-        description = "Lists an account's filters: each a search that new mail must match and what Nimbra then does to it (archive, mark read, star, add labels, move to a folder, or trash). Kept on this computer.",
+        description = "Lists an account's filters: each a search, or a rule the user made with patterns and exceptions, that new mail must match and what Nimbra then does to it (archive, mark read, star, add labels, move to a folder, or trash). Kept on this computer.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn list_filters(
@@ -224,7 +229,7 @@ impl Tools {
             let Some((filter, labels)) = found else {
                 return Ok(Json(DeletedOut { deleted: false }));
             };
-            detail = filter.query.clone();
+            detail = crate::app::filter_in_words(&filter);
             self.ask_about(&linked.email, &filter, true, labels).await?;
             let account = linked.id.clone();
             let deleted = blocking(move || {

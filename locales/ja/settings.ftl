@@ -990,12 +990,9 @@ settings-filter-from = 差出人
 settings-filter-to = 宛先
 settings-filter-subject = 件名
 settings-filter-words = 含む語句
-settings-filter-without = 含まない語句
 settings-filter-attachment = 添付ファイルあり
 settings-filter-from-placeholder = 名前、アドレス、ドメイン
-settings-filter-any = すべて
 settings-filter-words-placeholder = 語句や検索キーワード（例: 配送 OR 発送）
-settings-filter-none = なし
 settings-filter-count =
     { $count ->
         [0] 一致する既存のスレッドはありません

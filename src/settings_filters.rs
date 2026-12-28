@@ -1586,8 +1586,8 @@ impl SettingsWindow {
                     .flex()
                     .items_center()
                     .gap(dp(8.))
-                    .child(column(if says_how(field) { 172. } else { 140. }, part))
-                    .children(compared.map(|compared| column(164., compared)))
+                    .child(column(if says_how(field) { 192. } else { 140. }, part))
+                    .children(compared.map(|compared| column(184., compared)))
                     .children(typed)
                     .when(field == Field::Attachment, |d| d.child(div().flex_1()))
                     .child(

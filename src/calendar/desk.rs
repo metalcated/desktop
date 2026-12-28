@@ -20,6 +20,7 @@ use nimbra_core::store::Store;
 
 use super::keys::{Keychain, Keys};
 use super::net::{self, Net, Search};
+use super::phone::{ForPhone, Offered};
 use super::signin::{self, Access, Client, Provider, SignIn, Tokens, Trouble};
 
 const STORE: &str = "calendar";
@@ -340,6 +341,21 @@ impl Desk {
 
     pub fn book(&self) -> &Book {
         &self.book
+    }
+
+    /// The accounts and links a phone set up from here can have, to ask about.
+    pub fn offered_to_phone(&self) -> Vec<Offered> {
+        super::phone::offered(self.book.sources(), self.book.calendars())
+    }
+
+    /// Those, as they are now, to read off the main thread.
+    pub fn for_phone(&self) -> ForPhone {
+        ForPhone {
+            sources: self.book.sources().to_vec(),
+            calendars: self.book.calendars().to_vec(),
+            keys: self.sign_ins.keys.clone(),
+            microsoft: (self.sign_ins.client)(Provider::Microsoft).map(|client| client.id),
+        }
     }
 
     pub fn state(&self) -> &State {

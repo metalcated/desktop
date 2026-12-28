@@ -35,6 +35,9 @@ mod notification_setup;
 mod settings_backup;
 #[path = "settings_openpgp.rs"]
 mod settings_openpgp;
+// Settings › Accounts › Set up your phone: a QR code that Nimbra on a phone scans.
+#[path = "settings_phone.rs"]
+mod settings_phone;
 #[path = "settings_smime.rs"]
 mod settings_smime;
 #[path = "settings_theme_json.rs"]
@@ -105,6 +108,9 @@ const SCREENS: &[(&str, Tab)] = &[
     ("settings-accounts", Tab::Accounts),
     ("settings-accounts-picture", Tab::Accounts),
     ("settings-remove", Tab::Accounts),
+    ("settings-phone", Tab::Accounts),
+    ("settings-phone-ask", Tab::Accounts),
+    ("settings-phone-sent", Tab::Accounts),
     ("settings-smime", Tab::Accounts),
     ("settings-openpgp", Tab::Accounts),
     ("settings-appearance", Tab::Appearance),
@@ -535,6 +541,8 @@ pub(super) struct SettingsWindow {
     guide: notification_setup::Guide,
     /// Backup: a file read and checked, waiting for the dialog's Replace.
     confirm_import: Option<settings_backup::Import>,
+    /// The code for a phone, while its dialog is open.
+    phone: Option<settings_phone::PhoneSheet>,
     /// S/MIME: a certificate file picked, waiting for its password (typed in
     /// `smime_password`, a secure field emptied as soon as it is used).
     smime_picked: Option<settings_smime::Picked>,
@@ -894,6 +902,7 @@ impl SettingsWindow {
             tab: screen_tab(&screen).unwrap_or(Tab::General),
             // The screenshot of a key being typed holds the keyboard, as a click would.
             pending_focus: match screen.as_str() {
+                s if s.starts_with("settings-phone") => Some(dialog_focus.clone()),
                 "settings-shortcuts-record" => Some(record_focus.clone()),
                 "settings-shortcuts-reset" => Some(dialog_focus.clone()),
                 // The keyboard starts in the sections; ⌘F or Ctrl+F goes to the search.
@@ -1057,6 +1066,7 @@ impl SettingsWindow {
             #[cfg(target_os = "macos")]
             guide: Default::default(),
             confirm_import: None,
+            phone: settings_phone::on_screen(&screen),
             smime_picked: None,
             smime_password,
             smime_note: None,
@@ -1969,7 +1979,8 @@ impl Render for SettingsWindow {
             .or_else(|| self.space_sheet_view(&t, cx))
             .or_else(|| self.reset_shortcuts_dialog(&t, cx))
             .or_else(|| self.clear_log_dialog(&t, cx))
-            .or_else(|| self.import_dialog(&t, cx));
+            .or_else(|| self.import_dialog(&t, cx))
+            .or_else(|| self.phone_dialog(&t, cx));
         let sidebar_focus = self.sidebar_focus.clone();
         let back_stop = self.stops.get("settings-back", cx);
         let root = div()
@@ -3845,7 +3856,16 @@ impl SettingsWindow {
     /// open, its Cancel and its other button in turn.
     fn tab_on(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
         crate::ui::set_keyboard_focus(true);
-        if self.dialog_open() {
+        if let Some(stops) = self.phone_stops(cx) {
+            let last = stops.len() - 1;
+            let next = match (stops.iter().position(|s| s.is_focused(window)), back) {
+                (None | Some(0), true) => last,
+                (Some(at), true) => at - 1,
+                (Some(at), false) if at < last => at + 1,
+                (_, false) => 0,
+            };
+            window.focus(&stops[next], cx);
+        } else if self.dialog_open() {
             let [cancel, confirm] = &self.dialog_buttons;
             let next = if cancel.is_focused(window) {
                 confirm
@@ -3875,6 +3895,7 @@ impl SettingsWindow {
             || self.confirm_mailbox.is_some()
             || self.confirm_reset_shortcuts
             || self.confirm_import.is_some()
+            || self.phone.is_some()
             || self.confirm_clear_log
     }
 
@@ -4805,6 +4826,7 @@ impl SettingsWindow {
                 // The consequence, at the moment it matters.
                 .into_any_element(),
         ];
+        out.extend(self.phone_row(t, cx));
         out.extend(self.openpgp_people(t, cx));
         out
     }

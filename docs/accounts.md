@@ -6,6 +6,7 @@ Nimbra works with Gmail and Google Workspace, Outlook.com and Microsoft 365, Fas
 - [Gmail while Google reviews Nimbra](#gmail-while-google-reviews-nimbra)
 - [Other providers](#other-providers)
 - [Several accounts](#several-accounts)
+- [Set up your phone](#set-up-your-phone)
 
 ## Gmail
 
@@ -89,3 +90,20 @@ To stop using an account for a while without signing out, turn it off with the s
 With two or more accounts the sidebar adds **All inboxes**: every account's inbox merged, newest first, loading further as you scroll. Every account is checked for new mail and notifies, snoozes and scheduled sends run for all of them, and the Dock badge counts them all. In All inboxes, actions and replies go to the message's own account; labels stay per account.
 
 To keep work and personal mail apart, group your accounts into Spaces: the sidebar, All inboxes, search and the From list then show only the accounts of the Space that is open, while every account keeps getting its mail. An account's page in **Settings › Accounts** picks its Space. See [Spaces](guide.md#spaces).
+
+## Set up your phone
+
+Nimbra on an iPhone, iPad or Android device can take the accounts from this computer instead of having each one typed in. Both have to be on the same network.
+
+1. Here, open **Settings › Accounts** and choose **Show QR code…** under **Set up your phone**. A code works for two minutes and for one phone; **New code** makes another.
+2. On the phone, choose **Scan code from computer** on the welcome screen or in Add account, and point the camera at the code.
+3. Both screens then show the same six-digit number. Check that they match, switch off any account or calendar that should stay here, and choose **Send**. If the numbers differ, or nobody is scanning, choose **Don't send**.
+
+What goes along: the accounts with their passwords and sign-ins, their signatures and filters, Nimbra's preferences, and the calendar accounts and calendars by link, with their names and colors. Microsoft calendars come with their mail account. Calendars kept only on this computer stay here.
+
+Google is the exception, because a sign-in on Google's page belongs to the app it was made in:
+
+- **A Google mail account that signed in on Google's page** is added on the phone and marked **Sign in**. It asks for Google's page there, or for an app password where the phone's Nimbra has no Google sign-in. A Gmail account that already uses an app password comes over signed in.
+- **Google calendars** ask for Google's page again too. Where the phone's Nimbra has no Google sign-in they are not added, and the phone says so: add them there by their secret address in iCal format.
+
+If the phone says the computer did not answer, check that both are on the same network, that the network lets its devices reach each other (guest Wi-Fi often does not), and that a firewall on this computer allows Nimbra to take connections. On an iPhone or iPad, Nimbra also needs **Local Network** in the Settings app.

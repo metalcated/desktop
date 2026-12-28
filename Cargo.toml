@@ -63,6 +63,8 @@ raw-window-handle = "0.6"
 rmcp = { version = "~3.15", default-features = false, features = ["server", "macros", "schemars", "transport-async-rw"] }
 schemars = "1.2"
 tokio = { version = "1.54", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
+# The code a phone scans to be set up from here (`src/settings_phone.rs`). No dependencies.
+qrcodegen = "1.8"
 scraper = "0.29.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
@@ -241,4 +243,4 @@ imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "2ce345d3e1ee8
 # a newer tag, merge that tag into the fork's core too and move this rev, or the app is built
 # with an older engine than it asks for. Drop it once Nimbra's engine has the fork's changes.
 [patch."https://github.com/nimbra-mail/core"]
-nimbra-core = { git = "https://github.com/metalcated/core", rev = "20a58d5707c1a0aea75089cd21ea208ade3a9d74" }
+nimbra-core = { git = "https://github.com/metalcated/core", rev = "f9cdf20f30701b350a1ad9a2d0c1e0daf5058499" }

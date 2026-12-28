@@ -14,7 +14,7 @@ A phone set up from a computer's code did not get the accounts added on the comp
 
 ## Verification
 
-- The whole unit test suite: 1,112 passed, none failed. After the last change (the phone waits two seconds before it confirms) its scan tests passed again.
+- The whole unit test suite: 1,113 passed, none failed.
 - With the real engine against the desktop app's own dialog, in another process: a first scan, an account added later that arrived with its password, a second scan, and removing the pairing on both sides.
 - Every new screen looked at, in light and dark.
 - Not tried yet: a real phone with a real computer.

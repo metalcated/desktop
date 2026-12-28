@@ -114,6 +114,8 @@ actions-menu-empty-bin =
 actions-menu-reader-view = Reader view
 actions-menu-original = Original view
 actions-menu-forward-attachment = Forward as attachment
+# A reply that has the message's own files attached again.
+actions-menu-reply-with-attachments = Reply with attachments
 actions-menu-print-conversation = Print conversation
 actions-menu-print = Print
 # Colours the initials of the message's sender, on all their mail.
@@ -124,6 +126,8 @@ actions-menu-always-show-in = Always show in…
 actions-menu-category-automatic = Automatic
 actions-menu-filter-like-this = Filter messages like this
 # The sections of a conversation's right-click menu, each named in small on the line over it.
+# Reply, Reply all, Forward and the like.
+actions-menu-section-respond = Respond
 actions-menu-section-mark = Mark
 actions-menu-section-organize = Organize
 actions-menu-section-find = Find

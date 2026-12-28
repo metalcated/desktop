@@ -114,9 +114,10 @@ fn a_submenus_lit_item_is_the_only_one_said_as_focused() {
         })
     });
     cx.run_until_parked();
-    let at = nimbra
+    let to = nimbra
         .read_with(cx, |n, _| {
-            n.row_actions.iter().position(|a| *a == RowAction::MoveTo)
+            let at = n.row_actions.iter().position(|a| *a == RowAction::MoveTo)?;
+            Some(RowAction::keys_to(&n.row_actions, at))
         })
         .expect("the row menu offers Move to");
     let shown = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
@@ -129,8 +130,7 @@ fn a_submenus_lit_item_is_the_only_one_said_as_focused() {
             .expect("the menu is open")
     };
     let menu = shown(&nimbra, cx);
-    cx.cx
-        .simulate_keystrokes(menu, &format!("{}right", "down ".repeat(at + 1)));
+    cx.cx.simulate_keystrokes(menu, &format!("{to}right"));
     cx.run_until_parked();
     assert!(
         nimbra.read_with(cx, |n, _| n.sub_menu() == Some(Menu::MoveTo)),
@@ -297,8 +297,8 @@ fn a_menu_in_its_own_window_says_its_lit_item_as_focused() {
     let tree = A11yTree::of(&mut menu);
     let root = tree.expect("Menu", &t!("actions-menu-conversation-a11y"));
     assert_eq!(tree.focused().map(|n| n.key), Some(root.key));
-    // ↓ ↓: the second item is said as focused.
-    cx.cx.simulate_keystrokes(handle.into(), "down down");
+    // ↓ →: the second item, beside the first, is said as focused.
+    cx.cx.simulate_keystrokes(handle.into(), "down right");
     cx.run_until_parked();
     redraw(&mut menu);
     let tree = A11yTree::of(&mut menu);
@@ -321,7 +321,7 @@ fn closing_a_rows_menu_gives_the_focus_back_to_the_list_row() {
     let tree = A11yTree::of(cx);
     let lit = tree.focused().expect("a node with the focus");
     assert_eq!(lit.role(), "ListBoxOption", "{}", tree.dump());
-    for keys in ["escape", "down enter"] {
+    for picks in [false, true] {
         cx.update(|window, cx| {
             nimbra.update(cx, |nimbra, cx| {
                 nimbra.open_row_menu(0, gpui::point(px(40.), px(80.)), window, cx)
@@ -335,7 +335,14 @@ fn closing_a_rows_menu_gives_the_focus_back_to_the_list_row() {
                     .or(n.menu_inline.as_ref().map(|m| m.2))
             })
             .expect("the menu is open");
-        cx.cx.simulate_keystrokes(menu, keys);
+        let keys = nimbra.read_with(cx, |n, _| {
+            let unread = |a: &RowAction| *a == RowAction::MarkUnread;
+            match n.row_actions.iter().position(unread) {
+                Some(at) if picks => format!("{}enter", RowAction::keys_to(&n.row_actions, at)),
+                _ => "escape".to_string(),
+            }
+        });
+        cx.cx.simulate_keystrokes(menu, &keys);
         cx.run_until_parked();
         assert!(
             !nimbra.read_with(cx, |n, _| n.menu_open()),

@@ -59,6 +59,8 @@ sending-maybe-sent = “{ $subject }” may already be sent: check Sent before s
 sending-not-sent = “{ $subject }” was not sent.
 # The same, for a forward whose forwarded message was moved or deleted on the server.
 sending-forwarded-gone = “{ $subject }” was not sent: the forwarded message is no longer on the server, so its attachments were removed.
+# The same, for a reply that took the files of the message it answers along.
+sending-answered-gone = “{ $subject }” was not sent: the message it answers is no longer on the server, so its attachments were removed.
 # { $why } is one of the sentences above; these say where the message is now.
 sending-why-in-drafts = { $why } It is in Drafts.
 sending-why-kept = { $why } It is kept on this { -device }.

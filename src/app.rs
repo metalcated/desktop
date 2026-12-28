@@ -850,6 +850,44 @@ struct Source {
     nth: usize,
     /// Its message is here to quote (`Row::loaded`).
     loaded: bool,
+    /// What Reply with attachments takes along (`original_files`).
+    files: Vec<mail::Attachment>,
+}
+
+/// The files a reply to the message `header` can take along: those attached to it, but for
+/// a calendar invitation, which is answered by itself.
+fn files_to_answer(header: &crate::data::Header) -> impl Iterator<Item = &mail::Attachment> {
+    let invite = |file: &&mail::Attachment| mail::is_invite_file(&file.name, &file.mime);
+    header.attachments.iter().filter(move |file| !invite(file))
+}
+
+/// The files Reply with attachments takes along when it answers message `at` of `mail` (0 the
+/// latest, `k + 1` for `earlier[k]`): its own or, when it has none, those of the newest one
+/// before it that has, as when someone answered "thanks" to the message with the file. Not
+/// from a draft, nor from a message deleted from the conversation.
+fn original_files(mail: &Mail, at: usize) -> Vec<mail::Attachment> {
+    std::iter::once(&mail.header)
+        .chain(mail.earlier.iter().map(|e| &e.header))
+        .enumerate()
+        .skip(at)
+        .filter(|(n, header)| *n == at || (!header.draft && header.bin == mail.header.bin))
+        .map(|(_, header)| files_to_answer(header).cloned().collect::<Vec<_>>())
+        .find(|files| !files.is_empty())
+        .unwrap_or_default()
+}
+
+/// Whether Reply all on the message `header` answers someone besides one person: its sender
+/// and its other recipients, not counting the user (`own`).
+fn answers_several(header: &crate::data::Header, own: impl Fn(&str) -> bool) -> bool {
+    let mut others: Vec<String> = std::iter::once(&header.from)
+        .chain(&header.to)
+        .chain(&header.cc)
+        .map(|p| p.address.trim().to_lowercase())
+        .filter(|a| !a.is_empty() && !own(a))
+        .collect();
+    others.sort();
+    others.dedup();
+    others.len() > 1
 }
 
 /// Which message a `Source` is, whatever mail it is (sample mail has no Message-ID): its
@@ -882,6 +920,7 @@ impl Source {
             thread: mail.id.clone(),
             nth: mail.earlier.len(),
             loaded: mail.loaded,
+            files: original_files(mail, 0),
         }
     }
 
@@ -910,6 +949,7 @@ impl Source {
             thread: mail.id.clone(),
             nth: mail.earlier.len() - 1 - k,
             loaded: mail.loaded,
+            files: original_files(mail, k + 1),
         })
     }
 }
@@ -5154,6 +5194,17 @@ impl Nimbra {
             self.back.push(self.selected);
             self.forward.clear();
             self.selected = i;
+        }
+    }
+
+    /// Opens row `i` in the reader for something done there (its note, an answer), unless it
+    /// is what the reader shows. With no split, the conversation in the list's place.
+    fn read_row(&mut self, i: usize, cx: &mut Context<Self>) {
+        if i != self.selected || self.picked.len() >= 2 || self.reader_idle || self.list_fills() {
+            self.picked.clear();
+            self.open(i);
+            self.show_list(false, cx);
+            self.open_selected(cx);
         }
     }
 

@@ -4348,19 +4348,7 @@ impl Nimbra {
         let middle = (2..mail.earlier.len()).contains(&index);
         // The details card needs an address to show.
         let has_details = !header.from.address.is_empty();
-        // Reply all where there is someone to answer besides one person: the sender and the
-        // other recipients, not counting yourself.
-        let reply_all = {
-            let mut others: Vec<String> = std::iter::once(&header.from)
-                .chain(&header.to)
-                .chain(&header.cc)
-                .map(|p| p.address.trim().to_lowercase())
-                .filter(|a| !a.is_empty() && !self.shown_owns(a))
-                .collect();
-            others.sort();
-            others.dedup();
-            others.len() > 1
-        };
+        let reply_all = answers_several(header, |a| self.shown_owns(a));
         div()
             .flex()
             .flex_col()

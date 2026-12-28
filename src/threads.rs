@@ -1588,9 +1588,9 @@ impl Nimbra {
         cx.notify();
     }
 
-    /// A message's own Forward as attachment: that message as it arrived, attached to a
-    /// new one (in a message window, written there).
-    pub(super) fn forward_message_as_attachment(&mut self, at: usize, cx: &mut Context<Self>) {
+    /// A message's own Forward as attachment (that message as it arrived, attached to a new
+    /// one) and Reply with attachments; in a message window, written there.
+    pub(super) fn answer_message(&mut self, at: usize, kind: ComposeKind, cx: &mut Context<Self>) {
         let Some(mail) = self.open_mail() else {
             return;
         };
@@ -1599,7 +1599,6 @@ impl Nimbra {
             k => Source::earlier(&mail, k - 1),
         };
         drop(mail);
-        let kind = ComposeKind::ForwardAsAttachment;
         match self
             .more_from
             .filter(|w| w.downcast::<message_window::MessageWindow>().is_some())

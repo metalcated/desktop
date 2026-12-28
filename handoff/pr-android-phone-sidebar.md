@@ -22,7 +22,7 @@ The new words are in English only for now.
 ## Verification (screenshots and videos)
 
 - `./gradlew :app:testDebugUnitTest`: 1,106 tests, none failed. 7 of them are new.
-- LINT-LINE
+- Lint finds nothing new in the changed lines but the ten strings that are not translated yet.
 - Walked through with sample mail in a screen test on the JVM, not on a device: each choice and switching between them, picking accounts, mailboxes, Templates and the calendar, Back, swiping the sidebar out and in, a short pull that goes back, a row's own swipe, selecting, a tapped notification and reminder, Search, Spaces, Gatekeeper, one account, Inbox zero, light and dark, large text, right to left, a 360 dp phone, a tablet and an unfolded foldable.
 
 ![Slim sidebar: the inbox, the mailboxes out with All inboxes and with one account, the calendar](https://raw.githubusercontent.com/metalcated/desktop/@@SHA@@/handoff/shots/android/slim.png)

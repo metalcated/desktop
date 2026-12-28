@@ -11,6 +11,7 @@ A phone set up with the QR code got the accounts this computer had that day. One
 - **Settings › Accounts › Paired phones and tablets** lists them, with how many of the accounts each has and what is on its way. **Accounts…** has a switch for everything a phone does not have, and **Remove** ends the pairing.
 - Scanning a code again marks what the phone has already, sends only the rest, and leaves the phone's preferences alone.
 - Nothing listens on the network while nothing waits for a phone, and no password is read before the phone is there.
+- A Google app password goes to Google's server only. For a work address, the address's own website was tried too when Google refused.
 - The engine's rev moves to metalcated/core's side of it.
 
 A phone set up before this needs one more scan to be paired. The new labels are in English in every language for now.

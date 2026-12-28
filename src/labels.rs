@@ -933,10 +933,25 @@ impl Nimbra {
         t.label_tint(color, index)
     }
 
-    /// The colour of All inboxes' label at `index` (`every_labels`): the first account's
-    /// that gave its label by that name one.
-    pub(super) fn every_label_tint(&self, t: &Theme, index: usize) -> Hsla {
-        t.label_tint(self.every_label_color(index), index)
+    /// The colour of `account`'s label at `index` where labels are listed as a tree, under the
+    /// one at `top` of its branch: its own, else that one's.
+    pub(super) fn branch_tint(&self, t: &Theme, account: &str, index: usize, top: usize) -> Hsla {
+        let labels = self.labels_of(account);
+        let given = |at: usize| {
+            labels
+                .get(at)
+                .and_then(|label| self.label_color_of(account, label))
+        };
+        t.label_tint(given(index).or_else(|| given(top)), top)
+    }
+
+    /// `branch_tint` for All inboxes' label at `index` (`every_labels`): the first account's
+    /// that gave its label by that name a colour.
+    pub(super) fn every_branch_tint(&self, t: &Theme, index: usize, top: usize) -> Hsla {
+        let given = self
+            .every_label_color(index)
+            .or_else(|| self.every_label_color(top));
+        t.label_tint(given, top)
     }
 
     /// The colour of All inboxes' label at `index`, if an account gave its label one.

@@ -3103,26 +3103,7 @@ impl Nimbra {
             _ => Vec::new(),
         };
         let t = self.theme();
-        // Each in its own colour, by where it is among the account's labels (Bridge's
-        // folders are left out of Label above).
-        let lt = t.label_icons();
-        let tints: Vec<Hsla> = account_labels
-            .iter()
-            .enumerate()
-            .map(|(index, label)| match targets_account.as_deref() {
-                Some(account) => {
-                    let at = self
-                        .labels_of(account)
-                        .iter()
-                        .position(|l| l.id == label.id)
-                        .unwrap_or(index);
-                    self.label_tint(&lt, account, at)
-                }
-                None => lt.label_tint(None, index),
-            })
-            .collect();
-        // Labels and Move to list the labels as the sidebar's tree, each in the colour of
-        // the one at the top of its branch, then what is not a label.
+        // Labels and Move to list the labels as the sidebar's tree, then what is not a label.
         let tree = pick_tree(&account_labels, &t!("app-view-inbox"));
         let mut tops: Vec<usize> = (0..account_labels.len()).collect();
         for label in &tree {
@@ -3130,9 +3111,27 @@ impl Nimbra {
                 tops[label.item] = top;
             }
         }
+        // Each in its own colour, else that of the one at the top of its branch, by where
+        // they are among the account's labels (Bridge's folders are left out of Label above).
+        let lt = t.label_icons();
+        let tints: Vec<Hsla> = match targets_account.as_deref() {
+            Some(account) => {
+                let all = self.labels_of(account);
+                let at = |index: usize| {
+                    all.iter()
+                        .position(|l| l.id == account_labels[index].id)
+                        .unwrap_or(index)
+                };
+                tops.iter()
+                    .enumerate()
+                    .map(|(index, &top)| self.branch_tint(&lt, account, at(index), at(top)))
+                    .collect()
+            }
+            None => tops.iter().map(|&top| lt.label_tint(None, top)).collect(),
+        };
         // Proton Mail Bridge's folders as folders and its labels as labels, in either menu.
         let label_item = |icon_name: &'static str, index: usize, name: &str| {
-            let tint = tints[tops[index]];
+            let tint = tints[index];
             let icon_name = match account_labels.get(index) {
                 Some(l) if crate::keyboard::is_tag(l) => "tag",
                 Some(l) if l.proton == Some(crate::keyboard::Proton::Folders) => "folder",

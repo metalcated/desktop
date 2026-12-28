@@ -83,8 +83,14 @@ pub fn find(
         .rsplit_once('@')
         .filter(|_| !search.typed.contains('/'))
         .map(|(_, domain)| domain.trim().to_string());
+    let mut usual = dav::addresses(&search.typed, &search.hosts);
+    // An account at Google has only Google's: its app password goes to no other server.
+    let at_google = usual
+        .first()
+        .and_then(Url::host_str)
+        .is_some_and(dav::of_google);
     let mut addresses = Vec::new();
-    if let Some(domain) = domain.filter(|d| !d.is_empty() && !cfg!(test)) {
+    if let Some(domain) = domain.filter(|d| !d.is_empty() && !at_google && !cfg!(test)) {
         let name = format!("_caldavs._tcp.{domain}");
         let path = nimbra_core::dns::txt(&name)
             .unwrap_or_default()
@@ -97,7 +103,6 @@ pub fn find(
             addresses.extend(Url::parse(&url));
         }
     }
-    let mut usual = dav::addresses(&search.typed, &search.hosts);
     // What the provider is known to use, or the address typed, goes first.
     let first = usual.drain(..usual.len().min(1)).collect::<Vec<_>>();
     let all: Vec<Url> = first.into_iter().chain(addresses).chain(usual).collect();

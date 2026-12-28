@@ -30,7 +30,7 @@ settings-phone-device-secrets = Passwords and sign-ins go along: encrypted, stra
 # Under an account in a phone's list.
 settings-phone-there = Already on this device
 settings-phone-waits = Goes there the next time you open Nimbra on it
-settings-phone-no-google-calendar = Calendar. Nimbra on this device can't sign in to Google's calendars
+settings-phone-no-google-calendar = Calendar. Its sign-in can't go along: on this device, add it with an app password
 
 ## An account was added here
 

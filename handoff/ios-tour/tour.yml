@@ -1,0 +1,19 @@
+# A temporary UI test target beside the app's own spec: never committed to the ios repo.
+include: [project.yml]
+schemes:
+  Tour:
+    build: {targets: {Nimbra: all, PhoneTour: [test]}}
+    test: {config: Debug, targets: [PhoneTour]}
+targets:
+  PhoneTour:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PhoneTour]
+    dependencies: [{target: Nimbra}]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        PRODUCT_BUNDLE_IDENTIFIER: $(NIMBRA_BUNDLE_ID).tour
+        TEST_TARGET_NAME: Nimbra

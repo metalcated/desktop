@@ -656,6 +656,75 @@ fn the_label_sheet_nests_and_colours_a_folder_from_the_keyboard() {
     assert!(focused(cx, SheetStopKind::Create));
 }
 
+#[test]
+fn a_filter_follows_the_folder_it_moves_to_when_that_is_renamed() {
+    use nimbra_core::filters::{self, Filter};
+    let mut app = gpui::TestAppContext::single();
+    let fake = Fake::new("me@example.com");
+    fake.folders
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Bank", "Orders", "Orders/Shipped"]);
+    // Folders whose ids are their names, as over IMAP.
+    let id = |cx: &mut VisualTestContext, name: &str| {
+        nimbra.read_with(cx, |n, _| {
+            let label = n.labels.iter().find(|l| l.name == name);
+            label.map(|l| l.id.clone()).expect("the folder")
+        })
+    };
+    let store = nimbra
+        .read_with(cx, |n, _| n.store_of(&n.account_id))
+        .expect("its store");
+    for (query, place) in [("from:shop", "Orders/Shipped"), ("in:orders cat", "Bank")] {
+        let filter = Filter {
+            query: query.into(),
+            move_to: Some(id(cx, place)),
+            ..Filter::default()
+        };
+        filters::save(&store, filter).expect("saved");
+    }
+    let rename = |cx: &mut VisualTestContext, old: &str, new: &str| {
+        let id = id(cx, old);
+        nimbra.update(cx, |n, cx| {
+            let labels = vec![(n.account_id.clone(), id)];
+            n.edit_label(labels, old.into(), new.into(), None, true, cx)
+        });
+        cx.run_until_parked();
+    };
+    rename(cx, "Orders", "Bank/Bought");
+    let now = |cx: &mut VisualTestContext| {
+        let list = filters::list(&store);
+        let each = list.iter().map(|f| {
+            nimbra.read_with(cx, |n, _| {
+                let place = f.places().next().expect("a folder");
+                let label = n.labels.iter().find(|l| l.id == place);
+                (f.query.clone(), label.map(|l| l.name.clone()))
+            })
+        });
+        each.collect::<Vec<_>>()
+    };
+    let is = |query: &str, place: &str| (query.to_string(), Some(place.to_string()));
+    assert_eq!(
+        now(cx),
+        [
+            is("from:shop", "Bank/Bought/Shipped"),
+            is("in:Bank/Bought cat", "Bank")
+        ]
+    );
+    // Undo puts the folder back, and they go back with it.
+    nimbra.update(cx, |n, cx| {
+        let nested = n.undo_nested.take().expect("undo is offered");
+        n.undo_nest(nested, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        now(cx),
+        [
+            is("from:shop", "Orders/Shipped"),
+            is("in:Orders cat", "Bank")
+        ]
+    );
+}
+
 /// The label sheet's name field with `name` typed in it.
 fn type_name(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str) {
     let input = nimbra

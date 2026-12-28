@@ -4827,8 +4827,8 @@ dependencies = [
 
 [[package]]
 name = "nimbra-core"
-version = "0.1.132004"
-source = "git+https://github.com/metalcated/core?rev=c2bba5d15f17bf3840518d8f18c64bb4ec83956c#c2bba5d15f17bf3840518d8f18c64bb4ec83956c"
+version = "0.1.132005"
+source = "git+https://github.com/metalcated/core?rev=2c7ac165f1645f8946cd1c2700834a63b104b60a#2c7ac165f1645f8946cd1c2700834a63b104b60a"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",
@@ -4853,6 +4853,7 @@ dependencies = [
  "pgp",
  "psl",
  "rand 0.10.5",
+ "regex",
  "resvg 0.51.0",
  "roxmltree",
  "rusqlite",

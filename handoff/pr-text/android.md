@@ -23,7 +23,7 @@ A phone set up from a computer's code did not get the accounts added on the comp
 
 ![A second scan, the pairing, the paired computers and Settings](https://raw.githubusercontent.com/metalcated/desktop/52eeae3f41de1add0478cf2699c6c6d6cb994945/handoff/pr/android-paired.png)
 
-![Google Calendar with an app password, one that Google refused, and the calendars of a Gmail account offered](https://raw.githubusercontent.com/metalcated/desktop/PICTURES/handoff/pr/android-google.png)
+![Google Calendar with an app password, one that Google refused, and the calendars of a Gmail account offered](https://raw.githubusercontent.com/metalcated/desktop/85842505156fcdce3e9f9e5fe626bc7d2459e55f/handoff/pr/android-google.png)
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

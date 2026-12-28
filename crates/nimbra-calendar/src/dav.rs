@@ -604,7 +604,8 @@ pub fn find(
 
 /// The addresses to look for an account's calendars at, the likeliest first: the one the
 /// user typed (an address, a server's name or an email address), what its mail provider is
-/// known to use, and the usual places on `hosts` (its mail server, its domain).
+/// known to use, and the usual places on `hosts` (its mail server, its domain). For an account at
+/// Google only Google's own: its app password is no other server's business.
 pub fn addresses(typed: &str, hosts: &[String]) -> Vec<Url> {
     let mut all: Vec<Url> = Vec::new();
     let mut add = |url: Option<Url>| {
@@ -619,6 +620,7 @@ pub fn addresses(typed: &str, hosts: &[String]) -> Vec<Url> {
     if let Some((_, domain)) = domain {
         if of_google(domain) || hosts.iter().any(|host| of_google(host)) {
             add(of_user(GOOGLE_BY_PASSWORD, typed, "user"));
+            return all;
         }
         if let Some(known) = known(domain) {
             add(Url::parse(known).ok());
@@ -1244,8 +1246,9 @@ mod tests {
         // Google's by its address there, also for a domain whose mail it runs.
         let google = |user: &str| format!("https://www.google.com/calendar/dav/{user}/user");
         assert_eq!(at("ann@gmail.com", &[])[0], google("ann@gmail.com"));
+        // Its app password goes nowhere else.
         let work = at("ann@example.com", &["imap.gmail.com", "smtp.gmail.com"]);
-        assert_eq!(work[0], google("ann@example.com"));
+        assert_eq!(work, [google("ann@example.com")]);
         assert!(!at("ann@notgmail.com", &[])[0].contains("google"));
         assert_eq!(
             at("cloud.example.com/remote.php/dav", &[]),

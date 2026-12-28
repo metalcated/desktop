@@ -1,0 +1,41 @@
+From edcd8d9a48d5d437ab49ae980b7ecaf3dc223ad4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 18:03:11 +0000
+Subject: [PATCH] fix(labels): speak of the arrow only where a folder has one
+
+A folder right inside the inbox has a "/" in its name, but the inbox has
+no arrow to fold it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LNm4bhgPCPQYoXLvoM68Kf
+---
+ Nimbra/Features/Mailboxes/MailboxesView.swift | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/Nimbra/Features/Mailboxes/MailboxesView.swift b/Nimbra/Features/Mailboxes/MailboxesView.swift
+index 0cf1e0f..6ecd96e 100644
+--- a/Nimbra/Features/Mailboxes/MailboxesView.swift
++++ b/Nimbra/Features/Mailboxes/MailboxesView.swift
+@@ -401,8 +401,6 @@ struct MailboxesView: View {
+ 
+         // An IMAP or Microsoft account has folders, as the Mac calls them; Gmail and JMAP labels.
+         SectionHeader(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
+-        let labels = app.labels(account.id)
+-        let names = Set(labels.map(\.name))
+         // Those inside the inbox are under its row (`link`).
+         let shown = shownLabels(of: account).filter { !$0.inInbox }
+         GroupCard {
+@@ -420,7 +418,9 @@ struct MailboxesView: View {
+             }
+             .buttonStyle(.plain)
+         }
+-        if names.contains(where: { $0.contains("/") }) {
++        // The inbox has no arrow of its own, so a folder right inside it doesn't count.
++        let labels = LabelTree.nodes(app.labels(account.id), inbox: app.inboxFolders[account.id])
++        if labels.contains(where: \.hasInside) {
+             GroupFootnote(account.kind.hasLabels
+                 ? Text("The arrow folds the labels inside a label. Touch and hold a label to edit it, nest it, or make one inside it.")
+                 : Text("The arrow folds the folders inside a folder. Touch and hold a folder to edit it, nest it, or make one inside it."))
+-- 
+2.43.0
+

@@ -994,12 +994,9 @@ settings-filter-from = 发件人
 settings-filter-to = 收件人
 settings-filter-subject = 主题
 settings-filter-words = 包含字词
-settings-filter-without = 不包含
 settings-filter-attachment = 带附件
 settings-filter-from-placeholder = 名称、地址或域名
-settings-filter-any = 任意
 settings-filter-words-placeholder = 字词或搜索词，如 快递 OR 已发货
-settings-filter-none = 无
 settings-filter-count =
     { $count ->
         [0] 没有符合的现有会话

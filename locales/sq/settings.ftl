@@ -1021,12 +1021,9 @@ settings-filter-from = Nga
 settings-filter-to = Për
 settings-filter-subject = Subjekti
 settings-filter-words = Ka fjalët
-settings-filter-without = Nuk ka
 settings-filter-attachment = Ka bashkëngjitje
 settings-filter-from-placeholder = Emër, adresë ose domen
-settings-filter-any = Çdo
 settings-filter-words-placeholder = Fjalë ose terma kërkimi, si dorëzim OR dërguar
-settings-filter-none = Asnjë
 settings-filter-count =
     { $count ->
         [0] Asnjë bisedë ekzistuese nuk përputhet

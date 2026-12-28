@@ -1018,12 +1018,9 @@ settings-filter-from = Van
 settings-filter-to = Aan
 settings-filter-subject = Onderwerp
 settings-filter-words = Bevat de woorden
-settings-filter-without = Bevat niet
 settings-filter-attachment = Heeft een bijlage
 settings-filter-from-placeholder = Naam, adres of domein
-settings-filter-any = Alle
 settings-filter-words-placeholder = Woorden of zoektermen, zoals levering OR verzonden
-settings-filter-none = Geen
 settings-filter-count =
     { $count ->
         [0] Geen bestaande gesprekken komen overeen

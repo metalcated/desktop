@@ -1,14 +1,44 @@
 //! Settings › Filters: each account's filters (`nimbra_core::filters`), and the page that
-//! makes or edits one. A filter is kept as a search; the page shows it as Gmail's form
-//! does (From, To, Subject, Has the words, Doesn't have, Has an attachment) and writes the
-//! search back from it. Words the form has no field for stay in Has the words.
+//! makes or edits one. The page shows what a filter matches as conditions, as Outlook's
+//! rules have them: a part of the message, how it is compared, and what with; all of them
+//! or any, and exceptions. A filter a search says is kept as that search, any other as its
+//! rule (`nimbra_core::rules`).
+//!
+//! A filter made from a message (Filter messages like this) starts with its sender, offers
+//! the rest of what tells it apart (`rules::suggestions`), and says whether what the page
+//! has now matches it (`filters::Sample`).
 //!
 //! An account that keeps mail in folders (`Nimbra::has_folders`) moves matching mail to
 //! one folder; elsewhere a filter adds a label and may skip the inbox, as on Gmail.
 
 use super::*;
-use nimbra_core::filters::Filter;
-use nimbra_core::query::{Query, What};
+use nimbra_core::filters::{Effort, Filter, Found, Sample};
+use nimbra_core::rules::{self, Condition, Field, How, Problem, Rule, Suggested};
+use std::sync::LazyLock;
+
+/// A filter to make, as the main window asks for it.
+#[derive(Clone, Default)]
+pub(crate) struct NewFilter {
+    pub account: String,
+    /// What it matches at first, as a search (Create filter, over a search's results).
+    pub search: String,
+    /// The messages it is made from (Filter messages like this).
+    pub like: Vec<LikeMail>,
+    /// The label or folder those messages are in now.
+    pub place: Option<String>,
+}
+
+/// A message a filter is made from, as the list has it: enough to start with.
+#[derive(Clone)]
+pub(crate) struct LikeMail {
+    /// Its row, or its conversation's.
+    pub id: String,
+    pub from: mail::Person,
+    pub subject: String,
+}
+
+/// The most messages a filter is made from: past these, they say nothing new.
+const LIKE_AT_MOST: usize = 10;
 
 /// One account's filters, as read from its store.
 pub(super) struct AccountFilters {
@@ -25,6 +55,45 @@ pub(super) struct Deleting {
     detail: String,
 }
 
+/// One condition on the filter's page.
+struct Line {
+    field: Field,
+    how: How,
+    /// What it is compared with.
+    input: Entity<TextInput>,
+    _typed: gpui::Subscription,
+}
+
+/// A line's place on the page.
+#[derive(Clone, Copy, PartialEq)]
+enum Side {
+    When,
+    Unless,
+}
+
+impl Side {
+    fn of(self, edit: &mut Edit) -> &mut Vec<Line> {
+        match self {
+            Side::When => &mut edit.when,
+            Side::Unless => &mut edit.unless,
+        }
+    }
+}
+
+/// What a filter is being made from.
+#[derive(Default)]
+struct Like {
+    mails: Vec<LikeMail>,
+    /// The conditions to pick from.
+    offered: Vec<(Suggested, Condition)>,
+    /// The messages, once read.
+    read: Arc<Vec<Sample>>,
+    /// How many of them the page's rule matches: `None` until it is known.
+    fits: Option<usize>,
+    /// The rule last tried on them.
+    tried: Option<Rule>,
+}
+
 /// The filter being made or edited.
 pub(super) struct Edit {
     account: String,
@@ -34,16 +103,21 @@ pub(super) struct Edit {
     read: bool,
     star: bool,
     trash: bool,
-    attachment: bool,
+    /// One of `when` is enough.
+    any: bool,
+    when: Vec<Line>,
+    unless: Vec<Line>,
+    like: Like,
     /// The labels picked, or the one folder.
     places: Vec<String>,
     /// Also do it to the conversations that match now.
     also: bool,
     error: Option<SharedString>,
-    /// How many conversations match now, once counted (`None`: not known).
-    count: Option<usize>,
-    /// The search last counted, so a count is asked again only when it changed.
-    counted: String,
+    /// How many conversations match now, once counted (`None`: not known), and whether
+    /// that is all of them.
+    count: Option<(usize, bool)>,
+    /// What was last counted, so a count is asked again only when it changed.
+    counted: Option<Rule>,
     /// Being saved: a second Save meanwhile does nothing.
     saving: bool,
 }
@@ -54,11 +128,6 @@ pub(super) struct FiltersPane {
     pub(super) list: Option<Vec<AccountFilters>>,
     reading: bool,
     edit: Option<Edit>,
-    from: Entity<TextInput>,
-    to: Entity<TextInput>,
-    subject: Entity<TextInput>,
-    words: Entity<TextInput>,
-    without: Entity<TextInput>,
     /// The account field's place in the window, as `SettingsWindow::sig_anchor`.
     pub(super) account_anchor: ChoiceAnchor,
     /// What was last done ("Done to 12 conversations", or why not), under the list.
@@ -66,43 +135,12 @@ pub(super) struct FiltersPane {
 }
 
 impl FiltersPane {
-    pub(super) fn new(
-        subscriptions: &mut Vec<gpui::Subscription>,
-        cx: &mut Context<SettingsWindow>,
-        field: impl Fn(&mut Context<SettingsWindow>, fn() -> SharedString) -> Entity<TextInput>,
-    ) -> FiltersPane {
-        let from = field(cx, || t!("settings-filter-from-placeholder"));
-        let to = field(cx, || t!("settings-filter-any"));
-        let subject = field(cx, || t!("settings-filter-any"));
-        let words = field(cx, || t!("settings-filter-words-placeholder"));
-        let without = field(cx, || t!("settings-filter-none"));
-        for input in [&from, &to, &subject, &words, &without] {
-            subscriptions.push(cx.subscribe(
-                input,
-                |this: &mut SettingsWindow, _, event: &InputEvent, cx| match event {
-                    InputEvent::Enter => this.save_filter(cx),
-                    InputEvent::Blur => this.count_filter(cx),
-                    InputEvent::Changed => {
-                        if let Some(edit) = &mut this.filters.edit
-                            && edit.error.take().is_some()
-                        {
-                            cx.notify();
-                        }
-                    }
-                    _ => {}
-                },
-            ));
-        }
+    pub(super) fn new() -> FiltersPane {
         FiltersPane {
             deleting: None,
             list: None,
             reading: false,
             edit: None,
-            from,
-            to,
-            subject,
-            words,
-            without,
             account_anchor: Default::default(),
             note: None,
         }
@@ -134,167 +172,167 @@ impl FiltersPane {
             t!("settings-filter-new")
         })
     }
+}
 
-    fn inputs(&self) -> [&Entity<TextInput>; 5] {
-        [
-            &self.from,
-            &self.to,
-            &self.subject,
-            &self.words,
-            &self.without,
-        ]
+/// What is typed in a condition's field, as its values: "a OR b" is either. A pattern and a
+/// search have an "or" of their own.
+fn values_of(field: Field, how: How, typed: &str) -> Vec<String> {
+    let whole = how == How::Pattern || field == Field::Words;
+    let parts: Vec<&str> = if whole {
+        vec![typed]
+    } else {
+        typed.split(" OR ").collect()
+    };
+    let parts = parts.into_iter().map(str::trim);
+    parts.filter(|v| !v.is_empty()).map(String::from).collect()
+}
+
+/// A condition's values, as its field has them (`values_of` the other way).
+fn typed_of(condition: &Condition) -> String {
+    match condition.values.as_slice() {
+        [one] => one.clone(),
+        several if condition.how == How::Pattern => {
+            let each: Vec<String> = several.iter().map(|v| format!("(?:{v})")).collect();
+            each.join("|")
+        }
+        several => several.join(" OR "),
     }
 }
 
-/// What a value typed in a field is as search words for `key` ("from"): one word, or a
-/// phrase in quotes; "a OR b" is either.
-fn keyed(key: &str, value: &str) -> String {
-    value
-        .split(" OR ")
-        .map(str::trim)
-        .filter(|v| !v.is_empty())
-        .map(|v| {
-            // One phrase: a quote inside would end it early.
-            let v = v.replace('"', " ");
-            let v = v.split_whitespace().collect::<Vec<_>>().join(" ");
-            if v.contains(' ') {
-                format!("{key}:\"{v}\"")
-            } else {
-                format!("{key}:{v}")
+/// What is offered for a filter about all of these messages: people as either of them, and
+/// what a subject has only where it is the same in all.
+fn offered_for(each: Vec<Vec<(Suggested, Condition)>>) -> Vec<(Suggested, Condition)> {
+    let mut each = each.into_iter();
+    let mut all = each.next().unwrap_or_default();
+    for other in each {
+        all.retain_mut(|(kind, condition)| {
+            let Some((_, theirs)) = other.iter().find(|(k, _)| k == kind) else {
+                return false;
+            };
+            if !condition.field.people() {
+                return condition == theirs;
             }
-        })
-        .collect::<Vec<_>>()
-        .join(" OR ")
-}
-
-/// The search the form's fields make.
-pub(super) fn search_of(
-    from: &str,
-    to: &str,
-    subject: &str,
-    words: &str,
-    without: &str,
-    attachment: bool,
-) -> String {
-    let mut parts: Vec<String> = Vec::new();
-    for (key, value) in [("from", from), ("to", to), ("subject", subject)] {
-        let value = value.trim();
-        if !value.is_empty() {
-            parts.push(keyed(key, value));
-        }
-    }
-    if !words.trim().is_empty() {
-        parts.push(words.trim().to_string());
-    }
-    let mut quoted = false;
-    for word in without.split_whitespace() {
-        // A phrase in quotes is left out whole.
-        if quoted {
-            if let Some(part) = parts.last_mut() {
-                part.push(' ');
-                part.push_str(word);
+            for value in &theirs.values {
+                if !condition.values.contains(value) {
+                    condition.values.push(value.clone());
+                }
             }
-        } else if word != "OR" {
-            parts.push(format!("-{word}"));
-        }
-        if word.matches('"').count() % 2 == 1 {
-            quoted = !quoted;
-        }
-    }
-    if attachment {
-        parts.push("has:attachment".into());
-    }
-    parts.join(" ")
-}
-
-/// The form's fields for a search: From, To, Subject, Has the words, Doesn't have, and
-/// Has an attachment. What fits no field (an `OR` of different kinds, dates, folders) is
-/// written into Has the words, so nothing is lost.
-pub(super) fn fields_of(search: &str) -> [String; 5] {
-    let mut fields: [String; 5] = Default::default();
-    let mut rest = Query::default();
-    let Ok(query) = Query::parse(search) else {
-        fields[3] = search.to_string();
-        return fields;
-    };
-    let add = |field: &mut String, words: &str| {
-        if !field.is_empty() {
-            field.push(' ');
-        }
-        field.push_str(words);
-    };
-    let phrase = |v: &str| {
-        if v.contains(char::is_whitespace) {
-            format!("\"{v}\"")
-        } else {
-            v.to_string()
-        }
-    };
-    for group in query.groups {
-        let one_kind = |pick: fn(&What) -> Option<&String>| -> Option<Vec<String>> {
-            group
-                .0
-                .iter()
-                .map(|t| (!t.not).then(|| pick(&t.what)).flatten().cloned())
-                .collect()
-        };
-        let from = one_kind(|w| if let What::From(v) = w { Some(v) } else { None });
-        let to = one_kind(|w| if let What::To(v) = w { Some(v) } else { None });
-        let subject = one_kind(|w| {
-            if let What::Subject(v) = w {
-                Some(v)
-            } else {
-                None
-            }
+            true
         });
-        let joined = |values: Vec<String>| {
-            values
-                .iter()
-                .map(|v| v.as_str())
-                .collect::<Vec<_>>()
-                .join(" OR ")
-        };
-        if let Some(values) = from.filter(|_| fields[0].is_empty()) {
-            fields[0] = joined(values);
-        } else if let Some(values) = to.filter(|_| fields[1].is_empty()) {
-            fields[1] = joined(values);
-        } else if let Some(values) = subject.filter(|_| fields[2].is_empty()) {
-            fields[2] = joined(values);
-        } else if let [term] = group.0.as_slice()
-            && term.not
-            && let What::Text(word) = &term.what
-        {
-            add(&mut fields[4], &phrase(word));
-        } else {
-            rest.groups.push(group);
+    }
+    all
+}
+
+/// The one a new filter starts with: the sender, or for mail from several, what they have
+/// in common.
+fn first_offer(offered: &[(Suggested, Condition)]) -> Option<&Condition> {
+    let find = |kind: Suggested| offered.iter().find(|(k, _)| *k == kind).map(|(_, c)| c);
+    let sender = find(Suggested::Sender);
+    if sender.is_none_or(|c| c.values.len() > 1) {
+        let domain = find(Suggested::Domain).filter(|c| c.values.len() == 1);
+        let shared = domain
+            .or_else(|| find(Suggested::Tag))
+            .or_else(|| find(Suggested::Subject));
+        if shared.is_some() {
+            return shared;
         }
     }
-    if !rest.is_empty() {
-        fields[3] = rest.to_string();
-    }
-    fields
+    sender.or_else(|| offered.first().map(|(_, c)| c))
 }
 
-/// Whether a search asks for a file attached, as the checkbox does (a lone
-/// `has:attachment`, not one side of an `OR` nor words in a phrase), and the search
-/// without it.
-fn split_attachment(search: &str) -> (String, bool) {
-    let Ok(mut query) = Query::parse(search) else {
-        return (search.to_string(), false);
+/// Whether two offers say the same thing more or less closely (a sender and their domain),
+/// so picking one puts the other back.
+fn alike(a: Suggested, b: Suggested) -> bool {
+    let about = |kind: Suggested| match kind {
+        Suggested::Sender | Suggested::Domain => 0,
+        Suggested::Subject | Suggested::SubjectLike | Suggested::Tag => 1,
+        Suggested::SentTo => 2,
     };
-    let before = query.groups.len();
-    query
-        .groups
-        .retain(|g| !matches!(g.0.as_slice(), [t] if !t.not && t.what == What::Attachment));
-    if query.groups.len() == before {
-        return (search.to_string(), false);
-    }
-    (query.to_string(), true)
+    about(a) == about(b)
 }
 
-/// What a filter matches, in a line: its search, as typed.
-fn matches_line(filter: &Filter) -> String {
-    filter.query.clone()
+/// The part of a message, as the field's list and a filter's line name it.
+fn field_name(field: Field) -> SharedString {
+    match field {
+        Field::From => t!("settings-filter-from"),
+        Field::To => t!("settings-filter-to"),
+        Field::Cc => t!("compose-cc"),
+        Field::Recipient => t!("settings-filter-recipient"),
+        Field::Subject => t!("settings-filter-subject"),
+        Field::Body => t!("settings-filter-body"),
+        Field::Text => t!("settings-filter-text"),
+        Field::File => t!("settings-filter-file"),
+        Field::Attachment => t!("settings-filter-attachment"),
+        Field::Words => t!("settings-filter-words"),
+    }
+}
+
+fn how_name(how: How) -> SharedString {
+    match how {
+        How::Has => t!("settings-filter-how-has"),
+        How::Is => t!("settings-filter-how-is"),
+        How::At => t!("settings-filter-how-at"),
+        How::Starts => t!("settings-filter-how-starts"),
+        How::Ends => t!("settings-filter-how-ends"),
+        How::Pattern => t!("settings-filter-how-pattern"),
+    }
+}
+
+/// What a condition's empty field suggests.
+fn hint(field: Field, how: How) -> SharedString {
+    match (field, how) {
+        (_, How::Pattern) => t!("settings-filter-pattern-placeholder"),
+        (_, How::At) => t!("settings-filter-domain-placeholder"),
+        (Field::Words, _) => t!("settings-filter-words-placeholder"),
+        (field, How::Has) if field.people() => t!("settings-filter-from-placeholder"),
+        _ => t!("settings-filter-any-placeholder"),
+    }
+}
+
+/// A condition in words: "Subject contains invoice".
+fn condition_line(condition: &Condition) -> String {
+    let Condition { field, how, values } = condition;
+    let what = values.join(&t!("settings-filter-or"));
+    match field {
+        Field::Attachment => field_name(*field).to_string(),
+        // A search says it by itself.
+        Field::Words => what,
+        _ => {
+            let (field, how) = (field_name(*field), how_name(*how));
+            t!(
+                "settings-filter-line",
+                field = field,
+                how = how,
+                what = what
+            )
+            .to_string()
+        }
+    }
+}
+
+/// What a filter matches, in a line: "From is ana@shop.example, subject contains invoice,
+/// except Has an attachment".
+pub(in crate::app) fn matches_line(filter: &Filter) -> String {
+    let rule = filter.as_rule();
+    let list = |conditions: &[Condition], with: &str| {
+        let lines: Vec<String> = conditions.iter().map(condition_line).collect();
+        lines.join(with)
+    };
+    let or = t!("settings-filter-or");
+    let when = list(&rule.when, if rule.any { &or } else { ", " });
+    if rule.unless.is_empty() {
+        return when;
+    }
+    let unless = list(&rule.unless, &or);
+    if when.is_empty() {
+        return t!("settings-filter-line-only-unless", unless = unless).to_string();
+    }
+    t!("settings-filter-line-unless", when = when, unless = unless).to_string()
+}
+
+/// How many conversations `Found` is, and whether that is all.
+fn counted(found: &Found) -> (usize, bool) {
+    (found.conversations(), found.all)
 }
 
 impl SettingsWindow {
@@ -334,25 +372,71 @@ impl SettingsWindow {
         .detach();
     }
 
-    /// Opens the page for a new filter in `account`, its form filled from `search`
-    /// (Filter messages like this, Create filter from a search).
+    /// Opens the page for a new filter in `account`, filled from `search`.
     pub(super) fn new_filter(&mut self, account: String, search: &str, cx: &mut Context<Self>) {
-        self.open_filter(account, None, search, &Filter::default(), cx);
+        let search = search.to_string();
+        let new = NewFilter {
+            account,
+            search,
+            ..NewFilter::default()
+        };
+        self.new_filter_like(new, cx);
+    }
+
+    /// Opens the page for a new filter, filled from a search or from the messages it is to
+    /// be like.
+    pub(super) fn new_filter_like(&mut self, new: NewFilter, cx: &mut Context<Self>) {
+        let NewFilter {
+            account,
+            search,
+            mut like,
+            place,
+        } = new;
+        like.truncate(LIKE_AT_MOST);
+        let own = self.owner.read(cx).own_addresses(&account);
+        let offered = offered_for(
+            like.iter()
+                .map(|mail| rules::suggestions(&mail.from, &[], &mail.subject, &own))
+                .collect(),
+        );
+        let mut rule = Rule::of_search(&search);
+        if rule.when.is_empty() && rule.unless.is_empty() {
+            let first = first_offer(&offered).cloned();
+            rule.when = vec![first.unwrap_or_else(|| Condition {
+                field: Field::From,
+                how: How::Has,
+                values: Vec::new(),
+            })];
+        }
+        let filter = Filter {
+            labels: place.into_iter().collect(),
+            ..Filter::default()
+        };
+        self.open_filter(account, None, rule, &filter, cx);
+        if let Some(edit) = &mut self.filters.edit {
+            edit.like.mails = like;
+            edit.like.offered = offered;
+        }
+        self.read_likes(cx);
     }
 
     fn open_filter(
         &mut self,
         account: String,
         id: Option<String>,
-        search: &str,
+        rule: Rule,
         filter: &Filter,
         cx: &mut Context<Self>,
     ) {
-        let (search, attachment) = split_attachment(search);
-        let fields = fields_of(&search);
-        for (input, text) in self.filters.inputs().into_iter().zip(fields) {
-            input.update(cx, |input, cx| input.set(text, usize::MAX, cx));
-        }
+        let dark = self.owner.read(cx).dark;
+        let lines = |conditions: &[Condition], cx: &mut Context<Self>| {
+            conditions
+                .iter()
+                .map(|c| filter_line(c, dark, cx))
+                .collect()
+        };
+        let when = lines(&rule.when, cx);
+        let unless = lines(&rule.unless, cx);
         let labels = !self.owner.read(cx).has_folders(&account);
         self.filters.note = None;
         self.filters.edit = Some(Edit {
@@ -363,7 +447,10 @@ impl SettingsWindow {
             read: filter.read,
             star: filter.star,
             trash: filter.trash,
-            attachment,
+            any: rule.any,
+            when,
+            unless,
+            like: Like::default(),
             places: filter
                 .labels
                 .iter()
@@ -373,11 +460,97 @@ impl SettingsWindow {
             also: false,
             error: None,
             count: None,
-            counted: String::new(),
+            counted: None,
             saving: false,
         });
         self.count_filter(cx);
         cx.notify();
+    }
+
+    /// Reads the messages the filter is made from: what else they offer, and whether the
+    /// filter matches them. Blocking (network, or what is kept), in the background.
+    fn read_likes(&mut self, cx: &mut Context<Self>) {
+        let Some(edit) = self.filters.edit.as_ref() else {
+            return;
+        };
+        let ids: Vec<String> = edit.like.mails.iter().map(|m| m.id.clone()).collect();
+        let n = self.owner.read(cx);
+        let own = n.own_addresses(&edit.account);
+        let Some(client) = n
+            .client_for(Some(&edit.account))
+            .filter(|_| !ids.is_empty())
+        else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let read = {
+                let ids = ids.clone();
+                cx.background_spawn(async move {
+                    let read = ids.iter().map(|id| Sample::load(&*client, id));
+                    let read: Option<Vec<Sample>> = read.map(|s| s.ok().flatten()).collect();
+                    let read = read?;
+                    let offered = read.iter().map(|sample| sample.suggestions(&own));
+                    Some((offered_for(offered.collect()), read))
+                })
+                .await
+            };
+            this.update(cx, |this, cx| {
+                // Not another's page, opened meanwhile.
+                if let Some((offered, read)) = read
+                    && let Some(edit) = &mut this.filters.edit
+                    && edit.like.mails.iter().map(|m| &m.id).eq(&ids)
+                {
+                    edit.like.offered = offered;
+                    edit.like.read = Arc::new(read);
+                    this.try_filter(cx);
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Tries the page's rule on the messages it is made from, when it changed since. In the
+    /// background: a long message takes a moment.
+    fn try_filter(&mut self, cx: &mut Context<Self>) {
+        let rule = self.filter_rule(cx).tidied();
+        let Some(like) = self.filters.edit.as_mut().map(|edit| &mut edit.like) else {
+            return;
+        };
+        if like.read.is_empty() || like.tried.as_ref() == Some(&rule) {
+            return;
+        }
+        like.tried = Some(rule.clone());
+        let read = like.read.clone();
+        cx.spawn(async move |this, cx| {
+            let filter = Filter {
+                rule: Some(rule),
+                ..Filter::default()
+            };
+            let (filter, fits) = cx
+                .background_spawn(async move {
+                    let fits = if filter.problem().is_some() {
+                        None
+                    } else {
+                        let each = read.iter().map(|sample| sample.matches(&filter));
+                        let each: Option<Vec<bool>> = each.collect();
+                        each.map(|each| each.into_iter().filter(|fits| *fits).count())
+                    };
+                    (filter, fits)
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                if let Some(edit) = &mut this.filters.edit
+                    && edit.like.tried == filter.rule
+                {
+                    edit.like.fits = fits;
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// The filter being made is for this account.
@@ -388,65 +561,74 @@ impl SettingsWindow {
             edit.account = id;
             // Labels are each account's own.
             edit.places.clear();
-            edit.counted.clear();
+            edit.counted = None;
             self.count_filter(cx);
         }
         cx.notify();
     }
 
-    /// The search the form makes now.
-    fn filter_search(&self, cx: &App) -> String {
-        let f = &self.filters;
-        let text = |input: &Entity<TextInput>| input.read(cx).text();
-        search_of(
-            &text(&f.from),
-            &text(&f.to),
-            &text(&f.subject),
-            &text(&f.words),
-            &text(&f.without),
-            f.edit.as_ref().is_some_and(|e| e.attachment),
-        )
+    /// What the page's conditions say now, blank ones too.
+    fn filter_rule(&self, cx: &App) -> Rule {
+        let Some(edit) = &self.filters.edit else {
+            return Rule::default();
+        };
+        let conditions = |lines: &[Line]| lines.iter().map(|line| line.condition(cx)).collect();
+        Rule {
+            any: edit.any,
+            when: conditions(&edit.when),
+            unless: conditions(&edit.unless),
+        }
     }
 
-    /// Counts the conversations the form's search matches now, when it changed since the
-    /// last count. Blocking (network: the account's search count), in the background.
+    /// Its conditions changed, other than by typing: counted and tried again, and why it was
+    /// not saved said no more.
+    fn filter_changed(&mut self, cx: &mut Context<Self>) {
+        if let Some(edit) = &mut self.filters.edit {
+            edit.error = None;
+        }
+        self.count_filter(cx);
+        self.try_filter(cx);
+        cx.notify();
+    }
+
+    /// Counts the conversations the page's rule matches now, when it changed since the last
+    /// count. Blocking (network: the account's search, and for a rule no search says, some of
+    /// the messages it finds), in the background.
     fn count_filter(&mut self, cx: &mut Context<Self>) {
-        let search = self.filter_search(cx);
+        let rule = self.filter_rule(cx).tidied();
         let Some(edit) = &mut self.filters.edit else {
             return;
         };
-        if edit.counted == search {
+        if edit.counted.as_ref() == Some(&rule) {
             return;
         }
-        edit.counted = search.clone();
+        edit.counted = Some(rule.clone());
         edit.count = None;
-        let valid = Filter {
-            query: search.clone(),
+        let filter = Filter {
+            rule: Some(rule.clone()),
             ..Filter::default()
-        }
-        .search()
-        .is_ok();
+        };
         let Some(client) = self
             .owner
             .read(cx)
             .client_for(Some(&edit.account))
-            .filter(|_| valid)
+            .filter(|_| filter.problem().is_none())
         else {
             cx.notify();
             return;
         };
+        let account = edit.account.clone();
         cx.spawn(async move |this, cx| {
             let count = cx
-                .background_spawn({
-                    let search = search.clone();
-                    async move {
-                        matching(&*client, &search, COUNT_AT_MOST).map(|ids| conversations(&ids))
-                    }
+                .background_spawn(async move {
+                    let found = nimbra_core::filters::matching(&*client, &filter, Effort::COUNT);
+                    found.ok().map(|found| counted(&found))
                 })
                 .await;
             this.update(cx, |this, cx| {
                 if let Some(edit) = &mut this.filters.edit
-                    && edit.counted == search
+                    && edit.counted.as_ref() == Some(&rule)
+                    && edit.account == account
                 {
                     edit.count = count;
                     cx.notify();
@@ -457,9 +639,74 @@ impl SettingsWindow {
         .detach();
     }
 
+    /// Adds a blank condition, about what no other is about yet, ready to type in.
+    fn add_line(&mut self, side: Side, cx: &mut Context<Self>) {
+        let Some(edit) = &mut self.filters.edit else {
+            return;
+        };
+        let usual = [Field::From, Field::Subject, Field::Body, Field::To];
+        let new = usual
+            .into_iter()
+            .find(|field| !side.of(edit).iter().any(|line| line.field == *field));
+        let blank = Condition {
+            field: new.unwrap_or(Field::Subject),
+            how: How::Has,
+            values: Vec::new(),
+        };
+        let line = filter_line(&blank, self.owner.read(cx).dark, cx);
+        self.pending_focus = Some(line.input.read(cx).focus_handle(cx));
+        if let Some(edit) = &mut self.filters.edit {
+            side.of(edit).push(line);
+        }
+        cx.notify();
+    }
+
+    fn remove_line(&mut self, side: Side, n: usize, cx: &mut Context<Self>) {
+        if let Some(edit) = &mut self.filters.edit {
+            let lines = side.of(edit);
+            if n < lines.len() {
+                lines.remove(n);
+            }
+        }
+        // Its button is gone: the keys stay by it.
+        self.pending_focus = Some(self.stops.handle(Side::When.adds(), cx));
+        self.filter_changed(cx);
+    }
+
+    /// Puts an offered condition in the filter, or takes it out again. One that says the same
+    /// more or less closely gives way to it, and so does a condition with nothing in it.
+    fn toggle_offer(&mut self, kind: Suggested, cx: &mut Context<Self>) {
+        let Some(edit) = &self.filters.edit else {
+            return;
+        };
+        let offered = &edit.like.offered;
+        let Some((_, condition)) = offered.iter().find(|(k, _)| *k == kind).cloned() else {
+            return;
+        };
+        let give_way: Vec<Condition> = offered
+            .iter()
+            .filter(|(k, _)| alike(*k, kind))
+            .map(|(_, c)| c.clone())
+            .collect();
+        let is: Vec<Condition> = edit.when.iter().map(|line| line.condition(cx)).collect();
+        let on = is.contains(&condition);
+        let dark = self.owner.read(cx).dark;
+        let line = (!on).then(|| filter_line(&condition, dark, cx));
+        let blank = |c: &Condition| c.values.is_empty() && c.field != Field::Attachment;
+        if let Some(edit) = &mut self.filters.edit {
+            let mut at = is.iter();
+            edit.when.retain(|_| {
+                let gone = |c: &Condition| give_way.contains(c) || (!on && blank(c));
+                at.next().is_none_or(|c| !gone(c))
+            });
+            edit.when.extend(line);
+        }
+        self.filter_changed(cx);
+    }
+
     /// Saves the filter on its page, and with Also, does it to what matches now.
     pub(super) fn save_filter(&mut self, cx: &mut Context<Self>) {
-        let search = self.filter_search(cx);
+        let rule = self.filter_rule(cx).tidied();
         let Some(edit) = self.filters.edit.as_mut().filter(|e| !e.saving) else {
             return;
         };
@@ -470,13 +717,12 @@ impl SettingsWindow {
             cx.notify();
             return;
         };
-        edit.saving = true;
         let account = edit.account.clone();
-        let long = search.len() > nimbra_core::query::MAX_LEN;
         let client = n.client_for(Some(&edit.account));
         let filter = Filter {
             id: edit.id.clone().unwrap_or_default(),
-            query: search,
+            query: String::new(),
+            rule: Some(rule),
             archive: edit.archive && !(folders && !edit.places.is_empty()),
             read: edit.read,
             star: edit.star,
@@ -489,6 +735,12 @@ impl SettingsWindow {
             trash: edit.trash,
             made_ms: 0,
         };
+        if let Some(problem) = filter.problem() {
+            edit.error = Some(problem_words(&problem));
+            cx.notify();
+            return;
+        }
+        edit.saving = true;
         let also = edit.also;
         let working = n.writes.begin();
         let applying = also.then(|| n.writes.begin());
@@ -508,7 +760,7 @@ impl SettingsWindow {
                     this.update(cx, |this, cx| {
                         if let Some(edit) = this.filters.edit.as_mut().filter(|e| e.saving) {
                             edit.saving = false;
-                            edit.error = Some(refusal(&error.to_string(), long));
+                            edit.error = Some(refusal(&error.to_string()));
                         }
                         cx.notify();
                     })
@@ -534,19 +786,26 @@ impl SettingsWindow {
                 .background_spawn(async move {
                     let _applying = applying;
                     let client = client?;
-                    let ids = matching(&*client, &filter.query, APPLY_AT_MOST)?;
+                    let found = nimbra_core::filters::matching(&*client, &filter, Effort::APPLY);
+                    let found = found.ok()?;
+                    let ids = found.ids();
                     let done = nimbra_core::filters::apply_to(&*client, &store, &filter, &ids);
-                    (done > 0 || ids.is_empty()).then(|| done.min(conversations(&ids)))
+                    let done = done.min(found.conversations());
+                    (done > 0 || ids.is_empty()).then_some((done, found.all))
                 })
                 .await;
             this.update(cx, |this, cx| {
                 this.filters.note = Some(match done {
-                    Some(done) => t!("settings-filter-applied", count = done as i64),
+                    Some((done, true)) => t!("settings-filter-applied", count = done as i64),
+                    // It stopped before the oldest mail (`Effort::APPLY`).
+                    Some((done, false)) => {
+                        t!("settings-filter-applied-recent", count = done as i64)
+                    }
                     None => t!("settings-filter-not-applied"),
                 });
                 cx.notify();
                 // What it moved leaves the list on screen now, not at the next check.
-                if done.is_some_and(|done| done > 0) {
+                if done.is_some_and(|(done, _)| done > 0) {
                     this.owner.update(cx, |n, cx| {
                         if n.account_id == account && !n.fetching() {
                             n.refresh(cx);
@@ -620,7 +879,7 @@ impl SettingsWindow {
     /// Settings › Filters: its list (a card per account), or the page of one filter.
     pub(super) fn filters(&mut self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
         if let Some(pending) = self.owner.update(cx, |n, _| n.pending_filter.take()) {
-            self.new_filter(pending.0, &pending.1, cx);
+            self.new_filter_like(pending, cx);
         }
         if self.filters.edit.is_some() {
             return self.filter_page(t, cx);
@@ -648,7 +907,16 @@ impl SettingsWindow {
                     "new-filter",
                     "settings-filter-new",
                     "settings-filters-what",
-                    keywords = ["rule", "rules", "sort", "label", "folder", "skip inbox"],
+                    keywords = [
+                        "rule",
+                        "rules",
+                        "sort",
+                        "label",
+                        "folder",
+                        "skip inbox",
+                        "regex",
+                        "pattern"
+                    ],
                     available = |n| !n.settings.accounts.is_empty()
                 )
                 .label(),
@@ -741,11 +1009,10 @@ impl SettingsWindow {
                                 .on_click(cx.listener(
                                     move |this, _, _, cx| {
                                         let (account, filter) = editing.clone();
-                                        let search = filter.query.clone();
                                         this.open_filter(
                                             account,
                                             Some(filter.id.clone()),
-                                            &search,
+                                            filter.as_rule(),
                                             &filter,
                                             cx,
                                         );
@@ -817,14 +1084,8 @@ impl SettingsWindow {
         let mut labels = n.labels_of(&account).to_vec();
         // A tag is no folder to move to.
         labels.retain(|l| !(folders && l.is_tag()));
-        let (archive, read, star, trash, attachment, also) = (
-            edit.archive,
-            edit.read,
-            edit.star,
-            edit.trash,
-            edit.attachment,
-            edit.also,
-        );
+        let (archive, read, star, trash, also) =
+            (edit.archive, edit.read, edit.star, edit.trash, edit.also);
         let places = edit.places.clone();
         let new = edit.id.is_none();
         let count = edit.count;
@@ -844,102 +1105,12 @@ impl SettingsWindow {
         }
 
         // When new mail matches.
-        let input = |input: &Entity<TextInput>| {
-            div()
-                .flex()
-                .items_center()
-                .h(dp(34.))
-                .px(dp(12.))
-                .rounded(dp(9.))
-                .bg(t.hover)
-                .border_1()
-                .border_color(t.border)
-                .flex_1()
-                .min_w(dp(0.))
-                .child(div().w_full().child(input.clone()))
-        };
-        let field_row = |label: SharedString,
-                         field: &Entity<TextInput>,
-                         this: &Self,
-                         cx: &mut Context<Self>| {
-            field.update(cx, |input, _| input.set_label(label.clone()));
-            let focus = field.read(cx).focus_handle(cx);
-            div()
-                .flex()
-                .items_center()
-                .gap(dp(12.))
-                .px(dp(16.))
-                .py(dp(8.))
-                .child(
-                    div()
-                        .w(dp(120.))
-                        .flex_none()
-                        .text_color(t.text2)
-                        .child(label),
-                )
-                .child(
-                    input(field)
-                        .relative()
-                        .child(this.stops.reveal_for(&focus, 9., t)),
-                )
-                .into_any_element()
-        };
-        let mut rows = vec![
-            field_row(
-                t!("settings-filter-from"),
-                &self.filters.from.clone(),
-                self,
-                cx,
-            ),
-            field_row(t!("settings-filter-to"), &self.filters.to.clone(), self, cx),
-            field_row(
-                t!("settings-filter-subject"),
-                &self.filters.subject.clone(),
-                self,
-                cx,
-            ),
-            field_row(
-                t!("settings-filter-words"),
-                &self.filters.words.clone(),
-                self,
-                cx,
-            ),
-            field_row(
-                t!("settings-filter-without"),
-                &self.filters.without.clone(),
-                self,
-                cx,
-            ),
-        ];
-        rows.push(row(
-            t,
-            &t!("settings-filter-attachment"),
-            "",
-            self.edit_switch(t, "filter-attachment", attachment, cx, |e| {
-                e.attachment = !e.attachment
-            }),
-        ));
-        out.push(group(t, Some(&t!("settings-filter-matches")), rows));
-        let counted = match count {
-            Some(n) if n >= COUNT_AT_MOST => {
-                t!("settings-filter-count-many", count = COUNT_AT_MOST as i64)
-            }
-            Some(n) => t!("settings-filter-count", count = n as i64),
-            None => SharedString::default(),
-        };
-        if !counted.is_empty() {
-            out.push(
-                div()
-                    .id("filter-count")
-                    .role(Role::Label)
-                    .aria_live(gpui::Live::Polite)
-                    .aria_label(counted.clone())
-                    .px(dp(4.))
-                    .mt(dp(-4.))
-                    .child(meta(counted, t.text3))
-                    .into_any_element(),
-            );
+        out.extend(self.offers(t, cx));
+        out.push(self.conditions(t, Side::When, cx));
+        if !edit.unless.is_empty() {
+            out.push(self.conditions(t, Side::Unless, cx));
         }
+        out.extend(self.matched(t));
 
         // Do this.
         let mut rows = Vec::new();
@@ -1060,7 +1231,7 @@ impl SettingsWindow {
 
         // Also to the ones there now, and Save.
         let also_label = match count {
-            Some(n) if n > 0 && n < COUNT_AT_MOST => {
+            Some((n, true)) if n > 0 => {
                 t!("settings-filter-also-count", count = n as i64)
             }
             _ => t!("settings-filter-also"),
@@ -1105,6 +1276,362 @@ impl SettingsWindow {
         out
     }
 
+    /// What the messages the filter is made from offer: a click puts one in, or takes it out.
+    fn offers(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let edit = self.filters.edit.as_ref()?;
+        let Like { mails, offered, .. } = &edit.like;
+        if offered.is_empty() {
+            return None;
+        }
+        let is: Vec<Condition> = edit.when.iter().map(|line| line.condition(cx)).collect();
+        let several = |c: &Condition, one: &dyn Fn(&str) -> SharedString| match c.values.as_slice()
+        {
+            [value] => one(value),
+            values => t!("settings-filter-offer-several", count = values.len() as i64),
+        };
+        let chips: Vec<_> = offered
+            .iter()
+            .enumerate()
+            .map(|(i, (kind, condition))| {
+                let kind = *kind;
+                let on = is.contains(condition);
+                let what = |value: &str| -> SharedString { value.to_string().into() };
+                let label = match kind {
+                    Suggested::Sender => several(condition, &what),
+                    Suggested::Domain => several(condition, &|value| {
+                        t!("settings-filter-offer-domain", domain = value.to_string())
+                    }),
+                    Suggested::Subject => what(&condition.values[0]),
+                    Suggested::SubjectLike => t!("settings-filter-offer-alike"),
+                    Suggested::Tag => what(&condition.values[0]),
+                    Suggested::SentTo => several(condition, &|value| {
+                        t!("settings-filter-offer-sent-to", address = value.to_string())
+                    }),
+                };
+                let id = ("filter-offer", i);
+                let glyph = if on { "check" } else { "plus" };
+                let tone = if on { t.accent_text } else { t.text3 };
+                div()
+                    .id(id)
+                    .a11y_button(label.clone())
+                    .aria_description(SharedString::from(condition_line(condition)))
+                    .aria_toggled(on.into())
+                    .stop(self.stops.get(id, cx).pill(), t)
+                    .flex()
+                    .items_center()
+                    .gap(dp(6.))
+                    .h(dp(28.))
+                    .max_w_full()
+                    .pl(dp(9.))
+                    .pr(dp(12.))
+                    .rounded(dp(14.))
+                    .border_1()
+                    .border_color(if on { t.violet } else { t.border })
+                    .bg(if on { t.violet.opacity(0.12) } else { t.raised })
+                    .cursor_pointer()
+                    .hover(|s| s.border_color(if on { t.violet } else { t.border_strong }))
+                    .press(t)
+                    .text_size(dp(12.5))
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(div().flex_none().child(icon(glyph, 12., tone)))
+                    .child(div().min_w(dp(0.)).truncate().child(label))
+                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_offer(kind, cx)))
+            })
+            .collect();
+        let title = t!("settings-filter-offers", count = mails.len() as i64);
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap(dp(8.))
+                .child(group_heading(
+                    &title,
+                    div()
+                        .pl(dp(4.))
+                        .child(overline(crate::i18n::upper(&title), t.text3)),
+                ))
+                .child(div().flex().flex_wrap().gap(dp(6.)).children(chips))
+                .into_any_element(),
+        )
+    }
+
+    /// The card of the conditions, or of the exceptions: a line each, and one to add another.
+    fn conditions(&self, t: &Theme, side: Side, cx: &mut Context<Self>) -> AnyElement {
+        let Some(edit) = &self.filters.edit else {
+            return div().into_any_element();
+        };
+        let lines = match side {
+            Side::When => &edit.when,
+            Side::Unless => &edit.unless,
+        };
+        let mut rows = Vec::new();
+        if side == Side::When && lines.len() > 1 {
+            let label = t!("settings-filter-match");
+            let options = [t!("settings-filter-all"), t!("settings-filter-some")];
+            let options: Vec<&str> = options.iter().map(|o| o.as_ref()).collect();
+            let choice = self.choice_with(
+                t,
+                "filter-any",
+                &label,
+                &options,
+                edit.any as usize,
+                cx,
+                |this, i, cx| {
+                    if let Some(edit) = &mut this.filters.edit {
+                        edit.any = i == 1;
+                    }
+                    this.filter_changed(cx);
+                },
+            );
+            rows.push(row(t, &label, "", choice));
+        }
+        for (n, line) in lines.iter().enumerate() {
+            rows.push(self.condition(t, side, n, line, cx));
+        }
+        let room = edit.when.len() + edit.unless.len() < rules::MAX_CONDITIONS;
+        let add = |side: Side, label: SharedString, cx: &mut Context<Self>| {
+            let id = side.adds();
+            button(t, ButtonKind::Secondary, &label, None)
+                .id(id)
+                .a11y_button(label)
+                .aria_disabled(!room)
+                .stop(self.stops.get(id, cx), t)
+                .press_soft()
+                .when(!room, |b| b.opacity(0.45))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if room {
+                        this.add_line(side, cx);
+                    }
+                }))
+        };
+        let mut adds = div().flex().flex_wrap().gap(dp(8.)).px(dp(16.)).py(dp(10.));
+        if side == Side::When {
+            adds = adds.child(add(Side::When, t!("settings-filter-add"), cx));
+        }
+        if side == Side::Unless || edit.unless.is_empty() {
+            adds = adds.child(add(Side::Unless, t!("settings-filter-add-unless"), cx));
+        }
+        rows.push(adds.into_any_element());
+        let title = match side {
+            Side::When => t!("settings-filter-matches"),
+            Side::Unless => t!("settings-filter-unless"),
+        };
+        group(t, Some(&title), rows)
+    }
+
+    /// One condition: its part of the message, how it is compared, and with what.
+    fn condition(
+        &self,
+        t: &Theme,
+        side: Side,
+        n: usize,
+        line: &Line,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let Line {
+            field, how, input, ..
+        } = line;
+        let (field, how) = (*field, *how);
+        let ids = side.ids(n);
+        // As wide in every line, so the fields stand under each other; narrower in a small
+        // window, which leaves room to type.
+        let column = |width: f32, choice: AnyElement| {
+            div()
+                .flex()
+                .flex_col()
+                .w(dp(width))
+                .min_w(dp(92.))
+                .child(choice)
+        };
+        let fields: Vec<SharedString> = Field::ALL.into_iter().map(field_name).collect();
+        let fields: Vec<&str> = fields.iter().map(|f| f.as_ref()).collect();
+        let at = Field::ALL.iter().position(|f| *f == field).unwrap_or(0);
+        let part = self.choice_tree(
+            t,
+            ids.0,
+            &t!("settings-filter-part"),
+            "",
+            false,
+            &fields,
+            None,
+            at,
+            cx,
+            move |this, i, cx| {
+                if let Some(edit) = &mut this.filters.edit
+                    && let Some(line) = side.of(edit).get_mut(n)
+                {
+                    line.field = Field::ALL[i];
+                    if !line.field.hows().contains(&line.how) {
+                        line.how = How::Has;
+                    }
+                }
+                this.filter_changed(cx);
+            },
+        );
+        let hows = field.hows();
+        let compared = (hows.len() > 1).then(|| {
+            let names: Vec<SharedString> = hows.iter().copied().map(how_name).collect();
+            let names: Vec<&str> = names.iter().map(|h| h.as_ref()).collect();
+            self.choice_tree(
+                t,
+                ids.1,
+                &t!("settings-filter-how"),
+                "",
+                false,
+                &names,
+                None,
+                hows.iter().position(|h| *h == how).unwrap_or(0),
+                cx,
+                move |this, i, cx| {
+                    if let Some(edit) = &mut this.filters.edit
+                        && let Some(line) = side.of(edit).get_mut(n)
+                    {
+                        line.how = hows[i];
+                    }
+                    this.filter_changed(cx);
+                },
+            )
+        });
+        // A pattern that cannot be read says so while it is typed.
+        let why = (how == How::Pattern)
+            .then(|| {
+                let rule = Rule {
+                    when: vec![line.condition(cx)],
+                    ..Rule::default()
+                };
+                match rule.problem() {
+                    Some(problem @ Problem::Pattern { .. }) => Some(problem_words(&problem)),
+                    _ => None,
+                }
+            })
+            .flatten();
+        let typed = (field != Field::Attachment).then(|| {
+            input.update(cx, |input, cx| {
+                input.set_label(format!("{} {}", field_name(field), how_name(how)));
+                input.set_placeholder(&hint(field, how), cx);
+            });
+            let focus = input.read(cx).focus_handle(cx);
+            super::settings_ai::field_box(t, why.is_some())
+                .h(dp(30.))
+                .rounded(dp(8.))
+                .flex_1()
+                .min_w(dp(130.))
+                .when(how == How::Pattern, |d| d.font_family(crate::theme::MONO))
+                .child(div().w_full().child(input.clone()))
+                .child(self.stops.reveal_for(&focus, 8., t))
+        });
+        let remove = ("filter-remove", side as usize * rules::MAX_CONDITIONS + n);
+        let label = t!("settings-filter-remove");
+        div()
+            .flex()
+            .flex_col()
+            .gap(dp(6.))
+            .pl(dp(16.))
+            .pr(dp(10.))
+            .py(dp(8.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(dp(8.))
+                    .child(column(
+                        if field == Field::Attachment {
+                            172.
+                        } else {
+                            140.
+                        },
+                        part,
+                    ))
+                    .children(compared.map(|compared| column(146., compared)))
+                    .children(typed)
+                    .when(field == Field::Attachment, |d| d.child(div().flex_1()))
+                    .child(
+                        crate::ui::icon_button(t, "x")
+                            .id(remove)
+                            .labelled_tip(t.dark, label, "")
+                            .role(Role::Button)
+                            .aria_description(SharedString::from(condition_line(
+                                &line.condition(cx),
+                            )))
+                            .stop(self.stops.get(remove, cx), t)
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.remove_line(side, n, cx)),
+                            ),
+                    ),
+            )
+            .children(why.map(|why| {
+                meta(why.clone(), t.error)
+                    .id(("filter-why", n))
+                    .role(Role::Alert)
+                    .aria_live(gpui::Live::Polite)
+                    .aria_label(why)
+            }))
+            .into_any_element()
+    }
+
+    /// Under the conditions: whether they match what the filter is made from, and how much of
+    /// the mail there now.
+    fn matched(&self, t: &Theme) -> Option<AnyElement> {
+        let edit = self.filters.edit.as_ref()?;
+        let of = edit.like.read.len();
+        let fits = edit.like.fits.filter(|_| of > 0).map(|fits| {
+            let says = match (fits, of) {
+                (1, 1) => t!("settings-filter-fits"),
+                (_, 1) => t!("settings-filter-misses"),
+                _ => t!(
+                    "settings-filter-fits-some",
+                    fits = fits as i64,
+                    count = of as i64
+                ),
+            };
+            (says, fits == of)
+        });
+        let count = match edit.count {
+            Some((n, false)) if n >= Effort::COUNT.most => Some(t!(
+                "settings-filter-count-many",
+                count = Effort::COUNT.most as i64
+            )),
+            Some((0, false)) => Some(t!("settings-filter-count-unsure")),
+            Some((n, false)) => Some(t!("settings-filter-count-least", count = n as i64)),
+            Some((n, true)) => Some(t!("settings-filter-count", count = n as i64)),
+            None => None,
+        };
+        if fits.is_none() && count.is_none() {
+            return None;
+        }
+        let line = |id: &'static str, says: SharedString, tone: Hsla| {
+            div()
+                .id(id)
+                .role(Role::Label)
+                .aria_live(gpui::Live::Polite)
+                .aria_label(says.clone())
+                .child(meta(says, tone))
+        };
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap(dp(4.))
+                .px(dp(4.))
+                .mt(dp(-4.))
+                .children(fits.map(|(says, all)| {
+                    let (glyph, tone) = if all {
+                        ("check", t.mint)
+                    } else {
+                        ("x", t.amber)
+                    };
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(dp(6.))
+                        .child(icon(glyph, 12., tone))
+                        .child(line("filter-fits", says, t.text2))
+                }))
+                .children(count.map(|says| line("filter-count", says, t.text3)))
+                .into_any_element(),
+        )
+    }
+
     /// A switch on the filter's page, flipping part of what is being edited.
     fn edit_switch(
         &self,
@@ -1120,9 +1647,6 @@ impl SettingsWindow {
                 if let Some(edit) = &mut this.filters.edit {
                     flip(edit);
                     edit.error = None;
-                    if id == "filter-attachment" {
-                        this.count_filter(cx);
-                    }
                 }
                 cx.notify();
             }))
@@ -1155,55 +1679,95 @@ fn pick_place(places: &mut Vec<String>, n: usize, picked: Option<String>) {
     }
 }
 
-/// How many matching messages are counted at most, and done at most with Also.
-const COUNT_AT_MOST: usize = 500;
-const APPLY_AT_MOST: usize = 5000;
+/// The conditions' lists' ids, two a line: a line's list opens under its own field.
+static LINE_IDS: LazyLock<Vec<(&'static str, &'static str)>> = LazyLock::new(|| {
+    let id = |what: &str, n: usize| -> &'static str {
+        // As many as a filter has conditions, made once.
+        Box::leak(format!("filter-{what}-{n}").into_boxed_str())
+    };
+    (0..2 * rules::MAX_CONDITIONS)
+        .map(|n| (id("field", n), id("how", n)))
+        .collect()
+});
 
-/// The messages a search finds now, each its own row (`mail::message_row`), at most
-/// `limit`: only those that match, never the rest of their conversations, and none the
-/// user wrote, as with new mail. Trash and Spam are left out, as search leaves them.
-/// Blocking (network: pages of the account's search).
-fn matching(client: &mail::Client, search: &str, limit: usize) -> Option<Vec<String>> {
-    let mut ids = Vec::new();
-    let mut page: Option<String> = None;
-    while ids.len() < limit {
-        let (messages, next) = client
-            .messages_page(mail::View::Search, Some(search), 100, page.as_deref())
-            .ok()?;
-        ids.extend(
-            messages
-                .into_iter()
-                .filter(|m| !m.labels.iter().any(|l| l == "SENT" || l == "DRAFT"))
-                .map(|m| m.id)
-                .filter(|id| mail::is_message_row(id)),
-        );
-        match next {
-            Some(next) => page = Some(next),
-            None => break,
+impl Side {
+    fn ids(self, n: usize) -> (&'static str, &'static str) {
+        LINE_IDS[(self as usize * rules::MAX_CONDITIONS + n).min(LINE_IDS.len() - 1)]
+    }
+
+    /// The button that adds one here.
+    fn adds(self) -> &'static str {
+        match self {
+            Side::When => "filter-add",
+            Side::Unless => "filter-add-unless",
         }
     }
-    ids.truncate(limit);
-    Some(ids)
 }
 
-/// How many conversations these message rows are in.
-fn conversations(ids: &[String]) -> usize {
-    let threads: std::collections::HashSet<&str> =
-        ids.iter().map(|id| mail::thread_of_row(id)).collect();
-    threads.len()
+impl Line {
+    fn condition(&self, cx: &App) -> Condition {
+        let typed = self.input.read(cx).text();
+        Condition {
+            field: self.field,
+            how: self.how,
+            values: if self.field == Field::Attachment {
+                Vec::new()
+            } else {
+                values_of(self.field, self.how, &typed)
+            },
+        }
+    }
+}
+
+/// A condition as a line of the page.
+fn filter_line(condition: &Condition, dark: bool, cx: &mut Context<SettingsWindow>) -> Line {
+    let t = Theme::of(dark);
+    let typed = typed_of(condition);
+    let input = cx.new(|cx| {
+        let mut input = TextInput::new(cx, "", t.faint, t.violet);
+        input.tab_moves_focus();
+        input.set(typed, usize::MAX, cx);
+        input
+    });
+    let typed = cx.subscribe(
+        &input,
+        |this: &mut SettingsWindow, _, event: &InputEvent, cx| match event {
+            InputEvent::Enter => this.save_filter(cx),
+            InputEvent::Blur => this.count_filter(cx),
+            InputEvent::Changed => {
+                if let Some(edit) = &mut this.filters.edit {
+                    edit.error = None;
+                }
+                this.try_filter(cx);
+                cx.notify();
+            }
+            _ => {}
+        },
+    );
+    Line {
+        field: condition.field,
+        how: condition.how,
+        input,
+        _typed: typed,
+    }
+}
+
+/// Why what a filter matches cannot be used, in the app's words.
+fn problem_words(problem: &Problem) -> SharedString {
+    match problem {
+        Problem::MatchesEverything | Problem::NotASearch => t!("settings-filter-needs-match"),
+        Problem::OnlyGmailKnows | Problem::TooLong => t!("settings-filter-cannot-use"),
+        Problem::Pattern { why, .. } => t!("settings-filter-bad-pattern", why = why.clone()),
+    }
 }
 
 /// Why a filter could not be saved, as the core said it (`filters::save`), in the
-/// app's words. `long`: its search is longer than one may be.
-fn refusal(error: &str, long: bool) -> SharedString {
+/// app's words; what it matches was looked at before (`problem_words`).
+fn refusal(error: &str) -> SharedString {
     if error.contains("to do") {
         t!("settings-filter-needs-action")
     } else if error.contains("at most") {
         t!("settings-filter-too-many")
-    } else if long || error.contains("only Gmail knows") {
-        t!("settings-filter-cannot-use")
-    } else if error.contains("Add something") || error.contains("Type something") {
-        t!("settings-filter-needs-match")
     } else {
         t!("settings-filter-not-saved")
     }
@@ -1267,41 +1831,116 @@ mod tests {
         assert_eq!(places, ["B"]);
     }
 
-    #[test]
-    fn the_form_writes_a_search_and_reads_it_back() {
-        let search = search_of(
-            "parcel.example",
-            "",
-            "your order",
-            "delivery OR shipped",
-            "ad promo",
-            true,
-        );
-        assert_eq!(
-            search,
-            "from:parcel.example subject:\"your order\" delivery OR shipped -ad -promo has:attachment"
-        );
-        let (rest, attachment) = split_attachment(&search);
-        assert!(attachment);
-        let fields = fields_of(&rest);
-        assert_eq!(fields[0], "parcel.example");
-        assert_eq!(fields[2], "your order");
-        assert_eq!(fields[3], "delivery OR shipped");
-        assert_eq!(fields[4], "ad promo");
+    fn condition(field: Field, how: How, values: &[&str]) -> Condition {
+        Condition {
+            field,
+            how,
+            values: values.iter().map(|v| v.to_string()).collect(),
+        }
     }
 
     #[test]
-    fn either_sender_is_one_field_and_what_fits_none_stays_in_words() {
-        let search = search_of("a@x.example OR b@y.example", "", "", "", "", false);
-        assert_eq!(search, "from:a@x.example OR from:b@y.example");
-        assert_eq!(fields_of(&search)[0], "a@x.example OR b@y.example");
-        let fields = fields_of("from:ana before:2026/01/01 in:Work");
-        assert_eq!(fields[0], "ana");
-        assert!(fields[3].contains("before:") && fields[3].contains("Work"));
+    fn what_is_typed_is_one_value_or_several() {
+        let values = |field, how, typed: &str| values_of(field, how, typed);
+        assert_eq!(
+            values(Field::From, How::Has, " a@x.example OR  OR b@y.example"),
+            ["a@x.example", "b@y.example"]
+        );
+        // A search and a pattern have their own or.
+        for (field, how) in [(Field::Words, How::Has), (Field::Subject, How::Pattern)] {
+            assert_eq!(values(field, how, "a OR b "), ["a OR b"]);
+        }
+        assert!(values(Field::Subject, How::Has, "  ").is_empty());
+        for condition in [
+            condition(Field::From, How::Is, &["a@x.example", "b@y.example"]),
+            condition(Field::Subject, How::Pattern, &["#\\d+"]),
+        ] {
+            let typed = typed_of(&condition);
+            assert_eq!(
+                values(condition.field, condition.how, &typed),
+                condition.values
+            );
+        }
+        let several = condition(Field::Body, How::Pattern, &["a|b", "c"]);
+        assert_eq!(typed_of(&several), "(?:a|b)|(?:c)");
+    }
+
+    #[test]
+    fn mail_from_several_starts_with_what_it_has_in_common() {
+        let offers = |from: &str, subject: &str| {
+            let from = mail::Person {
+                name: String::new(),
+                address: from.into(),
+            };
+            rules::suggestions(&from, &[], subject, &["me@example.com".into()])
+        };
+        let first = |each: &[(&str, &str)]| {
+            let each = each.iter().map(|(from, subject)| offers(from, subject));
+            let offered = offered_for(each.collect());
+            first_offer(&offered).map(condition_line)
+        };
+        assert_eq!(
+            first(&[("ana@shop.example", "Hi")]).as_deref(),
+            Some("From is ana@shop.example")
+        );
+        assert_eq!(
+            first(&[("ana@shop.example", "Hi"), ("ana@shop.example", "Yo")]).as_deref(),
+            Some("From is ana@shop.example")
+        );
+        assert_eq!(
+            first(&[("ana@shop.example", "Hi"), ("ben@shop.example", "Yo")]).as_deref(),
+            Some("From is at shop.example")
+        );
+        assert_eq!(
+            first(&[
+                ("ana@a.example", "[ops] One"),
+                ("ben@b.example", "[ops] Two")
+            ])
+            .as_deref(),
+            Some("Subject contains [ops]")
+        );
+        assert_eq!(
+            first(&[("ana@a.example", "Hi"), ("ben@b.example", "Yo")]).as_deref(),
+            Some("From is ana@a.example or ben@b.example")
+        );
+        assert_eq!(first(&[("", "")]), None);
+    }
+
+    #[test]
+    fn a_filter_is_said_in_words() {
+        let line = |filter: &Filter| matches_line(filter);
+        let search = |query: &str| Filter {
+            query: query.into(),
+            ..Filter::default()
+        };
+        assert_eq!(
+            line(&search("from:a@x.example subject:invoice -draft")),
+            "From contains a@x.example, Subject contains invoice, except draft"
+        );
+        assert_eq!(
+            line(&search("before:2026/01/01 cat")),
+            "before:2026-01-01 cat"
+        );
+        let rule = Filter {
+            rule: Some(Rule {
+                any: true,
+                when: vec![
+                    condition(Field::Body, How::Pattern, &["#\\d+"]),
+                    condition(Field::Attachment, How::Has, &[]),
+                ],
+                unless: vec![condition(Field::Subject, How::Starts, &["Re", "Fwd"])],
+            }),
+            ..Filter::default()
+        };
+        assert_eq!(
+            line(&rule),
+            "Message text matches pattern #\\d+ or Has an attachment, except Subject starts with Re or Fwd"
+        );
     }
 
     #[test]
     fn existing_mail_is_only_the_messages_that_match_and_none_of_ones_own() {
+        use nimbra_core::filters::{apply_to, matching};
         use nimbra_core::testing::Fake;
         let fake = Fake::new("me@example.com");
         fake.add_message("t", "boss", &["INBOX"], 1);
@@ -1309,10 +1948,15 @@ mod tests {
         fake.add_message("t", "mine", &["SENT"], 3);
         fake.add_message("u", "bot2", &["INBOX"], 4);
         let client = fake.clone() as Arc<mail::Client>;
-        let ids = matching(&*client, "Subject", 100).unwrap();
+        let subject = Filter {
+            query: "Subject".into(),
+            ..Filter::default()
+        };
+        let found = matching(&*client, &subject, Effort::COUNT).unwrap();
+        let ids = found.ids();
         assert!(ids.iter().all(|id| mail::is_message_row(id)), "{ids:?}");
         assert!(!ids.contains(&mail::message_row_id("t", "mine")));
-        assert_eq!((ids.len(), conversations(&ids)), (3, 2));
+        assert_eq!((ids.len(), counted(&found)), (3, (2, true)));
         // One message to Trash: the rest of its conversation stays.
         let filter = Filter {
             query: "from:bot".into(),
@@ -1321,10 +1965,7 @@ mod tests {
         };
         let store = crate::store::Store::temp();
         let one = [mail::message_row_id("t", "bot")];
-        assert_eq!(
-            nimbra_core::filters::apply_to(&*client, &store, &filter, &one),
-            1
-        );
+        assert_eq!(apply_to(&*client, &store, &filter, &one), 1);
         let kept = |message: &str| {
             let id = mail::message_row_id("t", message);
             let messages = fake.messages.lock().unwrap();
@@ -1335,33 +1976,278 @@ mod tests {
         // Offline: not known, which is not none.
         fake.offline
             .store(true, std::sync::atomic::Ordering::Relaxed);
-        assert!(matching(&*client, "Subject", 100).is_none());
+        assert!(matching(&*client, &subject, Effort::COUNT).is_err());
     }
 
-    #[test]
-    fn an_attachment_beside_an_or_or_in_a_phrase_stays_there() {
-        for search in ["from:a OR has:attachment", "\"a has:attachment b\""] {
-            assert_eq!(split_attachment(search), (search.to_string(), false));
+    /// The Settings window on the page of a filter like a message of the inbox, made from
+    /// its row's right-click menu.
+    struct Page<'a> {
+        _one: crate::app::app_tests::OneApp,
+        nimbra: Entity<Nimbra>,
+        settings: gpui::WindowHandle<SettingsWindow>,
+        cx: &'a mut gpui::VisualTestContext,
+    }
+
+    impl<'a> Page<'a> {
+        fn of(
+            app: &'a mut gpui::TestAppContext,
+            fake: &Arc<nimbra_core::testing::Fake>,
+            rows: &[usize],
+        ) -> Page<'a> {
+            use crate::app::app_tests::launched_with;
+            use crate::app::menus::RowAction;
+            let (_one, _, nimbra, cx) = launched_with(app, std::slice::from_ref(fake));
+            nimbra.update(cx, |n, cx| {
+                if let [row] = rows {
+                    n.row_action(*row, RowAction::Filter, cx);
+                } else {
+                    n.picked = rows.iter().copied().collect();
+                    n.filter_like_rows(rows, cx);
+                }
+            });
+            cx.run_until_parked();
+            let settings = nimbra.read_with(cx, |n, _| n.settings_window);
+            let settings = settings.expect("the Settings window opens");
+            Page {
+                _one,
+                nimbra,
+                settings,
+                cx,
+            }
         }
+
+        fn read<T>(&mut self, read: impl FnOnce(&SettingsWindow, &App) -> T) -> T {
+            self.settings.read_with(self.cx, read).expect("open")
+        }
+
+        /// What the filter matches now, in words.
+        fn says(&mut self) -> String {
+            self.read(|s, cx| {
+                matches_line(&Filter {
+                    rule: Some(s.filter_rule(cx)),
+                    ..Filter::default()
+                })
+            })
+        }
+
+        /// The control `id` focused and pressed, as from the keyboard.
+        fn press(&mut self, id: impl Into<gpui::ElementId>) {
+            let id = id.into();
+            let focus = self.settings.update(self.cx, |s, window, cx| {
+                let focus = s.stops.handle(id, cx);
+                window.focus(&focus, cx);
+            });
+            focus.expect("open");
+            self.cx.run_until_parked();
+            self.keys("space");
+            let up = gpui::KeyUpEvent {
+                keystroke: gpui::Keystroke::parse("space").expect("a key"),
+            };
+            let window = self.settings.into();
+            let sent = self.cx.cx.update_window(window, |_, window, cx| {
+                window.dispatch_event(gpui::PlatformInput::KeyUp(up), cx);
+            });
+            sent.expect("open");
+            self.cx.run_until_parked();
+        }
+
+        fn keys(&mut self, keys: &str) {
+            self.cx.cx.simulate_keystrokes(self.settings.into(), keys);
+            self.cx.run_until_parked();
+        }
+
+        fn types(&mut self, text: &str) {
+            self.cx.cx.simulate_input(self.settings.into(), text);
+            self.cx.run_until_parked();
+        }
+
+        fn change(
+            &mut self,
+            change: impl FnOnce(&mut SettingsWindow, &mut Context<SettingsWindow>),
+        ) {
+            let changed = self.settings.update(self.cx, |s, _, cx| change(s, cx));
+            changed.expect("open");
+            self.cx.run_until_parked();
+        }
+
+        fn error(&mut self) -> Option<SharedString> {
+            self.read(|s, _| s.filters.edit.as_ref().and_then(|e| e.error.clone()))
+        }
+
+        /// How many of the messages it is made from it matches, and how many conversations.
+        fn found(&mut self) -> (Option<usize>, Option<(usize, bool)>) {
+            self.read(|s, _| {
+                let edit = s.filters.edit.as_ref().expect("a filter's page");
+                (edit.like.fits, edit.count)
+            })
+        }
+
+        fn saved(&mut self) -> Vec<Filter> {
+            self.nimbra.read_with(self.cx, |n, _| {
+                let store = n.store_of(&n.account_id).expect("its store");
+                nimbra_core::filters::list(&store)
+            })
+        }
+    }
+
+    fn fake(threads: &[(&str, &str)]) -> Arc<nimbra_core::testing::Fake> {
+        use nimbra_core::testing::Fake;
+        let fake = Fake::new("me@work.example");
+        for (at, (id, subject)) in threads.iter().enumerate() {
+            fake.add_message(id, id, &["INBOX"], 9_000 - at as i64);
+            for rows in [&fake.messages, &fake.threads] {
+                let mut rows = rows.lock().unwrap();
+                rows.last_mut().unwrap().subject = subject.to_string();
+            }
+        }
+        fake
+    }
+
+    #[test]
+    fn a_filter_like_a_message_starts_with_its_sender_and_takes_what_it_offers() {
+        let fake = fake(&[("shop", "Your order #1042"), ("other", "Your order #77")]);
+        let mut app = gpui::TestAppContext::single();
+        let mut page = Page::of(&mut app, &fake, &[0]);
+        assert_eq!(page.says(), "From is shop@example.com");
+        assert_eq!(page.found(), (Some(1), Some((1, true))));
+        // Subjects like it beside the sender; the subject itself gives way to them.
+        let offers = page.read(|s, _| {
+            let offered = &s.filters.edit.as_ref().unwrap().like.offered;
+            offered.iter().map(|(kind, _)| *kind).collect::<Vec<_>>()
+        });
+        let at = |kind| offers.iter().position(|k| *k == kind).expect("offered");
+        page.press(("filter-offer", at(Suggested::Subject)));
         assert_eq!(
-            split_attachment("has:attachment from:a"),
-            ("from:a".to_string(), true)
+            page.says(),
+            "From is shop@example.com, Subject contains Your order #1042"
+        );
+        page.press(("filter-offer", at(Suggested::SubjectLike)));
+        let like = "Subject matches pattern Your order #\\d+";
+        assert_eq!(page.says(), format!("From is shop@example.com, {like}"));
+        // The sender out again: both orders.
+        page.press(("filter-offer", at(Suggested::Sender)));
+        assert_eq!(page.says(), like);
+        assert_eq!(page.found(), (Some(1), Some((2, true))));
+        // Nothing to do yet.
+        page.press("save-filter");
+        let why = page.error().expect("refused");
+        assert_eq!(why, t!("settings-filter-needs-action"));
+        page.press("filter-star");
+        page.press("filter-also");
+        page.press("save-filter");
+        let saved = page.saved();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(matches_line(&saved[0]), like);
+        assert_eq!(saved[0].query, "", "no search says it");
+        let starred = |id: &str| fake.labels_of(id).iter().any(|l| l == "STARRED");
+        assert!(
+            starred("shop") && starred("other"),
+            "both are there already"
         );
     }
 
     #[test]
-    fn a_quote_inside_a_field_does_not_break_its_phrase() {
-        assert_eq!(
-            search_of("", "", "\"black friday\" sale", "", "", false),
-            "subject:\"black friday sale\""
-        );
+    fn a_filter_is_made_of_conditions_and_exceptions_and_opens_again_as_it_was() {
+        let fake = fake(&[("shop", "Invoice 7"), ("bank", "Statement")]);
+        let mut app = gpui::TestAppContext::single();
+        let mut page = Page::of(&mut app, &fake, &[0]);
+        page.press("filter-add");
+        page.types("invoice OR receipt");
+        page.change(|s, cx| {
+            s.filters.edit.as_mut().unwrap().any = true;
+            s.filter_changed(cx);
+        });
+        page.press("filter-add-unless");
+        page.change(|s, cx| {
+            let line = &mut s.filters.edit.as_mut().unwrap().unless[0];
+            (line.field, line.how) = (Field::Body, How::Pattern);
+            s.filter_changed(cx);
+        });
+        // Half typed: said under the field, and never saved.
+        page.types("(draft");
+        page.press("filter-read");
+        page.press("save-filter");
+        let why = page.error().expect("refused");
+        assert!(why.contains("can’t be read"), "{why}");
+        assert!(page.saved().is_empty());
+        let input = page.read(|s, _| s.filters.edit.as_ref().unwrap().unless[0].input.clone());
+        page.change(move |s, cx| {
+            input.update(cx, |input, cx| input.set("draft|test".into(), 0, cx));
+            s.filter_changed(cx);
+        });
+        assert_eq!(page.error(), None);
+        page.press("save-filter");
+        let words = "From is shop@example.com or Subject contains invoice or receipt, \
+                     except Message text matches pattern draft|test";
+        let saved = page.saved();
+        assert_eq!(matches_line(&saved[0]), words);
+        // Edited: the same conditions, and out with the exception and the sender.
+        page.press(("edit-filter", 1usize));
+        assert_eq!(page.says(), words);
+        page.press(("filter-remove", rules::MAX_CONDITIONS));
+        page.press(("filter-remove", 0usize));
+        assert_eq!(page.says(), "Subject contains invoice or receipt");
+        page.press("save-filter");
+        let again = page.saved();
+        assert_eq!((again.len(), &again[0].id), (1, &saved[0].id));
+        // A search says this one: older versions read it too.
+        assert_eq!(again[0].rule, None);
+        assert_eq!(again[0].query, "subject:invoice OR subject:receipt");
+        assert!(again[0].read && !again[0].star);
     }
 
     #[test]
-    fn a_phrase_left_out_stays_whole() {
-        assert_eq!(
-            search_of("", "", "", "x", "\"black friday\" sale", false),
-            "x -\"black friday\" -sale"
-        );
+    fn a_filter_with_nothing_to_match_is_refused() {
+        let fake = fake(&[("shop", "Invoice 7")]);
+        let mut app = gpui::TestAppContext::single();
+        let mut page = Page::of(&mut app, &fake, &[0]);
+        page.press(("filter-remove", 0usize));
+        page.press("filter-star");
+        page.press("save-filter");
+        assert_eq!(page.error(), Some(t!("settings-filter-needs-match")));
+        // One typed in the field it leaves the keys by.
+        page.press("filter-add");
+        page.types("example.com");
+        assert_eq!(page.error(), None);
+        page.keys("enter");
+        assert_eq!(page.saved()[0].query, "from:example.com");
+    }
+
+    #[test]
+    fn a_filter_like_several_messages_starts_with_what_they_share() {
+        let fake = fake(&[("ana", "Standup"), ("ben", "Lunch"), ("cy", "Standup")]);
+        let mut app = gpui::TestAppContext::single();
+        let mut page = Page::of(&mut app, &fake, &[0, 1]);
+        assert_eq!(page.says(), "From is at example.com");
+        assert_eq!(page.found(), (Some(2), Some((3, true))));
+    }
+
+    #[test]
+    fn a_filter_made_inside_a_label_puts_mail_there() {
+        let fake = fake(&[]);
+        let mut row = nimbra_core::testing::Fake::thread("shop", &["Label_9"], 5);
+        row.subject = "Order".into();
+        fake.add(row);
+        let deliveries = mail::Label::new("Label_9", "Deliveries");
+        fake.labels.lock().unwrap().push(deliveries);
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) =
+            crate::app::app_tests::launched_with(&mut app, std::slice::from_ref(&fake));
+        nimbra.update(cx, |n, cx| {
+            let at = n.labels.iter().position(|l| l.id == "Label_9");
+            n.select_mailbox_now(View::Label(at.expect("its label")), cx)
+        });
+        cx.run_until_parked();
+        nimbra.update(cx, |n, cx| {
+            n.row_action(0, crate::app::menus::RowAction::Filter, cx)
+        });
+        cx.run_until_parked();
+        let settings = nimbra
+            .read_with(cx, |n, _| n.settings_window)
+            .expect("open");
+        let places = settings.read_with(cx, |s, _| {
+            s.filters.edit.as_ref().map(|edit| edit.places.clone())
+        });
+        assert_eq!(places.unwrap(), Some(vec!["Label_9".to_string()]));
     }
 }

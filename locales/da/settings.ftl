@@ -1018,12 +1018,9 @@ settings-filter-from = Fra
 settings-filter-to = Til
 settings-filter-subject = Emne
 settings-filter-words = Indeholder ordene
-settings-filter-without = Indeholder ikke
 settings-filter-attachment = Har en vedhæftet fil
 settings-filter-from-placeholder = Navn, adresse eller domæne
-settings-filter-any = Alle
 settings-filter-words-placeholder = Ord eller søgeord, f.eks. levering OR afsendt
-settings-filter-none = Ingen
 settings-filter-count =
     { $count ->
         [0] Ingen eksisterende samtaler matcher

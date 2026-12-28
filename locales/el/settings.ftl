@@ -1034,12 +1034,9 @@ settings-filter-from = Από
 settings-filter-to = Προς
 settings-filter-subject = Θέμα
 settings-filter-words = Περιέχει τις λέξεις
-settings-filter-without = Δεν περιέχει
 settings-filter-attachment = Έχει συνημμένο
 settings-filter-from-placeholder = Όνομα, διεύθυνση ή τομέας
-settings-filter-any = Οποιοδήποτε
 settings-filter-words-placeholder = Λέξεις ή όροι αναζήτησης, π.χ. παράδοση OR απεστάλη
-settings-filter-none = Κανένα
 settings-filter-count =
     { $count ->
         [0] Καμία υπάρχουσα συζήτηση δεν ταιριάζει

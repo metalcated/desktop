@@ -1006,12 +1006,9 @@ settings-filter-from = Kimden
 settings-filter-to = Kime
 settings-filter-subject = Konu
 settings-filter-words = Şu sözcükleri içeren
-settings-filter-without = İçermeyen
 settings-filter-attachment = Eki olan
 settings-filter-from-placeholder = Ad, adres veya alan adı
-settings-filter-any = Herhangi
 settings-filter-words-placeholder = Sözcükler veya arama terimleri, örn. teslimat OR gönderildi
-settings-filter-none = Yok
 settings-filter-count =
     { $count ->
         [0] Eşleşen mevcut ileti dizisi yok

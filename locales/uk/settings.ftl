@@ -1076,12 +1076,9 @@ settings-filter-from = Від
 settings-filter-to = Кому
 settings-filter-subject = Тема
 settings-filter-words = Містить слова
-settings-filter-without = Не містить
 settings-filter-attachment = Має вкладення
 settings-filter-from-placeholder = Ім’я, адреса або домен
-settings-filter-any = Будь-які
 settings-filter-words-placeholder = Слова чи умови пошуку, наприклад доставка OR надіслано
-settings-filter-none = Немає
 settings-filter-count =
     { $count ->
         [0] Немає відповідних розмов

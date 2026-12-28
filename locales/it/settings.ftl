@@ -1041,12 +1041,9 @@ settings-filter-from = Da
 settings-filter-to = A
 settings-filter-subject = Oggetto
 settings-filter-words = Contiene le parole
-settings-filter-without = Non contiene
 settings-filter-attachment = Con allegato
 settings-filter-from-placeholder = Nome, indirizzo o dominio
-settings-filter-any = Qualsiasi
 settings-filter-words-placeholder = Parole o termini di ricerca, come consegna OR spedito
-settings-filter-none = Nessuno
 settings-filter-count =
     { $count ->
         [0] Nessuna conversazione esistente corrisponde

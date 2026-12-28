@@ -1018,12 +1018,9 @@ settings-filter-from = Från
 settings-filter-to = Till
 settings-filter-subject = Ämne
 settings-filter-words = Innehåller orden
-settings-filter-without = Innehåller inte
 settings-filter-attachment = Har bilaga
 settings-filter-from-placeholder = Namn, adress eller domän
-settings-filter-any = Alla
 settings-filter-words-placeholder = Ord eller söktermer, som leverans OR skickad
-settings-filter-none = Inga
 settings-filter-count =
     { $count ->
         [0] Inga befintliga konversationer matchar

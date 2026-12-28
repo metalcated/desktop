@@ -660,6 +660,37 @@ fn a_picked_rows_menu_moves_every_picked_thread() {
 }
 
 #[test]
+fn a_rows_menu_is_in_named_sections_with_what_removes_it_last() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    right_click(&nimbra, cx, 0);
+    let (actions, breaks) = nimbra.read_with(cx, |n, cx| {
+        let breaks = match (&n.menu_window, &n.menu_inline) {
+            (Some(window), _) => window.read_with(cx, |m, _| m.breaks.clone()).unwrap(),
+            (_, Some((menu, ..))) => menu.read(cx).breaks.clone(),
+            _ => panic!("no menu"),
+        };
+        (n.row_actions.clone(), breaks)
+    });
+    let named = |at: usize| {
+        breaks
+            .iter()
+            .find(|(i, _)| *i == at)
+            .map(|(_, n)| n.clone())
+    };
+    // Each section once, named over its first item.
+    let names: Vec<String> = breaks.iter().map(|(_, name)| name.to_string()).collect();
+    assert_eq!(names, ["Mark", "Organize", "Find", "Remove"]);
+    assert_eq!(named(0).as_deref(), Some("Mark"));
+    let filter = actions.iter().position(|a| *a == RowAction::Filter);
+    assert!(filter.is_some());
+    let last = actions.len() - 2;
+    assert!(actions[last..] == [RowAction::ReportSpam, RowAction::Trash]);
+    assert_eq!(named(last).as_deref(), Some("Remove"));
+}
+
+#[test]
 fn a_rows_menu_offers_move_to_but_no_label_on_an_account_of_folders() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();

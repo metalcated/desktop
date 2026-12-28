@@ -51,7 +51,7 @@ mod settings_assistants;
 // Settings › Spaces: the Spaces, and the accounts in each (`super::spaces`).
 #[path = "settings_filters.rs"]
 mod settings_filters;
-pub(in crate::app) use settings_filters::does_line;
+pub(in crate::app) use settings_filters::{LikeMail, NewFilter, does_line, matches_line};
 #[path = "settings_spaces.rs"]
 mod settings_spaces;
 #[path = "settings_spaces_intro.rs"]
@@ -785,19 +785,26 @@ impl SettingsWindow {
                 crate::apply_shortcuts(cx);
             }
         }));
-        let filters =
-            settings_filters::FiltersPane::new(&mut subscriptions, cx, |cx, hint| field(cx, hint));
-        // NIMBRA_SCREEN=settings-filter-edit opens a new filter's page for the first account.
-        if screen == "settings-filter-edit"
-            && let Some(account) = owner
-                .read(cx)
-                .settings
-                .accounts
-                .first()
-                .map(|a| a.id.clone())
-        {
+        let filters = settings_filters::FiltersPane::new();
+        // NIMBRA_SCREEN=settings-filter-edit opens a new filter's page for the first account,
+        // made from a message.
+        if screen == "settings-filter-edit" {
+            let accounts = &owner.read(cx).settings.accounts;
+            // The sample data has none.
+            let account = accounts.first().map(|a| a.id.clone()).unwrap_or_default();
             owner.update(cx, |n, _| {
-                n.pending_filter = Some((account, "from:parcel.example".into()))
+                n.pending_filter = Some(NewFilter {
+                    account,
+                    like: vec![LikeMail {
+                        id: "parcel".into(),
+                        from: mail::Person {
+                            name: "Parcel".into(),
+                            address: "tracking@parcel.example".into(),
+                        },
+                        subject: "Your order #1042 is on its way".into(),
+                    }],
+                    ..NewFilter::default()
+                })
             });
         }
         // Return in either field adds the address; typing clears why the last was refused.
@@ -3402,8 +3409,8 @@ impl SettingsWindow {
             .text_size(dp(12.5))
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
-            .child(current)
-            .child(icon("down", 14., t.text2))
+            .child(div().flex_grow_1().min_w(dp(0.)).truncate().child(current))
+            .child(div().flex_none().child(icon("down", 14., t.text2)))
             .child(
                 gpui::canvas(
                     move |bounds, _, _| {

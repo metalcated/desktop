@@ -131,10 +131,16 @@ impl Nimbra {
         }
     }
 
-    /// The labels kept inside the inbox ("INBOX/Work") have it as their top, as the label
-    /// sheet has (`labels::with_holders`).
-    fn inbox_holder(&self, view: View) -> Option<&str> {
-        keyboard::inbox_holder(self.names_beside(view))
+    /// The inbox, where it is the top of `view`'s labels: all of them are kept inside it
+    /// ("INBOX/Work"). With one outside it, the top is beside the inbox.
+    fn inbox_top(&self, view: View) -> Option<&str> {
+        let names = self.names_beside(view);
+        // A tag is in no folder.
+        let tag = |name: &str| {
+            !view.is_every() && self.labels.iter().any(|l| l.is_tag() && l.name == name)
+        };
+        let all = (names.iter()).all(|n| tag(n) || keyboard::inside_inbox(n).is_some());
+        keyboard::inbox_holder(names).filter(|_| all)
     }
 
     /// The names of the labels beside `view`'s: every account's, or the shown one's own.
@@ -155,7 +161,7 @@ impl Nimbra {
             None => None,
         };
         let proton = !dragged.is_every() && keyboard::on_bridge(&self.labels);
-        let holder = self.inbox_holder(dragged);
+        let holder = self.inbox_top(dragged);
         name_inside(&self.names_beside(dragged), old, parent, proton, holder)
     }
 
@@ -398,6 +404,27 @@ mod tests {
 
     fn inside(old: &str, parent: Option<&str>) -> Option<String> {
         name_inside(&NAMES, old, parent, false, None)
+    }
+
+    #[test]
+    fn the_top_is_inside_the_inbox_only_while_every_folder_is() {
+        let mut app = gpui::TestAppContext::single();
+        let servers = [crate::app::app_tests::server_with("me@example.com", "t1")];
+        let (_one, _, nimbra, cx) = crate::app::app_tests::launched_with(&mut app, &servers);
+        let label = |name: &str| mail::Label::new(name, name);
+        nimbra.update(cx, |nimbra, _| {
+            nimbra.labels = ["INBOX/Work", "INBOX/Work/Old"].map(label).to_vec();
+            let old = nimbra.nested_name(View::Label(1), None);
+            assert_eq!(old.as_deref(), Some("INBOX/Old"));
+            // One beside the inbox: the top is there, for those inside it too.
+            nimbra.labels = ["Clients", "Clients/Acme", "INBOX/Work"]
+                .map(label)
+                .to_vec();
+            let acme = nimbra.nested_name(View::Label(1), None);
+            assert_eq!(acme.as_deref(), Some("Acme"));
+            let work = nimbra.nested_name(View::Label(2), None);
+            assert_eq!(work.as_deref(), Some("Work"));
+        });
     }
 
     #[test]

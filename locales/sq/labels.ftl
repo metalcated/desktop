@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail e ruan ngjyrën e saj; llogaritë e tjera e rua
 labels-nest-under = Vendos brenda
 labels-no-parent-folder = Pa dosje mëmë
 labels-no-parent-label = Pa etiketë mëmë
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = “/” nuk mund të jetë pjesë e emrit të një dosjeje. Serverët e postës e përdorin për të vendosur një dosje brenda një tjetre.
+labels-slash-label = “/” nuk mund të jetë pjesë e emrit të një etikete. Ajo vendos një etiketë brenda një tjetre.
+labels-slash-nests = Me “/”, kjo është “{ $name }” brenda “{ $parent }”.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Përdor një vijë të pjerrët që duket njësoj: “{ $name }”
 labels-proton-folders = Dosjet
 labels-proton-labels = Etiketat
 

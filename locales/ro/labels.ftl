@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail păstrează culoarea; celelalte conturi o păst
 labels-nest-under = Plasează în
 labels-no-parent-folder = Fără dosar părinte
 labels-no-parent-label = Fără etichetă părinte
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = „/” nu poate face parte din numele unui dosar. Serverele de e-mail îl folosesc pentru a pune un dosar în altul.
+labels-slash-label = „/” nu poate face parte din numele unei etichete. Pune o etichetă în alta.
+labels-slash-nests = Cu „/”, aceasta este „{ $name }” în „{ $parent }”.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Folosește o bară care arată la fel: „{ $name }”
 labels-proton-folders = Dosare
 labels-proton-labels = Etichete
 

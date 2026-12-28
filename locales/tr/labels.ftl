@@ -50,6 +50,13 @@ labels-color-kept-partly = Rengini Gmail tutar; diğer hesaplar için bu bilgisa
 labels-nest-under = Şunun altına yerleştir
 labels-no-parent-folder = Üst klasör yok
 labels-no-parent-label = Üst etiket yok
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = “/” bir klasör adının parçası olamaz. Posta sunucuları bunu bir klasörü başka birinin içine koymak için kullanır.
+labels-slash-label = “/” bir etiket adının parçası olamaz. Bir etiketi başka birinin içine koyar.
+labels-slash-nests = “/” ile bu, “{ $parent }” içinde “{ $name }” olur.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Aynı görünen bir eğik çizgi kullan: “{ $name }”
 labels-proton-folders = Klasörler
 labels-proton-labels = Etiketler
 

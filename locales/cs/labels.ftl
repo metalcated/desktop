@@ -50,6 +50,13 @@ labels-color-kept-partly = Gmail si barvu ukládá sám; ostatní účty ji ukl�
 labels-nest-under = Vnořit pod
 labels-no-parent-folder = Bez nadřazené složky
 labels-no-parent-label = Bez nadřazeného štítku
+# Under the name while it has a “/” in it, which on a mail server puts one folder (or label)
+# inside another. The first two: an edited one would go inside itself. { $name } goes in { $parent }.
+labels-slash-folder = Znak „/“ nemůže být součástí názvu složky. Poštovní servery jím vkládají jednu složku do druhé.
+labels-slash-label = Znak „/“ nemůže být součástí názvu štítku. Vkládá jeden štítek do druhého.
+labels-slash-nests = Se znakem „/“ je to „{ $name }“ uvnitř „{ $parent }“.
+# A button: { $name } is the name typed, with a slash that only looks the same.
+labels-slash-look-alike = Použít podobně vypadající lomítko: „{ $name }“
 labels-proton-folders = Složky
 labels-proton-labels = Štítky
 

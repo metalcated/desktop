@@ -2041,6 +2041,11 @@ impl Nimbra {
             let row = fold_actions(row, !inbox_folded, cx, move |this, cx| {
                 this.toggle_label_fold(&key, cx)
             })
+            // The inbox's menu, but under All inboxes: a new label goes inside one account's.
+            .map(|d| match bar.every {
+                true => d,
+                false => self.menu_row(d, View::Inbox, &cursor, cx),
+            })
             .into_any_element();
             self.fold_row("labels", kept, 930, row)
         });

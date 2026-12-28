@@ -5,7 +5,7 @@
 use super::*;
 use crate::app::a11y_tests::{A11yTree, a11y_action, screen_reader_on};
 use crate::app::app_tests::{launched_with, server_with};
-use crate::app::labels::SheetStop as SheetStopKind;
+use crate::app::labels::{LabelSheet, SheetStop as SheetStopKind, Slash};
 use crate::app::palette::PaletteRun;
 use gpui::VisualTestContext;
 use nimbra_core::testing::Fake;
@@ -654,4 +654,201 @@ fn the_label_sheet_nests_and_colours_a_folder_from_the_keyboard() {
     cx.simulate_keystrokes("shift-tab");
     cx.run_until_parked();
     assert!(focused(cx, SheetStopKind::Create));
+}
+
+/// The label sheet's name field with `name` typed in it.
+fn type_name(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str) {
+    let input = nimbra
+        .read_with(cx, |n, _| n.new_label.clone())
+        .expect("the label sheet is open");
+    cx.update(|_, cx| {
+        input.update(cx, |input, cx| {
+            input.set(name.into(), usize::MAX, cx);
+            cx.emit(InputEvent::Changed);
+        })
+    });
+    cx.run_until_parked();
+}
+
+/// What a "/" typed in the label sheet does, as it says.
+fn slash(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Option<Slash> {
+    nimbra.read_with(cx, |n, cx| n.slash_typed(cx))
+}
+
+/// The inbox takes folders inside it, as most IMAP servers' does.
+fn takes_folders_in_the_inbox(fake: &Fake) {
+    fake.inbox_takes_folders
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+#[test]
+fn the_inboxs_menu_makes_the_first_folder_inside_it() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = server_with("me@example.com", "t1");
+    takes_folders_in_the_inbox(&fake);
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Work"]);
+    keys_on(&nimbra, cx, View::Inbox);
+    cx.simulate_keystrokes("shift-f10");
+    cx.run_until_parked();
+    let (menu, items, _) = open_menu(&nimbra, cx).expect("the inbox's menu");
+    assert!(menu == Menu::Mailbox(View::Inbox));
+    assert_eq!(items[0], t!("actions-menu-new-folder-inside"));
+    let keys = menu_keys(&nimbra, cx);
+    cx.cx.simulate_keystrokes(keys, "enter");
+    cx.run_until_parked();
+    // Inside the inbox already: a name and Return, nothing to pick.
+    let parent = nimbra.read_with(cx, |n, _| n.label_parent.clone());
+    assert_eq!(parent.as_deref(), Some("INBOX"));
+    cx.simulate_input("Receipts");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.new_label.is_none()));
+    assert_eq!(folder_names(&fake), ["INBOX/Receipts", "Work"]);
+    // Under the Inbox row, by its own name, as the notice says it.
+    let receipts = label(&nimbra, cx, "INBOX/Receipts");
+    let (row, notice) = nimbra.read_with(cx, |n, _| {
+        let bar = n.sidebar_now();
+        assert!(bar.inbox_holds().is_some());
+        let row = bar
+            .label_rows()
+            .into_iter()
+            .find(|r| r.label.view == receipts);
+        (row.expect("its row"), n.notice.clone())
+    });
+    assert!(row.label.inbox && row.label.name == "Receipts");
+    assert_eq!(notice, Some(t!("labels-created", name = "Receipts")));
+
+    // Renamed there, it stays there; and it can be deleted.
+    let index = nimbra.read_with(cx, |n, _| {
+        n.labels.iter().position(|l| l.name == "INBOX/Receipts")
+    });
+    nimbra.update(cx, |n, cx| n.open_edit_label(index.unwrap(), cx));
+    cx.run_until_parked();
+    type_name(&nimbra, cx, "Bills");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(folder_names(&fake), ["INBOX/Bills", "Work"]);
+    let id = nimbra.read_with(cx, |n, _| {
+        let bills = n.labels.iter().find(|l| l.name == "INBOX/Bills");
+        bills.expect("renamed here too").id.clone()
+    });
+    nimbra.update(cx, |n, cx| n.delete_label(id, cx));
+    cx.run_until_parked();
+    assert_eq!(folder_names(&fake), ["Work"]);
+}
+
+#[test]
+fn the_inboxs_menu_has_no_new_folder_where_the_server_takes_none() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = server_with("me@example.com", "t1");
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Work"]);
+    let offered = |cx: &mut VisualTestContext, view: View| {
+        nimbra.read_with(cx, |n, _| {
+            n.side_actions(Menu::Mailbox(view))
+                .contains(&SideAction::NewInside)
+        })
+    };
+    assert!(!offered(cx, View::Inbox));
+    takes_folders_in_the_inbox(&fake);
+    assert!(offered(cx, View::Inbox));
+    assert!(!offered(cx, View::Sent), "only the inbox");
+    // Folders there already are the server's word for it, spelled its way.
+    fake.inbox_takes_folders
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    nimbra.update(cx, |n, _| {
+        n.labels.push(mail::Label::new("f1", "Inbox/Trips"));
+        assert_eq!(n.inbox_parent(&n.account_id).as_deref(), Some("Inbox"));
+    });
+    assert!(offered(cx, View::Inbox));
+}
+
+#[test]
+fn nest_under_offers_the_inbox_before_any_folder_is_in_it() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = server_with("me@example.com", "t1");
+    takes_folders_in_the_inbox(&fake);
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Work", "Work/Taxes"]);
+    let work = nimbra.read_with(cx, |n, _| n.labels.iter().position(|l| l.name == "Work"));
+    nimbra.update(cx, |n, cx| n.open_edit_label(work.unwrap(), cx));
+    cx.run_until_parked();
+    // ↓ on Nest under: from No parent folder to the first, the inbox.
+    nimbra.update(cx, |n, cx| n.sheet_arrow(SheetStopKind::Nest, 1, cx));
+    cx.run_until_parked();
+    let parent = nimbra.read_with(cx, |n, _| n.label_parent.clone());
+    assert_eq!(parent.as_deref(), Some("INBOX"));
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(folder_names(&fake).contains(&"INBOX/Work".to_string()));
+}
+
+#[test]
+fn a_slash_that_would_put_a_folder_inside_itself_is_said_and_never_sent() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = server_with("me@example.com", "t1");
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Orders"]);
+    nimbra.update(cx, |n, cx| n.open_edit_label(0, cx));
+    cx.run_until_parked();
+    screen_reader_on(cx);
+    assert_eq!(slash(&nimbra, cx), None);
+    type_name(&nimbra, cx, "Orders/Shipped");
+    assert_eq!(slash(&nimbra, cx), Some(Slash::Itself));
+    let tree = A11yTree::of(cx);
+    tree.expect("Status", &t!("labels-slash-folder"));
+    assert!(tree.expect("Button", &t!("labels-save")).disabled());
+    // Return does nothing: the sheet stays, with what was typed.
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.new_label.is_some() && n.notice.is_none()));
+    assert_eq!(folder_names(&fake), ["Orders"]);
+    // The slash that only looks the same: one folder, by that name.
+    let name = "Orders\u{2215}Shipped";
+    let offer = tree.expect("Button", &t!("labels-slash-look-alike", name = name));
+    crate::app::a11y_tests::press(cx, &offer);
+    cx.run_until_parked();
+    assert_eq!(slash(&nimbra, cx), None);
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.new_label.is_none()));
+    assert_eq!(folder_names(&fake), [name]);
+    // Found by the slash the keyboard has.
+    let found = crate::app::labels::search_fold(name);
+    assert_eq!(found, "orders/shipped");
+}
+
+#[test]
+fn a_slash_in_a_new_folders_name_says_where_it_goes_and_still_nests() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = server_with("me@example.com", "t1");
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Orders"]);
+    nimbra.update(cx, |n, cx| {
+        n.open_label_sheet(LabelSheet::New { apply: false }, cx)
+    });
+    cx.run_until_parked();
+    type_name(&nimbra, cx, "Orders/Shipped");
+    let nests = Slash::Nests {
+        name: "Shipped".into(),
+        parent: "Orders".into(),
+    };
+    assert_eq!(slash(&nimbra, cx), Some(nests));
+    // One at an end is no part of the name (`create_label`).
+    type_name(&nimbra, cx, "Orders/");
+    assert_eq!(slash(&nimbra, cx), None);
+    type_name(&nimbra, cx, "Orders/Shipped");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(folder_names(&fake), ["Orders", "Orders/Shipped"]);
+}
+
+#[test]
+fn a_folder_kept_as_it_is_says_nothing_of_the_slash_it_has() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = server_with("me@example.com", "t1");
+    // Its parent is no folder here, so its whole name is its own.
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Clients/Acme"]);
+    nimbra.update(cx, |n, cx| n.open_edit_label(0, cx));
+    cx.run_until_parked();
+    assert_eq!(slash(&nimbra, cx), None);
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(folder_names(&fake), ["Clients/Acme"]);
 }

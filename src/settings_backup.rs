@@ -27,7 +27,7 @@ pub(super) struct Import {
 
 /// A phone's settings, as a backup's bytes, the sign-ins that go after them, and what stays
 /// behind (`Nimbra::for_phone`).
-type ForPhone = (Vec<u8>, SignIns, settings_phone::Went);
+pub(in crate::app) type ForPhone = (Vec<u8>, SignIns, settings_phone::Went);
 
 const SHORTCUTS: &str = "shortcuts";
 const QUICK_ACTIONS: &str = "quick_actions";
@@ -129,13 +129,13 @@ impl Nimbra {
         })
     }
 
-    /// What a phone set up from here gets (`settings_phone`), without the accounts and the
-    /// calendars `left_out` by their ids: the way to make it, off the main thread, as it reads
-    /// their filters and then their passwords and sign-ins. Nothing of those left out is in
-    /// it, nor what only a computer has.
-    pub(super) fn for_phone(
+    /// What a phone set up from here gets (`settings_phone`, `phones`): the accounts and the
+    /// calendars `going`, by their ids. The way to make it, off the main thread, as it reads
+    /// their filters and then their passwords and sign-ins. Nothing of the others is in it,
+    /// nor what only a computer has.
+    pub(in crate::app) fn for_phone(
         &self,
-        left_out: &HashSet<String>,
+        going: &HashSet<String>,
         cx: &App,
     ) -> impl FnOnce() -> anyhow::Result<ForPhone> + use<> {
         let ids: Vec<&str> = self
@@ -143,7 +143,7 @@ impl Nimbra {
             .accounts
             .iter()
             .map(|a| a.id.as_str())
-            .filter(|id| !left_out.contains(*id))
+            .filter(|id| going.contains(*id))
             .collect();
         let ids = ids.as_slice();
         let settings = backup::only_accounts(&self.settings, ids);
@@ -155,7 +155,10 @@ impl Nimbra {
         });
         let stores = self.filter_stores();
         let calendars = self.calendar.desk.read(cx).for_phone();
-        let left_out = left_out.clone();
+        let going = going.clone();
+        let every: Vec<(String, String)> = account_addresses(&self.settings)
+            .map(|(id, email)| (id.to_string(), email.to_string()))
+            .collect();
         move || {
             let accounts: Vec<(String, String)> = account_addresses(&settings)
                 .map(|(id, email)| (id.to_string(), email.to_string()))
@@ -168,9 +171,9 @@ impl Nimbra {
             let signed_in =
                 nimbra_core::phone_setup::stored_sign_ins(&settings.accounts, microsoft.as_ref());
             let (calendars, looks) = calendars.read(
-                |id| left_out.contains(id),
+                |id| going.contains(id),
                 |id| {
-                    let account = accounts.iter().find(|(account, _)| account == id);
+                    let account = every.iter().find(|(account, _)| account == id);
                     account.map(|(_, email)| email.clone())
                 },
             );
@@ -188,6 +191,7 @@ impl Nimbra {
                 accounts: signed_in,
                 calendars,
                 looks,
+                pairing: None,
             };
             let went = settings_phone::Went {
                 signed_out,
@@ -938,7 +942,7 @@ fn saved_note(name: &str, unread: &[String]) -> String {
 }
 
 /// Addresses as a sentence lists them: "a", "a and b", "a, b and c".
-pub(super) fn listed(items: &[String]) -> String {
+pub(in crate::app) fn listed(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [one] => one.clone(),

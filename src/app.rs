@@ -128,6 +128,8 @@ mod calendar_invites;
 mod calendar_tests;
 #[path = "calendar_window.rs"]
 mod calendar_window;
+#[path = "phones.rs"]
+mod phones;
 // `.eml` files opened from the file manager, and messages attached to others, each in a
 // window of its own (`eml_files`).
 #[path = "opened_emails.rs"]
@@ -569,6 +571,9 @@ enum Ask {
     FilterForAssistant(Arc<AssistantFilter>),
     /// Delete a Space, by id: its accounts move to the first Space left (`spaces.rs`).
     DeleteSpace(String),
+    /// Send the accounts just added here to the phones paired with it, each switched on or
+    /// not (`phones`). Closing the sheet leaves them out.
+    SendToPhones(Vec<phones::NewForPhone>),
 }
 
 /// An assistant's name as people know it: MCP clients name themselves in lower case
@@ -1965,6 +1970,8 @@ pub struct Nimbra {
     label_tag: bool,
     /// The Add account sheet (an address that is not Gmail), when it is open.
     account_sheet: Option<AccountSheet>,
+    /// What waits for the phones set up from here.
+    phones: phones::Phones,
     /// A filter to make, as Filter messages like this or Create filter asked: Settings ›
     /// Filters opens its page with it.
     pending_filter: Option<settings_window::NewFilter>,
@@ -2947,6 +2954,7 @@ impl Nimbra {
             labels_asked: None,
             send_as_asked: HashMap::new(),
             account_sheet: None,
+            phones: Default::default(),
             pending_filter: None,
             conversion_pending: false,
             reader_selection: None,
@@ -3572,6 +3580,10 @@ impl Nimbra {
                 ],
             ));
         }
+        // NIMBRA_SCREEN=phone-new: an account just added, offered for two paired phones.
+        if screen == "phone-new" {
+            this.confirm = Some(Ask::SendToPhones(phones::sample_new()));
+        }
         // NIMBRA_SCREEN=news: the newsletter question, as it asks by itself.
         if screen == "news" {
             this.open_news(true, cx);
@@ -3601,6 +3613,7 @@ impl Nimbra {
         this.watch_other_accounts(cx);
         this.watch_upkeep(cx);
         this.watch_system(cx);
+        this.watch_phones(cx);
         // Every way out: ⌘Q, the Dock, logging out.
         cx.on_app_quit(|this, cx| {
             this.finish_before_quit(cx);
@@ -3972,6 +3985,11 @@ impl Nimbra {
                     )
                 }
             }
+            Some(Ask::SendToPhones(new)) => (
+                phones::new_title(new),
+                t!("settings-phone-new-detail"),
+                t!("settings-phone-send"),
+            ),
             None => (
                 SharedString::default(),
                 SharedString::default(),
@@ -3994,18 +4012,28 @@ impl Nimbra {
             Some(Ask::FilterForAssistant(asked)) => {
                 Some(assistant_filter_details(t, asked).into_any_element())
             }
+            Some(Ask::SendToPhones(new)) => Some(self.new_for_phones(t, new, cx)),
             _ => None,
         };
         let none_picked = matches!(
             &self.confirm,
             Some(Ask::DeleteEveryLabel(_, accounts)) if !accounts.iter().any(|(_, _, on)| *on)
+        ) || matches!(
+            &self.confirm,
+            Some(Ask::SendToPhones(new)) if !new.iter().any(|asked| asked.on)
         );
+        let to_phones = matches!(&self.confirm, Some(Ask::SendToPhones(_)));
+        let no = match to_phones {
+            true => t!("settings-phone-not-now"),
+            false => t!("app-cancel"),
+        };
         // Sending is not destructive: the accent's button, with Edit beside it to take the
         // message to the composer (not while one is open: it would open beneath it).
         let sending = matches!(&self.confirm, Some(Ask::SendForAssistant(_)));
         let can_edit = sending && self.compose.is_none();
-        // Nor is making a filter.
+        // Nor is making a filter, or an account's way to a phone.
         let primary = sending
+            || to_phones
             || matches!(&self.confirm, Some(Ask::FilterForAssistant(asked)) if !asked.delete);
         div()
             .id("confirm-scrim")
@@ -4016,13 +4044,15 @@ impl Nimbra {
             .justify_center()
             .bg(t.scrim)
             .occlude()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
-                    this.confirm = None;
-                    cx.notify();
-                }),
-            )
+            // It came by itself, so a click meant for what it covers is no answer.
+            .when(!to_phones, |d| {
+                d.on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, _, cx| {
+                        this.dismiss_confirm(cx);
+                    }),
+                )
+            })
             .child(
                 div()
                     .id("confirm")
@@ -4055,13 +4085,12 @@ impl Nimbra {
                             None,
                             [
                                 Some(
-                                    button(t, ButtonKind::Ghost, &t!("app-cancel"), Some("esc"))
+                                    button(t, ButtonKind::Ghost, &no, Some("esc"))
                                         .id("confirm-cancel")
-                                        .a11y_button(t!("app-cancel"))
+                                        .a11y_button(no)
                                         .press_soft()
                                         .on_click(cx.listener(|this, _, _, cx| {
-                                            this.confirm = None;
-                                            cx.notify();
+                                            this.dismiss_confirm(cx);
                                         }))
                                         .into_any_element(),
                                 ),
@@ -4137,6 +4166,7 @@ impl Nimbra {
             Some(Ask::AllowAssistant(_, answer)) => answer.give(true),
             Some(Ask::SendForAssistant(send)) => self.send_for_assistant(send, cx),
             Some(Ask::FilterForAssistant(asked)) => asked.answer.give(true),
+            Some(Ask::SendToPhones(new)) => self.answer_new(new, cx),
             None => {}
         }
         cx.notify();
@@ -6789,8 +6819,7 @@ impl Nimbra {
                 } else if this.close_note_with_keys(window, cx) {
                 } else if this.finder_open {
                     this.close_finder(cx);
-                } else if this.confirm.take().is_some() {
-                    cx.notify();
+                } else if this.dismiss_confirm(cx) {
                 } else if this
                     .compose
                     .as_ref()

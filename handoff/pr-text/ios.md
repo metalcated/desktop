@@ -11,13 +11,13 @@ Add a calendar turned Google away on phones: it said a password does not work. W
 - A Gmail account added or signed in with an app password brings its calendars, and one from before offers them.
 - What Google refuses is said in plain words, on the page it was typed in.
 - After a computer's code was scanned, a Google calendar that could not come along says how to add it.
-- **Fix:** with the calendar's Month view behind a sheet, the app hung as soon as the keyboard opened (a new event, any page for adding a calendar). `CalendarView` no longer makes room for a keyboard that isn't its own search's. This was in main before.
+- **Fix:** the app hung with the calendar open and the keyboard up: on an iPhone in Month view as soon as a sheet over it had the keyboard (a new event, any page for adding a calendar), and on an iPad on its side when the keyboard was hidden while searching. The room under the calendar's lists is now read without the keyboard. Both were in main before.
 - The engine is 0.1.132005.
 
 ## Verification
 
 - On a Mac, the whole suite: 1,185 of 1,186 passed. The one that fails, `StarredFirstTests/offOrWithNothingStarredItIsThePlainList`, is a known failure in US Eastern time.
-- The freeze, on an iPhone 17 Pro simulator: gone in all four views with a new event and with the Google page; adding an event works, and search results stay above the keyboard.
+- The freezes, on an iPhone 17 Pro and an iPad mini simulator: gone with a new event, the Google page and the search.
 - Not tried yet: a real Google account on an iPhone, the freeze on a real device.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

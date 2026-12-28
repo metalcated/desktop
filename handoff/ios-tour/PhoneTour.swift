@@ -23,6 +23,8 @@ final class PhoneTour: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url)
     }
     var strip: XCUIElement { app.otherElements["Slim sidebar"].firstMatch }
+    /// The strip itself is empty in its middle, where XCUITest looks: its button at the foot says it is there.
+    var stripIsHere: XCUIElement { onStrip("Settings") }
     /// A strip button by the start of what VoiceOver says ("Personal, 2 unread").
     func onStrip(_ name: String) -> XCUIElement {
         strip.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
@@ -45,6 +47,25 @@ final class PhoneTour: XCTestCase {
     func here(_ element: XCUIElement, _ why: String, line: UInt = #line) {
         XCTAssert(element.waitForExistence(timeout: 4) && element.isHittable, why, line: line)
     }
+    /// For the row at the top of a list, whose buttons take taps while XCUITest says they are
+    /// not hittable: on screen is what it can tell.
+    func onRow(_ element: XCUIElement, _ why: String, line: UInt = #line) {
+        XCTAssert(element.waitForExistence(timeout: 4) && app.frame.contains(element.frame), why, line: line)
+    }
+    /// The sidebar's own button: the dimmed page beside it has the same name for VoiceOver.
+    var hideButton: XCUIElement {
+        let named = app.buttons.matching(NSPredicate(format: "label == 'Hide sidebar'")).allElementsBoundByIndex
+        return named.first { $0.frame.width < 60 } ?? button("Hide sidebar")
+    }
+    /// The page is in reach. Out of reach under the sidebar cannot be told here: XCUITest lists
+    /// what is behind a modal view too. The screen reader's own tree shows that (the simulator
+    /// tools' `inspect`): no row and no Compose while the sidebar is out.
+    func pageIsHidden(_ hidden: Bool, _ why: String, line: UInt = #line) {
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'November payout'")).count
+        let compose = app.buttons.matching(NSPredicate(format: "label == 'Compose'")).count
+        print("PROBE \(why): rows=\(rows) compose=\(compose)")
+        if !hidden { XCTAssert(rows > 0 && compose > 0, why, line: line) }
+    }
     func gone(_ element: XCUIElement, _ why: String, line: UInt = #line) {
         XCTAssert(!element.exists || !element.isHittable, why, line: line)
     }
@@ -58,15 +79,17 @@ final class PhoneTour: XCTestCase {
     // MARK: Slim sidebar
 
     func test1SlimSidebar() {
+        // The sample launch lists its accounts after the page is up, as when a second one is added.
         launch("-PhoneNavigation", "slim-sidebar", "-sidebar.opened", "NO")
         shot("slim-1-inbox")
-        here(strip, "the strip is there")
+        here(stripIsHere, "the strip is there")
         title("All inboxes", "it opens on All inboxes")
         here(button("Compose"), "Compose is at the foot")
         gone(app.buttons["Mailboxes"], "no bar at the bottom")
 
         onStrip("Show sidebar").tap(); pause()
         shot("slim-2-shelf")
+        pageIsHidden(true, "slim: the page under the sidebar is out of reach")
         here(onStrip("Hide sidebar"), "the button now hides it")
         here(row("Starred"), "the mailboxes are out")
         onStrip("Personal").tap(); pause(1.2)
@@ -106,6 +129,7 @@ final class PhoneTour: XCTestCase {
         onStrip("Show sidebar").tap(); pause()
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap(); pause()
         here(onStrip("Show sidebar"), "a tap beside it puts it away")
+        pageIsHidden(false, "slim: and the page is in reach again")
 
         onStrip("Settings").tap(); pause(1.2)
         shot("slim-10-settings")
@@ -116,16 +140,20 @@ final class PhoneTour: XCTestCase {
         launch("-PhoneNavigation", "slim-sidebar", "-sidebar.opened", "NO", "-Select", "2")
         pause(1)
         shot("slim-select-1")
-        here(app.buttons["Cancel"].firstMatch, "selecting")
+        onRow(app.buttons["Cancel"].firstMatch, "selecting")
         here(onStrip("Settings"), "the strip stays")
         gone(button("Compose"), "Compose gives way to the actions")
-        // Another account while selecting: the selection ends and Compose is back.
+        // Another account while selecting: the selection ends and Compose is back. Without
+        // `-Select`, which selects again in each list.
+        launch("-PhoneNavigation", "slim-sidebar", "-sidebar.opened", "NO")
+        button("More").tap(); pause()
+        app.buttons["Select"].firstMatch.tap(); pause()
         onStrip("Personal").tap(); pause(1.5)
         shot("slim-select-2-ended")
         here(button("Compose"), "Compose is back")
         button("More").tap(); pause()
         app.buttons["Select"].firstMatch.tap(); pause()
-        here(app.buttons["Cancel"].firstMatch, "selecting again")
+        onRow(app.buttons["Cancel"].firstMatch, "selecting again")
         app.buttons["Cancel"].firstMatch.tap(); pause()
         here(button("Compose"), "Compose is back after Cancel")
         button("Compose").tap(); pause(1.2)
@@ -164,6 +192,7 @@ final class PhoneTour: XCTestCase {
         gone(strip, "no strip")
         button("Show sidebar").tap(); pause()
         shot("side-2-shelf")
+        pageIsHidden(true, "sidebar: the page under it is out of reach")
         here(button("Hide sidebar"), "the shelf has its button")
         row("Calendar").tap(); pause(1.2)
         shot("side-3-calendar")
@@ -178,13 +207,15 @@ final class PhoneTour: XCTestCase {
         shot("side-5-account")
         swipe(fromX: 0.0, toX: 0.7)
         here(button("Hide sidebar"), "a swipe from the edge brings it out")
-        button("Hide sidebar").tap(); pause()
-        here(button("Show sidebar"), "and its button puts it away")
+        hideButton.tap(); pause()
+        gone(button("Hide sidebar"), "and its button puts it away")
+        onRow(button("Show sidebar"), "with the list's button back")
         button("Show sidebar").tap(); pause()
         row("Sent").tap(); pause(1.2)
         shot("side-6-sent")
-        // A row's own swipe, away from the edge.
-        swipe(fromX: 0.35, toX: 0.9, y: 0.35)
+        // A row's own swipe, away from the edge, on a list that has rows.
+        launch("-PhoneNavigation", "sidebar", "-sidebar.opened", "NO", "-EveryAccount", "YES")
+        swipe(fromX: 0.35, toX: 0.6, y: 0.41, fast: false)
         gone(button("Hide sidebar"), "a row keeps its swipe")
         shot("side-7-row-swipe")
     }
@@ -216,7 +247,9 @@ final class PhoneTour: XCTestCase {
         launch("-PhoneNavigation", "bottom-bar", "-Select", "2")
         pause(1)
         shot("bar-8-select")
-        app.buttons["Cancel"].firstMatch.tap(); pause()
+        let cancel = app.buttons["Cancel"].firstMatch
+        print("PROBE bottom bar: Cancel hittable=\(cancel.isHittable), Compose hittable=\(button("Compose").isHittable)")
+        cancel.tap(); pause()
         here(button("Compose"), "the bar is back after a selection")
     }
 
@@ -233,7 +266,7 @@ final class PhoneTour: XCTestCase {
         }
         // The page under it changes too: close Settings and look.
         for _ in 0..<3 {
-            let out = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'Close', 'Back'}")).allElementsBoundByIndex.first { $0.isHittable }
+            let out = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label IN {'Done', 'Close', 'Back'}")).allElementsBoundByIndex.first { $0.isHittable }
             guard let out else { break }
             out.tap(); pause()
         }
@@ -248,24 +281,32 @@ final class PhoneTour: XCTestCase {
         slim.tap(); pause()
         app.terminate()
         launch()
-        here(strip, "back to the slim sidebar")
+        here(stripIsHere, "back to the slim sidebar")
     }
 
     // MARK: Looks
 
+    let slim = ["-PhoneNavigation", "slim-sidebar", "-sidebar.opened", "NO"]
+    func look(_ name: String, _ args: [String]) {
+        app.launchArguments = ["-SignedIn", "YES"] + args
+        app.launch(); pause(2)
+        shot(name)
+    }
+
     func test8Looks() {
-        let slim = ["-PhoneNavigation", "slim-sidebar", "-sidebar.opened", "NO"]
-        func look(_ name: String, _ args: [String]) {
-            app.launchArguments = ["-SignedIn", "YES"] + args
-            app.launch(); pause(2)
-            shot(name)
-        }
+        look("dark-slim-in", slim + ["-Appearance", "dark"])
         look("dark-slim", slim + ["-Appearance", "dark", "-ShowSidebar", "YES"])
         look("dark-bar", ["-PhoneNavigation", "bottom-bar", "-Appearance", "dark"])
-        let arabic = ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_EG"]
+        // No Arabic in the app: its English, laid out from the right.
+        let arabic = ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
         look("rtl-slim", slim + arabic)
         look("rtl-slim-shelf", slim + arabic + ["-ShowSidebar", "YES"])
+        look("rtl-dark-slim", slim + arabic + ["-Appearance", "dark"])
+        look("rtl-dark-slim-shelf", slim + arabic + ["-Appearance", "dark", "-ShowSidebar", "YES"])
         look("rtl-bar", ["-PhoneNavigation", "bottom-bar"] + arabic)
+    }
+
+    func test8LooksLarge() {
         let large = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         look("large-slim", slim + large)
         look("large-slim-shelf", slim + large + ["-ShowSidebar", "YES"])

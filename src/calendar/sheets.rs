@@ -31,6 +31,14 @@ use crate::ui::{
     shadow, to_screen,
 };
 
+/// Google's page to make an app password, and the steps to one.
+const APP_PASSWORDS: &str = "https://myaccount.google.com/apppasswords";
+const APP_PASSWORD_STEPS: &str = "https://nimbra.me/help/app-passwords#gmail";
+/// Where Google Calendar has each calendar's secret link.
+const GOOGLE_SETTINGS: &str = "https://calendar.google.com/calendar/r/settings";
+/// Google's mail server, by which an address of another domain is known to be Google's.
+const GMAIL: &str = "imap.gmail.com";
+
 pub enum Sheet {
     Card(Box<Card>),
     Editor(Box<Editor>),
@@ -139,7 +147,11 @@ pub enum Step {
     Kind,
     /// An account: with a mail account's sign-in, or one typed.
     Account,
+    /// A Google account, with an app password.
+    Google,
     Link,
+    /// One calendar of a Google account, by its secret link.
+    GoogleLink,
     Here,
     /// An account there already is: its server, who signs in, and the password.
     Edit(String),
@@ -823,6 +835,10 @@ impl Pane {
         self.open_step(Step::Kind, window, cx);
     }
 
+    pub(super) fn open_add_google(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_step(Step::Google, window, cx);
+    }
+
     pub(super) fn open_add_here(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_step(Step::Here, window, cx);
     }
@@ -906,7 +922,7 @@ impl Pane {
             with: mail.map_or_else(|| With::Kept(source.to_string()), With::Mail),
             whole: true,
         };
-        self.look(look, Some(source.to_string()), cx);
+        self.look(look, Some(source.to_string()), window, cx);
     }
 
     /// What the account's sheet has: saved as it is when only the password is new, looked
@@ -981,7 +997,7 @@ impl Pane {
             with,
             whole: false,
         };
-        self.look(look, Some(source), cx);
+        self.look(look, Some(source), window, cx);
     }
 
     pub(super) fn open_rename(
@@ -1065,6 +1081,44 @@ impl Pane {
             .collect();
         let focus = first_field(&add, cx);
         self.push_sheet(Sheet::Add(add), focus, window, cx);
+        self.name_fields(cx);
+    }
+
+    /// Whether what a step signs in to takes an app password of Google's.
+    fn by_app_password(&self, step: &Step, cx: &App) -> bool {
+        let source = match step {
+            Step::Google => return true,
+            Step::Again { source, .. } => self.desk.read(cx).book().source(source),
+            _ => None,
+        };
+        source.is_some_and(|source| source.kind.by_app_password())
+    }
+
+    /// Names the fields for a screen reader as the step shown does.
+    fn name_fields(&self, cx: &mut Context<Self>) {
+        let Some(Sheet::Add(add)) = self.sheets.last() else {
+            return;
+        };
+        let user = match add.step {
+            Step::Google => t!("calendar-google-address"),
+            _ => t!("calendar-user"),
+        };
+        let password = if self.by_app_password(&add.step, cx) {
+            t!("calendar-app-password")
+        } else {
+            t!("calendar-password")
+        };
+        let link = match add.step {
+            Step::GoogleLink => t!("calendar-google-link"),
+            _ => t!("calendar-link"),
+        };
+        for (field, name) in [
+            (&add.user, user),
+            (&add.password, password),
+            (&add.link, link),
+        ] {
+            field.update(cx, |input, _| input.set_label(name));
+        }
     }
 
     fn go_to_step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
@@ -1076,6 +1130,7 @@ impl Pane {
             add._find = None;
             let focus = first_field(add, cx);
             window.focus(&focus, cx);
+            self.name_fields(cx);
             cx.notify();
         }
     }
@@ -1099,6 +1154,26 @@ impl Pane {
         let color = add.color;
         match add.step.clone() {
             Step::Kind => {}
+            Step::Google => {
+                if user.is_empty() || password.is_empty() {
+                    return self.add_error(t!("calendar-need-sign-in"), cx);
+                }
+                if !user.contains('@') {
+                    return self.add_error(t!("calendar-need-whole-address"), cx);
+                }
+                let look = Look {
+                    search: Search {
+                        typed: user.clone(),
+                        // Whatever its domain is, Google has it.
+                        hosts: vec![GMAIL.into()],
+                    },
+                    name: user.clone(),
+                    user,
+                    with: With::Typed(password),
+                    whole: false,
+                };
+                self.look(look, None, window, cx);
+            }
             Step::Account => {
                 if user.is_empty() || password.is_empty() {
                     return self.add_error(t!("calendar-need-sign-in"), cx);
@@ -1125,10 +1200,10 @@ impl Pane {
                     with: With::Typed(password),
                     whole: false,
                 };
-                self.look(look, None, cx);
+                self.look(look, None, window, cx);
             }
             Step::Edit(source) => self.save_account(source, server, user, password, window, cx),
-            Step::Link => match feed_address(&link) {
+            Step::Link | Step::GoogleLink => match feed_address(&link) {
                 Some(url) => {
                     self.desk
                         .update(cx, |desk, cx| desk.add_link(&url, &name, cx));
@@ -1252,9 +1327,14 @@ impl Pane {
         cx.notify();
     }
 
-    /// The provider's page, for the calendars of a mail account (`offers`).
+    /// The calendars of a mail account (`offers`): on its provider's page, or with the
+    /// password of its mail.
     pub(super) fn open_offer(&mut self, login: Login, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(provider) = login.on else { return };
+        let Some(provider) = login.on else {
+            self.open_step(Step::Google, window, cx);
+            self.fill_user(login.user.clone(), cx);
+            return self.look(login.look(), None, window, cx);
+        };
         let step = Step::Browser {
             provider,
             again: None,
@@ -1272,18 +1352,16 @@ impl Pane {
         if let Some(provider) = login.on {
             return self.sign_in_on(provider, Some(login.email), window, cx);
         }
-        let search = Search {
-            typed: login.email.clone(),
-            hosts: login.hosts.clone(),
-        };
-        let look = Look {
-            search,
-            user: login.user,
-            name: login.email,
-            with: With::Mail(login.account),
-            whole: false,
-        };
-        self.look(look, None, cx);
+        self.look(login.look(), None, window, cx);
+    }
+
+    fn fill_user(&mut self, user: String, cx: &mut Context<Self>) {
+        if let Some(Sheet::Add(add)) = self.sheets.last() {
+            add.user.update(cx, |input, cx| {
+                let end = user.len();
+                input.set(user, end, cx);
+            });
+        }
     }
 
     /// The calendars of a Microsoft account whose mail is here: with the sign-in of its mail
@@ -1320,32 +1398,46 @@ impl Pane {
 
     /// Looks for an account's calendars: to add it, or as the new place of the account
     /// `moves`.
-    fn look(&mut self, look: Look, moves: Option<String>, cx: &mut Context<Self>) {
-        let hint = provider_of(&look.search).map(by_link_only);
+    fn look(
+        &mut self,
+        look: Look,
+        moves: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let provider = provider_of(&look.search);
         let looking = self.desk.read(cx).find(look.clone(), cx);
-        let find = cx.spawn(async move |this, cx| {
+        let find = cx.spawn_in(window, async move |this, cx| {
             let found = looking.await;
-            this.update(cx, |this, cx| {
+            this.update_in(cx, |this, window, cx| {
                 let Some(Sheet::Add(add)) = this.sheets.last_mut() else {
                     return;
                 };
                 add.busy = false;
                 match found {
                     Ok(found) => this.add_found(found, look.with, moves, cx),
-                    Err(Failure::Elsewhere(url)) => this.ask_elsewhere(url, look, moves, cx),
+                    // Google has no other server for it: at most its page to sign in on.
+                    Err(Failure::Elsewhere(url)) if provider != Some(Provider::Google) => {
+                        this.ask_elsewhere(url, look, moves, cx)
+                    }
                     Err(why) => {
-                        let said = match hint {
-                            Some(hint) => hint,
-                            None => words::failure(&why),
+                        let google = provider == Some(Provider::Google);
+                        let said = match provider {
+                            Some(provider) if !why.passes() => not_opened(provider, &why),
+                            _ => words::failure(&why),
                         };
-                        // The mail account's password did not do: one can be typed.
+                        // The mail account's password did not do: one can be typed. Google's
+                        // own step says which, and has the other way in.
                         let mails = matches!(look.with, With::Mail(_));
-                        if moves.is_none() && mails && why == Failure::SignIn {
-                            add.step = Step::Account;
-                            add.user.update(cx, |input, cx| {
-                                let end = look.user.len();
-                                input.set(look.user, end, cx);
-                            });
+                        let ask = google && !why.passes() || mails && why == Failure::SignIn;
+                        let step = if google { Step::Google } else { Step::Account };
+                        if moves.is_none() && ask && add.step != step {
+                            this.go_to_step(step, window, cx);
+                            this.fill_user(look.user, cx);
+                            if let Some(Sheet::Add(add)) = this.sheets.last() {
+                                let password = add.password.focus_handle(cx);
+                                window.focus(&password, cx);
+                            }
                         }
                         this.add_error(said, cx);
                     }
@@ -1370,7 +1462,11 @@ impl Pane {
     ) {
         let password = match with {
             With::Typed(password) => Some(password),
-            With::Mail(_) | With::Kept(_) => None,
+            With::Mail(account) => {
+                prefs::came_with_mail(&account);
+                None
+            }
+            With::Kept(_) => None,
         };
         let done = self.desk.update(cx, |desk, cx| match &moves {
             Some(source) => desk.move_account(source, &found, password, cx),
@@ -1402,7 +1498,7 @@ impl Pane {
             .unwrap_or_else(|| url.clone());
         let ask = Ask::new(t!("calendar-elsewhere-title", host = host.clone()), cx)
             .body(t!("calendar-elsewhere-body", host = host))
-            .choice(t!("calendar-elsewhere-go"), move |this, _, cx| {
+            .choice(t!("calendar-elsewhere-go"), move |this, window, cx| {
                 let look = Look {
                     search: Search {
                         typed: url.clone(),
@@ -1410,7 +1506,7 @@ impl Pane {
                     },
                     ..look.clone()
                 };
-                this.look(look, moves.clone(), cx);
+                this.look(look, moves.clone(), window, cx);
             });
         self.sheets.push(Sheet::Ask(ask));
         cx.notify();
@@ -1439,6 +1535,7 @@ impl Pane {
         let title = match &add.step {
             Step::Kind => t!("calendar-add"),
             Step::Account => t!("calendar-add-account"),
+            Step::Google | Step::GoogleLink => t!("calendar-add-google"),
             Step::Link => t!("calendar-add-link"),
             Step::Here => t!("calendar-add-here"),
             Step::Edit(_) => t!("calendar-edit-account"),
@@ -1462,8 +1559,11 @@ impl Pane {
                 let mut rows = Vec::new();
                 let desk = self.desk.read(cx);
                 let can = |provider: &Provider| desk.provider(*provider);
+                // Without a page of Google's, an app password opens its calendars.
+                let shows = |provider: &Provider| *provider == Provider::Google || can(provider);
                 let pages = [Provider::Microsoft, Provider::Google].into_iter();
-                let pages: Vec<Provider> = pages.filter(can).collect();
+                let pages: Vec<(Provider, bool)> =
+                    pages.filter(shows).map(|p| (p, can(&p))).collect();
                 let logins = self.logins.iter();
                 let logins = logins.filter(|l| l.on.as_ref().is_none_or(can));
                 for (n, login) in logins.enumerate() {
@@ -1471,7 +1571,7 @@ impl Pane {
                     rows.push(
                         kind_row(
                             ("calendar-login", n),
-                            login.on.map_or_else(|| glyph("mail", t), logo),
+                            login.provider().map_or_else(|| glyph("mail", t), logo),
                             login.email.clone().into(),
                             t!("calendar-use-login"),
                             t,
@@ -1482,7 +1582,7 @@ impl Pane {
                         .into_any_element(),
                     );
                 }
-                for (n, provider) in pages.into_iter().enumerate() {
+                for (n, (provider, page)) in pages.into_iter().enumerate() {
                     let (label, about) = match provider {
                         Provider::Microsoft => (
                             t!("calendar-add-microsoft"),
@@ -1494,8 +1594,9 @@ impl Pane {
                     };
                     rows.push(
                         kind_row(("calendar-page", n), logo(provider), label, about, t)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.sign_in_on(provider, None, window, cx)
+                            .on_click(cx.listener(move |this, _, window, cx| match page {
+                                true => this.sign_in_on(provider, None, window, cx),
+                                false => this.go_to_step(Step::Google, window, cx),
                             }))
                             .into_any_element(),
                     );
@@ -1536,6 +1637,47 @@ impl Pane {
                 labelled(t!("calendar-password"), &add.password).into_any_element(),
                 labelled(t!("calendar-server"), &add.server).into_any_element(),
                 note(t!("calendar-account-note")).into_any_element(),
+            ],
+            Step::Google => {
+                let page = self.desk.read(cx).provider(Provider::Google);
+                let mut rows = vec![
+                    app_password_note(t),
+                    labelled(t!("calendar-google-address"), &add.user).into_any_element(),
+                    labelled(t!("calendar-app-password"), &add.password).into_any_element(),
+                ];
+                if page {
+                    rows.push(
+                        other_way("calendar-google-page", t!("calendar-google-page"), t)
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.sign_in_on(Provider::Google, None, window, cx)
+                            }))
+                            .into_any_element(),
+                    );
+                }
+                rows.push(
+                    other_way("calendar-google-by-link", t!("calendar-google-by-link"), t)
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.go_to_step(Step::GoogleLink, window, cx)
+                        }))
+                        .into_any_element(),
+                );
+                rows
+            }
+            Step::GoogleLink => vec![
+                crate::ui::callout(
+                    t,
+                    t.violet,
+                    t!("calendar-google-link-note"),
+                    Some(page_button(
+                        "calendar-google-settings",
+                        t!("calendar-google-settings"),
+                        GOOGLE_SETTINGS,
+                        t,
+                    )),
+                )
+                .into_any_element(),
+                labelled(t!("calendar-google-link"), &add.link).into_any_element(),
+                labelled(t!("calendar-calendar-name"), &add.name).into_any_element(),
             ],
             Step::Edit(_) => vec![
                 labelled(t!("calendar-server-address"), &add.server).into_any_element(),
@@ -1593,13 +1735,22 @@ impl Pane {
                     note(t!("calendar-here-note")).into_any_element(),
                 ]
             }
-            Step::Again { user, .. } => vec![
-                div()
+            Step::Again { user, .. } => {
+                let google = self.by_app_password(&add.step, cx);
+                let password = if google {
+                    t!("calendar-app-password")
+                } else {
+                    t!("calendar-password")
+                };
+                let said = div()
                     .text_color(t.text2)
                     .child(t!("calendar-sign-in-as", user = user.clone()))
-                    .into_any_element(),
-                labelled(t!("calendar-password"), &add.password).into_any_element(),
-            ],
+                    .into_any_element();
+                let mut rows = vec![said];
+                rows.extend(google.then(|| app_password_note(t)));
+                rows.push(labelled(password, &add.password).into_any_element());
+                rows
+            }
             Step::Browser { provider, .. } => vec![
                 div()
                     .text_color(t.text2)
@@ -1690,6 +1841,64 @@ fn logo(provider: Provider) -> AnyElement {
     }
 }
 
+/// What Google takes in place of its own password, with the pages to make one.
+fn app_password_note(t: &Theme) -> AnyElement {
+    let pages = div()
+        .flex()
+        .flex_wrap()
+        .gap(dp(8.))
+        .child(page_button(
+            "calendar-app-password-how",
+            t!("accounts-step-by-step"),
+            APP_PASSWORD_STEPS,
+            t,
+        ))
+        .child(page_button(
+            "calendar-app-password-make",
+            t!("accounts-make-app-password"),
+            APP_PASSWORDS,
+            t,
+        ))
+        .into_any_element();
+    crate::ui::callout(t, t.violet, t!("calendar-google-note"), Some(pages)).into_any_element()
+}
+
+/// A button that opens a page in the browser.
+fn page_button(id: &'static str, label: SharedString, url: &'static str, t: &Theme) -> AnyElement {
+    stop(
+        button(t, ButtonKind::Secondary, &label, None)
+            .child(icon("external", 12., t.text2))
+            .id(id),
+        t,
+    )
+    .role(gpui::Role::Link)
+    .aria_label(label)
+    .press_soft()
+    .on_click(move |_, _, cx| cx.open_url(url))
+    .into_any_element()
+}
+
+/// Another way to do what a step does, under its fields.
+fn other_way(id: &'static str, label: SharedString, t: &Theme) -> Stateful<Div> {
+    let bright = t.text;
+    stop(
+        div()
+            .id(id)
+            .flex_none()
+            .self_start()
+            .rounded(dp(4.))
+            .text_size(dp(12.5))
+            .line_height(dp(18.))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(t.violet)
+            .cursor_pointer()
+            .hover(move |s| s.text_color(bright).underline())
+            .child(label.clone()),
+        t,
+    )
+    .a11y_button(label)
+}
+
 /// A kind of calendar to add: its icon, its name, and a line about it.
 fn kind_row(
     id: (&'static str, usize),
@@ -1734,9 +1943,9 @@ fn kind_row(
 fn first_field(add: &Add, cx: &App) -> FocusHandle {
     match &add.step {
         Step::Kind | Step::Browser { .. } => add.focus.clone(),
-        Step::Account => add.user.focus_handle(cx),
+        Step::Account | Step::Google => add.user.focus_handle(cx),
         Step::Edit(_) => add.server.focus_handle(cx),
-        Step::Link => add.link.focus_handle(cx),
+        Step::Link | Step::GoogleLink => add.link.focus_handle(cx),
         Step::Again { .. } => add.password.focus_handle(cx),
         Step::Here | Step::Rename(_) => add.name.focus_handle(cx),
     }
@@ -1776,11 +1985,12 @@ fn provider_of(search: &Search) -> Option<Provider> {
     }
 }
 
-/// What to do instead, in a copy of the app its provider does not know.
-fn by_link_only(provider: Provider) -> SharedString {
-    match provider {
-        Provider::Google => t!("calendar-google"),
-        Provider::Microsoft => t!("calendar-microsoft"),
+/// Why a provider did not open its calendars to a password, and what to do instead.
+fn not_opened(provider: Provider, why: &Failure) -> SharedString {
+    match (provider, why) {
+        (Provider::Google, Failure::SignIn) => t!("calendar-google-refused"),
+        (Provider::Google, _) => t!("calendar-google-closed"),
+        (Provider::Microsoft, _) => t!("calendar-microsoft"),
     }
 }
 

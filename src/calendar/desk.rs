@@ -915,15 +915,17 @@ impl Desk {
         })
     }
 
-    /// The Microsoft accounts here that use a mail account's sign-in.
+    /// The Microsoft and Google accounts here that use a mail account's sign-in.
     fn with_mail(&self, account: &str) -> Vec<String> {
-        let microsoft = |s: &&Source| Provider::of(&s.kind) == Some(Provider::Microsoft);
-        let sources = self.book.sources().iter().filter(microsoft);
+        let comes = |s: &&Source| {
+            Provider::of(&s.kind) == Some(Provider::Microsoft) || s.kind.by_app_password()
+        };
+        let sources = self.book.sources().iter().filter(comes);
         let theirs = sources.filter(|s| s.kind.mail() == Some(account));
         theirs.map(|s| s.id.clone()).collect()
     }
 
-    /// Whether the calendars here need a mail account's sign-in at Microsoft.
+    /// Whether the calendars here need a mail account's sign-in.
     pub fn needs_mail(&self, account: &str) -> bool {
         !self.with_mail(account).is_empty()
     }

@@ -87,6 +87,14 @@ impl Kind {
         }
     }
 
+    /// Whether it is a Google account signed in to with an app password.
+    pub fn by_app_password(&self) -> bool {
+        let Kind::Dav { address, .. } = self else {
+            return false;
+        };
+        Url::parse(address).is_ok_and(|address| dav::by_app_password(&address))
+    }
+
     /// The mail account it signs in as, if not by itself.
     pub fn mail(&self) -> Option<&str> {
         match self {
@@ -548,6 +556,14 @@ impl Book {
         self.index.sources.iter().find(|s| match &s.kind {
             Kind::Microsoft { user, .. } => known(user) || s.emails.iter().any(known),
             _ => false,
+        })
+    }
+
+    /// The Google account `user`, signed in to on its page or with an app password.
+    pub fn google(&self, user: &str) -> Option<&Source> {
+        self.index.sources.iter().find(|s| {
+            (matches!(s.kind, Kind::Google { .. }) || s.kind.by_app_password())
+                && s.kind.user().is_some_and(|u| u.eq_ignore_ascii_case(user))
         })
     }
 
@@ -1279,14 +1295,7 @@ pub fn google_place(
     auth: Auth,
     user: &str,
 ) -> Result<Place, Failure> {
-    let base = Url::parse(GOOGLE).expect("a good address");
-    let own = |what: &str| {
-        let mut url = base.clone();
-        if let Ok(mut path) = url.path_segments_mut() {
-            path.pop_if_empty().push(user).push(what);
-        }
-        url
-    };
+    let own = |what: &str| dav::of_user(GOOGLE, user, what).expect("a good address");
     // The account, or else its first calendar alone.
     let (_, place) = dav::find(&transport, &auth, &[own("user"), own("events")])?;
     Ok(place)
@@ -1830,6 +1839,39 @@ DTSTART:20261203T120000Z\r\nDTEND:20261203T130000Z\r\n{more}END:VEVENT\r\nEND:VC
         assert_eq!(all(&book), ["Lunch"]);
         let old = Auth::Token("old".into());
         assert_eq!(run(&mut book, &old), Some(Failure::SignIn));
+        assert_eq!(all(&book), ["Lunch"]);
+    }
+
+    #[test]
+    fn a_google_account_is_signed_in_to_with_an_app_password() {
+        let fake = Arc::new(Fake::new(Ways::default()));
+        {
+            let mut state = fake.state.lock().unwrap();
+            state.user = "ann@gmail.com".into();
+            state.password = "abcdefghijklmnop".into();
+        }
+        // As Google shows it.
+        let auth = |password: &str| Auth::Password {
+            user: "ann@gmail.com".into(),
+            password: password.into(),
+        };
+        let transport: Arc<dyn Transport> = fake.clone();
+        let addresses = dav::addresses("ann@gmail.com", &[]);
+        let find = |password: &str| dav::find(&transport, &auth(password), &addresses[..1]);
+        assert_eq!(find("my own password").unwrap_err(), Failure::SignIn);
+        let (address, place) = find("abcd efgh ijkl mnop").unwrap();
+        assert_eq!(place.home, "https://www.google.com/dav/ann/");
+        assert!(place.invites);
+        let mut book = Book::default();
+        let (source, _) = book.add_dav(&address, &place, "ann@gmail.com", "ann@gmail.com", None);
+        assert!(book.source(&source).unwrap().kind.by_app_password());
+        assert_eq!(book.google("Ann@gmail.com").unwrap().id, source);
+        assert_eq!(book.google("bob@gmail.com"), None);
+        fake.write(&format!("{WORK}a.ics"), &ics("a", "Lunch", ""));
+        let job = book.job(&source, &here()).unwrap();
+        let report = job.run(transport.clone(), auth("abcd efgh ijkl mnop"));
+        assert_eq!(report.failure, None);
+        book.take(report, &here());
         assert_eq!(all(&book), ["Lunch"]);
     }
 

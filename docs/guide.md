@@ -152,7 +152,7 @@ Mail that waits is not moved: it stays in the inbox on the server, so your other
 
 **Filter messages like this**, in a conversation's right-click menu or a message's ⋯ menu, sorts new mail like it as it arrives. The filter starts with the message's sender, and offers what else tells it apart, each a click to add or take out: anyone at the sender's domain, its subject, subjects like it with other numbers and dates, the address it was sent to. A line under the conditions says whether they match the message you started from, and how many of your conversations. With several conversations picked, it starts with what they have in common. **Create filter**, over a search's results, starts from the search, and **Settings › Filters › New filter** from nothing.
 
-A filter has as many conditions as you like: From, To, Cc, Subject, the message's text, a file's name, an attachment, or a search. Each can contain something, be exactly it, start or end with it, be at a domain, or match a pattern. Type `OR` between several things when any of them will do. All the conditions must match, or any one if you choose so, and **Add exception** leaves some mail alone.
+A filter has as many conditions as you like: From, To, Cc, Subject, the message's text, a file's name, an attachment, or a search. Each can contain something, be exactly it, start or end with it, be at a domain, or match a pattern. Each of these has its opposite beside it, like **doesn’t contain** and **is not**, for mail that must not have it; with several things, it must have none of them. Type `OR` between several things when any of them will do. All the conditions must match, or any one if you choose so, and **Add exception** leaves some mail alone.
 
 A pattern is a [regular expression](https://docs.rs/regex/latest/regex/#syntax), such as `invoice #\d+`. Upper and lower case don't matter, it can match anywhere in the text unless it says `^` or `$`, and look-around and backreferences aren't supported.
 
@@ -160,7 +160,7 @@ Then say what to do with the mail: skip the inbox, mark it as read, star it, add
 
 A filter looks at each new message alone, never at the rest of its conversation, and runs after blocked senders. **Apply to existing messages** also does it once to the mail that matches now, leaving out what you wrote yourself. Your mail server can't look for a pattern, so for one Nimbra goes through the likely messages itself, the newest first, and stops once it has read 1,000.
 
-Filters are kept on this computer and run while Nimbra is open; mail that came while it was closed is sorted when it opens. They are not the filters Gmail keeps on its own site. A backup from **Settings › General** keeps them, and importing one adds them to those you have. An assistant you connected can ask to add or delete one, and Nimbra does it only when you say yes.
+Filters are kept on this computer and run while Nimbra is open; mail that came while it was closed is sorted when it opens. They are not the filters Gmail keeps on its own site. Rename a folder or label in Nimbra, or move it into another, and the filters that use it go along; a folder renamed somewhere else, on a server that knows folders by their names, has to be picked again in the filter. A backup from **Settings › General** keeps them, and importing one adds them to those you have. An assistant you connected can ask to add or delete one, and Nimbra does it only when you say yes.
 
 ## Writing and sending
 

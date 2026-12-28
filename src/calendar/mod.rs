@@ -31,7 +31,7 @@ mod signin;
 pub(crate) mod tests;
 mod words;
 
-pub use desk::{Desk, DeskEvent, here};
+pub use desk::{Desk, DeskEvent, Found, here};
 pub use pane::{Login, Pane, PaneEvent, bindings};
 pub use prefs::{Prefs, came_with_mail, current as prefs, edit as edit_prefs, set as set_prefs};
 pub use signin::{Provider, with_calendars};

@@ -10,14 +10,16 @@ use gpui::{
     point, px, relative,
 };
 use nimbra_calendar::book::{Key, Seen};
+use nimbra_calendar::dav::of_google;
 use nimbra_calendar::event::{Answer, Draft};
 use nimbra_calendar::jiff::civil::{Date, DateTime};
 use nimbra_calendar::jiff::{SignedDuration, Timestamp, Zoned, tz::TimeZone};
 use nimbra_calendar::object::{Change, Scope};
 
-use super::desk::{Desk, State, here};
+use super::desk::{Desk, Look, State, With, here};
 use super::form;
 use super::layout::{self, plus};
+use super::net::Search;
 use super::popup::{Item, Popup, below, noted};
 use super::prefs::{self, View};
 use super::sheets::{Ask, Sheet};
@@ -126,9 +128,34 @@ pub struct Login {
     pub hosts: Vec<String>,
     /// Whose page its calendars are signed in to on, apart from the mail's own sign-in.
     pub on: Option<Provider>,
-    /// Its calendars did not come with its mail, as that sign-in was not asked for them:
-    /// they are offered.
+    /// Its calendars did not come with its mail, as that sign-in was not asked for them, or
+    /// the account is from before they did: they are offered.
     pub offered: bool,
+}
+
+impl Login {
+    /// The provider it is an account of, where that is known. A Google account whose mail
+    /// signs in with an app password opens its calendars with it too.
+    pub fn provider(&self) -> Option<Provider> {
+        let google = || self.hosts.iter().any(|host| of_google(host));
+        self.on.or_else(|| google().then_some(Provider::Google))
+    }
+
+    /// Its calendars, looked for with the password of its mail.
+    pub fn look(&self) -> Look {
+        // Google has them by the address that signs in, which the account's may not be.
+        let google = self.provider() == Some(Provider::Google) && self.user.contains('@');
+        Look {
+            search: Search {
+                typed: if google { &self.user } else { &self.email }.clone(),
+                hosts: self.hosts.clone(),
+            },
+            user: self.user.clone(),
+            name: self.email.clone(),
+            with: With::Mail(self.account.clone()),
+            whole: false,
+        }
+    }
 }
 
 /// What a new event starts with, from outside the calendar.
@@ -477,7 +504,7 @@ impl Pane {
             "day" => Some(View::Day),
             "month" => Some(View::Month),
             "agenda" => Some(View::Agenda),
-            "week" | "event" | "new" | "edit" | "add" | "account" => Some(View::Week),
+            "week" | "event" | "new" | "edit" | "add" | "google" | "account" => Some(View::Week),
             _ => None,
         };
         if let Some(view) = view {
@@ -498,6 +525,7 @@ impl Pane {
             ("edit", Some(seen)) => self.edit(seen, window, cx),
             ("new", _) => self.create(NewEvent::default(), window, cx),
             ("add", _) => self.open_add(window, cx),
+            ("google", _) => self.open_add_google(window, cx),
             _ => self.take_focus(window, cx),
         }
         cx.notify();

@@ -3,19 +3,21 @@
 //! mail accounts whose sign-in opens calendars too, and messages to an event's guests.
 //!
 //! The calendars of a Microsoft account come with its mail: its sign-in asks for both, and
-//! they are added as the account is (`calendars_with_mail`).
+//! they are added as the account is (`calendars_with_mail`). So do those of a Google account
+//! added with an app password, which opens both.
 
 use std::collections::{HashSet, VecDeque};
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div};
+use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Task, Window, div};
 use nimbra_calendar::book::{Key, Seen};
+use nimbra_calendar::dav::Failure;
 use nimbra_calendar::jiff::Timestamp;
 use nimbra_core::accounts::Kind as AccountKind;
 use nimbra_core::settings::AccountRef;
 
 use super::{Nimbra, Pane};
-use crate::calendar::{self, Desk, DeskEvent, Login, PaneEvent, Provider};
+use crate::calendar::{self, Desk, DeskEvent, Found, Login, PaneEvent, Provider};
 use crate::ui::dp;
 
 /// The reminders shown whose click still finds its event. Older ones open the calendar.
@@ -35,7 +37,7 @@ pub(super) struct Calendar {
     wanted: Option<Wanted>,
     /// By the number in a reminder's notification (`remind`).
     reminders: VecDeque<(i64, Key, Timestamp)>,
-    /// The Microsoft accounts of the mail, by id, whose calendars are being looked for.
+    /// The accounts of the mail, by id, whose calendars are being looked for.
     looking: HashSet<String>,
     /// Those whose sign-in was not given for their calendars: the calendar offers Microsoft's
     /// page for them (`Login::offered`).
@@ -80,35 +82,58 @@ impl Calendar {
     }
 }
 
+/// Whether `account` is a Google one whose mail signs in with an app password.
+fn by_app_password(account: &AccountRef) -> bool {
+    account.kind() == AccountKind::Imap
+        && account.oauth.is_none()
+        && account.servers.as_ref().is_some_and(|s| s.is_gmail())
+}
+
 /// The mail accounts whose provider may have calendars for them: with the same password, for
 /// those that sign in with one to servers of their own, or with a sign-in of the calendar's
 /// own on Google's or Microsoft's page. A JMAP token is for JMAP. `offered` are the accounts
 /// whose calendars the calendar offers by itself.
 fn logins(settings: &nimbra_core::settings::Settings, offered: &HashSet<String>) -> Vec<Login> {
-    let of = |account: &AccountRef| {
-        let on = match account.kind() {
-            AccountKind::Gmail => Some(Provider::Google),
-            AccountKind::Microsoft => Some(Provider::Microsoft),
-            AccountKind::Imap if account.oauth.is_none() => None,
-            AccountKind::Imap | AccountKind::Jmap => return None,
-        };
-        let (mut user, mut hosts) = (account.email.clone(), Vec::new());
-        if on.is_none() {
-            let servers = account.servers.as_ref()?;
-            user.clone_from(&servers.username);
-            hosts = vec![servers.imap.host.clone(), servers.smtp.host.clone()];
-            hosts.dedup();
-        }
-        Some(Login {
-            account: account.id.clone(),
-            email: account.email.clone(),
-            user,
-            hosts,
-            on,
-            offered: offered.contains(&account.id),
-        })
-    };
+    let of = |account: &AccountRef| login(account, offered.contains(&account.id));
     settings.accounts.iter().filter_map(of).collect()
+}
+
+fn login(account: &AccountRef, offered: bool) -> Option<Login> {
+    let on = match account.kind() {
+        AccountKind::Gmail => Some(Provider::Google),
+        AccountKind::Microsoft => Some(Provider::Microsoft),
+        AccountKind::Imap if account.oauth.is_none() => None,
+        AccountKind::Imap | AccountKind::Jmap => return None,
+    };
+    let (mut user, mut hosts) = (account.email.clone(), Vec::new());
+    if on.is_none() {
+        let servers = account.servers.as_ref()?;
+        user.clone_from(&servers.username);
+        hosts = vec![servers.imap.host.clone(), servers.smtp.host.clone()];
+        hosts.dedup();
+    }
+    Some(Login {
+        account: account.id.clone(),
+        email: account.email.clone(),
+        user,
+        hosts,
+        on,
+        offered,
+    })
+}
+
+/// Whether the calendars of `account`, a Microsoft or a Google one, are here already.
+fn here(desk: &Desk, account: &AccountRef) -> bool {
+    let of_google = |user: &str| desk.book().google(user).is_some();
+    match &account.servers {
+        Some(servers) if by_app_password(account) => {
+            of_google(&servers.username) || of_google(&account.email)
+        }
+        _ => {
+            let email = std::slice::from_ref(&account.email);
+            desk.book().microsoft(email).is_some()
+        }
+    }
 }
 
 impl Nimbra {
@@ -229,8 +254,9 @@ impl Nimbra {
 
     /// Adds the calendars of the Microsoft accounts whose mail is here, each once, with the
     /// sign-in of their mail. An account whose sign-in was not given for them is offered
-    /// Microsoft's page in the calendar instead. `signed_in` is the account that just did,
-    /// whose user is told of its calendars.
+    /// Microsoft's page in the calendar instead. A Google account with an app password gets
+    /// them as it is added; one from before is offered them. `signed_in` is the account that
+    /// just did, whose user is told of its calendars.
     pub(super) fn calendars_with_mail(&mut self, signed_in: Option<&str>, cx: &mut Context<Self>) {
         if let Some(account) = signed_in {
             self.calendar.unasked.remove(account);
@@ -239,62 +265,87 @@ impl Nimbra {
             desk.update(cx, |desk, cx| desk.mail_signed_in(account, cx));
         }
         let desk = self.calendar.desk.read(cx);
-        if !desk.ready() || !desk.provider(Provider::Microsoft) {
+        if !desk.ready() {
             return;
         }
+        let registered = desk.provider(Provider::Microsoft);
         let came = calendar::prefs().with_mail;
-        let (mut here, mut wanted) = (Vec::new(), Vec::new());
+        let (mut there, mut wanted) = (Vec::new(), Vec::new());
         for account in &self.settings.accounts {
             let id = &account.id;
-            if account.kind() != AccountKind::Microsoft
+            let google = by_app_password(account);
+            if !(google || registered && account.kind() == AccountKind::Microsoft)
                 || came.contains(id)
                 || self.calendar.looking.contains(id)
                 || self.calendar.unasked.contains(id)
             {
                 continue;
             }
-            match desk.book().microsoft(std::slice::from_ref(&account.email)) {
-                Some(_) => here.push(id.clone()),
-                None => wanted.push((id.clone(), account.email.clone())),
+            if here(desk, account) {
+                there.push(id.clone());
+            } else if !google || signed_in == Some(id.as_str()) {
+                wanted.push((google, account.clone()));
             }
         }
         // Added by hand before: they are not to come again once they are removed.
-        for id in here {
+        for id in there {
             calendar::came_with_mail(&id);
         }
-        for (id, email) in wanted {
-            let told = signed_in == Some(id.as_str());
-            let looking = self.calendar.desk.read(cx).look_with_mail(&id, cx);
-            self.calendar.looking.insert(id.clone());
-            cx.spawn(async move |this, cx| {
-                let arrived = looking.await;
-                this.update(cx, |this, cx| {
-                    this.calendar.looking.remove(&id);
-                    // Signed out meanwhile.
-                    if this.account_ref(&id).is_none() {
-                        return;
-                    }
-                    match arrived {
-                        Ok(arrived) => {
-                            calendar::came_with_mail(&id);
-                            let desk = this.calendar.desk.clone();
-                            desk.update(cx, |desk, cx| desk.add_arrived(arrived, cx));
-                            if told {
-                                this.tell(t!("calendar-came-with-mail", email = email));
-                            }
-                        }
-                        // Looked for again the next time the calendars are.
-                        Err(why) if why.passes() => {}
-                        Err(_) => {
-                            this.calendar.unasked.insert(id);
-                        }
-                    }
-                    cx.notify();
-                })
-                .ok();
-            })
-            .detach();
+        for (google, account) in wanted {
+            let told = signed_in == Some(account.id.as_str());
+            let desk = self.calendar.desk.read(cx);
+            if !google {
+                let looking = desk.look_with_mail(&account.id, cx);
+                self.add_with_mail(&account, told, looking, Desk::add_arrived, cx);
+            } else if let Some(login) = login(&account, false) {
+                let looking = desk.find(login.look(), cx);
+                let add = |desk: &mut Desk, found: Found, cx: &mut Context<Desk>| {
+                    desk.add_account(&found, None, cx);
+                };
+                self.add_with_mail(&account, told, looking, add, cx);
+            }
         }
+    }
+
+    /// Adds what `looking` finds for the mail account `account`, whose user is `told` so.
+    fn add_with_mail<T: 'static>(
+        &mut self,
+        account: &AccountRef,
+        told: bool,
+        looking: Task<Result<T, Failure>>,
+        add: impl FnOnce(&mut Desk, T, &mut Context<Desk>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let (id, email) = (account.id.clone(), account.email.clone());
+        self.calendar.looking.insert(id.clone());
+        cx.spawn(async move |this, cx| {
+            let found = looking.await;
+            this.update(cx, |this, cx| {
+                this.calendar.looking.remove(&id);
+                // Signed out meanwhile.
+                if this.account_ref(&id).is_none() {
+                    return;
+                }
+                match found {
+                    Ok(found) => {
+                        calendar::came_with_mail(&id);
+                        let desk = this.calendar.desk.clone();
+                        desk.update(cx, |desk, cx| add(desk, found, cx));
+                        if told {
+                            this.tell(t!("calendar-came-with-mail", email = email));
+                        }
+                    }
+                    // Looked for again the next time the calendars are.
+                    Err(why) if why.passes() => {}
+                    Err(_) => {
+                        this.calendar.unasked.insert(id);
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// The accounts whose calendars are offered: not those the user said no to, nor those
@@ -303,10 +354,12 @@ impl Nimbra {
         let desk = self.calendar.desk.read(cx);
         let came = calendar::prefs().with_mail;
         let lacks = |account: &&AccountRef| {
-            let email = std::slice::from_ref(&account.email);
-            self.calendar.unasked.contains(&account.id)
-                && !came.contains(&account.id)
-                && desk.book().microsoft(email).is_none()
+            let id = &account.id;
+            let from_before = || desk.ready() && by_app_password(account);
+            (self.calendar.unasked.contains(id) || from_before())
+                && !came.contains(id)
+                && !self.calendar.looking.contains(id)
+                && !here(desk, account)
         };
         let accounts = self.settings.accounts.iter().filter(lacks);
         accounts.map(|account| account.id.clone()).collect()

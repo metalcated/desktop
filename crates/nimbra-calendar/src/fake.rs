@@ -36,6 +36,9 @@ pub struct State {
     /// Every request, as "METHOD path".
     pub asked: Vec<String>,
     pub offline: bool,
+    pub user: String,
+    /// A file anyone who knows its address can read.
+    pub open: Option<String>,
     pub password: String,
     /// An access token it takes too, as Google does.
     pub token: Option<String>,
@@ -58,6 +61,7 @@ impl Fake {
         Fake {
             ways,
             state: Mutex::new(State {
+                user: "ann".into(),
                 password: "secret".into(),
                 version: 1,
                 ..State::default()
@@ -165,23 +169,31 @@ impl Transport for Fake {
             "Basic {}",
             base64::Engine::encode(
                 &base64::engine::general_purpose::STANDARD,
-                format!("ann:{}", state.password)
+                format!("{}:{}", state.user, state.password)
             )
         );
         let bearer = state.token.as_ref().map(|t| format!("Bearer {t}"));
         let signed_in = header("Authorization");
-        if signed_in.is_none() || (signed_in.as_ref() != Some(&expected) && signed_in != bearer) {
+        let anyone = state.open.as_ref() == Some(&path);
+        let known = signed_in.as_ref() == Some(&expected) || signed_in == bearer;
+        if !anyone && (signed_in.is_none() || !known) {
             return Ok(answer(401, "Unauthorized"));
         }
         let body = request.body.clone().unwrap_or_default();
         let etag = |v: u64| format!("\"v{v}\"");
         Ok(match request.method {
             "OPTIONS" => answer(200, ""),
-            "PROPFIND" if path == "/caldav/v2/ann@example.com/user" => many(&found(
-                &path,
-                "<D:resourcetype><D:collection/><D:principal/></D:resourcetype>\
+            // Google's two: for a sign-in on its page, and for an app password.
+            "PROPFIND"
+                if path == "/caldav/v2/ann@example.com/user"
+                    || path == format!("/calendar/dav/{}/user", state.user) =>
+            {
+                many(&found(
+                    &path,
+                    "<D:resourcetype><D:collection/><D:principal/></D:resourcetype>\
 <C:calendar-home-set><D:href>/dav/ann/</D:href></C:calendar-home-set>",
-            )),
+                ))
+            }
             "PROPFIND" if path == "/dav/" => many(&found(
                 "/dav/",
                 "<D:resourcetype><D:collection/></D:resourcetype><D:current-user-principal>\

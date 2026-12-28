@@ -244,12 +244,25 @@ impl Pane {
             .into_any_element()
     }
 
-    /// The mail accounts whose calendars are not here for want of a sign-in at Microsoft:
-    /// each with a button for it, until the user has them or does not want them.
+    /// The mail accounts whose calendars are not here for want of a sign-in at Microsoft, or
+    /// for being added before Google's came along: each with a button for them, until the
+    /// user has them or does not want them.
     pub(super) fn offers(&self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let offered = self.logins.iter().filter(|login| login.offered);
         let offer = |(n, login): (usize, &Login)| {
             let (with, account) = (login.clone(), login.account.clone());
+            let (mark, said) = match login.provider() {
+                Some(Provider::Google) => (
+                    gpui::img(crate::ui::GOOGLE_LOGO.clone())
+                        .size(dp(13.))
+                        .into_any_element(),
+                    t!("calendar-offer-google"),
+                ),
+                _ => (
+                    crate::ui::microsoft_logo(6.).into_any_element(),
+                    t!("calendar-offer"),
+                ),
+            };
             div()
                 .id(("calendar-offer", n))
                 .flex()
@@ -262,23 +275,18 @@ impl Pane {
                 .border_1()
                 .border_color(t.border_strong)
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(dp(8.))
-                        .child(crate::ui::microsoft_logo(6.))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(dp(0.))
-                                .truncate()
-                                .text_size(dp(12.))
-                                .line_height(dp(16.))
-                                .font_weight(FontWeight::MEDIUM)
-                                .child(login.email.clone()),
-                        ),
+                    div().flex().items_center().gap(dp(8.)).child(mark).child(
+                        div()
+                            .flex_1()
+                            .min_w(dp(0.))
+                            .truncate()
+                            .text_size(dp(12.))
+                            .line_height(dp(16.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(login.email.clone()),
+                    ),
                 )
-                .child(crate::ui::meta(t!("calendar-offer"), t.text2))
+                .child(crate::ui::meta(said, t.text2))
                 .child(
                     div()
                         .flex()

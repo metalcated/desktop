@@ -4,9 +4,9 @@
 //! closed, and Finder shows it as the app's custom icon (as it shows one set in Get Info).
 //! The choice is kept next to the window's frame and put back at launch.
 //!
-//! The alternates are designed in Figma (🎨 Brand · App icon › Alternate app icons). Each
-//! is a picture from there, rendered through Icon Composer to a 512 px PNG with the Dock's
-//! margin, `assets/app-icons/<key>.png`, by `scripts/app-icons.py`.
+//! Each alternate is a flat drawing, `assets/app-icon-source/alternates/<key>.svg`, rendered
+//! to a 512 px PNG with the Dock's margin, `assets/app-icons/<key>.png`, by
+//! `scripts/app-icons.py --alternates`.
 
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -35,7 +35,7 @@ macro_rules! alternate {
 }
 
 /// Every icon, the default first, in the order Settings shows them.
-pub const CHOICES: [Choice; 17] = [
+pub const CHOICES: [Choice; 24] = [
     Choice {
         key: DEFAULT,
         png: None,
@@ -48,20 +48,27 @@ pub const CHOICES: [Choice; 17] = [
         key: "nimbra-dark",
         png: Some(DEFAULT_DARK),
     },
-    alternate!("daybreak"),
-    alternate!("borealis"),
-    alternate!("ember"),
-    alternate!("tide"),
-    alternate!("graphite"),
-    alternate!("paper"),
-    alternate!("full-moon"),
-    alternate!("synthwave"),
-    alternate!("sakura"),
-    alternate!("spectrum"),
-    alternate!("luxe"),
-    alternate!("blue-moon"),
-    alternate!("lunar-tide"),
-    alternate!("starlight"),
+    alternate!("ink"),
+    alternate!("coast"),
+    alternate!("fern"),
+    alternate!("lookout"),
+    alternate!("lookout-night"),
+    alternate!("horizon"),
+    alternate!("horizon-night"),
+    alternate!("tower"),
+    alternate!("tower-night"),
+    alternate!("beacon"),
+    alternate!("beacon-night"),
+    alternate!("summit"),
+    alternate!("summit-night"),
+    alternate!("letter"),
+    alternate!("letter-dark"),
+    alternate!("outline"),
+    alternate!("outline-dark"),
+    alternate!("swift"),
+    alternate!("swift-dark"),
+    alternate!("cloud"),
+    alternate!("rose"),
 ];
 
 pub const DEFAULT: &str = "nimbra";
@@ -169,7 +176,7 @@ pub fn current() -> &'static str {
 
 /// At launch: the kept choice goes back on the Dock. Main thread.
 pub fn restore() {
-    if let Some(choice) = load().and_then(|key| find(&key)) {
+    if let Some(choice) = load().map(|key| kept(&key)) {
         CURRENT.with(|current| current.set(choice.key));
         show(choice);
         // For the Dock tile plug-in, also when the choice was kept before it came.
@@ -379,6 +386,12 @@ fn set_finder_icon(app: &std::path::Path, choice: &Choice) -> bool {
     })
 }
 
+/// The choice a kept key stands for. One that is no longer offered (Nimbra's first alternates,
+/// as "ember") is the default again, so the Dock tile plug-in and Finder let go of its picture.
+fn kept(key: &str) -> &'static Choice {
+    find(key).unwrap_or(&CHOICES[0])
+}
+
 fn find(key: &str) -> Option<&'static Choice> {
     CHOICES.iter().find(|choice| choice.key == key)
 }
@@ -503,7 +516,7 @@ mod tests {
 
     #[test]
     fn the_kept_default_key_still_reads_as_automatic() {
-        // Kept before Nimbra Light and Dark came, "nimbra" stays the default, which follows
+        // Kept before the two fixed looks came, "nimbra" stays the default, which follows
         // the system's icon style.
         assert_eq!(DEFAULT, "nimbra");
         let automatic = find("nimbra").unwrap();
@@ -531,19 +544,85 @@ mod tests {
         assert_eq!(finder_step(DEFAULT, None, true), Leave);
         assert_eq!(finder_step(DEFAULT, Some(DEFAULT), true), Leave);
         // A pick is given once, and again only if the bundle lost it (an update).
-        assert_eq!(finder_step("ember", None, false), Set);
-        assert_eq!(finder_step("ember", Some("ember"), true), Leave);
-        assert_eq!(finder_step("ember", Some("ember"), false), Set);
-        assert_eq!(finder_step("tide", Some("ember"), true), Set);
-        assert_eq!(finder_step("tide", Some(DEFAULT), false), Set);
+        assert_eq!(finder_step("horizon", None, false), Set);
+        assert_eq!(finder_step("horizon", Some("horizon"), true), Leave);
+        assert_eq!(finder_step("horizon", Some("horizon"), false), Set);
+        assert_eq!(finder_step("coast", Some("horizon"), true), Set);
+        assert_eq!(finder_step("coast", Some(DEFAULT), false), Set);
         // Back to the default: the custom icon is cleared, or only noted once it is gone.
-        assert_eq!(finder_step(DEFAULT, Some("ember"), true), Set);
-        assert_eq!(finder_step(DEFAULT, Some("ember"), false), Note);
+        assert_eq!(finder_step(DEFAULT, Some("horizon"), true), Set);
+        assert_eq!(finder_step(DEFAULT, Some("horizon"), false), Note);
     }
 
     #[test]
     fn an_unknown_key_is_no_choice() {
         assert!(find("no-such-icon").is_none());
-        assert_eq!(find("full-moon").map(|c| c.key), Some("full-moon"));
+        assert_eq!(find("lookout-night").map(|c| c.key), Some("lookout-night"));
+    }
+
+    #[test]
+    fn a_kept_icon_that_is_gone_is_the_default_again() {
+        for gone in ["daybreak", "full-moon", "starlight"] {
+            assert!(find(gone).is_none());
+            assert_eq!(kept(gone).key, DEFAULT);
+        }
+        assert_eq!(kept("lookout").key, "lookout");
+        assert_eq!(kept(DEFAULT).key, DEFAULT);
+        // Finder was given the old picture: it is cleared.
+        assert_eq!(
+            finder_step(kept("full-moon").key, Some("full-moon"), true),
+            FinderStep::Set
+        );
+    }
+
+    #[test]
+    fn every_alternate_is_cut_to_the_icons_shape() {
+        for choice in &CHOICES[3..] {
+            let picture = image::load_from_memory(choice.png.unwrap())
+                .unwrap()
+                .to_rgba8();
+            assert_eq!(picture.dimensions(), (512, 512), "{}", choice.key);
+            // The Dock's margin on every side: the icon is 412 px, centred.
+            let alpha = |x: u32, y: u32| i32::from(picture.get_pixel(x, y)[3]);
+            for (out, inside) in [(48, 52), (463, 459)] {
+                assert_eq!((alpha(out, 256), alpha(256, out)), (0, 0), "{}", choice.key);
+                assert_eq!(
+                    (alpha(inside, 256), alpha(256, inside)),
+                    (255, 255),
+                    "{}",
+                    choice.key
+                );
+            }
+            // Four corners alike, each cut round.
+            assert_eq!(alpha(60, 60), 0, "{}", choice.key);
+            for (x, y, pixel) in picture.enumerate_pixels() {
+                let here = i32::from(pixel[3]);
+                assert!(
+                    (here - alpha(511 - x, y)).abs() < 32 && (here - alpha(x, 511 - y)).abs() < 32,
+                    "{} is lopsided at {x}, {y}",
+                    choice.key
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_alternate_is_drawn_flat_from_a_source_of_its_own() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("assets/app-icon-source/alternates");
+        let mut drawn: Vec<String> = Vec::new();
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            let svg = std::fs::read_to_string(&path).unwrap();
+            for shading in ["Gradient", "<filter", "<image", "opacity"] {
+                assert!(!svg.contains(shading), "{shading} in {}", path.display());
+            }
+            drawn.push(path.file_stem().unwrap().to_string_lossy().into_owned());
+        }
+        drawn.sort_unstable();
+        // The first three are the default and its two looks, drawn apart.
+        let mut offered: Vec<&str> = CHOICES[3..].iter().map(|c| c.key).collect();
+        offered.sort_unstable();
+        assert_eq!(drawn, offered);
     }
 }

@@ -358,22 +358,8 @@ settings-text-size-back-to-default = Palauta oletus
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automaattinen
-settings-app-icon-nimbra-light = Nimbra vaalea
-settings-app-icon-nimbra-dark = Nimbra tumma
-settings-app-icon-daybreak = Aamunkoitto
-settings-app-icon-borealis = Revontulet
-settings-app-icon-ember = Hiillos
-settings-app-icon-tide = Vuorovesi
-settings-app-icon-graphite = Grafiitti
-settings-app-icon-paper = Paperi
-settings-app-icon-full-moon = Täysikuu
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spektri
-settings-app-icon-luxe = Luxe
-settings-app-icon-blue-moon = Sininen kuu
-settings-app-icon-lunar-tide = Kuun vuorovesi
-settings-app-icon-starlight = Tähtivalo
+settings-app-icon-nimbra-light = Sealed vaalea
+settings-app-icon-nimbra-dark = Sealed tumma
 settings-app-icon-detail = Näkyy { -dock }, myös kun Nimbra on suljettu.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

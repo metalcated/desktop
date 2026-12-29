@@ -341,22 +341,8 @@ settings-text-size-back-to-default = 기본으로 되돌리기
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = 자동
-settings-app-icon-nimbra-light = Nimbra 라이트
-settings-app-icon-nimbra-dark = Nimbra 다크
-settings-app-icon-daybreak = 새벽
-settings-app-icon-borealis = 오로라
-settings-app-icon-ember = 잉걸불
-settings-app-icon-tide = 물결
-settings-app-icon-graphite = 그래파이트
-settings-app-icon-paper = 종이
-settings-app-icon-full-moon = 보름달
-settings-app-icon-synthwave = 신스웨이브
-settings-app-icon-sakura = 벚꽃
-settings-app-icon-spectrum = 스펙트럼
-settings-app-icon-luxe = 럭스
-settings-app-icon-blue-moon = 블루문
-settings-app-icon-lunar-tide = 달의 물결
-settings-app-icon-starlight = 별빛
+settings-app-icon-nimbra-light = Sealed 라이트
+settings-app-icon-nimbra-dark = Sealed 다크
 settings-app-icon-detail = Nimbra가 닫혀 있을 때도 { -dock }에 표시됩니다.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

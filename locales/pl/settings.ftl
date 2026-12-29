@@ -374,22 +374,8 @@ settings-text-size-back-to-default = Przywróć domyślny
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automatyczna
-settings-app-icon-nimbra-light = Nimbra jasna
-settings-app-icon-nimbra-dark = Nimbra ciemna
-settings-app-icon-daybreak = Świt
-settings-app-icon-borealis = Zorza
-settings-app-icon-ember = Żar
-settings-app-icon-tide = Przypływ
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Papier
-settings-app-icon-full-moon = Pełnia
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spektrum
-settings-app-icon-luxe = Luksus
-settings-app-icon-blue-moon = Błękitny księżyc
-settings-app-icon-lunar-tide = Księżycowy przypływ
-settings-app-icon-starlight = Blask gwiazd
+settings-app-icon-nimbra-light = Sealed jasna
+settings-app-icon-nimbra-dark = Sealed ciemna
 settings-app-icon-detail = Widoczna { -dock }, także gdy Nimbra jest zamknięta.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

@@ -8,6 +8,7 @@ use super::super::menus::RowAction;
 use super::*;
 use nimbra_core::sorting::Category;
 use nimbra_core::testing::Fake;
+use std::sync::atomic::Ordering;
 
 const FOCUSED: View = View::Priority;
 const ALL_FOCUSED: View = View::every(View::Priority);
@@ -53,6 +54,21 @@ fn go(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, view: View) {
 fn switch(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, on: bool) {
     nimbra.update(cx, |n, cx| n.set_focused_inbox(on, cx));
     cx.run_until_parked();
+}
+
+/// Runs what is ready to run until `there`. A loading screen or line moves for as long as it
+/// shows, so waiting for everything to come to rest (`run_until_parked`) never ends.
+fn until(
+    nimbra: &Entity<Nimbra>,
+    cx: &mut gpui::VisualTestContext,
+    there: impl Fn(&Nimbra) -> bool,
+) {
+    let start = std::time::Instant::now();
+    let executor = cx.executor();
+    while !nimbra.read_with(cx, |n, _| there(n)) {
+        assert!(start.elapsed() < Duration::from_secs(20), "never there");
+        executor.tick();
+    }
 }
 
 /// The switch was turned on in an earlier run.
@@ -385,4 +401,111 @@ fn the_tabs_keep_their_words_in_the_narrowest_list() {
             }
         }
     });
+}
+
+/// The first time the inbox is divided, a large one's halves take a while to read and the
+/// server may not answer for minutes: Inbox zero is never what shows meanwhile.
+#[test]
+fn turned_on_with_a_slow_server_the_inbox_shows_what_is_kept_at_once() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    screen_reader_on(cx);
+    assert_eq!(rows(&nimbra, cx).len(), 5);
+    fake.rate_limited.store(true, Ordering::SeqCst);
+    nimbra.update(cx, |n, cx| {
+        n.set_focused_inbox(true, cx);
+        n.read_slowly(cx);
+        assert_eq!(n.mailbox, FOCUSED);
+        assert!(matches!(n.status, Status::Loading));
+        assert!(!n.zero_while_loading(), "loading, not Inbox zero");
+    });
+    until(&nimbra, cx, |n| !n.mails.is_empty());
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    assert_eq!(rows(&nimbra, cx), ["person*", "alert", "plain"]);
+    nimbra.update(cx, |n, cx| n.show_focus_tab(View::Other, cx));
+    until(&nimbra, cx, |n| {
+        n.mailbox == View::Other && !n.mails.is_empty()
+    });
+    assert_eq!(rows(&nimbra, cx), ["news*", "list"]);
+}
+
+/// A tab with nothing kept and more of it on a server that does not answer is loading.
+#[test]
+fn a_tab_the_server_keeps_waiting_is_never_inbox_zero() {
+    let fake = Fake::new("me@example.com");
+    let now = chrono::Utc::now().timestamp_millis();
+    for n in 0..400 {
+        let of = if n < 390 {
+            "CATEGORY_PERSONAL"
+        } else {
+            "CATEGORY_PROMOTIONS"
+        };
+        fake.add(Fake::thread(
+            &format!("t{n}"),
+            &["INBOX", of],
+            now - n * 60_000,
+        ));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    screen_reader_on(cx);
+    // Only the top of the inbox is kept.
+    let kept = nimbra.read_with(cx, |n, _| n.db_of(&ids[0]).expect("its mail").counts());
+    let (kept, _) = kept.expect("counts");
+    assert!(kept < 390, "{kept} kept");
+    fake.rate_limited.store(true, Ordering::SeqCst);
+    nimbra.update(cx, |n, cx| n.set_focused_inbox(true, cx));
+    until(&nimbra, cx, |n| n.mailbox == FOCUSED && n.opening.is_none());
+    assert!(
+        !rows(&nimbra, cx).is_empty(),
+        "Focused has what is kept of it"
+    );
+    nimbra.update(cx, |n, cx| {
+        n.show_focus_tab(View::Other, cx);
+        n.read_slowly(cx);
+    });
+    // Nothing of it is kept, so it is asked of the server, which does not answer.
+    until(&nimbra, cx, |n| {
+        n.mailbox == View::Other && n.opening.is_none()
+    });
+    nimbra.read_with(cx, |n, _| {
+        assert_eq!(n.mailbox, View::Other);
+        assert!(matches!(n.status, Status::Loading));
+        assert!(!n.zero_while_loading());
+    });
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+    });
+    let tree = A11yTree::of(cx);
+    tree.expect("Status", &t!("list-loading-a11y"));
+    assert!(tree.find("Status", &t!("list-inbox-zero")).is_none());
+}
+
+/// With nothing in one tab, Inbox zero shows and still leads to the other.
+#[test]
+fn an_empty_tab_still_leads_to_the_other() {
+    let fake = mixed("me@example.com", "");
+    fake.threads
+        .lock()
+        .unwrap()
+        .retain(|t| t.id == "news" || t.id == "list");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_after(&mut app, &[fake], |_| switched_on());
+    screen_reader_on(cx);
+    let (focused, other) = (t!("app-view-focused"), t!("app-view-other"));
+    let tree = A11yTree::of(cx);
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    tree.expect("Status", &t!("list-inbox-zero"));
+    assert_eq!(tree.expect("Tab", &focused).selected(), Some(true));
+    press(cx, &tree.expect("Tab", &other));
+    redraw(cx);
+    assert_eq!(on(&nimbra, cx), View::Other);
+    assert_eq!(rows(&nimbra, cx), ["news*", "list"]);
+    let tree = A11yTree::of(cx);
+    assert!(tree.find("Status", &t!("list-inbox-zero")).is_none());
+    press(cx, &tree.expect("Tab", &focused));
+    redraw(cx);
+    A11yTree::of(cx).expect("Status", &t!("list-inbox-zero"));
 }

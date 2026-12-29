@@ -7064,7 +7064,10 @@ impl Nimbra {
                 Status::Ready if empty && (self.next_page_coming() || self.holding_unlisted()) => {
                     d.child(self.skeleton(&t, cx))
                 }
-                Status::Demo | Status::Ready if empty => d.child(self.empty_mailbox(&t, cx)),
+                Status::Demo | Status::Ready if empty => {
+                    let page = self.empty_mailbox(&t, cx);
+                    d.child(self.under_tabs(&t, page, cx))
+                }
                 Status::Demo | Status::Ready => {
                     d.children(self.list_slot(&panes.list))
                         .when(!self.list_fills(), |d| {
@@ -7081,6 +7084,10 @@ impl Nimbra {
                     d.child(self.status_screen(&t, cx))
                 }
                 Status::Loading => d.child(self.skeleton(&t, cx)),
+                Status::Failed(_) => {
+                    let page = self.status_screen(&t, cx).into_any_element();
+                    d.child(self.under_tabs(&t, page, cx))
+                }
                 _ => d.child(self.status_screen(&t, cx)),
             })
             .when(self.offline && !list_shown && place.is_none(), |d| {

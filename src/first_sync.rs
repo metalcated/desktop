@@ -368,7 +368,9 @@ impl Nimbra {
     /// Inbox zero shows, waiting, rather than the skeleton or the loading screen: an empty
     /// inbox or tab being checked; one opening to what was empty last time; or a tab opened
     /// with the mail on this Mac holding none of it (it would have shown at once), unless
-    /// the account is new and its mail is still coming down for the first time.
+    /// the account is new and its mail is still coming down for the first time. Never while
+    /// that mail is still being read, nor where mail is known to be: some is unread, or it
+    /// is Focused or Other (`focus`), which show it only once they are known to be empty.
     pub(super) fn zero_while_loading(&self) -> bool {
         // Only an inbox with nothing listed: mail that is there but read, hidden by Unread,
         // is "Nothing unread", not Inbox zero, while it is checked too.
@@ -376,16 +378,31 @@ impl Nimbra {
             return false;
         }
         match self.status {
-            Status::Ready => self.zero_waiting(),
+            Status::Ready => {
+                // More of it is out there, unread mail or the rest of a tab: loading.
+                let coming = self.next_page_coming();
+                self.zero_waiting()
+                    && !(coming && self.focus_tabs())
+                    && !((coming || self.holding_unlisted()) && self.unread_here())
+            }
             Status::Loading if self.waiting_for_keychain() => false,
             Status::Loading => {
                 self.opening_to_zero()
                     || (nimbra_core::listing::inbox_like(self.mailbox)
                         && self.store.is_some()
-                        && self.first_sync.is_none())
+                        && self.first_sync.is_none()
+                        && !self.reading_stored()
+                        && !self.focus_tabs()
+                        && !self.unread_here())
             }
             _ => false,
         }
+    }
+
+    /// Whether the open mailbox has unread mail, as last counted.
+    fn unread_here(&self) -> bool {
+        self.server_unread(self.mailbox)
+            .is_some_and(|unread| unread > 0)
     }
 
     /// All inboxes with some account's inbox not in it yet: still coming (just opened), or

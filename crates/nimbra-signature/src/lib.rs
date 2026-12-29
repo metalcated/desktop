@@ -353,17 +353,6 @@ pub struct Logo {
     pub ground: Ground,
 }
 
-impl Logo {
-    /// The most it is shown at: width and height.
-    pub fn room(&self) -> (u32, u32) {
-        match self.size {
-            Size::Small => (120, 32),
-            Size::Medium => (160, 44),
-            Size::Large => (220, 64),
-        }
-    }
-}
-
 /// What a see-through logo stands on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -465,6 +454,26 @@ impl Design {
             banner.alt = one_line(&banner.alt, MAX_DETAIL);
         }
         self
+    }
+
+    /// The most the logo is shown at: width and height. Under a photo beside the text it is
+    /// narrower: the face comes first there, and a phone has room for both columns.
+    pub fn logo_room(&self) -> (u32, u32) {
+        let size = self.logo.as_ref().map(|l| l.size).unwrap_or_default();
+        let beside = matches!(self.layout, Layout::Classic | Layout::Reversed);
+        match (size, beside && self.photo.is_some()) {
+            (Size::Small, true) => (96, 32),
+            (Size::Medium, true) => (120, 40),
+            (Size::Large, true) => (160, 56),
+            (Size::Small, false) => (120, 32),
+            (Size::Medium, false) => (160, 44),
+            (Size::Large, false) => (220, 64),
+        }
+    }
+
+    /// Whether it says nowhere whose it is.
+    pub fn nameless(&self) -> bool {
+        self.details.name.trim().is_empty() && self.details.company.trim().is_empty()
     }
 
     /// Whether nothing of it would show.

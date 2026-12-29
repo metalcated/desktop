@@ -1093,6 +1093,10 @@ impl SettingsWindow {
                 t.amber,
                 t!("settings-signature-design-findings", count = count as i64),
             ),
+            // The account's address is there from the start, and no more makes a signature.
+            None if page.design.nameless() => {
+                ("alert", t.amber, t!("settings-signature-design-nameless"))
+            }
             None => ("circle-check", t.mint, t!("settings-signature-design-fine")),
         };
         let status = div()
@@ -1920,7 +1924,9 @@ impl SettingsWindow {
         let given = ACCENTS.iter().filter_map(|a| color::parse(a));
         let mut colors: Vec<Rgb> = Vec::new();
         for color in own.chain(given) {
-            if !colors.contains(&color) {
+            // A logo's blue beside ours would be two of one, unless ours is the one picked.
+            let same = |c: &Rgb| *c == color || (alike(*c, color) && Some(color) != accent);
+            if !colors.iter().any(same) {
                 colors.push(color);
             }
         }
@@ -2176,6 +2182,14 @@ fn finding_row(t: &Theme, id: &'static str, says: SharedString) -> AnyElement {
         .py(dp(10.))
         .child(finding_line(t, id, says))
         .into_any_element()
+}
+
+/// Whether two colours can hardly be told apart as swatches.
+fn alike(a: Rgb, b: Rgb) -> bool {
+    a.0.abs_diff(b.0)
+        .max(a.1.abs_diff(b.1))
+        .max(a.2.abs_diff(b.2))
+        <= 16
 }
 
 fn layout_name(layout: Layout) -> SharedString {

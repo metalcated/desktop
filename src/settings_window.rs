@@ -2068,7 +2068,7 @@ impl Render for SettingsWindow {
         // scroll, with the page's head: but in a window too short for both.
         let tall = from_screen(crate::csd::content_size(window).height);
         let top = (tab == Tab::Composing)
-            .then(|| self.design_top(&t, (tall - 510.).clamp(170., 300.), cx))
+            .then(|| self.design_top(&t, (tall * 0.42 - 30.).clamp(170., 400.), cx))
             .flatten();
         let mut pinned = None;
         let (head, top) = match top {

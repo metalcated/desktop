@@ -332,15 +332,14 @@ pub fn photo(photo: &Photo) -> Option<(Ready, Looks)> {
     Some((ready, looks))
 }
 
-/// The logo as the signature has it.
-pub fn logo(logo: &Logo) -> Option<(Ready, Looks)> {
+/// The logo as the signature has it, in at most `room` (`Design::logo_room`).
+pub fn logo(logo: &Logo, room: (u32, u32)) -> Option<(Ready, Looks)> {
     let source = decode(&logo.source).ok()?;
     let (ground, over) = match logo.ground {
         Ground::None => (None, 0),
         Ground::White => (Some(color::WHITE), 6),
         Ground::Dark => (Some(Rgb(0x16, 0x15, 0x1c)), 6),
     };
-    let room = logo.room();
     let shown = fitted(source.dimensions(), (room.0 - 2 * over, room.1 - 2 * over));
     let full = fitted(source.dimensions(), (shown.0 * 2, shown.1 * 2));
     let picture = sized(&source, full.0, full.1);
@@ -558,11 +557,11 @@ mod tests {
             }
             let kept = logo_source(&file(&sheet)).unwrap();
             assert_eq!(read(&kept).dimensions(), (800, 200));
-            let (ready, looks) = logo(&Logo {
+            let kept = Logo {
                 source: kept,
                 ..Default::default()
-            })
-            .unwrap();
+            };
+            let (ready, looks) = logo(&kept, (160, 44)).unwrap();
             assert_eq!((ready.width, ready.height), (160, 40));
             assert_eq!(read(&ready.png).dimensions(), (320, 80));
             assert_eq!(looks, Looks::default());
@@ -578,12 +577,12 @@ mod tests {
             }
         }
         let with = |ground: Ground| {
-            logo(&Logo {
+            let mark = Logo {
                 source: file(&mark),
                 ground,
                 ..Default::default()
-            })
-            .unwrap()
+            };
+            logo(&mark, (160, 44)).unwrap()
         };
         let (_, looks) = with(Ground::None);
         assert!(looks.lost_on_dark && !looks.lost_on_white);

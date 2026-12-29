@@ -594,6 +594,8 @@ settings-signature-design-width-a11y = Preview width
 settings-signature-design-computer = Computer
 settings-signature-design-phone-width = Phone
 settings-signature-design-fine = Looks good
+# There instead while neither a name nor a company is filled in.
+settings-signature-design-nameless = Add your name
 # How many things on the page have a note beside them saying what is wrong.
 settings-signature-design-findings =
     { $count ->

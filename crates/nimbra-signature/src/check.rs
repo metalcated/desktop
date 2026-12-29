@@ -8,6 +8,8 @@ use crate::{Design, Font, Layout, color, html, links};
 pub struct Seen {
     pub photo: Looks,
     pub logo: Looks,
+    /// How wide the logo is shown, in pixels, once that is known.
+    pub logo_width: Option<u32>,
     pub banner: Looks,
 }
 
@@ -85,7 +87,7 @@ pub fn check(design: &Design, seen: &Seen) -> Vec<Finding> {
             found.push(Finding::BannerSoft);
         }
     }
-    if least_width(design) > PHONE {
+    if least_width(design, seen.logo_width) > PHONE {
         found.push(Finding::WideOnPhones);
     }
     found
@@ -123,7 +125,7 @@ fn widest(texts: &[&str], size: u32, font: Font) -> f32 {
 }
 
 /// About the narrowest the signature gets, with every line broken where it can be.
-fn least_width(design: &Design) -> f32 {
+fn least_width(design: &Design, logo_width: Option<u32>) -> f32 {
     let details = &design.details;
     let style = &design.style;
     let font = style.font;
@@ -152,7 +154,8 @@ fn least_width(design: &Design) -> f32 {
     ];
     let how = (widest(&ways.map(String::as_str), text, font) + letters).max(icons);
     let photo = design.photo.as_ref().map_or(0., |p| p.side() as f32);
-    let logo = design.logo.as_ref().map_or(0., |l| l.room().0 as f32);
+    let logo = design.logo.as_ref();
+    let logo = logo.map_or(0., |_| logo_width.unwrap_or(design.logo_room().0) as f32);
     let beside = |w: f32| if w > 0. { w + 16. } else { 0. };
     match design.layout {
         Layout::Classic | Layout::Reversed => beside(photo.max(logo)) + 19. + who.max(how),
@@ -241,6 +244,31 @@ mod tests {
         assert_eq!(check(&design, &Seen::default()), [Finding::WideOnPhones]);
         design.layout = Layout::Stacked;
         assert_eq!(check(&design, &Seen::default()), []);
+    }
+
+    #[test]
+    fn a_photo_over_a_logo_with_every_usual_detail_fits_a_phone() {
+        let mut design = design();
+        design.photo = Some(Photo::default());
+        design.logo = Some(Logo::default());
+        design.details.phone = "+47 555 01 000".into();
+        design.details.address = "12 Harbour Street, 0150 Oslo".into();
+        design.links = [
+            Network::LinkedIn,
+            Network::GitHub,
+            Network::Instagram,
+            Network::YouTube,
+            Network::X,
+        ]
+        .map(|network| Link {
+            network,
+            to: "mira".into(),
+        })
+        .to_vec();
+        for layout in [Layout::Classic, Layout::Reversed] {
+            design.layout = layout;
+            assert_eq!(check(&design, &Seen::default()), [], "{layout:?}");
+        }
     }
 
     #[test]

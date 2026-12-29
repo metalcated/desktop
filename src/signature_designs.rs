@@ -314,8 +314,9 @@ pub fn bake(design: &Design, made: &Made) -> Baked {
         made.get(from, || picture::photo(photo))
     });
     let logo = design.logo.as_ref().and_then(|logo| {
-        let from = (1, &logo.source, logo.size as u8, logo.ground as u8);
-        made.get(from, || picture::logo(logo))
+        let room = design.logo_room();
+        let from = (1, &logo.source, room, logo.ground as u8);
+        made.get(from, || picture::logo(logo, room))
     });
     let banner = design
         .banner
@@ -356,6 +357,7 @@ pub fn bake(design: &Design, made: &Made) -> Baked {
         &Seen {
             photo: looks(&photo),
             logo: looks(&logo),
+            logo_width: logo.as_ref().map(|p| p.shown().width),
             banner: looks(&banner),
         },
     );

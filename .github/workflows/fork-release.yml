@@ -233,7 +233,7 @@ jobs:
           printf '%s\n' "$UPDATE_KEY" > "$key"
           # The key must be the one the app checks with, or no copy would take the update.
           trusted="$(sed -n '/^const UPDATE_KEY: /,/^];/p' src/update.rs | grep -oE '0x[0-9a-f]{2}' | sed 's/0x//' | tr -d '\n')"
-          given="$(openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | xxd -p -c 64)"
+          given="$(openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | od -An -v -tx1 | tr -d ' \n')"
           [ "$trusted" = "$given" ] || { echo "::error::The UPDATE_KEY secret is not the key in src/update.rs"; exit 1; }
           sha() { sha256sum "out/$1" | cut -d' ' -f1; }
           # sign <file> <text, up to its version line>

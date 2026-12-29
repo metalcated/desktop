@@ -1,3 +1,7 @@
+> **This is a fork.** A modified version of [Nimbra](https://github.com/nimbra-mail/desktop) by Luan Gjokaj and its contributors,
+> changed and released separately by [metalcated](https://github.com/metalcated) under the same license.
+> [What it changes](CHANGELOG-FORK.md) · [Releases](https://github.com/metalcated/desktop/releases). The website, downloads and chat linked below are the original project's.
+
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/icon-dark.png" />

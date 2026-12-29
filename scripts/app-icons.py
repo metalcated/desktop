@@ -245,53 +245,75 @@ def picture(parts, side):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}">{images}</svg>'
 
 
-def one_look(ground, art, mark):
-    """An Icon Composer document that keeps one look, light and dark, with `mark` in white
-    where the system colours icons (Clear and Tinted)."""
-    shown = {"name": "art", "image-name": art, "glass": False,
-             "hidden-specializations": [{"appearance": "tinted", "value": True}]}
-    white = {"name": "mark", "image-name": mark, "glass": False,
-             "hidden-specializations": [{"value": True}, {"appearance": "tinted", "value": False}],
-             "fill-specializations": [
-                 {"appearance": "tinted", "value": {"solid": "extended-gray:1.00000,1.00000"}}]}
-    return {"fill-specializations": [{"value": ground}, {"appearance": "dark", "value": ground}],
-            "groups": [group("Art", [white, shown])], "supported-platforms": {"squares": "shared"}}
+HEAD = '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">'
+
+
+def on(ground, art):
+    """`art` on a full square: a colour, or the default's (top, bottom)."""
+    if isinstance(ground, str):
+        return f'{HEAD}<rect width="1024" height="1024" fill="{ground}"/>{art}</svg>'
+    top, bottom = ground
+    return (f'{HEAD}<defs><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/>'
+            f'</linearGradient></defs><rect width="1024" height="1024" fill="url(#ground)"/>'
+            f'{art}</svg>')
+
+
+def opaque(drawing, out):
+    """A picture without an alpha channel, which the App Store turns down in an icon."""
+    rsvg(drawing, out)
+    tool = shutil.which("magick") or shutil.which("convert")
+    subprocess.run([tool, str(out), "-alpha", "off", "-strip", "-define",
+                    "png:compression-level=9", f"PNG24:{out}"], check=True)
 
 
 def ios(repo):
-    """AppIcon-<key>.icon for every choice but Automatic, the app's own AppIcon.icon, and a
-    picture of each for the choice itself (64 pt at 3x)."""
+    """AppIcon-<key> in the asset catalog for every choice but Automatic, the app's own
+    AppIcon.icon, and a picture of each for the choice itself (64 pt at 3x). Icon sets, not
+    Icon Composer documents: Xcode puts six 1024 px pictures in the app for each of those,
+    4 MB an icon, and some 0.1 MB for a set."""
+    if not (shutil.which("magick") or shutil.which("convert")):
+        sys.exit("ImageMagick not found: brew install imagemagick, or apt install imagemagick")
     side = 192
-    icons = repo / "Nimbra/Resources/AppIcons"
-    pictures = repo / "Nimbra/Resources/Assets.xcassets/AppIcons"
+    catalog = repo / "Nimbra/Resources/Assets.xcassets"
+    icons, pictures = catalog / "AlternateAppIcons", catalog / "AppIcons"
+    info = {"author": "xcode", "version": 1}
 
-    def document(key, ground, art, mark):
-        out = icons / f"AppIcon-{key}.icon"
-        rsvg(art, out / "Assets/art.png")
-        rsvg(mark.read_text(), out / "Assets/mark.png")
-        (out / "icon.json").write_text(
-            json.dumps(one_look(ground, "art.png", "mark.png"), indent=2) + "\n")
+    def icon_set(key, ground, art, mark):
+        """One look, by day and by night, and `mark` in white where iOS colours icons."""
+        out = icons / f"AppIcon-{key}.appiconset"
+        opaque(on(ground, art), out / "icon.png")
+        opaque(on("#000000", mark.read_text()), out / "tinted.png")
+        images = []
+        for look, name in ((None, "icon"), ("dark", "icon"), ("tinted", "tinted")):
+            image = {"filename": f"{name}.png", "idiom": "universal", "platform": "ios",
+                     "size": "1024x1024"}
+            if look:
+                image["appearances"] = [{"appearance": "luminosity", "value": look}]
+            images.append(image)
+        (out / "Contents.json").write_text(
+            json.dumps({"images": images, "info": info}, indent=2) + "\n")
 
     def preview(key, drawing):
         out = pictures / f"{key}.imageset"
         rsvg(drawing, out / f"{key}.png")
         contents = {"images": [{"filename": f"{key}.png", "idiom": "universal", "scale": "3x"}],
-                    "info": {"author": "xcode", "version": 1}}
+                    "info": info}
         (out / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
 
     light, dark = ROOT / "assets/app-icon.png", ROOT / "assets/app-icon-dark.png"
     preview("nimbra", picture([(light, 0, .5), (dark, .5, 1)], side))
     for look, shown, art in (("light", light, "envelope"), ("dark", dark, "envelope-dark")):
-        document(f"nimbra-{look}", gradient(*DEFAULT_BG[look]),
+        icon_set(f"nimbra-{look}", DEFAULT_BG[look],
                  (SOURCE / f"{art}.svg").read_text(), SOURCE / "envelope-mark.svg")
         preview(f"nimbra-{look}", picture([(shown, 0, 1)], side))
     for source in sorted(ALTERNATES.glob("*.svg")):
         ground, art = layers_of(source)
-        document(source.stem, {"solid": srgb(ground)}, art, mark_of(source.stem))
+        icon_set(source.stem, ground, art, mark_of(source.stem))
         preview(source.stem, cut(source, side, side))
+    (icons / "Contents.json").write_text(json.dumps({"info": info}, indent=2) + "\n")
     (pictures / "Contents.json").write_text(json.dumps(
-        {"info": {"author": "xcode", "version": 1},
-         "properties": {"provides-namespace": True}}, indent=2) + "\n")
+        {"info": info, "properties": {"provides-namespace": True}}, indent=2) + "\n")
 
 
 def android(repo):

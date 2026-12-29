@@ -52,6 +52,12 @@ TEAM="$(value FORK_TEAM)"
 FILE_NAME="$(value FILE_NAME)"
 [ -n "$APP_NAME" ] && [ -n "$FILE_NAME" ] && [ -n "$REPO" ] && [ -n "$TEAM" ] || fail "scripts/fork.env is missing a line."
 NOTES=CHANGELOG-FORK.md
+GIT_AUTHOR_NAME="$(value RELEASE_NAME)"
+GIT_AUTHOR_EMAIL="$(value RELEASE_EMAIL)"
+[ -n "$GIT_AUTHOR_NAME" ] && [ -n "$GIT_AUTHOR_EMAIL" ] || fail "scripts/fork.env is missing a line."
+GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
+GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 # 1. Checks.
 say "Checking"

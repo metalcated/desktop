@@ -13,5 +13,5 @@ perl -CSD -Mutf8 -i -pe '
  s/"Figma"/"Design Board"/g; s/figma\.example/designboard.example/g;
  s/"Google Calendar"/"Team Calendar"/g; s/calendar\@google\.example/calendar\@teamcalendar.example/g;
 ' "$f"; echo "$f"; done
-grep -rlE "Nimbra moodboard|TAP Air|flytap|Airbnb|airbnb|NIM-2|aurora" "$@" --include='*.rs' --include='*.kt' --include='*.swift' | while read -r f; do
-perl -CSD -Mutf8 -i -pe 's/Nimbra moodboard/Studio moodboard/g; s/TAP Air Portugal/Flight Desk/g; s/flytap\.com/flightdesk.example/g; s/"Airbnb"/"Stay Desk"/g; s/airbnb\.com/staydesk.example/g; s/\bNIM-/APP-/g; s/for the aurora wallpaper/for the lobby wall/g; s/for the aurora/for the lobby wall/g' "$f"; done
+grep -rlE "Mirador moodboard|TAP Air|flytap|Airbnb|airbnb|NIM-2|aurora" "$@" --include='*.rs' --include='*.kt' --include='*.swift' | while read -r f; do
+perl -CSD -Mutf8 -i -pe 's/Mirador moodboard/Studio moodboard/g; s/TAP Air Portugal/Flight Desk/g; s/flytap\.com/flightdesk.example/g; s/"Airbnb"/"Stay Desk"/g; s/airbnb\.com/staydesk.example/g; s/\bNIM-/APP-/g; s/for the aurora wallpaper/for the lobby wall/g; s/for the aurora/for the lobby wall/g' "$f"; done

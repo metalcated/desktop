@@ -1,4 +1,4 @@
-package com.riangle.nimbra.shots
+package dev.metalcated.mirador.shots
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -7,11 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import com.riangle.nimbra.app.NimbraApp
-import com.riangle.nimbra.design.NimbraTheme
-import com.riangle.nimbra.design.ThemeColors
-import com.riangle.nimbra.model.*
-import com.riangle.nimbra.engine.*
+import dev.metalcated.mirador.app.MiradorApp
+import dev.metalcated.mirador.design.MiradorTheme
+import dev.metalcated.mirador.design.ThemeColors
+import dev.metalcated.mirador.model.*
+import dev.metalcated.mirador.engine.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -33,11 +33,11 @@ class StoreShots {
         java.io.File("/tmp/shots/$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun app(dark: Boolean = false, theme: ThemeColors = ThemeColors.Nimbra, focused: Boolean = true): AppModel {
+    private fun app(dark: Boolean = false, theme: ThemeColors = ThemeColors.Mirador, focused: Boolean = true): AppModel {
         val engine = SampleEngine()
         val model = AppModel(open = { EngineHost(engine, OAuthConfig.bundled, functions = SampleEngine.functions) }, scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default))
         runBlocking { model.start() }
-        rule.setContent { NimbraTheme(dark = dark, theme = theme) { NimbraApp(model) } }
+        rule.setContent { MiradorTheme(dark = dark, theme = theme) { MiradorApp(model) } }
         ready(model)
         if (focused) { runBlocking { model.setFocusedInbox(true) }; ready(model) }
         return model
@@ -72,12 +72,12 @@ class StoreShots {
         val engine = SampleEngine()
         val model = AppModel(open = { EngineHost(engine, OAuthConfig.bundled, functions = SampleEngine.functions) }, scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default))
         runBlocking { model.start() }
-        com.riangle.nimbra.features.settings.SettingsPage.pending = com.riangle.nimbra.features.settings.SettingsPage.atLaunch(page, SampleData.work.id, SampleData.personal.id)
+        dev.metalcated.mirador.features.settings.SettingsPage.pending = dev.metalcated.mirador.features.settings.SettingsPage.atLaunch(page, SampleData.work.id, SampleData.personal.id)
         model.openSettings()
-        rule.setContent { NimbraTheme(dark = dark) {
+        rule.setContent { MiradorTheme(dark = dark) {
             val state = model.state.collectAsState().value
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(NimbraTheme.colors.surfaceRaised)) {
-                com.riangle.nimbra.features.settings.SettingsNav(model, state, androidx.navigation.compose.rememberNavController()) {}
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(MiradorTheme.colors.surfaceRaised)) {
+                dev.metalcated.mirador.features.settings.SettingsNav(model, state, androidx.navigation.compose.rememberNavController()) {}
             }
         } }
         ready(model); Thread.sleep(500); rule.waitForIdle()
@@ -96,10 +96,10 @@ class StoreShots {
         val row = model.state.value.inboxListing!!.threads.first { "launch" in it.subject }
         model.newFilterLike(ThreadKey(row.accountId!!, row.id))
         rule.waitUntil(8_000) { model.state.value.filterForm != null }
-        rule.setContent { NimbraTheme(dark = dark) {
+        rule.setContent { MiradorTheme(dark = dark) {
             val state = model.state.collectAsState().value
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(NimbraTheme.colors.surfaceRaised)) {
-                state.filterForm?.let { com.riangle.nimbra.features.filters.FilterFormScreen(model, state, it, com.riangle.nimbra.design.SheetLeading.Close) {} }
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(MiradorTheme.colors.surfaceRaised)) {
+                state.filterForm?.let { dev.metalcated.mirador.features.filters.FilterFormScreen(model, state, it, dev.metalcated.mirador.design.SheetLeading.Close) {} }
             }
         } }
         runCatching { rule.waitUntil(6_000) { rule.onAllNodes(hasText("match", substring = true)).fetchSemanticsNodes().size > 2 } }; rule.waitForIdle(); Thread.sleep(300); shot(name)

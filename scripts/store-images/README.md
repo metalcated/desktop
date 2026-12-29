@@ -38,6 +38,6 @@ As the stores' pages gave them on 2026-12-29. Look again before an upload.
 
 Only ever on the built-in sample mail, never on a real mailbox. The sample names real companies and people, so run `capture/neutral-sample-mail.sh <folder>` on a scratch copy first and never commit what it changes.
 
-- Desktop on Linux: `capture/desktop-linux.sh`, at 1440 × 900 (`desktop-*`) and 1920 × 1080 (`wide-*`): the inbox, `NIMBRA_SCREEN=calendar-week` and `NIMBRA_SCREEN=palette`, each with `NIMBRA_THEME=light` and `dark`.
+- Desktop on Linux: `capture/desktop-linux.sh`, at 1440 × 900 (`desktop-*`) and 1920 × 1080 (`wide-*`): the inbox, `MIRADOR_SCREEN=calendar-week` and `MIRADOR_SCREEN=palette`, each with `MIRADOR_THEME=light` and `dark`.
 - Android: `capture/StoreShots.kt`, a Robolectric test for a scratch copy of the android repo (phone 400 × 800 dp, tablets 16:9). A few screens it opens are private in the app, so open them up in the copy.
 - Mac, iPhone, iPad and Windows: on the real system, so that the window and the status bar are its own.

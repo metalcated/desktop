@@ -3,7 +3,7 @@
 //
 // macOS loads it into the Dock (Info.plist: NSDockTilePlugIn) for a Nimbra kept in the
 // Dock. It reads the choice the app keeps in its preferences (`DockIcon`, a key such as
-// "lookout-night"), shows that icon from the app's Resources/AppIcons, and shows it again when
+// "horizon-night"), shows that icon from the app's Resources/AppIcons, and shows it again when
 // the app says the choice changed. The default ("nimbra", or nothing) is the bundle's own.
 
 #import <AppKit/AppKit.h>

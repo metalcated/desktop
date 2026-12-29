@@ -309,7 +309,7 @@ settings-inbox-type = Inbox Type
 # An account's inbox categories (Accounts › an account): none, or People / Notifications / Newsletters. The last one says that its inbox is split into Focused and Other, beside a button to where that is set.
 settings-inbox-categories-off = Off
 settings-inbox-categories-categories = Categories
-settings-inbox-categories-important-other = Focused & Other
+settings-inbox-categories-important-other = Focused and Other
 settings-inbox-default = Default
 settings-inbox-starred-first = Starred first
 # The one place for Focused and Other: a switch for every account at once, and under it one for each account.

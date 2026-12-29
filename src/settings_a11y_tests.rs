@@ -620,3 +620,192 @@ fn the_dns_server_is_a_list_and_whether_it_answers_is_said() {
             .is_none()
     );
 }
+
+/// Appearance › Focused Inbox: the strength, a switch for each kind of mail and the senders
+/// put in a tab are there once an inbox is split, each named, and each does what it says.
+#[test]
+fn what_goes_to_other_is_picked_pressed_and_undone() {
+    use nimbra_core::sorting::{Category, Kind, Strength};
+    let mut app = gpui::TestAppContext::single();
+    let fake = server_with("me@work.example", "w1");
+    fake.sort_here();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Appearance);
+    let strength = t!("settings-focus-strength");
+    let senders = t!("settings-focus-senders");
+    let tree = A11yTree::of(&mut scx);
+    assert!(tree.find("RadioGroup", &strength).is_none(), "one list");
+    assert!(tree.find("Heading", &senders).is_none());
+    press(
+        &mut scx,
+        &tree.expect("Switch", &t!("settings-focused-inbox")),
+    );
+    redraw(&mut scx);
+
+    let tree = A11yTree::of(&mut scx);
+    let picked = |tree: &A11yTree| {
+        let options = tree.children(&tree.expect("RadioGroup", &strength));
+        let on: Vec<_> = options
+            .iter()
+            .filter(|o| o.toggled() == Some("True"))
+            .map(|o| o.label().unwrap_or_default().to_string())
+            .collect();
+        assert_eq!(on.len(), 1);
+        on[0].clone()
+    };
+    assert_eq!(picked(&tree), t!("settings-focus-balanced").as_ref());
+    let kinds = |tree: &A11yTree| {
+        [
+            t!("settings-other-newsletters"),
+            t!("settings-other-promotions"),
+            t!("settings-other-lists"),
+            t!("settings-other-receipts"),
+        ]
+        .map(|name| tree.expect("Switch", &name).toggled() == Some("True"))
+    };
+    assert_eq!(kinds(&tree), [true, true, true, false]);
+
+    // Strict: receipts go along, until one is set otherwise.
+    press(
+        &mut scx,
+        &tree.expect("RadioButton", &t!("settings-focus-strict")),
+    );
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert_eq!(picked(&tree), t!("settings-focus-strict").as_ref());
+    assert_eq!(kinds(&tree), [true; 4]);
+    press(
+        &mut scx,
+        &tree.expect("Switch", &t!("settings-other-lists")),
+    );
+    redraw(&mut scx);
+    assert_eq!(kinds(&A11yTree::of(&mut scx)), [true, true, false, true]);
+    crate::settings::flush();
+    let saved = crate::settings::load().inbox_sorting;
+    assert_eq!(saved.strength(), Strength::Strict);
+    assert!(!saved.takes(Kind::Lists));
+
+    // The senders: how to add one, then each with the other tab and Remove.
+    let none = t!("settings-focus-senders-none");
+    assert!(A11yTree::of(&mut scx).find("Label", &none).is_some());
+    let contacts = fake.contacts().expect("sorts here").clone();
+    use nimbra_core::mail::Provider as _;
+    fake.choose_category("ana@friends.example", Some(Category::Updates));
+    fake.choose_category("ben@shop.example", Some(Category::Forums));
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert!(tree.find("Label", &none).is_none());
+    let to_other = tree.expect("Button", &t!("settings-focus-senders-to-other"));
+    assert_eq!(to_other.description(), Some("ana@friends.example"));
+    press(&mut scx, &to_other);
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert!(
+        tree.find("Button", &t!("settings-focus-senders-to-other"))
+            .is_none(),
+        "both are in Other"
+    );
+    assert!(
+        contacts
+            .chosen_senders()
+            .iter()
+            .all(|s| s.category.is_other())
+    );
+    for left in [1, 0] {
+        let tree = A11yTree::of(&mut scx);
+        press(
+            &mut scx,
+            &tree.expect("Button", &t!("settings-focus-senders-remove")),
+        );
+        redraw(&mut scx);
+        assert_eq!(contacts.chosen_senders().len(), left);
+    }
+    assert!(A11yTree::of(&mut scx).find("Label", &none).is_some());
+
+    // One list again: nothing to set.
+    let tree = A11yTree::of(&mut scx);
+    press(
+        &mut scx,
+        &tree.expect("Switch", &t!("settings-focused-inbox")),
+    );
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert!(tree.find("RadioGroup", &strength).is_none());
+    assert!(tree.find("Heading", &senders).is_none());
+}
+
+/// Focused and Other are set in one place: the switch for every account, and each one's own
+/// under it. An account's page only says so, and leads there.
+#[test]
+fn focused_and_other_are_turned_on_in_one_place() {
+    let mut app = gpui::TestAppContext::single();
+    let fakes = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &fakes);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Appearance);
+    let every = t!("settings-focused-inbox");
+    let on = |tree: &A11yTree, name: &str| tree.expect("Switch", name).toggled() == Some("True");
+    let flip = |scx: &mut VisualTestContext, name: &str| {
+        let switch = A11yTree::of(scx).expect("Switch", name);
+        press(scx, &switch);
+        redraw(scx);
+        A11yTree::of(scx)
+    };
+    let styles = |cx: &VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            let halved = |a| n.settings.categories(a) == CategoryStyle::ImportantOther;
+            let accounts = n.settings.accounts.iter();
+            accounts.map(halved).collect::<Vec<_>>()
+        })
+    };
+    let tree = A11yTree::of(&mut scx);
+    assert!(!on(&tree, &every));
+    assert!(tree.find("Switch", "me@work.example").is_none());
+
+    let tree = flip(&mut scx, &every);
+    assert!(on(&tree, &every) && on(&tree, "me@work.example") && on(&tree, "me@home.example"));
+    assert_eq!(styles(&scx), [true, true]);
+    // One set apart: the rest stay, and the switch for every account too.
+    let tree = flip(&mut scx, "me@work.example");
+    assert!(on(&tree, &every) && !on(&tree, "me@work.example") && on(&tree, "me@home.example"));
+    assert_eq!(styles(&scx), [false, true]);
+
+    // The account's page has no switch of its own for it.
+    let account = |scx: &mut VisualTestContext, id: &String| {
+        settings
+            .update(scx, |s, _, cx| {
+                s.show(Tab::Accounts, None, cx);
+                s.open_account_page(Some(id.clone()));
+                cx.notify();
+            })
+            .unwrap();
+        redraw(scx);
+        A11yTree::of(scx)
+    };
+    let categories = t!("settings-inbox-categories");
+    let change = t!("settings-inbox-categories-change");
+    let tree = account(&mut scx, &ids[0]);
+    let choice = tree.expect("RadioGroup", &categories);
+    assert_eq!(tree.children(&choice).len(), 2, "off, or categories");
+    assert!(tree.find("Button", &change).is_none());
+    let tree = account(&mut scx, &ids[1]);
+    assert!(tree.find("RadioGroup", &categories).is_none());
+    press(&mut scx, &tree.expect("Button", &change));
+    redraw(&mut scx);
+    assert!(
+        settings
+            .read_with(&scx, |s, _| s.tab == Tab::Appearance)
+            .unwrap()
+    );
+
+    // The last one off: off for all, and nothing more to set.
+    let tree = flip(&mut scx, "me@home.example");
+    assert!(!on(&tree, &every));
+    assert!(tree.find("Switch", "me@home.example").is_none());
+    assert_eq!(styles(&scx), [false, false]);
+    assert!(!nimbra.read_with(cx, |n, _| n.settings.focused_inbox));
+}

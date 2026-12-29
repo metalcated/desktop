@@ -4,6 +4,7 @@
 //! profile photos.
 
 use super::*;
+use crate::gmail_sorting::Sorting;
 use crate::imap_mail::Credential;
 use crate::settings::{AccountRef, CategoryStyle};
 
@@ -692,9 +693,9 @@ impl Nimbra {
             let Ok(microsoft) = self.credential_setup(id) else {
                 return Some(Err(()));
             };
-            let split = crate::gmail_sorting::sorts(&self.settings, &account);
+            let sorting = Sorting::of(&self.settings, &account);
             return Some(Ok(Box::new(move || {
-                stored_connection(&account, microsoft.as_ref(), split)
+                stored_connection(&account, microsoft.as_ref(), sorting)
             })));
         }
         let config = self.config.clone()?;
@@ -867,12 +868,12 @@ impl Nimbra {
         let (own, missing): (Vec<String>, Vec<String>) =
             missing.into_iter().partition(|id| self.not_gmail(id));
         // A Microsoft account without Microsoft's setup here waits until it is shown.
-        let own: Vec<(AccountRef, Option<crate::microsoft::Config>, bool)> = own
+        let own: Vec<(AccountRef, Option<crate::microsoft::Config>, Sorting)> = own
             .into_iter()
             .filter_map(|id| {
                 let account = self.settings.accounts.iter().find(|a| a.id == id)?;
-                let split = crate::gmail_sorting::sorts(&self.settings, account);
-                Some((account.clone(), self.credential_setup(&id).ok()?, split))
+                let sorting = Sorting::of(&self.settings, account);
+                Some((account.clone(), self.credential_setup(&id).ok()?, sorting))
             })
             .collect();
         if !own.is_empty() {
@@ -881,9 +882,9 @@ impl Nimbra {
                     .background_executor()
                     .spawn(async move {
                         own.into_iter()
-                            .filter_map(|(account, microsoft, split)| {
+                            .filter_map(|(account, microsoft, sorting)| {
                                 let connection =
-                                    stored_connection(&account, microsoft.as_ref(), split)
+                                    stored_connection(&account, microsoft.as_ref(), sorting)
                                         .ok()??;
                                 Some((connection, account))
                             })
@@ -902,6 +903,8 @@ impl Nimbra {
                             && this.reads_as(&account)
                         {
                             this.others.insert(id.clone(), connection);
+                            // By the settings as they are now, before it lists anything.
+                            this.sorting_changed(&id);
                             this.open_other_store(id.clone(), cx);
                             this.file_copies_chosen(&id, cx);
                         }
@@ -1112,7 +1115,7 @@ impl Nimbra {
     /// Tells the account's connection whether it sorts the inbox, as its settings are now.
     pub(super) fn sorting_changed(&self, id: &str) {
         if let (Some(account), Some(client)) = (self.account_ref(id), self.client_for(Some(id))) {
-            client.sort_inbox(crate::gmail_sorting::sorts(&self.settings, account));
+            Sorting::of(&self.settings, account).tell(&*client);
         }
     }
 
@@ -2827,7 +2830,7 @@ fn after_keychain<T>(read: &anyhow::Result<Option<T>>, sign_in: bool) -> Keychai
 pub(super) fn stored_connection(
     account: &AccountRef,
     microsoft: Option<&crate::microsoft::Config>,
-    split: bool,
+    sorting: Sorting,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
     let connection = match account.kind() {
         AccountKind::Jmap => {
@@ -2839,7 +2842,7 @@ pub(super) fn stored_connection(
         ),
     };
     if let Some(connection) = &connection {
-        connection.sort_inbox(split);
+        sorting.tell(&**connection);
     }
     Ok(connection)
 }
@@ -2850,7 +2853,7 @@ pub(super) fn stored_connection(
 pub(super) fn stored_connection(
     account: &AccountRef,
     _: Option<&crate::microsoft::Config>,
-    _: bool,
+    _: Sorting,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
     Ok(super::app_tests::sign_in_of(&account.id))
 }

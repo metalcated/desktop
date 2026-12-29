@@ -6,7 +6,7 @@ use super::super::a11y_tests::{A11yTree, press, redraw, screen_reader_on};
 use super::super::app_tests::{launched_after, launched_with, rows, wait};
 use super::super::menus::RowAction;
 use super::*;
-use nimbra_core::sorting::Category;
+use nimbra_core::sorting::{Category, Kind, Strength};
 use nimbra_core::testing::Fake;
 use std::sync::atomic::Ordering;
 
@@ -33,6 +33,7 @@ fn mixed(email: &str, name: &str) -> Arc<Fake> {
             name: format!("The {kind}"),
             address: format!("{kind}@{name}senders.example"),
         };
+        row.senders = vec![from.address.clone()];
         row.people = vec![mail::Met {
             from,
             ..Default::default()
@@ -508,4 +509,130 @@ fn an_empty_tab_still_leads_to_the_other() {
     press(cx, &tree.expect("Tab", &focused));
     redraw(cx);
     A11yTree::of(cx).expect("Status", &t!("list-inbox-zero"));
+}
+
+/// The rows on screen, without what says they are unread, once they are these.
+fn until_rows(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, wanted: &[&str]) {
+    let start = std::time::Instant::now();
+    loop {
+        let now: Vec<String> = nimbra.read_with(cx, |n, _| {
+            n.mails
+                .iter()
+                .zip(&n.done)
+                .filter(|(_, done)| !**done)
+                .filter_map(|(m, _)| m.id.clone())
+                .collect()
+        });
+        if now == wanted {
+            return;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "{now:?}, not {wanted:?}"
+        );
+        cx.executor().tick();
+    }
+}
+
+fn sorts_by(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, strength: Strength) {
+    nimbra.update(cx, |n, cx| {
+        n.change_sorting(|rules| rules.set_strength(strength), cx)
+    });
+}
+
+/// How strict Focused is and what goes to Other change what is on screen at once, from the
+/// mail kept here: the server is out of reach the whole time.
+#[test]
+fn the_list_follows_the_strength_and_the_switches_at_once() {
+    let fake = mixed("me@example.com", "");
+    fake.sort_here();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) =
+        launched_after(&mut app, std::slice::from_ref(&fake), |_| switched_on());
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    until_rows(&nimbra, cx, &["person", "alert", "plain"]);
+    go(&nimbra, cx, View::Other);
+    until_rows(&nimbra, cx, &["news", "list"]);
+    go(&nimbra, cx, FOCUSED);
+    // The alert is open, and stays so while others leave.
+    nimbra.update(cx, |n, _| n.selected = 1);
+    cx.run_until_parked();
+    let open = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.mails[n.selected].id.clone().unwrap())
+    };
+    assert_eq!(open(&nimbra, cx), "alert");
+    fake.rate_limited.store(true, Ordering::SeqCst);
+
+    sorts_by(&nimbra, cx, Strength::Strict);
+    until_rows(&nimbra, cx, &["alert", "plain"]);
+    assert_eq!(open(&nimbra, cx), "alert");
+    // The other tab, listed before, has them.
+    nimbra.update(cx, |n, cx| n.show_focus_tab(View::Other, cx));
+    until_rows(&nimbra, cx, &["person", "news", "list"]);
+    sorts_by(&nimbra, cx, Strength::Relaxed);
+    until_rows(&nimbra, cx, &["news"]);
+    nimbra.update(cx, |n, cx| {
+        n.change_sorting(|rules| rules.set(Kind::Newsletters, false), cx)
+    });
+    until_rows(&nimbra, cx, &[]);
+    nimbra.update(cx, |n, cx| n.show_focus_tab(FOCUSED, cx));
+    until_rows(&nimbra, cx, &["person", "alert", "news", "list", "plain"]);
+
+    // One after the other, faster than any is sorted: the last is what shows.
+    for strength in [Strength::Strict, Strength::Relaxed, Strength::Balanced] {
+        sorts_by(&nimbra, cx, strength);
+    }
+    until_rows(&nimbra, cx, &["person", "alert", "news", "plain"]);
+    crate::settings::flush();
+    let saved = crate::settings::load().inbox_sorting;
+    assert_eq!(saved.strength(), Strength::Balanced);
+    assert!(!saved.takes(Kind::Newsletters), "stays as it was set");
+
+    // The server back: it agrees with what is shown.
+    fake.rate_limited.store(false, Ordering::SeqCst);
+    nimbra.update(cx, |n, cx| n.reload(cx));
+    cx.run_until_parked();
+    until_rows(&nimbra, cx, &["person", "alert", "news", "plain"]);
+}
+
+/// A sender put in a tab leaves the other at once, and comes back once forgotten.
+#[test]
+fn a_sender_put_in_a_tab_moves_there_without_the_server() {
+    let fake = mixed("me@example.com", "");
+    fake.sort_here();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) =
+        launched_after(&mut app, std::slice::from_ref(&fake), |_| switched_on());
+    until_rows(&nimbra, cx, &["person", "alert", "plain"]);
+    fake.rate_limited.store(true, Ordering::SeqCst);
+    nimbra.update(cx, |n, cx| n.always_show_in(&[0], View::Other, cx));
+    until_rows(&nimbra, cx, &["alert", "plain"]);
+    nimbra.update(cx, |n, cx| {
+        let address = "person@senders.example".to_string();
+        n.choose_sender(ids[0].clone(), address, None, cx)
+    });
+    until_rows(&nimbra, cx, &["person", "alert", "plain"]);
+}
+
+/// Settings brought in from a file sort by its rules from then on.
+#[test]
+fn an_imported_backup_brings_the_rules() {
+    let fake = mixed("me@example.com", "");
+    fake.sort_here();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) =
+        launched_after(&mut app, std::slice::from_ref(&fake), |_| switched_on());
+    until_rows(&nimbra, cx, &["person", "alert", "plain"]);
+    let file = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+        let bytes = nimbra.read_with(cx, |n, _| n.backup_file(&HashMap::new()).expect("exported"));
+        nimbra_core::backup::Backup::read(&bytes).expect("a backup")
+    };
+    let balanced = file(&nimbra, cx);
+    sorts_by(&nimbra, cx, Strength::Strict);
+    until_rows(&nimbra, cx, &["alert", "plain"]);
+    let strict = file(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.import_backup(&balanced, cx));
+    until_rows(&nimbra, cx, &["person", "alert", "plain"]);
+    nimbra.update(cx, |n, cx| n.import_backup(&strict, cx));
+    until_rows(&nimbra, cx, &["alert", "plain"]);
 }

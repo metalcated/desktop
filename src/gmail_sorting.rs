@@ -68,6 +68,29 @@ pub fn sorts(settings: &Settings, account: &AccountRef) -> bool {
         && (account.kind() != nimbra_core::accounts::Kind::Gmail || is_on(&account.id))
 }
 
+/// How an account's connection sorts its inbox (`mail::Provider::sort_inbox`), as the
+/// settings are now: whether it does (`sorts`), and what goes to Other
+/// (`Settings::sorting_rules`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sorting {
+    on: bool,
+    rules: nimbra_core::sorting::Rules,
+}
+
+impl Sorting {
+    pub fn of(settings: &Settings, account: &AccountRef) -> Self {
+        Self {
+            on: sorts(settings, account),
+            rules: settings.sorting_rules(account),
+        }
+    }
+
+    /// Tells the connection: before anything is listed over it, and at each change.
+    pub fn tell(self, client: &nimbra_core::mail::Client) {
+        client.sort_inbox(self.on, self.rules);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

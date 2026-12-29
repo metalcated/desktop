@@ -104,6 +104,53 @@ type KeptSource = (Arc<nimbra_core::mailstore::MailStore>, View, Option<String>)
 /// the rows are not the list last checked, and are checked again.
 type StoredRead = (Vec<Mail>, Vec<(Option<String>, String)>, bool);
 
+/// The stored list of `view`, from each account's store it is in, put together newest first:
+/// its first page. `None` when none of them has any of it. Blocking (disk).
+fn read_stored(view: View, sources: Vec<StoredSource>, messages: bool) -> Option<StoredRead> {
+    let mut found = false;
+    let mut whole = true;
+    let mut mails: Vec<Mail> = Vec::new();
+    let mut pages = Vec::new();
+    for (account, store, record, kept) in sources {
+        // The kept mail first; a mailbox it has nothing of yet, its record.
+        let page = kept
+            .and_then(|(db, view, label)| {
+                db.page_of(view, label.as_deref(), None, listing::PAGE, messages)
+                    .ok()
+            })
+            .filter(|page| !page.rows.is_empty() || page.end);
+        if let Some(mut page) = page {
+            found = true;
+            if let Some(next) = kept::next_token(!page.end, page.cursor) {
+                pages.push((account.clone(), next));
+            }
+            screened(Some(&store), view, &mut page.rows);
+            mails.extend(
+                page.rows
+                    .into_iter()
+                    .map(|row| kept::kept_mail(row, account.as_deref())),
+            );
+            continue;
+        }
+        let Some(rows) = store.load(&record) else {
+            whole = false;
+            continue;
+        };
+        found = true;
+        let mut rows = loaded(rows);
+        screened(Some(&store), view, &mut rows);
+        for mut mail in rows {
+            mail.refresh_time();
+            if account.is_some() {
+                mail.account = account.clone();
+            }
+            mails.push(mail);
+        }
+    }
+    listing::sort_newest_first(&mut mails);
+    found.then_some((mails, pages, whole))
+}
+
 /// What to do with what was read for an `Opening`.
 #[derive(Debug, PartialEq)]
 enum Landing {
@@ -625,50 +672,7 @@ impl Nimbra {
         cx.spawn(async move |this, cx| {
             let mails = cx
                 .background_executor()
-                .spawn(async move {
-                    let mut found = false;
-                    let mut whole = true;
-                    let mut mails: Vec<Mail> = Vec::new();
-                    let mut pages = Vec::new();
-                    for (account, store, record, kept) in sources {
-                        // The kept mail first; a mailbox it has nothing of yet, its record.
-                        let page = kept
-                            .and_then(|(db, view, label)| {
-                                db.page_of(view, label.as_deref(), None, listing::PAGE, messages)
-                                    .ok()
-                            })
-                            .filter(|page| !page.rows.is_empty() || page.end);
-                        if let Some(mut page) = page {
-                            found = true;
-                            if let Some(next) = kept::next_token(!page.end, page.cursor) {
-                                pages.push((account.clone(), next));
-                            }
-                            screened(Some(&store), view, &mut page.rows);
-                            mails.extend(
-                                page.rows
-                                    .into_iter()
-                                    .map(|row| kept::kept_mail(row, account.as_deref())),
-                            );
-                            continue;
-                        }
-                        let Some(rows) = store.load(&record) else {
-                            whole = false;
-                            continue;
-                        };
-                        found = true;
-                        let mut rows = loaded(rows);
-                        screened(Some(&store), view, &mut rows);
-                        for mut mail in rows {
-                            mail.refresh_time();
-                            if account.is_some() {
-                                mail.account = account.clone();
-                            }
-                            mails.push(mail);
-                        }
-                    }
-                    listing::sort_newest_first(&mut mails);
-                    found.then_some((mails, pages, whole))
-                })
+                .spawn(async move { read_stored(view, sources, messages) })
                 .await;
             this.update(cx, |this, cx| this.stored_read(serial, mails, cx))
                 .ok();
@@ -683,6 +687,53 @@ impl Nimbra {
         })
         .detach();
         serial
+    }
+
+    /// The mailbox on screen, as its stored list is now that something other than a check
+    /// changed it (the inbox was sorted again): its rows are read again, where it is, and
+    /// then it is checked. What was listed of the inbox's other parts is read anew once they
+    /// are opened.
+    pub(super) fn show_stored_again(&mut self, cx: &mut Context<Self>) {
+        self.cache.retain(|view, _| !in_split(view.base()));
+        let view = self.mailbox;
+        let sources = match in_split(view.base()) {
+            true => self.stored_sources(view),
+            false => Vec::new(),
+        };
+        if sources.is_empty() || self.opening.is_some() || self.is_demo() {
+            self.reload(cx);
+            return;
+        }
+        let messages = self.messages_in(view);
+        let generation = self.account_gen;
+        cx.spawn(async move |this, cx| {
+            let read = cx
+                .background_spawn(async move { read_stored(view, sources, messages) })
+                .await;
+            this.update(cx, |this, cx| {
+                if this.account_gen != generation
+                    || this.mailbox != view
+                    || this.messages_in(view) != messages
+                    || this.opening.is_some()
+                {
+                    return;
+                }
+                if let Some((mails, pages, _)) = read {
+                    let waits = this.status == Status::Loading && this.mails.is_empty();
+                    if waits || this.status == Status::Ready {
+                        this.kept_pages(view, pages);
+                    }
+                    if waits {
+                        this.show_listed(view, Some(mails), cx);
+                    } else if this.status == Status::Ready {
+                        this.put_in(mails, cx);
+                    }
+                }
+                this.reload(cx);
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn opening_now(&self, serial: u64) -> Option<Landing> {
@@ -2090,7 +2141,15 @@ impl Nimbra {
         if !here || self.status != Status::Ready {
             return;
         }
-        let mut fresh = crate::data::flatten_mails(self.listed());
+        self.put_in(crate::data::flatten_mails(self.listed()), cx);
+        cx.notify();
+    }
+
+    /// Puts these rows on screen as a listing would be, without counting as one: what is
+    /// kept in `pending` is in them and stays until Gmail's own listing agrees, and a
+    /// notice on screen stays up. A thread asked for stays asked for.
+    fn put_in(&mut self, mut fresh: Vec<Mail>, cx: &mut Context<Self>) {
+        let shown = self.account_id.clone();
         self.pending.apply(
             self.mailbox,
             &shown,
@@ -2100,9 +2159,6 @@ impl Nimbra {
             |m| m.account.clone().unwrap_or_else(|| shown.clone()),
             |a| spaces::in_shown_space(&self.settings, a),
         );
-        // Put in as a listing would be, without counting as one: what is kept in `pending`
-        // stays until Gmail's own listing agrees, and a notice on screen stays up. A
-        // thread asked for stays asked for.
         let pending = std::mem::take(&mut self.pending);
         let notice = self.notice.clone();
         let wanted = self.open_when_listed.take();
@@ -2112,7 +2168,6 @@ impl Nimbra {
         if self.open_when_listed.is_none() {
             self.open_when_listed = wanted;
         }
-        cx.notify();
     }
 
     /// A snoozed thread of `account` came back (`wake_due`, or another account's check):

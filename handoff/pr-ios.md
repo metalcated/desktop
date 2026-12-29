@@ -12,7 +12,7 @@ The Mac has 16 app icons to pick from; the iPhone and iPad have one.
 - The choice goes in Settings › Backup, like the others.
 - The README's picture shows the envelope in place of Nimbra's orb.
 
-The icons are made by the desktop's `scripts/app-icons.py --ios`. New words are in English only.
+The icons are made by the desktop's `scripts/app-icons.py --ios`. They are icon sets, not Icon Composer files like the app's own icon: Xcode turns each of those into six large pictures, 60 MB for the 15, and these add under 2 MB. New words are in English only.
 
 ## Tested
 

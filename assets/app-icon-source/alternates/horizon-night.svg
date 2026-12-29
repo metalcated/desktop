@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><clipPath id="e"><rect x="202" y="238" width="620" height="434" rx="64"/></clipPath></defs>
+<rect width="1024" height="1024" fill="#1B2350"/>
+<circle cx="170" cy="190" r="8" fill="#FFFFFF"/><circle cx="300" cy="130" r="6" fill="#FFFFFF"/><circle cx="512" cy="150" r="7" fill="#FFFFFF"/><circle cx="720" cy="120" r="6" fill="#FFFFFF"/><circle cx="880" cy="210" r="9" fill="#FFFFFF"/><circle cx="120" cy="380" r="6" fill="#FFFFFF"/><circle cx="920" cy="420" r="6" fill="#FFFFFF"/>
+<g clip-path="url(#e)"><rect x="202" y="238" width="620" height="434" fill="#E9E6FF"/>
+<path d="M202 672 L424.5 470 M822 672 L599.5 470" stroke="#B5AEE6" stroke-width="14" stroke-linecap="round"/>
+<path d="M182 272 L466 504 Q512 540 558 504 L842 272" fill="none" stroke="#5A54B8" stroke-width="40" stroke-linejoin="round"/></g>
+<path d="M0 640 Q195 545 390 610 T780 600 T1170 640 V1024 H0 Z" fill="#46509E"/>
+<path d="M0 760 Q240 640 520 730 T1024 700 V1024 H0 Z" fill="#2F3878"/>
+<path d="M0 890 Q300 780 620 850 T1024 830 V1024 H0 Z" fill="#141B40"/>
+</svg>

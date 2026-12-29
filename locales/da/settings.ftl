@@ -358,22 +358,8 @@ settings-text-size-back-to-default = Tilbage til standard
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automatisk
-settings-app-icon-nimbra-light = Nimbra lys
-settings-app-icon-nimbra-dark = Nimbra mørk
-settings-app-icon-daybreak = Daggry
-settings-app-icon-borealis = Borealis
-settings-app-icon-ember = Glød
-settings-app-icon-tide = Tidevand
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Papir
-settings-app-icon-full-moon = Fuldmåne
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spektrum
-settings-app-icon-luxe = Luxe
-settings-app-icon-blue-moon = Blå måne
-settings-app-icon-lunar-tide = Månetidevand
-settings-app-icon-starlight = Stjernelys
+settings-app-icon-nimbra-light = Sealed lys
+settings-app-icon-nimbra-dark = Sealed mørk
 settings-app-icon-detail = Vises i { -dock }, også når Nimbra er lukket.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

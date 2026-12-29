@@ -344,22 +344,8 @@ settings-text-size-back-to-default = 回到預設
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = 自動
-settings-app-icon-nimbra-light = Nimbra 淺色
-settings-app-icon-nimbra-dark = Nimbra 深色
-settings-app-icon-daybreak = 破曉
-settings-app-icon-borealis = 極光
-settings-app-icon-ember = 餘燼
-settings-app-icon-tide = 潮汐
-settings-app-icon-graphite = 石墨
-settings-app-icon-paper = 紙張
-settings-app-icon-full-moon = 滿月
-settings-app-icon-synthwave = 合成波
-settings-app-icon-sakura = 櫻花
-settings-app-icon-spectrum = 光譜
-settings-app-icon-luxe = 奢華
-settings-app-icon-blue-moon = 藍月
-settings-app-icon-lunar-tide = 月潮
-settings-app-icon-starlight = 星光
+settings-app-icon-nimbra-light = Sealed 淺色
+settings-app-icon-nimbra-dark = Sealed 深色
 settings-app-icon-detail = 顯示在{ -dock }中，Nimbra 關閉時也會顯示。
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

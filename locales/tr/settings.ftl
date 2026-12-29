@@ -346,22 +346,8 @@ settings-text-size-back-to-default = Varsayılana dön
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Otomatik
-settings-app-icon-nimbra-light = Nimbra açık
-settings-app-icon-nimbra-dark = Nimbra koyu
-settings-app-icon-daybreak = Şafak
-settings-app-icon-borealis = Kutup Işığı
-settings-app-icon-ember = Kor
-settings-app-icon-tide = Gelgit
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Kâğıt
-settings-app-icon-full-moon = Dolunay
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Tayf
-settings-app-icon-luxe = Lüks
-settings-app-icon-blue-moon = Mavi ay
-settings-app-icon-lunar-tide = Ay gelgiti
-settings-app-icon-starlight = Yıldız ışığı
+settings-app-icon-nimbra-light = Sealed açık
+settings-app-icon-nimbra-dark = Sealed koyu
 settings-app-icon-detail = Nimbra kapalıyken de { -dock } üzerinde gösterilir.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

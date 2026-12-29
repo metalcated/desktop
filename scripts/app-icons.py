@@ -6,17 +6,18 @@ The icon is an Icon Composer document, assets/AppIcon.icon, with a Default (ligh
 and a Tinted look: a closed envelope on violet. Its one layer is drawn in
 assets/app-icon-source (envelope.svg and envelope-dark.svg), a full 1024 px square picture
 with its colours and shading in it, and envelope-mark.svg is what Clear and Tinted show. The
-alternates are each a single 1024 px picture.
+alternates are each one flat drawing, assets/app-icon-source/alternates/<key>.svg, a full
+1024 px square with no gradient, shadow or picture in it.
 
-    scripts/app-icons.py                  # write icon.json and render the pictures
-    scripts/app-icons.py --import <dir>   # first take the layers from an export
+    scripts/app-icons.py                  # write icon.json and render every picture
+    scripts/app-icons.py --alternates     # only the alternates: any system, no Xcode
+    scripts/app-icons.py --import <dir>   # first take the default's layers from an export
 
 An export is a folder holding default-light/ and default-dark/, each with every layer as
-<layer>.png (envelope: 1024 px, transparent around the art), and each alternate as <key>.png
-(1024 px, square, opaque). The alternates' pictures are not kept in the repository: without
---import only the default is rendered again.
+<layer>.png (envelope: 1024 px, transparent around the art).
 
-Rendering needs Xcode's Icon Composer (ictool) and ImageMagick. It writes:
+The default needs Xcode's Icon Composer (ictool) and ImageMagick, the alternates only
+librsvg's rsvg-convert (brew install librsvg, apt install librsvg2-bin). It writes:
   assets/app-icons/<key>.png (nimbra-light, nimbra-dark too)  the Dock pictures (512 px, the
                                                             icon 412 px, the Dock's margin)
   assets/app-icon.png, app-icon-dark.png                    Settings › About (192 px)
@@ -51,9 +52,8 @@ BODY = 412
 DEFAULT_BG = {"light": ("#8B7CFF", "#4A34C9"), "dark": ("#2C2358", "#120D2B")}
 # What the default is drawn from.
 SOURCE = ROOT / "assets/app-icon-source"
-# The alternates, in the order Settings shows them (src/app_icon.rs).
-THEMES = ["daybreak", "borealis", "ember", "tide", "graphite", "paper", "full-moon",
-          "synthwave", "sakura", "spectrum", "luxe", "blue-moon", "lunar-tide", "starlight"]
+# What the alternates are drawn from, one <key>.svg each (src/app_icon.rs lists them).
+ALTERNATES = SOURCE / "alternates"
 
 # Groups top to bottom, each with its layers; Icon Composer draws the first on top.
 GROUPS = [("Envelope", ["envelope"])]
@@ -137,17 +137,6 @@ def default_document():
             "groups": groups, "supported-platforms": {"squares": "shared"}}
 
 
-def alternate_document(doc, picture):
-    """An alternate as a throwaway Icon Composer document: its picture, edge to edge, one
-    look in every appearance. Icon Composer gives it the system's shape and edge."""
-    (doc / "Assets").mkdir(parents=True)
-    shutil.copyfile(picture, doc / "Assets/art.png")
-    art = {"name": "art", "image-name": "art.png", "glass": False}
-    (doc / "icon.json").write_text(json.dumps(
-        {"groups": [group("Art", [art])], "supported-platforms": {"squares": "shared"}},
-        indent=2) + "\n")
-
-
 # Rendering
 
 def ictool(doc, out, body, rendition="Default"):
@@ -164,6 +153,52 @@ def render(doc, out, size, body, rendition="Default"):
     ictool(doc, out, body, rendition)
     subprocess.run(["magick", str(out), "-background", "none", "-gravity", "center",
                     "-extent", f"{size}x{size}", "-strip", f"PNG32:{out}"], check=True)
+
+
+def tile(side, radius):
+    """The outline of an app icon: a square whose corners ease into its sides, as the
+    system's do. `radius` is the corner's; the curve starts 1.53 times as far out."""
+    half = [(1.52866, 0), (1.08849, 0), (0.86841, 0), (0.66993, 0.06550), (0.63149, 0.07491),
+            (0.37282, 0.16906)]
+    corner = half + [(b, a) for a, b in half[::-1]]
+    near = [(a * radius, b * radius) for a, b in corner]
+    # Clockwise from the top right: each corner starts on the side the outline comes along.
+    corners = [[(side - x, y) for x, y in near], [(side - y, side - x) for x, y in near],
+               [(x, side - y) for x, y in near], [(y, x) for x, y in near]]
+    path = []
+    for points in corners:
+        p = [f"{x:.2f} {y:.2f}" for x, y in points]
+        path.append(f"{'L' if path else 'M'}{p[0]} C{p[1]} {p[2]} {p[3]} L{p[4]} "
+                    f"C{p[5]} {p[6]} {p[7]} L{p[8]} C{p[9]} {p[10]} {p[11]}")
+    return "".join(path) + "Z"
+
+
+def render_alternate(source, out):
+    """A flat drawing cut to the icon's shape, BODY px, centred in SIZE."""
+    edge = (SIZE - BODY) // 2
+    size = 'width="1024" height="1024"'
+    art = source.read_text()
+    if art.count(size) < 1 or not art.startswith("<svg "):
+        sys.exit(f"{source}: not a 1024 px drawing")
+    art = art.replace(size, f'width="{BODY}" height="{BODY}"', 1)
+    # The corner that fits the pictures Icon Composer makes at this size. A mask, not a clip:
+    # it cuts the finished drawing, so no colour under another shows along the edge.
+    shape = tile(BODY, BODY * 92 / 412)
+    drawing = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}">'
+               f'<mask id="tile" maskUnits="userSpaceOnUse" x="0" y="0" '
+               f'width="{BODY}" height="{BODY}">'
+               f'<path d="{shape}" fill="#FFF"/></mask>'
+               f'<g transform="translate({edge} {edge})" mask="url(#tile)">{art}</g></svg>')
+    subprocess.run(["rsvg-convert", "--output", str(out)], input=drawing.encode(), check=True)
+
+
+def render_alternates():
+    if not shutil.which("rsvg-convert"):
+        sys.exit("rsvg-convert not found: brew install librsvg, or apt install librsvg2-bin")
+    for source in sorted(ALTERNATES.glob("*.svg")):
+        out = OUT / f"{source.stem}.png"
+        render_alternate(source, out)
+        print(f"{source.stem}: {out}")
 
 
 def render_extras(scratch):
@@ -195,8 +230,13 @@ def render_extras(scratch):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--import", dest="export", type=Path,
-                        help="an export to take the layers from first")
+                        help="an export to take the default's layers from first")
+    parser.add_argument("--alternates", action="store_true",
+                        help="draw only the alternates, which needs no Xcode")
     args = parser.parse_args()
+    if args.alternates:
+        render_alternates()
+        return
     if not ICTOOL.exists():
         sys.exit(f"Icon Composer's ictool not found at {ICTOOL}")
     if args.export:
@@ -209,12 +249,8 @@ def main():
     render(BASE, OUT / "nimbra-dark.png", SIZE, BODY, "Dark")
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)
-        for key in THEMES if args.export else []:
-            doc = scratch / f"{key}.icon"
-            alternate_document(doc, args.export / f"{key}.png")
-            render(doc, OUT / f"{key}.png", SIZE, BODY)
-            print(f"{key}: {OUT / f'{key}.png'}")
         render_extras(scratch)
+    render_alternates()
 
 
 if __name__ == "__main__":

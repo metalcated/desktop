@@ -1,0 +1,278 @@
+name: Fork release
+
+# This fork's Windows and Linux builds, for a release scripts/fork-release started. The Mac
+# app is not built here: it is signed on the maintainer's Mac, so its key never leaves it.
+#
+# On a version tag (v0.1.8801): builds the Windows installer and portable copy, and the Linux
+# AppImage and tarball for x86_64 and ARM, then adds them, their signed update feeds and their
+# checksums to the draft release, and publishes it. If a build fails, the draft stays a draft.
+#
+# Run by hand, on any branch, it builds the same and keeps the files with the run, and
+# publishes nothing: a check that a release would build.
+#
+# The original project's release workflows (macos.yml, windows.yml, linux.yml,
+# announce-release.yml) start on the same tags, on machines and with keys this fork doesn't
+# have: they are switched off in the repository's Actions settings. docs/fork-releases.md.
+#
+# The `release` environment, which only v* tags can use, holds UPDATE_KEY, the Ed25519 key
+# that signs the update feeds (its public half is UPDATE_KEY in src/update.rs). The repository
+# secret MICROSOFT_CLIENT_ID is the app's sign-in with Microsoft; no Google one is built in.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FEEDS: https://github.com/${{ github.repository }}/releases/latest/download
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        # PowerShell: in Git Bash, Git's own /usr/bin/link comes before MSVC's link.exe.
+        shell: pwsh
+    steps:
+      # The files as they are in the repo (LF): patches/gpui.patch applies to LF sources.
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make the patched GPUI
+        run: scripts/gpui-patch.sh sync
+        shell: bash
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      # OpenSSL is built from source (vendored-openssl): the MSVC tools and NASM.
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+      - uses: ilammy/setup-nasm@72793074d3c8cdda771dba85f6deafe00623038b # v1
+      - name: Test
+        run: cargo test --features vendored-openssl
+      - name: Build
+        run: cargo build --release --features vendored-openssl
+        env:
+          # The C runtime built in, so nimbra.exe needs no Visual C++ Redistributable.
+          RUSTFLAGS: -C target-feature=+crt-static
+          NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          NIMBRA_UPDATE_FEED: ${{ env.FEEDS }}/latest-windows.json
+      # The installer carries Microsoft's WebView2 setup for the few PCs without WebView2.
+      - name: Get the WebView2 setup
+        run: |
+          New-Item -ItemType Directory -Force target\installer-input | Out-Null
+          Copy-Item target\release\nimbra.exe target\installer-input\
+          Copy-Item target\release\nimbra-mcp.exe target\installer-input\
+          $setup = 'target\installer-input\MicrosoftEdgeWebview2Setup.exe'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+          $signature = Get-AuthenticodeSignature $setup
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            throw "The WebView2 setup is not signed by Microsoft: $($signature.Status) $($signature.SignerCertificate.Subject)"
+          }
+      - name: Build the installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\target\installer-input" windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "target\installer\Nimbra-Setup-$version.exe" out\setup.exe
+          Copy-Item target\release\nimbra.exe, target\release\nimbra-mcp.exe out\
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: out
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    name: Linux (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04, for glibc 2.35: it then runs on Debian 12 and Ubuntu 22.04 too.
+          - { runner: ubuntu-22.04, arch: x86_64 }
+          - { runner: ubuntu-22.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner has about 14 GB free; a release build with WPE WebKit needs more.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Install the build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git file binutils xz-utils \
+            build-essential pkg-config cmake clang perl libssl-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libx11-dev libx11-xcb-dev \
+            libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libvulkan-dev \
+            libfontconfig-dev libfreetype-dev \
+            libsoup-3.0-dev \
+            libdbus-1-dev libzstd-dev \
+            patchelf librsvg2-common glib-networking \
+            libepoxy0 libgcrypt20 libtasn1-6 libsqlite3-0 libwebp7 libwebpdemux2 libwebpmux3 \
+            liblcms2-2 libseccomp2 libgbm1 libdrm2 libegl1 libenchant-2-2 libatk1.0-0 \
+            libatk-bridge2.0-0 libharfbuzz0b libpng16-16 libexpat1
+      # WPE WebKit, which shows every email: the original project's build, checked by the
+      # SHA-256 in linux/wpe.lock (scripts/wpe-fetch.sh).
+      - name: Fetch WPE WebKit
+        run: |
+          dir="$(scripts/wpe-fetch.sh "$RUNNER_TEMP/wpewebkit")"
+          { echo "NIMBRA_WPE_DIR=$dir"; echo "PKG_CONFIG_PATH=$dir/lib/pkgconfig"; } >> "$GITHUB_ENV"
+      - name: Make the patched GPUI
+        run: scripts/gpui-patch.sh sync
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Test
+        run: cargo test
+        env:
+          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
+      - name: Build
+        run: cargo build --release
+        env:
+          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
+          NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          # The tarball and the AppImage read feeds of their own (src/update_linux.rs).
+          NIMBRA_UPDATE_FEED: ${{ env.FEEDS }}/latest.json
+      - name: Pack the tarball and the AppImage
+        run: |
+          scripts/bundle-linux.sh
+          scripts/appimage.sh
+        env:
+          NIMBRA_BINARY: target/release/nimbra
+          NIMBRA_TARBALL_ONLY: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: |
+            dist/nimbra-*-linux-*.tar.gz
+            dist/nimbra-*.AppImage
+            dist/nimbra-*.AppImage.zsync
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Add them to the release and publish it
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: built
+      # scripts/fork-release makes the draft right after it pushes the tag.
+      - name: Find the draft
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft ||
+            { echo "::error::No release for $TAG: scripts/fork-release makes it"; exit 1; }
+      - name: Name the files
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          name="$(sed -n 's/^FILE_NAME=//p' scripts/fork.env)"
+          lower="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+          # The installed app takes an update only from a file of the name it knows.
+          grep -qF "/v{version}/$name-Portable-{version}.zip" src/update_windows.rs &&
+            grep -qF "/v{version}/$lower-{version}-linux-{machine}.AppImage" src/update_linux.rs &&
+            grep -qF "\"$lower-{version}-linux-{machine}\"" src/update_linux.rs ||
+            { echo "::error::FILE_NAME in scripts/fork.env is not the name the app updates from"; exit 1; }
+          mkdir -p out zip
+          mv built/windows/setup.exe "out/$name-Setup-$version.exe"
+          # The portable copy: the two programs and an empty `portable` file, at the zip's top,
+          # which a portable copy updates from (src/update_windows.rs).
+          mv built/windows/nimbra.exe built/windows/nimbra-mcp.exe zip/
+          : > zip/portable
+          (cd zip && python3 -m zipfile -c "../out/$name-Portable-$version.zip" nimbra.exe nimbra-mcp.exe portable)
+          for arch in x86_64 aarch64; do
+            mv "built/linux-$arch/$lower-$version-linux-$arch".* out/
+          done
+          { echo "NAME=$name"; echo "LOWER=$lower"; echo "VERSION=$version"; } >> "$GITHUB_ENV"
+          ls -l out
+      # Each feed names its file, the file's SHA-256 and this fork's signature of a text that
+      # only fits that kind of file, machine and version (src/update_windows.rs,
+      # src/update_linux.rs).
+      - name: Sign the update feeds
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: |
+          set -euo pipefail
+          releases="https://github.com/$GITHUB_REPOSITORY/releases"
+          umask 077
+          key="$RUNNER_TEMP/update-key.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$UPDATE_KEY" > "$key"
+          # The key must be the one the app checks with, or no copy would take the update.
+          trusted="$(sed -n '/^const UPDATE_KEY: /,/^];/p' src/update.rs | grep -oE '0x[0-9a-f]{2}' | sed 's/0x//' | tr -d '\n')"
+          given="$(openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | xxd -p -c 64)"
+          [ "$trusted" = "$given" ] || { echo "::error::The UPDATE_KEY secret is not the key in src/update.rs"; exit 1; }
+          sha() { sha256sum "out/$1" | cut -d' ' -f1; }
+          # sign <file> <text, up to its version line>
+          sign() {
+            printf '%bversion=%s\nsha256=%s\n' "$2" "$VERSION" "$(sha "$1")" > "$RUNNER_TEMP/signed.txt"
+            openssl pkeyutl -sign -rawin -inkey "$key" -in "$RUNNER_TEMP/signed.txt" -out "$RUNNER_TEMP/signature.bin"
+            base64 -w0 "$RUNNER_TEMP/signature.bin"
+          }
+          # feed <feed> <file's end> <kind line>: one for each machine.
+          feed() {
+            local feed=$1 suffix=$2 kind=$3 machine file
+            for machine in x86_64 aarch64; do
+              file="$LOWER-$VERSION-linux-$machine$suffix"
+              jq -n --arg version "$VERSION" --arg url "$releases/download/$TAG/$file" \
+                --arg sha256 "$(sha "$file")" --arg notes "$releases/tag/$TAG" \
+                --arg signature "$(sign "$file" "nimbra-linux-update\n${kind}machine=$machine\n")" \
+                '{version: $version, url: $url, sha256: $sha256, notes: $notes, signature: $signature}' \
+                > "out/$feed-$machine.json"
+            done
+          }
+          setup="$NAME-Setup-$VERSION.exe"
+          zip="$NAME-Portable-$VERSION.zip"
+          jq -n --arg version "$VERSION" --arg notes "$releases/tag/$TAG" \
+            --arg url "$releases/download/$TAG/$setup" --arg sha256 "$(sha "$setup")" \
+            --arg signature "$(sign "$setup" 'nimbra-windows-update\n')" \
+            --arg zip_url "$releases/download/$TAG/$zip" --arg zip_sha256 "$(sha "$zip")" \
+            --arg zip_signature "$(sign "$zip" 'nimbra-windows-portable\n')" \
+            '{version: $version, url: $url, sha256: $sha256, notes: $notes, signature: $signature,
+              portable: {url: $zip_url, sha256: $zip_sha256, signature: $zip_signature}}' \
+            > out/latest-windows.json
+          feed latest-tarball .tar.gz ''
+          feed latest-appimage .AppImage 'kind=appimage\n'
+          cat out/latest-*.json
+      - name: Add them and publish
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D sums
+          # A second run doesn't list them twice.
+          grep -E '\.dmg$' sums/SHA256SUMS.txt > out/SHA256SUMS.txt
+          (cd out && sha256sum "$NAME"-* "$LOWER"-*) >> out/SHA256SUMS.txt
+          gh release upload "$TAG" out/* -R "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest

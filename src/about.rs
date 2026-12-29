@@ -4,9 +4,10 @@
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 /// Where the links in the panel go.
-const SOURCE: &str = "https://github.com/nimbra-mail/desktop";
-const LICENSE: &str = "https://github.com/nimbra-mail/desktop/blob/main/LICENSE";
-const CHANGELOG: &str = "https://github.com/nimbra-mail/desktop/blob/main/CHANGELOG.md";
+// This fork's own source, which the license asks a release to come with.
+const SOURCE: &str = "https://github.com/metalcated/desktop";
+const LICENSE: &str = "https://github.com/metalcated/desktop/blob/main/LICENSE";
+const CHANGELOG: &str = "https://github.com/metalcated/desktop/releases";
 
 /// The paragraph under the version, and the links after it (label, address).
 fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {

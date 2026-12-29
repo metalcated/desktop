@@ -411,6 +411,11 @@ mv "$top/RPMS/$ARCH/nimbra-$VERSION-1.$ARCH.rpm" "$rpm"
 echo "$rpm"
 }
 
+# NIMBRA_TARBALL_ONLY=1 stops here. The .deb and the .rpm add the original project's package
+# sources (nimbra.me), so this fork doesn't release them (docs/fork-releases.md).
+if [ "${NIMBRA_TARBALL_ONLY:-}" = 1 ]; then
+  exit 0
+fi
 if command -v dpkg-deb >/dev/null; then
   pack_deb
 else

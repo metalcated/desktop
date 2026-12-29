@@ -1,4 +1,7 @@
-//! Nimbra's own updates. A release build checks `nimbra.me/releases/latest.json` a minute
+//! Nimbra's own updates. This is a fork: its releases are on its own GitHub page, signed by
+//! its own team, and it never reads or installs the original project's (docs/fork-releases.md).
+//!
+//! A release build checks the newest release's `latest.json` a minute
 //! after it opens and then every few hours. When there is a newer version it downloads the
 //! disk image, checks it, and keeps the new Nimbra.app ready in its caches; the sidebar then
 //! offers a restart, and the new app takes the old one's place when Nimbra quits.
@@ -36,18 +39,14 @@ use std::time::Duration;
 use anyhow::{Context, Result, anyhow, bail};
 use sha2::{Digest, Sha256};
 
-/// Where release builds read the newest version from (set by `scripts/bundle-macos.sh`, and
-/// on Windows by the release build in `.github/workflows/windows.yml`).
+/// Where release builds read the newest version from (set by `scripts/fork-release`, and on
+/// Windows and Linux by `.github/workflows/fork-release.yml`).
 const FEED: Option<&str> = option_env!("NIMBRA_UPDATE_FEED");
-/// Only downloads from Nimbra's own GitHub releases are fetched.
-const DOWNLOADS: &str = "https://github.com/nimbra-mail/desktop/releases/download/";
-/// Where the releases were before the repo moved to the nimbra-mail organization. GitHub
-/// redirects it to `DOWNLOADS`, and 0.1.4 and older only accept it, so feeds keep using it
-/// until those versions are gone.
-const LEGACY_DOWNLOADS: &str = "https://github.com/luangjokaj/nimbra/releases/download/";
+/// Only downloads from this fork's own GitHub releases are fetched.
+const DOWNLOADS: &str = "https://github.com/metalcated/desktop/releases/download/";
 /// The signature an update must carry: Apple's Developer ID chain, this team's leaf.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-const REQUIREMENT: &str = "anchor apple generic and certificate leaf[subject.OU] = \"62TSR9B3L6\"";
+const REQUIREMENT: &str = "anchor apple generic and certificate leaf[subject.OU] = \"77Y6MT9465\"";
 /// A download (disk image, installer or tarball) bigger than this is not Nimbra.
 #[cfg(not(test))]
 const MAX_DOWNLOAD: u64 = 300 * 1024 * 1024;
@@ -59,7 +58,7 @@ const MAX_DOWNLOAD: u64 = 1024 * 1024;
 /// is for Apple silicon only, and the Intel build is its own (`Nimbra-Intel-<version>.dmg`).
 #[cfg(target_os = "macos")]
 const INTEL_FEED: &str =
-    "https://github.com/nimbra-mail/desktop/releases/latest/download/latest-intel.json";
+    "https://github.com/metalcated/desktop/releases/latest/download/latest-intel.json";
 
 /// The feed for this Mac: the Intel build reads its own, except under Rosetta. On an Apple
 /// silicon Mac (moved there with Migration Assistant, say) it moves to the main build.
@@ -90,10 +89,10 @@ fn translated() -> bool {
     found == 0 && value == 1
 }
 
-/// Where each version's release notes are: a page of its own, named by the version.
-const RELEASE_NOTES: &str = "https://nimbra.me/release-notes/";
+/// Where each version's release notes are: its release's own page, named by its tag.
+const RELEASE_NOTES: &str = "https://github.com/metalcated/desktop/releases/tag/v";
 
-/// The page of `version`'s release notes on the website (its number, without a "v").
+/// The page of `version`'s release notes (given with or without a "v").
 pub fn release_notes(version: &str) -> String {
     format!("{RELEASE_NOTES}{}", version.trim_start_matches('v'))
 }
@@ -113,7 +112,7 @@ pub fn first_run_after_update(last_run: &str, current: &str, used_before: bool) 
 pub const FIRST: Duration = Duration::from_secs(60);
 pub const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
-/// The newest release, as the website serves it.
+/// The newest release, as its feed describes it.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 pub struct Manifest {
     pub version: String,
@@ -217,7 +216,7 @@ pub fn enabled() -> bool {
 }
 
 /// Where a copy that can't update itself is sent for the newest version (Windows).
-pub const DOWNLOAD_PAGE: &str = "https://nimbra.me/downloads";
+pub const DOWNLOAD_PAGE: &str = "https://github.com/metalcated/desktop/releases/latest";
 
 /// What a check found.
 #[derive(Debug, Clone, PartialEq)]
@@ -309,10 +308,7 @@ fn checked(manifest: Manifest) -> Result<Manifest> {
     if !numbers {
         bail!("{}", t!("system-update-error-bad-version"));
     }
-    let ours = [DOWNLOADS, LEGACY_DOWNLOADS]
-        .iter()
-        .any(|base| manifest.url.starts_with(base));
-    if !ours || manifest.url.contains("..") {
+    if !manifest.url.starts_with(DOWNLOADS) || manifest.url.contains("..") {
         bail!("{}", t!("system-update-error-not-ours"));
     }
     if manifest.sha256.len() != 64 || !manifest.sha256.chars().all(|c| c.is_ascii_hexdigit()) {
@@ -683,14 +679,15 @@ use linux::fetch_and_unpack;
 #[cfg(target_os = "linux")]
 pub use linux::{bundle, install, install_on_quit, staged};
 
-/// The public half of Nimbra's update key (Ed25519), for Windows and the Linux tarball. Its
-/// private half signs each release in `.github/workflows/windows.yml` and `linux.yml` (the
-/// `NIMBRA_WINDOWS_UPDATE_KEY` secret); each system signs a text of its own (`nimbra-windows-
-/// update`, `nimbra-linux-update`), so one's signature never passes for the other's.
+/// The public half of this fork's update key (Ed25519), for Windows and the Linux tarball and
+/// AppImage. Its private half signs each release in `.github/workflows/fork-release.yml` (the
+/// `UPDATE_KEY` secret); each system signs a text of its own (`nimbra-windows-update`,
+/// `nimbra-linux-update`), so one's signature never passes for the other's. It is not the
+/// original project's key: what that signs is refused here.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 const UPDATE_KEY: [u8; 32] = [
-    0x41, 0xec, 0x2d, 0x10, 0x25, 0x77, 0x68, 0x93, 0xdd, 0x33, 0x60, 0xa5, 0xf0, 0xe9, 0x1f, 0x64,
-    0x53, 0x3b, 0x6e, 0xfd, 0xfb, 0x67, 0x91, 0x5b, 0x15, 0xe4, 0x48, 0xf7, 0x62, 0xf0, 0x9e, 0xa4,
+    0x35, 0x0d, 0x60, 0xa3, 0x74, 0xb9, 0xe5, 0xb6, 0xc4, 0x64, 0x23, 0xd4, 0x6f, 0x12, 0x3b, 0xb3,
+    0x50, 0x96, 0xce, 0xbe, 0xf6, 0xa6, 0x89, 0x7b, 0xa7, 0xe1, 0xa7, 0xf1, 0xbd, 0x56, 0xdb, 0xa9,
 ];
 
 /// Whether `signature` (base64) is `key`'s Ed25519 signature of `message`.
@@ -721,7 +718,7 @@ mod tests {
             version: version.into(),
             url: url.into(),
             sha256: sha.into(),
-            notes: "https://github.com/nimbra-mail/desktop/releases/tag/v0.1.1".into(),
+            notes: "https://github.com/metalcated/desktop/releases/tag/v0.1.1".into(),
             signature: String::new(),
             portable: None,
         }
@@ -730,15 +727,15 @@ mod tests {
     /// A feed as the Windows release writes it, with or without the portable zip.
     fn windows_feed(with_zip: bool) -> String {
         let zip = r#", "portable": {
-            "url": "https://github.com/nimbra-mail/desktop/releases/download/v0.2.0/Nimbra-Portable-0.2.0.zip",
+            "url": "https://github.com/metalcated/desktop/releases/download/v0.2.0/Nimbra-Portable-0.2.0.zip",
             "sha256": "ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
             "signature": "c2lnbmVk"
         }"#;
         format!(
             r#"{{"version": "0.2.0",
-            "url": "https://github.com/nimbra-mail/desktop/releases/download/v0.2.0/Nimbra-Setup-0.2.0.exe",
+            "url": "https://github.com/metalcated/desktop/releases/download/v0.2.0/Nimbra-Setup-0.2.0.exe",
             "sha256": "{SHA}",
-            "notes": "https://github.com/nimbra-mail/desktop/releases/tag/v0.2.0",
+            "notes": "https://github.com/metalcated/desktop/releases/tag/v0.2.0",
             "signature": "aW5zdGFsbGVy"{}}}"#,
             if with_zip { zip } else { "" }
         )
@@ -871,11 +868,11 @@ mod tests {
         assert!(!first_run_after_update("", "0.1.4", false));
         assert_eq!(
             release_notes("0.1.3"),
-            "https://nimbra.me/release-notes/0.1.3"
+            "https://github.com/metalcated/desktop/releases/tag/v0.1.3"
         );
         assert_eq!(
             release_notes("v0.1.3"),
-            "https://nimbra.me/release-notes/0.1.3"
+            "https://github.com/metalcated/desktop/releases/tag/v0.1.3"
         );
     }
 
@@ -893,15 +890,15 @@ mod tests {
     fn only_nimbras_own_releases_are_fetched() {
         let good = format!("{DOWNLOADS}v0.1.1/Nimbra-0.1.1.dmg");
         assert!(checked(manifest("0.1.1", &good, SHA)).is_ok());
-        let legacy = format!("{LEGACY_DOWNLOADS}v0.1.1/Nimbra-0.1.1.dmg");
-        assert!(checked(manifest("0.1.1", &legacy, SHA)).is_ok());
         for url in [
             "https://example.com/Nimbra.dmg",
-            "http://github.com/nimbra-mail/desktop/releases/download/v0.1.1/Nimbra.dmg",
-            "http://github.com/luangjokaj/nimbra/releases/download/v0.1.1/Nimbra.dmg",
-            "https://github.com/nimbra-mail/desktop-x/releases/download/v0.1.1/Nimbra.dmg",
-            "https://github.com/someone/nimbra/releases/download/v0.1.1/Nimbra.dmg",
-            "https://github.com/nimbra-mail/desktop/releases/download/../../x/Nimbra.dmg",
+            "http://github.com/metalcated/desktop/releases/download/v0.1.1/Nimbra.dmg",
+            "https://github.com/metalcated/desktop-x/releases/download/v0.1.1/Nimbra.dmg",
+            "https://github.com/someone/desktop/releases/download/v0.1.1/Nimbra.dmg",
+            "https://github.com/metalcated/desktop/releases/download/../../x/Nimbra.dmg",
+            // The original project's: an update from there would replace the fork.
+            "https://github.com/nimbra-mail/desktop/releases/download/v0.1.1/Nimbra.dmg",
+            "https://github.com/luangjokaj/nimbra/releases/download/v0.1.1/Nimbra.dmg",
         ] {
             assert!(checked(manifest("0.1.1", url, SHA)).is_err(), "{url}");
         }
@@ -975,49 +972,59 @@ mod tests {
         assert_eq!(error, t!("system-update-error-too-large").to_string());
     }
 
-    /// Nimbra's real update key against real releases (0.1.79's `latest-windows.json`,
-    /// `latest-tarball-x86_64.json` and `latest-appimage-x86_64.json`): each signature passes
-    /// for its own text, and fails with one byte of it flipped or for another version, so a
-    /// verifier that takes every signature, or none of Nimbra's, can never ship.
+    /// The fork's real update key, by signatures its private half made for version 0.0.0 of a
+    /// file with checksum SHA: each passes for its own text, and fails with one byte of it
+    /// flipped or for another version, so a verifier that takes every signature, or none of
+    /// the fork's, can never ship. One the original project made for its own release fails.
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     #[test]
-    fn nimbras_released_signatures_pass_with_its_key_and_altered_ones_do_not() {
+    fn the_forks_signatures_pass_with_its_key_and_altered_or_foreign_ones_do_not() {
         use base64::Engine as _;
         let b64 = base64::engine::general_purpose::STANDARD;
+        let foreign = concat!(
+            "XNG/lpr6WA2060nUroimHkMTNGMgZmtFUj1m5kNw52m8B8",
+            "9lXigtIpJDzP8N0nh54fZuaZ/K+D9+B0Pyn40gAA=="
+        );
+        let theirs = "nimbra-windows-update\nversion=0.1.79\nsha256=9bc64ff7e75dbc4ed389ae9a23a05573b365501b3e12b1a0e3c319615503091d\n";
+        assert!(!signed_with(&UPDATE_KEY, theirs, foreign));
         let releases = [
             (
                 "nimbra-windows-update\n",
-                "9bc64ff7e75dbc4ed389ae9a23a05573b365501b3e12b1a0e3c319615503091d",
                 concat!(
-                    "XNG/lpr6WA2060nUroimHkMTNGMgZmtFUj1m5kNw52m8B8",
-                    "9lXigtIpJDzP8N0nh54fZuaZ/K+D9+B0Pyn40gAA=="
+                    "rolRNdG5UWuLAfn1pJneDW8azYoCJuaHQ+BXv2S3qnC3ml",
+                    "ZvKTTE79lGGyAu4t0Y3rk/7TUwXr4pKSpMwASRCg=="
+                ),
+            ),
+            (
+                "nimbra-windows-portable\n",
+                concat!(
+                    "FnicDoO7aZ5PsddL9jwubH/Our2l+HN8p/ipifIp62wnQo",
+                    "t3djmy2lL6QaEy5dTolMHKhFSbJ1RPT21qWz9cAw=="
                 ),
             ),
             (
                 "nimbra-linux-update\nmachine=x86_64\n",
-                "67368ae2c9dbd4fadde831c0a54edc894f22e37b2e78cecf4108a5170530c4b4",
                 concat!(
-                    "7skYoJyO94F820BqAjQq91RhZ1mIz3WKkYo+5KfcjSE7kf",
-                    "BA1WSrWFp2TCnShyYHPp1Pm+GYagybM1GQ0ESTBQ=="
+                    "dY/HWSTbLDpmySUNjZcD8FE3gefzQw6ms/uic5ePn12XkfB",
+                    "ukU897OxWGQd+kwkRQ0iWVnU62apVYVtWecbYDg=="
                 ),
             ),
             (
                 "nimbra-linux-update\nkind=appimage\nmachine=x86_64\n",
-                "a28ccb2cb85aaa59f29c3d7d50012e04077dc12b32b30c0453d3d1a461613447",
                 concat!(
-                    "YAifXlr+RInWzS2f+MSCkoW98IahX+MCx689IaVAg7ej9B",
-                    "fT4uLXXp1Kagr6lE9dD4fVagoxTJEOdXjoOSQrAA=="
+                    "VeE39vOTDruNp3LJFPbgsoq7Ha2nfdRRYY2COk5l9iPxE1U",
+                    "GFj7NnaDdcesmvus4YemAMErRG+bqQ/dZPXgkAA=="
                 ),
             ),
         ];
-        for (header, sha, signature) in releases {
-            let text = |version: &str| format!("{header}version={version}\nsha256={sha}\n");
-            assert!(signed_with(&UPDATE_KEY, &text("0.1.79"), signature));
-            assert!(!signed_with(&UPDATE_KEY, &text("0.1.80"), signature));
+        for (header, signature) in releases {
+            let text = |version: &str| format!("{header}version={version}\nsha256={SHA}\n");
+            assert!(signed_with(&UPDATE_KEY, &text("0.0.0"), signature));
+            assert!(!signed_with(&UPDATE_KEY, &text("0.0.1"), signature));
             let mut flipped = b64.decode(signature).unwrap();
             flipped[0] ^= 1;
             let flipped = b64.encode(flipped);
-            assert!(!signed_with(&UPDATE_KEY, &text("0.1.79"), &flipped));
+            assert!(!signed_with(&UPDATE_KEY, &text("0.0.0"), &flipped));
         }
     }
 }

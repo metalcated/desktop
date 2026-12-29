@@ -166,7 +166,7 @@ appimage="$DIST/$name"
 rm -f "$name.zsync"
 VERSION="$VERSION" "$tools/appimagetool-$APPIMAGETOOL-$ARCH.AppImage" --no-appstream --comp zstd \
   --runtime-file "$tools/runtime-$RUNTIME-$ARCH" \
-  --updateinformation "gh-releases-zsync|nimbra-mail|desktop|latest|nimbra-*-linux-$ARCH.AppImage.zsync" \
+  --updateinformation "gh-releases-zsync|metalcated|desktop|latest|nimbra-*-linux-$ARCH.AppImage.zsync" \
   "$app" "$appimage"
 mv "$name.zsync" "$appimage.zsync"
 echo "$appimage"

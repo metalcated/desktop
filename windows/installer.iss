@@ -20,9 +20,10 @@ AppId={{EA2C3455-42BF-4AAB-B57E-AB229B114049}
 AppName=Nimbra
 AppVersion={#AppVersion}
 AppVerName=Nimbra {#AppVersion}
-AppPublisher=Nimbra
-AppPublisherURL=https://nimbra.me
-AppSupportURL=https://nimbra.me
+; This fork, not the original project.
+AppPublisher=metalcated (fork of Nimbra)
+AppPublisherURL=https://github.com/metalcated/desktop
+AppSupportURL=https://github.com/metalcated/desktop
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName=Nimbra
 VersionInfoDescription=Nimbra Setup

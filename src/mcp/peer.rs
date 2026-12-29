@@ -122,9 +122,9 @@ mod unix {
     }
 }
 
-/// Nimbra's team at Apple: the app and its helper are signed by it.
+/// This fork's team at Apple: the app and its helper are signed by it.
 #[cfg(target_os = "macos")]
-const TEAM: &str = "62TSR9B3L6";
+const TEAM: &str = "77Y6MT9465";
 
 /// The assistants' helper, as its signature names it.
 #[cfg(target_os = "macos")]

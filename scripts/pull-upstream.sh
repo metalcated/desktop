@@ -31,7 +31,9 @@ if [ -n "$wanted" ]; then
   tag="$wanted"
   git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || die "upstream has no release $tag"
 else
-  tag="$(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+(\.[0-9]+)*$' | sed -n 1p || true)"
+  # Asked of upstream itself: the fork's own releases (v0.1.8801) are v* tags here too, and
+  # would pass for newer ones.
+  tag="$(git ls-remote --tags --refs upstream 'v*' | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+(\.[0-9]+)*$' | sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1 || true)"
   [ -n "$tag" ] || die "upstream has no releases"
 fi
 

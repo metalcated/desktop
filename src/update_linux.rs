@@ -54,7 +54,7 @@ const ONLY_TRUSTED: u64 = 1 << 1;
 const EXIT_SUCCESS: u32 = 1;
 
 /// Where the tarball's feeds are: each release's own, for each machine, from the newest.
-const TARBALL_FEEDS: &str = "https://github.com/nimbra-mail/desktop/releases/latest/download/";
+const TARBALL_FEEDS: &str = "https://github.com/metalcated/desktop/releases/latest/download/";
 /// In the update folder: the checked binary and its WPE WebKit (as in the tarball, under
 /// `bin` and `lib`), or the AppImage, and the file with its version.
 const BINARY: &str = "bin/nimbra";
@@ -911,7 +911,7 @@ mod tests {
         let feed = feed("https://nimbra.me/latest.json", &folder.join("nimbra"));
         let name = format!("latest-tarball-{}.json", std::env::consts::ARCH);
         assert_eq!(feed, format!("{TARBALL_FEEDS}{name}"));
-        let workflow = include_str!("../.github/workflows/linux.yml");
+        let workflow = include_str!("../.github/workflows/fork-release.yml");
         assert!(workflow.contains("feed latest-tarball .tar.gz"));
         assert!(!workflow.contains("latest-linux-x86_64.json"));
         let _ = std::fs::remove_dir_all(&folder);

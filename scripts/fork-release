@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# Releases this fork's desktop app: scripts/fork-release [<version>] [--dry-run] [--mac-only]
+#                                                         [--skip-intel] [--skip-tests]
+#
+# Without a version it takes the next one: the Nimbra release this fork is on, and two digits
+# of the fork's own. On Nimbra 0.1.88 the first is 0.1.8801, then 0.1.8802; on 0.1.89, 0.1.8901.
+#
+# In order, stopping at the first problem:
+#   1. checks: on an up-to-date, clean main, the version new, notes written under Unreleased
+#      in CHANGELOG-FORK.md, the Developer ID and the notary sign-in there
+#   2. the tests
+#   3. builds the Mac app for Apple silicon and for Intel, signs, notarizes and staples both
+#      and their disk images
+#   4. commits the notes on main; commits the version beside main and tags that v<version>,
+#      so main keeps Nimbra's version and the next pull from Nimbra has nothing to settle
+#   5. makes the GitHub release, as a draft, with the disk images and the Mac's update feeds
+#   6. the tag starts .github/workflows/fork-release.yml, which builds Windows and Linux, adds
+#      them and publishes the release
+#
+# --dry-run stops after 3: nothing is committed, tagged or sent to GitHub; dist/ has the disk
+# images. --mac-only publishes with the Mac's files alone, for while GitHub Actions is off.
+#
+# scripts/release, the original project's command, is not for this fork.
+# docs/fork-releases.md has the one-time setup.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+fail() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+
+VERSION=""
+DRY_RUN=0
+MAC_ONLY=0
+SKIP_INTEL=0
+SKIP_TESTS=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY_RUN=1 ;;
+    --mac-only) MAC_ONLY=1 ;;
+    --skip-intel) SKIP_INTEL=1 ;;
+    --skip-tests) SKIP_TESTS=1 ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) fail "Unknown option: $arg" ;;
+    *) [ -z "$VERSION" ] || fail "One version only."; VERSION="$arg" ;;
+  esac
+done
+
+value() { sed -n "s/^$1=//p" scripts/fork.env; }
+APP_NAME="$(value APP_NAME)"
+REPO="$(value FORK_REPO)"
+TEAM="$(value FORK_TEAM)"
+FILE_NAME="$(value FILE_NAME)"
+[ -n "$APP_NAME" ] && [ -n "$FILE_NAME" ] && [ -n "$REPO" ] && [ -n "$TEAM" ] || fail "scripts/fork.env is missing a line."
+NOTES=CHANGELOG-FORK.md
+
+# 1. Checks.
+say "Checking"
+[ "$(uname)" = Darwin ] || fail "The Mac app is built, signed and notarized on a Mac."
+[ "$(git branch --show-current)" = main ] || fail "Release from main."
+[ -z "$(git status --porcelain --untracked-files=no)" ] || fail "Commit your changes first."
+git fetch --quiet origin main
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main differs from origin/main: pull or push first."
+
+NEXT="$(python3 scripts/fork-version.py "$REPO" $VERSION)" || exit 1
+VERSION="$NEXT"
+TAG="v$VERSION"
+grep -q "^## \[Unreleased\]" "$NOTES" || fail "$NOTES has no Unreleased section."
+
+IDENTITY="$(security find-identity -v -p codesigning | sed -n "s/.*\"\(Developer ID Application: [^\"]*($TEAM)\)\".*/\1/p" | head -1)"
+[ -n "$IDENTITY" ] || fail "No Developer ID Application certificate for team $TEAM in the keychain."
+export NIMBRA_SIGN_IDENTITY="$IDENTITY"
+
+# How to sign in to Apple's notary: an App Store Connect key, by the names in release.env
+# (docs/fork-releases.md), or the notarytool profile it names.
+RELEASE_ENV="$HOME/.config/nimbra/release.env"
+if [ -f "$RELEASE_ENV" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$RELEASE_ENV"
+  set +a
+fi
+if [ -n "${NIMBRA_NOTARY_KEY:-}" ]; then
+  [ -f "$NIMBRA_NOTARY_KEY" ] || fail "No App Store Connect key at $NIMBRA_NOTARY_KEY."
+  NOTARY=(--key "$NIMBRA_NOTARY_KEY" --key-id "${NIMBRA_NOTARY_KEY_ID:-}" --issuer "${NIMBRA_NOTARY_ISSUER:-}")
+else
+  NOTARY=(--keychain-profile "${NIMBRA_NOTARY_PROFILE:-nimbra}")
+fi
+xcrun notarytool history "${NOTARY[@]}" >/dev/null 2>&1 \
+  || fail "Apple's notary doesn't take the sign-in (docs/fork-releases.md, One-time setup)."
+if [ "$DRY_RUN" = 0 ]; then
+  gh auth status >/dev/null 2>&1 || fail "Sign in to GitHub first: gh auth login"
+fi
+
+# The Microsoft sign-in is built in, so accounts can be added on any Mac. There is no Google
+# one: Gmail takes an app password.
+OAUTH_ENV="$HOME/.config/nimbra/oauth.env"
+if [ -z "${NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID:-}" ] && [ -f "$OAUTH_ENV" ]; then
+  NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID="$(sed -n 's/^[[:space:]]*NIMBRA_MICROSOFT_CLIENT_ID[[:space:]]*=[[:space:]]*//p' "$OAUTH_ENV" | head -1 | tr -d '"')"
+fi
+[ -n "${NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID:-}" ] || fail "NIMBRA_MICROSOFT_CLIENT_ID is not in $OAUTH_ENV."
+export NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID
+# Never NIMBRA_RELEASE=1 (scripts/bundle-macos.sh): it takes the original project's updates.
+unset NIMBRA_RELEASE
+export NIMBRA_UPDATE_FEED="https://github.com/$REPO/releases/latest/download/latest.json"
+echo "Releasing $APP_NAME $VERSION from $(git rev-parse --short HEAD), signed as $IDENTITY"
+
+# The version and the notes, in the working copy only until step 4. Any stop puts them back.
+RESTORE=1
+restore() {
+  if [ "$RESTORE" = 1 ]; then
+    git checkout --quiet -- Cargo.toml Cargo.lock "$NOTES"
+  fi
+}
+trap restore EXIT
+python3 - "$VERSION" "$NOTES" <<'PY'
+import datetime, re, sys
+version, notes = sys.argv[1:3]
+text = open("Cargo.toml").read()
+open("Cargo.toml", "w").write(re.sub(r'(?m)^version = "[^"]*"', f'version = "{version}"', text, count=1))
+text = open(notes).read()
+today = datetime.date.today().isoformat()
+head, _, rest = text.partition("## [Unreleased]\n")
+if not re.split(r"(?m)^## \[", rest)[0].strip():
+    sys.exit(f"{notes} has nothing under Unreleased: say what is new first.")
+open(notes, "w").write(f"{head}## [Unreleased]\n\n## [{version}] - {today}\n{rest}")
+PY
+scripts/gpui-patch.sh sync
+cargo metadata --format-version 1 >/dev/null
+
+# 2. The tests: with GitHub Actions running releases only, nothing else has run them.
+if [ "$SKIP_TESTS" = 0 ]; then
+  say "Testing"
+  cargo test
+fi
+
+# 3. The Mac app.
+mkdir -p dist
+manifest() {
+  python3 - "$VERSION" "$TAG" "$REPO" "$1" <<'PY'
+import hashlib, json, os, sys
+version, tag, repo, path = sys.argv[1:5]
+base = f"https://github.com/{repo}/releases"
+print(json.dumps({
+    "version": version,
+    "url": f"{base}/download/{tag}/{os.path.basename(path)}",
+    "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),
+    "notes": f"{base}/tag/{tag}",
+}, indent=2))
+PY
+}
+# disk_image <target, empty for this Mac's> <architecture> <file>
+disk_image() {
+  local target="$1" want="$2" dmg="$3" app bin have
+  if [ -n "$target" ]; then app="target/bundle-$target/Nimbra.app"; else app=target/bundle/Nimbra.app; fi
+  NIMBRA_MAC_TARGET="$target" scripts/bundle-macos.sh
+  for bin in nimbra nimbra-mcp; do
+    have="$(lipo -archs "$app/Contents/MacOS/$bin")"
+    [ "$have" = "$want" ] || fail "$bin in $app is for $have, not $want."
+  done
+  grep -qa "$NIMBRA_UPDATE_FEED" "$app/Contents/MacOS/nimbra" || fail "The build doesn't have this fork's update feed."
+  ! grep -qa "nimbra.me/releases/latest" "$app/Contents/MacOS/nimbra" || fail "The build has the original project's update feed."
+  scripts/notarize-macos.sh "$app"
+  scripts/dmg-macos.sh "$app" "$dmg"
+  scripts/sign-macos.sh "$dmg"
+  scripts/notarize-macos.sh "$dmg"
+  spctl --assess --type execute "$app"
+  spctl --assess --type open --context context:primary-signature "$dmg"
+  echo "Ready: $dmg"
+}
+say "Building the Mac app"
+[ "$(uname -m)" = arm64 ] || fail "Build on an Apple silicon Mac."
+DMG="dist/$FILE_NAME-$VERSION.dmg"
+disk_image "" arm64 "$DMG"
+manifest "$DMG" > dist/latest.json
+ASSETS=("$DMG")
+FEEDS=(dist/latest.json)
+if [ "$SKIP_INTEL" = 0 ]; then
+  say "Building the Mac app for Intel"
+  INTEL="dist/$FILE_NAME-Intel-$VERSION.dmg"
+  disk_image x86_64-apple-darwin x86_64 "$INTEL"
+  manifest "$INTEL" > dist/latest-intel.json
+  ASSETS+=("$INTEL")
+  FEEDS+=(dist/latest-intel.json)
+fi
+: > dist/SHA256SUMS.txt
+for file in "${ASSETS[@]}"; do
+  (cd dist && shasum -a 256 "$(basename "$file")") >> dist/SHA256SUMS.txt
+done
+python3 scripts/fork-notes.py "$VERSION" > dist/notes.md
+
+if [ "$DRY_RUN" = 1 ]; then
+  say "Dry run: nothing committed, tagged or published"
+  ls -1 "${ASSETS[@]}"
+  exit 0
+fi
+
+# 4. The notes on main, the version on a commit of its own beside it.
+say "Tagging $TAG"
+RESTORE=0
+git add "$NOTES"
+git commit --quiet -m "chore(release): notes for $VERSION"
+git checkout --quiet --detach
+git add Cargo.toml Cargo.lock
+git commit --quiet -m "chore(release): $VERSION"
+git tag -a "$TAG" -m "$APP_NAME $VERSION"
+git checkout --quiet main
+
+# 5. The draft goes first, so the workflow the tag starts finds it.
+git push --quiet origin main
+say "Making the release"
+git push --quiet origin "$TAG"
+gh release create "$TAG" "${ASSETS[@]}" "${FEEDS[@]}" dist/SHA256SUMS.txt -R "$REPO" \
+  --title "$APP_NAME $VERSION" --notes-file dist/notes.md --verify-tag --draft
+if [ "$MAC_ONLY" = 1 ]; then
+  gh release edit "$TAG" -R "$REPO" --draft=false --latest
+  say "Released $APP_NAME $VERSION, for the Mac only"
+  echo "https://github.com/$REPO/releases/tag/$TAG"
+  exit 0
+fi
+say "The Mac files are in the draft. GitHub is building Windows and Linux"
+echo "It publishes the release itself when they are in, in about an hour:"
+echo "  https://github.com/$REPO/actions/workflows/fork-release.yml"
+echo "If they fail, publish with the Mac's files alone:"
+echo "  gh release edit $TAG -R $REPO --draft=false --latest"

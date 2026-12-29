@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::settings::{AccountRef, CategoryStyle, Settings};
+use nimbra_core::sorting::{Category, Rules};
 
 /// The tabs, in the order shown.
 pub(super) const TABS: [View; 2] = [View::Priority, View::Other];
@@ -53,6 +54,15 @@ pub(super) fn starts_as(settings: &Settings, account: &str, view: View) -> View 
         as_every(View::Priority, view)
     } else {
         opens_as(settings, account, view)
+    }
+}
+
+/// The category a sender's mail is put in to show in this tab from now on, as a message's
+/// "Always show in…" does (`menus::menu_categories`).
+fn category_in(tab: View) -> Category {
+    match tab {
+        View::Other => Category::Forums,
+        _ => Category::Updates,
     }
 }
 
@@ -184,6 +194,118 @@ impl Nimbra {
             .map(|a| a.id.clone())
             .collect();
         self.inbox_categories_changed(&ids, cx);
+    }
+
+    /// The same for one account: its own switch, under that one
+    /// (`Settings::set_account_focused`).
+    pub(super) fn set_account_focused(&mut self, id: &str, on: bool, cx: &mut Context<Self>) {
+        self.settings.set_account_focused(id, on);
+        self.save_settings(cx);
+        self.inbox_categories_changed(&[id.to_string()], cx);
+    }
+
+    /// Settings › Appearance › Focused Inbox: how strict Focused is and what goes to Other
+    /// (`Settings::inbox_sorting`), for every account divided so. Their kept mail is sorted
+    /// again at once, and what is on screen with it.
+    pub(super) fn change_sorting(
+        &mut self,
+        change: impl FnOnce(&mut Rules),
+        cx: &mut Context<Self>,
+    ) {
+        let before = self.settings.inbox_sorting;
+        change(&mut self.settings.inbox_sorting);
+        if self.settings.inbox_sorting == before {
+            return;
+        }
+        self.save_settings(cx);
+        self.rules_changed(cx);
+    }
+
+    /// The rules the inboxes are sorted by changed (`Settings::inbox_sorting`), here or in
+    /// settings brought in from a file.
+    pub(super) fn rules_changed(&mut self, cx: &mut Context<Self>) {
+        let ids: Vec<String> = self
+            .settings
+            .accounts
+            .iter()
+            .map(|a| a.id.clone())
+            .collect();
+        for id in &ids {
+            self.sorting_changed(id);
+        }
+        self.sort_kept_again(ids, cx);
+        cx.notify();
+    }
+
+    /// Sorts these accounts' kept inbox again (`mailstore::sort_again`), then shows it as it
+    /// is. Of changes made quickly one after the other, the list waits for the last.
+    pub(super) fn sort_kept_again(&mut self, ids: Vec<String>, cx: &mut Context<Self>) {
+        if self.is_demo() {
+            return;
+        }
+        self.sortings += 1;
+        let sorting = self.sortings;
+        let kept: Vec<_> = ids
+            .iter()
+            .filter_map(|id| Some((self.client_for(Some(id))?, self.db_of(id)?)))
+            .collect();
+        cx.spawn(async move |this, cx| {
+            cx.background_spawn(async move {
+                let began = std::time::Instant::now();
+                let mut moved = 0;
+                for (client, db) in kept {
+                    match nimbra_core::mailstore::sort_again(&*client, &db) {
+                        Ok(threads) => moved += threads.len(),
+                        // The next check does it, when this could not.
+                        Err(error) => {
+                            eprintln!("nimbra: the kept inbox was not sorted again: {error:#}")
+                        }
+                    }
+                }
+                let took = began.elapsed().as_millis();
+                eprintln!("nimbra: inbox sorted again, {moved} threads moved in {took} ms");
+            })
+            .await;
+            this.update(cx, |this, cx| {
+                if this.sortings == sorting {
+                    this.show_stored_again(cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// The accounts divided into Focused and Other, whose senders can be put in one of them
+    /// (`gmail_sorting::sorts`).
+    pub(super) fn focused_accounts(&self) -> impl Iterator<Item = &AccountRef> {
+        self.settings.on_accounts().filter(|account| {
+            self.settings.categories(account) == CategoryStyle::ImportantOther
+                && crate::gmail_sorting::sorts(&self.settings, account)
+        })
+    }
+
+    /// Puts a sender's mail in a tab from now on (`None`: back to where their mail says), in
+    /// one account, as the settings' list of them does.
+    pub(super) fn choose_sender(
+        &mut self,
+        account: String,
+        address: String,
+        tab: Option<View>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(client) = self.client_for(Some(&account)) else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            cx.background_spawn(async move {
+                client.choose_category(&address, tab.map(category_in));
+            })
+            .await;
+            this.update(cx, |this, cx| this.sort_kept_again(vec![account], cx))
+                .ok();
+        })
+        .detach();
     }
 
     /// The inbox categories of these accounts changed: their connections sort their inbox,
@@ -527,14 +649,17 @@ impl Nimbra {
 
     /// Puts all mail of these threads' senders in `tab`, now and from now on.
     pub(super) fn always_show_in(&mut self, rows: &[usize], tab: View, cx: &mut Context<Self>) {
-        use nimbra_core::sorting::Category;
-        // As a message's "Always show in…" (`menus::menu_categories`).
-        let category = match tab {
-            View::Other => Category::Forums,
-            _ => Category::Updates,
-        };
+        let category = category_in(tab);
+        let mut accounts: Vec<String> = Vec::new();
         let mut senders: Vec<(mail::Person, Arc<mail::Client>)> = Vec::new();
-        for (sender, client, _) in rows.iter().filter_map(|&row| self.focus_sender(row)) {
+        for &row in rows {
+            let Some((sender, client, _)) = self.focus_sender(row) else {
+                continue;
+            };
+            let account = self.account_of(&self.mails[row]);
+            if !accounts.iter().any(|a| a == account) {
+                accounts.push(account.to_string());
+            }
             let same = |(known, on): &(mail::Person, Arc<mail::Client>)| {
                 known.address.eq_ignore_ascii_case(&sender.address) && Arc::ptr_eq(on, &client)
             };
@@ -559,7 +684,7 @@ impl Nimbra {
             })
             .await;
             this.update(cx, |this, cx| {
-                this.reload(cx);
+                this.sort_kept_again(accounts, cx);
                 // Still said once the list is in again, without their mail.
                 this.tell(said);
                 cx.notify();

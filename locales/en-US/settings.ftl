@@ -306,15 +306,46 @@ settings-scrollbars = Show scroll bars
 settings-scrollbars-detail = A bar beside every list and email that scrolls, to see where you are and drag to move.
 settings-app-icon = App Icon
 settings-inbox-type = Inbox Type
-# An account's inbox categories (Accounts › an account): none, People / Notifications / Newsletters, or Focused / Other.
+# An account's inbox categories (Accounts › an account): none, or People / Notifications / Newsletters. The last one says that its inbox is split into Focused and Other, beside a button to where that is set.
 settings-inbox-categories-off = Off
 settings-inbox-categories-categories = Categories
-settings-inbox-categories-important-other = Focused & Other
+settings-inbox-categories-important-other = Focused and Other
 settings-inbox-default = Default
 settings-inbox-starred-first = Starred first
-# A switch for every account at once, under the pictures of the Inbox Type. An account's own page can still say otherwise.
-settings-focused-inbox = Focused inbox
-settings-focused-inbox-detail = Splits every inbox into two tabs: Focused for people and mail about you, Other for newsletters, offers and mailing lists.
+# The one place for Focused and Other: a switch for every account at once, and under it one for each account.
+settings-focused-group = Focused Inbox
+settings-focused-inbox = Focused and Other tabs
+settings-focused-inbox-detail = Splits the inbox in two: Focused for people and mail about you, Other for newsletters, offers and mailing lists.
+# Under the switches, once an inbox is split: how strict Focused is, and what the one picked does.
+settings-focus-strength = How strict Focused is
+settings-focus-strength-detail = How much goes to Other, and how little stays in Focused.
+settings-focus-relaxed = Relaxed
+settings-focus-balanced = Balanced
+settings-focus-strict = Strict
+settings-focus-relaxed-does = Only what is plainly sent in bulk goes to Other, and nothing from people you've written to.
+settings-focus-balanced-does = Mail from people and mail about you stays in Focused. What is sent in bulk goes to Other.
+settings-focus-strict-does = Focused keeps people you've written to or work with, sign-in codes and alerts. Everyone else goes to Other, also someone who writes for the first time.
+# A group of switches: the kinds of mail that go to the Other tab.
+settings-goes-to-other = What Goes to Other
+settings-other-newsletters = Newsletters
+settings-other-newsletters-detail = Issues and digests you subscribed to.
+settings-other-promotions = Promotions
+settings-other-promotions-detail = Sales, offers and other marketing.
+settings-other-lists = Mailing lists
+settings-other-lists-detail = Group discussions, and what services send about a project.
+settings-other-receipts = Receipts and orders
+settings-other-receipts-detail = Receipts, orders and deliveries. One that needs you, such as a failed payment, stays in Focused.
+settings-focus-gmail = In Gmail accounts, Gmail's own categories decide what goes to Other. These choices are for your other accounts.
+# The senders whose mail always shows in one tab, whatever it is: each with a button for the other tab, and Remove.
+settings-focus-senders = Senders You Chose
+settings-focus-senders-detail = Their mail always shows in the tab you chose, whatever the choices above say. Remove one and its mail is sorted like any other.
+settings-focus-senders-none = No senders yet
+settings-focus-senders-how = To add one, right-click a message in the list and pick Always show in Focused or Always show in Other.
+settings-focus-senders-in-focused = Always in Focused
+settings-focus-senders-in-other = Always in Other
+settings-focus-senders-to-focused = Move to Focused
+settings-focus-senders-to-other = Move to Other
+settings-focus-senders-remove = Remove
 settings-reading-pane = Reading Pane
 settings-pane-right = Right of list
 settings-pane-no-split = No split
@@ -940,7 +971,9 @@ settings-account-avatar-color = Avatar color
 settings-account-avatar-color-detail = Behind your initials wherever there is no photo, on your mail too.
 # A picker on each account's page. Gmail's categories are its own; another account's inbox is sorted on this device.
 settings-inbox-categories = Inbox categories
-settings-inbox-categories-detail = Categories (People, Notifications, Newsletters) or Focused and Other. Focused inbox, in Appearance, sets it for every account.
+settings-inbox-categories-detail = Lists of their own for People, Notifications and Newsletters. The Focused and Other tabs are turned on in Appearance, for all accounts or one.
+settings-inbox-categories-elsewhere = The Focused and Other tabs are set in Appearance, for all accounts or one.
+settings-inbox-categories-change = Change in Appearance
 # A switch on a Gmail account's page, under Inbox categories. Primary is Gmail's own category.
 settings-gmail-sorting = Sort on Gmail too
 settings-gmail-sorting-detail = Moves automated mail out of Primary in Gmail itself, and lets you pick where a sender's mail goes.

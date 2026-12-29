@@ -3369,7 +3369,7 @@ impl Nimbra {
                 let sender = self.category_sender(at);
                 let chosen = sender
                     .as_ref()
-                    .and_then(|(address, client)| client.chosen_category(address));
+                    .and_then(|(address, client, _)| client.chosen_category(address));
                 let item = |choice: Option<(nimbra_core::sorting::Category, View)>| {
                     let (icon, label, picked) = match choice {
                         None => (
@@ -4680,10 +4680,10 @@ impl Nimbra {
             })
     }
 
-    /// The sender of the message at `at`, whose inbox category can be picked, and the
-    /// connection that keeps it: someone else, on an account whose inbox Nimbra sorts
+    /// The sender of the message at `at`, whose inbox category can be picked, the
+    /// connection that keeps it, and its account: someone else, on an account whose inbox Nimbra sorts
     /// (`gmail_sorting::sorts`; on Gmail, the choice moves their mail there on Gmail too).
-    fn category_sender(&self, at: usize) -> Option<(String, Arc<mail::Client>)> {
+    fn category_sender(&self, at: usize) -> Option<(String, Arc<mail::Client>, String)> {
         let account = self.account_of(self.mails.get(self.selected)?);
         let sorted = self
             .account_ref(account)
@@ -4697,7 +4697,11 @@ impl Nimbra {
         if self.is_demo() || !sorted || !mail::is_address(&address) || self.shown_owns(&address) {
             return None;
         }
-        Some((address, self.client_for(Some(account))?))
+        Some((
+            address,
+            self.client_for(Some(account))?,
+            account.to_string(),
+        ))
     }
 
     /// Opens the categories for the sender of the message at `at`, under its ⋯.
@@ -4716,20 +4720,21 @@ impl Nimbra {
     }
 
     /// Puts the sender of the message at `at` in a category (`None`: back to Automatic).
-    /// Their threads are sorted again, and the open mailbox and the counts checked.
+    /// Their threads are sorted again at once, and the open mailbox and the counts checked.
     fn choose_category(
         &mut self,
         at: usize,
         category: Option<nimbra_core::sorting::Category>,
         cx: &mut Context<Self>,
     ) {
-        let Some((address, client)) = self.category_sender(at) else {
+        let Some((address, client, account)) = self.category_sender(at) else {
             return;
         };
         cx.spawn(async move |this, cx| {
             cx.background_spawn(async move { client.choose_category(&address, category) })
                 .await;
-            this.update(cx, |this, cx| this.reload(cx)).ok();
+            this.update(cx, |this, cx| this.sort_kept_again(vec![account], cx))
+                .ok();
         })
         .detach();
     }

@@ -12,6 +12,7 @@
 
 use super::*;
 use crate::discover::Found;
+use crate::gmail_sorting::Sorting;
 use crate::imap_mail::Credential;
 use crate::mail::AppPasswordProvider;
 use crate::servers::{Secret, Security, Server, Servers};
@@ -1142,7 +1143,7 @@ impl Nimbra {
             self.reset_account(id, cx);
             self.connection = account.and_then(|account| {
                 let connection = signed_in(&account, credential)?;
-                connection.sort_inbox(crate::gmail_sorting::sorts(&self.settings, &account));
+                Sorting::of(&self.settings, &account).tell(&*connection);
                 Some(connection)
             });
             self.status = Status::Loading;
@@ -1335,7 +1336,7 @@ impl Nimbra {
         self.reset_account(id, cx);
         self.connection = nimbra_core::accounts::jmap_connection(&account, Some(token));
         if let Some(connection) = &self.connection {
-            connection.sort_inbox(crate::gmail_sorting::sorts(&self.settings, &account));
+            Sorting::of(&self.settings, &account).tell(&**connection);
         }
         self.status = Status::Loading;
         self.open_store(cx);

@@ -246,6 +246,7 @@ impl Nimbra {
             .filter(|a| self.settings.categories(a) != next.categories(a))
             .map(|a| a.id.clone())
             .collect();
+        let rules = self.settings.inbox_sorting != next.inbox_sorting;
         self.settings = next;
         self.save_settings(cx);
         // Each account's window, the backup's for those without one of their own.
@@ -261,6 +262,9 @@ impl Nimbra {
         }
         if !sorted.is_empty() {
             self.inbox_categories_changed(&sorted, cx);
+        }
+        if rules {
+            self.rules_changed(cx);
         }
         // The file's Spaces, when it had some: the switcher, sidebar and keys at once.
         self.spaces_imported(away, cx);

@@ -579,7 +579,8 @@ fn sidebar_search_leaves_an_account_page_and_skips_disabled_accounts() {
 }
 
 /// A Settings with much to show: three accounts in two Spaces (the one shown Microsoft,
-/// one with an alias, one Gmail), notifications and the badge on. Its accounts' ids.
+/// one with an alias, one Gmail), notifications, the badge and Focused inbox on. Its
+/// accounts' ids.
 fn rich_settings(
     app: &mut gpui::TestAppContext,
 ) -> (
@@ -593,6 +594,7 @@ fn rich_settings(
     nimbra.update(cx, |n, cx| {
         n.settings.notifications = true;
         n.settings.dock_badge = true;
+        n.settings.set_focused_inbox(true);
         let account = |n: &mut Nimbra, id: &String| {
             n.settings
                 .accounts
@@ -741,6 +743,8 @@ fn every_titled_row_drawn_is_in_search() {
         "settings-backup",
         "settings-smime",
         "settings-openpgp",
+        "settings-focused-group",
+        "settings-goes-to-other",
         // Privacy's Contacts (on a Mac only): its one row, Apple Contacts, has its word.
         "settings-contacts",
         // The account's own address in Addresses and Signatures: an item of their lists.
@@ -762,6 +766,7 @@ fn every_titled_row_drawn_is_in_search() {
         "settings-assistants-no-activity",
         "settings-blocked-none",
         "settings-filters-none",
+        "settings-focus-senders-none",
         "settings-images-from-none",
         "settings-signature-none",
         // The same words as list items drawn as titles: Gmail's All Mail among an

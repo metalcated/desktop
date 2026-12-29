@@ -102,7 +102,7 @@ fn read() -> Option<Read> {
             accounts::stored_connection(
                 &account,
                 microsoft.as_ref(),
-                crate::gmail_sorting::sorts(&settings, &account),
+                crate::gmail_sorting::Sorting::of(&settings, &account),
             )
         }
     };

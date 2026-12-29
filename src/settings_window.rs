@@ -63,6 +63,9 @@ pub(super) mod settings_ai;
 // Settings › Privacy & Security › Profile Pictures: encrypted DNS and its server.
 #[path = "settings_dns.rs"]
 mod settings_dns;
+// Settings › Appearance › Focused Inbox: what goes to Focused and what to Other.
+#[path = "settings_focus.rs"]
+mod settings_focus;
 // Settings › Composing: a signature made by writing help (`Action::Signature`).
 #[path = "settings_signature_ai.rs"]
 mod settings_signature_ai;
@@ -5201,30 +5204,7 @@ impl SettingsWindow {
             cx,
             pick_look(|look, i| look.starred_first = i == 1),
         );
-        let focused = self.owner.read(cx).settings.focused_inbox;
-        let focused_setting = setting!(
-            Appearance,
-            "focused-inbox",
-            "settings-focused-inbox",
-            "settings-focused-inbox-detail",
-            keywords = [
-                "other",
-                "important",
-                "newsletters",
-                "promotions",
-                "outlook",
-                "categories"
-            ]
-        );
-        let focused_row = self.setting_row(t, focused_setting, |id| {
-            switch(t, id, focused)
-                .stop(self.stops.get(id, cx).round(10.5), t)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.owner
-                        .update(cx, |n, cx| n.set_focused_inbox(!focused, cx));
-                    cx.notify();
-                }))
-        });
+        let focus_groups = self.focus_groups(t, cx);
         let pane_tiles = self.picture_tiles(
             t,
             "reading-pane",
@@ -5657,21 +5637,22 @@ impl SettingsWindow {
         ]
         .into_iter()
         .chain(icons)
-        .chain([
-            group(
-                t,
-                Some(
-                    &setting!(
-                        Appearance,
-                        "inbox-type",
-                        "settings-inbox-type",
-                        keywords = ["starred first"],
-                        target_id = |_| ("inbox-type", 0usize).into()
-                    )
-                    .label(),
-                ),
-                vec![inbox_tiles, focused_row],
+        .chain([group(
+            t,
+            Some(
+                &setting!(
+                    Appearance,
+                    "inbox-type",
+                    "settings-inbox-type",
+                    keywords = ["starred first"],
+                    target_id = |_| ("inbox-type", 0usize).into()
+                )
+                .label(),
             ),
+            vec![inbox_tiles],
+        )])
+        .chain(focus_groups)
+        .chain([
             group(
                 t,
                 Some(
@@ -7737,29 +7718,27 @@ impl SettingsWindow {
             }))
     }
 
-    /// How the account's inbox is divided (`Settings::inbox_categories`): not, into People,
-    /// Notifications and Newsletters, or into Focused and Other. Told to its connection,
-    /// which sorts it on this device when the server has no categories. With a mailbox open
-    /// that goes, its inbox opens.
+    /// How the account's inbox is divided (`Settings::inbox_categories`): not, or into
+    /// People, Notifications and Newsletters. Told to its connection, which sorts it on this
+    /// device when the server has no categories. With a mailbox open that goes, its inbox
+    /// opens. One in Focused and Other says so, and leads to where that is set.
     fn categories_choice(
         &self,
         t: &Theme,
         account: &crate::settings::AccountRef,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        const STYLES: [CategoryStyle; 2] = [CategoryStyle::Off, CategoryStyle::Categories];
+        let now = self.owner.read(cx).settings.categories(account);
+        if now == CategoryStyle::ImportantOther {
+            return self.focused_link(t, cx);
+        }
         let label = t!("settings-inbox-categories");
         let options = [
             t!("settings-inbox-categories-off"),
             t!("settings-inbox-categories-categories"),
-            t!("settings-inbox-categories-important-other"),
         ];
         let options: Vec<&str> = options.iter().map(|o| o.as_ref()).collect();
-        const STYLES: [CategoryStyle; 3] = [
-            CategoryStyle::Off,
-            CategoryStyle::Categories,
-            CategoryStyle::ImportantOther,
-        ];
-        let now = self.owner.read(cx).settings.categories(account);
         let id = account.id.clone();
         self.choice_with(
             t,
@@ -7988,6 +7967,7 @@ impl SettingsWindow {
                     .spoken(t!("settings-mute-new-mail"), ""),
             ),
         ];
+        let style = self.owner.read(cx).settings.categories(&account);
         first.push(row(
             t,
             &setting!(
@@ -8006,10 +7986,13 @@ impl SettingsWindow {
                 available = has_account
             )
             .label(),
-            &t!("settings-inbox-categories-detail"),
+            &if style == CategoryStyle::ImportantOther {
+                t!("settings-inbox-categories-elsewhere")
+            } else {
+                t!("settings-inbox-categories-detail")
+            },
             self.categories_choice(t, &account, cx),
         ));
-        let style = self.owner.read(cx).settings.categories(&account);
         if style != CategoryStyle::Off && account.kind() == AccountKind::Gmail {
             let detail = t!("settings-gmail-sorting-detail");
             first.push(row(

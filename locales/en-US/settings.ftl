@@ -369,22 +369,29 @@ settings-text-size-back-to-default = Back to Default
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automatic
-settings-app-icon-nimbra-light = Nimbra Light
-settings-app-icon-nimbra-dark = Nimbra Dark
-settings-app-icon-daybreak = Daybreak
-settings-app-icon-borealis = Borealis
-settings-app-icon-ember = Ember
-settings-app-icon-tide = Tide
-settings-app-icon-graphite = Graphite
-settings-app-icon-paper = Paper
-settings-app-icon-full-moon = Full Moon
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spectrum
-settings-app-icon-luxe = Luxe
-settings-app-icon-blue-moon = Blue Moon
-settings-app-icon-lunar-tide = Lunar Tide
-settings-app-icon-starlight = Starlight
+settings-app-icon-nimbra-light = Sealed Light
+settings-app-icon-nimbra-dark = Sealed Dark
+settings-app-icon-ink = Ink
+settings-app-icon-coast = Coast
+settings-app-icon-fern = Fern
+settings-app-icon-lookout = Lookout
+settings-app-icon-lookout-night = Lookout Night
+settings-app-icon-horizon = Horizon
+settings-app-icon-horizon-night = Horizon Night
+settings-app-icon-tower = Tower
+settings-app-icon-tower-night = Tower Night
+settings-app-icon-beacon = Beacon
+settings-app-icon-beacon-night = Beacon Night
+settings-app-icon-postcard = Postcard
+settings-app-icon-postcard-night = Postcard Night
+settings-app-icon-letter = Letter
+settings-app-icon-letter-dark = Letter Dark
+settings-app-icon-outline = Outline
+settings-app-icon-outline-dark = Outline Dark
+settings-app-icon-swift = Swift
+settings-app-icon-swift-dark = Swift Dark
+settings-app-icon-cloud = Cloud
+settings-app-icon-rose = Rose
 settings-app-icon-detail = Shown in { -dock }, also while Nimbra is closed.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

@@ -358,22 +358,8 @@ settings-text-size-back-to-default = Voltar ao padrão
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automático
-settings-app-icon-nimbra-light = Nimbra claro
-settings-app-icon-nimbra-dark = Nimbra escuro
-settings-app-icon-daybreak = Alvorada
-settings-app-icon-borealis = Boreal
-settings-app-icon-ember = Brasa
-settings-app-icon-tide = Maré
-settings-app-icon-graphite = Grafite
-settings-app-icon-paper = Papel
-settings-app-icon-full-moon = Lua cheia
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Espectro
-settings-app-icon-luxe = Luxo
-settings-app-icon-blue-moon = Lua azul
-settings-app-icon-lunar-tide = Maré lunar
-settings-app-icon-starlight = Luz das estrelas
+settings-app-icon-nimbra-light = Sealed claro
+settings-app-icon-nimbra-dark = Sealed escuro
 settings-app-icon-detail = Aparece { $os ->
         [macos] no { -dock }
         [windows] na { -dock }

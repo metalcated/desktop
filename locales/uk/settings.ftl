@@ -374,22 +374,8 @@ settings-text-size-back-to-default = Повернути стандартний
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Автоматично
-settings-app-icon-nimbra-light = Nimbra світла
-settings-app-icon-nimbra-dark = Nimbra темна
-settings-app-icon-daybreak = Світанок
-settings-app-icon-borealis = Сяйво
-settings-app-icon-ember = Жар
-settings-app-icon-tide = Приплив
-settings-app-icon-graphite = Графіт
-settings-app-icon-paper = Папір
-settings-app-icon-full-moon = Повня
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Сакура
-settings-app-icon-spectrum = Спектр
-settings-app-icon-luxe = Люкс
-settings-app-icon-blue-moon = Блакитний місяць
-settings-app-icon-lunar-tide = Місячний приплив
-settings-app-icon-starlight = Світло зірок
+settings-app-icon-nimbra-light = Sealed світла
+settings-app-icon-nimbra-dark = Sealed темна
 settings-app-icon-detail = Показується { -dock }, навіть коли Nimbra закрита.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

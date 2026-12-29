@@ -346,22 +346,8 @@ settings-text-size-back-to-default = Vissza az alapértelmezettre
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automatikus
-settings-app-icon-nimbra-light = Nimbra világos
-settings-app-icon-nimbra-dark = Nimbra sötét
-settings-app-icon-daybreak = Hajnal
-settings-app-icon-borealis = Sarki fény
-settings-app-icon-ember = Parázs
-settings-app-icon-tide = Dagály
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Papír
-settings-app-icon-full-moon = Telihold
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spektrum
-settings-app-icon-luxe = Luxus
-settings-app-icon-blue-moon = Kék hold
-settings-app-icon-lunar-tide = Holddagály
-settings-app-icon-starlight = Csillagfény
+settings-app-icon-nimbra-light = Sealed világos
+settings-app-icon-nimbra-dark = Sealed sötét
 settings-app-icon-detail = Megjelenik { -dock }, akkor is, ha a Nimbra be van zárva.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

@@ -358,22 +358,8 @@ settings-text-size-back-to-default = Επαναφορά στην προεπιλ�
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Αυτόματο
-settings-app-icon-nimbra-light = Nimbra ανοιχτόχρωμο
-settings-app-icon-nimbra-dark = Nimbra σκουρόχρωμο
-settings-app-icon-daybreak = Daybreak
-settings-app-icon-borealis = Borealis
-settings-app-icon-ember = Ember
-settings-app-icon-tide = Tide
-settings-app-icon-graphite = Graphite
-settings-app-icon-paper = Paper
-settings-app-icon-full-moon = Full Moon
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spectrum
-settings-app-icon-luxe = Luxe
-settings-app-icon-blue-moon = Blue Moon
-settings-app-icon-lunar-tide = Lunar Tide
-settings-app-icon-starlight = Starlight
+settings-app-icon-nimbra-light = Sealed ανοιχτόχρωμο
+settings-app-icon-nimbra-dark = Sealed σκουρόχρωμο
 settings-app-icon-detail = Εμφανίζεται { -dock }, ακόμη και όταν το Nimbra είναι κλειστό.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

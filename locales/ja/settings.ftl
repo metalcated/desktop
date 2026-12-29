@@ -341,22 +341,8 @@ settings-text-size-back-to-default = デフォルトに戻す
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = 自動
-settings-app-icon-nimbra-light = Nimbra ライト
-settings-app-icon-nimbra-dark = Nimbra ダーク
-settings-app-icon-daybreak = 夜明け
-settings-app-icon-borealis = オーロラ
-settings-app-icon-ember = 残り火
-settings-app-icon-tide = 潮
-settings-app-icon-graphite = グラファイト
-settings-app-icon-paper = 紙
-settings-app-icon-full-moon = 満月
-settings-app-icon-synthwave = シンセウェーブ
-settings-app-icon-sakura = 桜
-settings-app-icon-spectrum = スペクトル
-settings-app-icon-luxe = リュクス
-settings-app-icon-blue-moon = ブルームーン
-settings-app-icon-lunar-tide = 月の潮
-settings-app-icon-starlight = 星明かり
+settings-app-icon-nimbra-light = Sealed ライト
+settings-app-icon-nimbra-dark = Sealed ダーク
 settings-app-icon-detail = Nimbraを閉じているときも{ -dock }に表示されます。
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

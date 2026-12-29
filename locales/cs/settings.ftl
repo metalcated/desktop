@@ -382,22 +382,8 @@ settings-text-size-back-to-default = Zpět na výchozí
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automatická
-settings-app-icon-nimbra-light = Nimbra světlá
-settings-app-icon-nimbra-dark = Nimbra tmavá
-settings-app-icon-daybreak = Úsvit
-settings-app-icon-borealis = Polární záře
-settings-app-icon-ember = Žhavé uhlíky
-settings-app-icon-tide = Příliv
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Papír
-settings-app-icon-full-moon = Úplněk
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spektrum
-settings-app-icon-luxe = Luxe
-settings-app-icon-blue-moon = Modrý měsíc
-settings-app-icon-lunar-tide = Měsíční příliv
-settings-app-icon-starlight = Svit hvězd
+settings-app-icon-nimbra-light = Sealed světlá
+settings-app-icon-nimbra-dark = Sealed tmavá
 settings-app-icon-detail = Zobrazuje se { -dock }, i když je Nimbra zavřená.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

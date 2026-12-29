@@ -366,22 +366,8 @@ settings-text-size-back-to-default = Înapoi la implicit
 
 # The app icons' names (Settings › Appearance › App Icon).
 settings-app-icon-nimbra = Automată
-settings-app-icon-nimbra-light = Nimbra luminoasă
-settings-app-icon-nimbra-dark = Nimbra întunecată
-settings-app-icon-daybreak = Zori
-settings-app-icon-borealis = Aurora
-settings-app-icon-ember = Jar
-settings-app-icon-tide = Maree
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Hârtie
-settings-app-icon-full-moon = Lună plină
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Spectru
-settings-app-icon-luxe = Lux
-settings-app-icon-blue-moon = Lună albastră
-settings-app-icon-lunar-tide = Maree lunară
-settings-app-icon-starlight = Lumina stelelor
+settings-app-icon-nimbra-light = Sealed luminoasă
+settings-app-icon-nimbra-dark = Sealed întunecată
 settings-app-icon-detail = Afișată în { -dock }, chiar și când Nimbra este închisă.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

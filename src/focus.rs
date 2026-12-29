@@ -276,9 +276,122 @@ impl Nimbra {
         }
     }
 
+    /// The tabs over Inbox zero, where the list and its header are gone: in the header's
+    /// place, so one with nothing in it still leads to the other. In white over the sky, as
+    /// its Compose is (`zero_compose`), and coming in with it (`shown`).
+    pub(super) fn zero_tabs(&self, shown: f32, cx: &mut Context<Self>) -> Option<Div> {
+        let white = |alpha| c(0xffffff, alpha);
+        let t = Theme {
+            text: white(0.9),
+            text2: white(0.6),
+            faint: white(0.6),
+            selected: white(0.14),
+            hover: white(0.08),
+            ..Theme::dark()
+        };
+        let tabs = self.tabs_alone(&t, cx)?;
+        Some(
+            tabs.top(dp(10. + crate::arrival::drop_for(shown)))
+                .opacity(shown),
+        )
+    }
+
+    /// A page shown in place of the list (nothing listed, or it did not load), with the
+    /// tabs over it where the list's header has them.
+    pub(super) fn under_tabs(
+        &self,
+        t: &Theme,
+        page: gpui::AnyElement,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let Some(tabs) = self.tabs_alone(t, cx) else {
+            return page;
+        };
+        div()
+            .relative()
+            .flex()
+            .flex_1()
+            .min_w(dp(0.))
+            .h_full()
+            .child(page)
+            .child(tabs)
+            .into_any_element()
+    }
+
+    /// The two tabs where the list's header has them, with no list under them.
+    fn tabs_alone(&self, t: &Theme, cx: &mut Context<Self>) -> Option<Div> {
+        if !self.focus_tabs() {
+            return None;
+        }
+        let look = self.tabs_look(f32::INFINITY, None, cx);
+        Some(
+            div()
+                .absolute()
+                .top(dp(10.))
+                .left(dp(list::LIST_LEFT))
+                .child(self.focus_tab_list(t, &look, true, true, cx)),
+        )
+    }
+
     /// Focused and Other over the list, in place of All and Unread, and Unread beside them
     /// as an icon that is on or off. `words`: there is room for theirs (`HeaderFit`).
     pub(super) fn focus_header(
+        &self,
+        t: &Theme,
+        look: &TabsLook,
+        words: bool,
+        listening: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        // Unread narrows the tab shown. With nothing unread it can't be turned on.
+        let hover = t.hover;
+        let on = self.unread_only;
+        let off = !on && self.unread_shown() == 0;
+        let color = match (on, off) {
+            (true, _) => t.text,
+            (_, true) => t.faint,
+            _ => t.text2,
+        };
+        let word = t!("list-filter-unread");
+        div()
+            .flex()
+            .flex_none()
+            .child(self.focus_tab_list(t, look, words, listening, cx))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .ml(dp(UNREAD_GAP))
+                    .w(dp(list::FILTER_ICON_W))
+                    .h(dp(30.))
+                    .rounded(dp(8.))
+                    .own_press()
+                    .when(on, |d| d.bg(t.selected))
+                    .when(!on && !off, |d| d.hover(move |s| s.bg(hover)))
+                    .child(icon("mail-dot", 16., color))
+                    .id("filter-unread")
+                    .role(gpui::Role::Button)
+                    .aria_label(word.clone())
+                    .aria_toggled(if on {
+                        gpui::Toggled::True
+                    } else {
+                        gpui::Toggled::False
+                    })
+                    .aria_disabled(off)
+                    .tooltip(tip(t.dark, word, ""))
+                    .when(!off, |d| {
+                        d.cursor_pointer().on_click(
+                            cx.listener(move |this, _, _, cx| this.set_unread_only(!on, cx)),
+                        )
+                    }),
+            )
+            .into_any_element()
+    }
+
+    /// The two tabs, the one shown lit.
+    fn focus_tab_list(
         &self,
         t: &Theme,
         look: &TabsLook,
@@ -350,60 +463,16 @@ impl Nimbra {
                 .on_click(cx.listener(move |this, _, _, cx| this.show_focus_tab(tab, cx)))
         });
         let tabs: Vec<_> = tabs.collect();
-        // Unread narrows the tab shown. With nothing unread it can't be turned on.
-        let on = self.unread_only;
-        let off = !on && self.unread_shown() == 0;
-        let color = match (on, off) {
-            (true, _) => t.text,
-            (_, true) => t.faint,
-            _ => t.text2,
-        };
-        let word = t!("list-filter-unread");
         div()
+            .id("list-filters")
+            .role(gpui::Role::TabList)
+            .when(listening, |d| d.aria_label(t!("list-filters-a11y")))
+            .relative()
             .flex()
             .flex_none()
-            .child(
-                div()
-                    .id("list-filters")
-                    .role(gpui::Role::TabList)
-                    .when(listening, |d| d.aria_label(t!("list-filters-a11y")))
-                    .relative()
-                    .flex()
-                    .flex_none()
-                    .gap(dp(2.))
-                    .child(pill)
-                    .children(tabs),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .ml(dp(UNREAD_GAP))
-                    .w(dp(list::FILTER_ICON_W))
-                    .h(dp(30.))
-                    .rounded(dp(8.))
-                    .own_press()
-                    .when(on, |d| d.bg(t.selected))
-                    .when(!on && !off, |d| d.hover(move |s| s.bg(hover)))
-                    .child(icon("mail-dot", 16., color))
-                    .id("filter-unread")
-                    .role(gpui::Role::Button)
-                    .aria_label(word.clone())
-                    .aria_toggled(if on {
-                        gpui::Toggled::True
-                    } else {
-                        gpui::Toggled::False
-                    })
-                    .aria_disabled(off)
-                    .tooltip(tip(t.dark, word, ""))
-                    .when(!off, |d| {
-                        d.cursor_pointer().on_click(
-                            cx.listener(move |this, _, _, cx| this.set_unread_only(!on, cx)),
-                        )
-                    }),
-            )
+            .gap(dp(2.))
+            .child(pill)
+            .children(tabs)
             .into_any_element()
     }
 

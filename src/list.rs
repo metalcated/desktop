@@ -3241,6 +3241,7 @@ impl Nimbra {
                             .gap(dp(18.))
                             .child(settle(below, arrival.below())),
                     )
+                    .children(self.zero_tabs(arrival.date(), cx))
                     .child(self.zero_compose(arrival, cx)),
             )
     }

@@ -694,6 +694,21 @@ impl Nimbra {
         ))
     }
 
+    /// The mailbox on screen is there before its stored list is read: whether it has mail is
+    /// not known yet.
+    pub(super) fn reading_stored(&self) -> bool {
+        self.opening
+            .as_ref()
+            .is_some_and(|o| o.shown && o.view == self.mailbox)
+    }
+
+    /// `view` was asked for, and its stored list is still being read.
+    fn opens(&self, view: View) -> bool {
+        self.opening
+            .as_ref()
+            .is_some_and(|o| o.view == view && o.account_gen == self.account_gen)
+    }
+
     /// The stored list is not read yet: the mailbox goes on screen, loading.
     fn stored_slow(&mut self, serial: u64, cx: &mut Context<Self>) {
         let Some(Landing::Enter) = self.opening_now(serial) else {
@@ -711,6 +726,13 @@ impl Nimbra {
         self.selected = 0;
         self.status = Status::Loading;
         cx.notify();
+    }
+
+    /// As if the read of the mailbox just asked for took longer than a frame or two.
+    #[cfg(test)]
+    pub(super) fn read_slowly(&mut self, cx: &mut Context<Self>) {
+        let serial = self.opening.as_ref().expect("a mailbox being read").serial;
+        self.stored_slow(serial, cx);
     }
 
     /// The stored list is read: shown, if that mailbox and account are still the ones asked
@@ -847,6 +869,10 @@ impl Nimbra {
         // The inbox was divided in two meanwhile, or no longer is (`focus`): it is opened,
         // which checks it, instead.
         if let Some(inbox) = self.inbox_now() {
+            // On its way already: checked once it is there.
+            if self.opens(inbox) {
+                return;
+            }
             self.select_mailbox(inbox, cx);
             if self.mailbox == inbox || self.opening.is_some() {
                 return;

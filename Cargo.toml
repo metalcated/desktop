@@ -245,4 +245,4 @@ imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "2ce345d3e1ee8
 # a newer tag, merge that tag into the fork's core too and move this rev, or the app is built
 # with an older engine than it asks for. Drop it once Nimbra's engine has the fork's changes.
 [patch."https://github.com/nimbra-mail/core"]
-nimbra-core = { git = "https://github.com/metalcated/core", rev = "d02d6b4f765cb81931b1a15505536108f72ab989" }
+nimbra-core = { git = "https://github.com/metalcated/core", rev = "e754d1025e6c342a5c746a93e81ad018897332d5" }

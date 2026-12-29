@@ -117,6 +117,9 @@ pub(super) enum RowAction {
     Find(super::finder::Related),
     /// A new filter for mail like it (Settings › Filters, `filter_like`).
     Filter,
+    /// All mail of whoever sent it, in Focused or in Other from now on (`focus`).
+    AlwaysFocused,
+    AlwaysOther,
 }
 
 /// A row's menu in sections, each named on the line over it. The same ones, in the same
@@ -155,9 +158,13 @@ impl RowAction {
             Self::MarkRead | Self::MarkUnread | Self::Star | Self::Unstar | Self::Done => {
                 RowSection::Mark
             }
-            Self::MoveToInbox | Self::MoveTo | Self::Label | Self::Note(_) | Self::Filter => {
-                RowSection::Organize
-            }
+            Self::MoveToInbox
+            | Self::MoveTo
+            | Self::Label
+            | Self::Note(_)
+            | Self::Filter
+            | Self::AlwaysFocused
+            | Self::AlwaysOther => RowSection::Organize,
             Self::Find(_) => RowSection::Find,
             Self::OpenInGmail | Self::CopyLink => RowSection::Link,
             Self::ReportSpam | Self::Trash | Self::DeleteForever | Self::DiscardDraft => {
@@ -221,6 +228,14 @@ impl RowAction {
             RowAction::CopyLink => ("link", t!("actions-menu-copy-nimbra-link")),
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
             RowAction::Filter => ("funnel", t!("actions-menu-filter-like-this")),
+            RowAction::AlwaysFocused => (
+                super::sidebar::category_icon(View::Priority),
+                t!("actions-menu-always-focused"),
+            ),
+            RowAction::AlwaysOther => (
+                super::sidebar::category_icon(View::Other),
+                t!("actions-menu-always-other"),
+            ),
         }
     }
 }
@@ -248,7 +263,9 @@ impl RowAction {
             | RowAction::DeleteForever
             | RowAction::OpenInGmail
             | RowAction::CopyLink
-            | RowAction::Filter => return SharedString::default(),
+            | RowAction::Filter
+            | RowAction::AlwaysFocused
+            | RowAction::AlwaysOther => return SharedString::default(),
         };
         let key = crate::shortcuts::label(id);
         if key.is_empty() {
@@ -3582,6 +3599,11 @@ impl Nimbra {
                 if self.can_filter_like(&rows) {
                     actions.push(RowAction::Filter);
                 }
+                match self.focus_choice(&rows) {
+                    Some(View::Other) => actions.push(RowAction::AlwaysOther),
+                    Some(_) => actions.push(RowAction::AlwaysFocused),
+                    None => {}
+                }
                 // Outlook's Find Related, for one thread: what it would search is said.
                 let person = (!many)
                     .then(|| {
@@ -5314,6 +5336,8 @@ impl Nimbra {
             RowAction::Trash | RowAction::DeleteForever | RowAction::DiscardDraft => self.trash(cx),
             RowAction::ReportSpam => self.remove_selected(mail::Change::Spam, cx),
             RowAction::Filter => self.filter_like_rows(&self.targets(), cx),
+            RowAction::AlwaysFocused => self.always_show_in(&self.targets(), View::Priority, cx),
+            RowAction::AlwaysOther => self.always_show_in(&self.targets(), View::Other, cx),
             // Offered for one thread only; the pickers open from `menu_choice`.
             RowAction::Answer(_)
             | RowAction::OpenInGmail
@@ -5370,6 +5394,8 @@ impl Nimbra {
             RowAction::Find(related) => self.find_related(row, related, cx),
             RowAction::Note(_) => self.edit_note(row, cx),
             RowAction::Filter => self.filter_like_rows(&[row], cx),
+            RowAction::AlwaysFocused => self.always_show_in(&[row], View::Priority, cx),
+            RowAction::AlwaysOther => self.always_show_in(&[row], View::Other, cx),
             // Opened from `menu_choice`.
             RowAction::MoveTo | RowAction::Label => {}
         }
@@ -6258,7 +6284,7 @@ pub(super) fn signature_name(name: &str) -> SharedString {
 }
 
 /// The categories "Always show in…" offers after Automatic in an account's `style`, each
-/// with its mailbox: People, Notifications (a list's mail) and Newsletters; or Important
+/// with its mailbox: People, Notifications (a list's mail) and Newsletters; or Focused
 /// (one-off system mail) and Other.
 fn menu_categories(
     style: nimbra_core::settings::CategoryStyle,

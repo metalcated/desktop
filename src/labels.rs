@@ -71,7 +71,7 @@ impl Nimbra {
         if let Some(id) = open {
             match self.labels.iter().position(|l| l.id == id) {
                 Some(index) => self.mailbox = View::Label(index),
-                None => self.mailbox = View::Inbox,
+                None => self.mailbox = self.inbox_home(View::Inbox),
             }
         }
         self.next_pages

@@ -506,7 +506,9 @@ impl Nimbra {
         } else {
             sidebar.every_row()
         };
-        for sidebar_row in places {
+        // The inbox's tabs (`focus`), which the sidebar has one row for.
+        let tabs = self.focus_places().into_iter().map(SidebarRow::Mailbox);
+        for sidebar_row in places.into_iter().chain(tabs) {
             let (icon, label, hint) = match &sidebar_row {
                 SidebarRow::AllInboxes => (
                     "inbox",

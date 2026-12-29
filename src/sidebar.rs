@@ -403,7 +403,7 @@ impl Nimbra {
 
     /// Whether `view` is what the window shows: its row is lit.
     pub(super) fn shows_mailbox(&self, view: View) -> bool {
-        self.mailbox == view && !self.calendar.shown
+        self.sidebar_view(self.mailbox) == view && !self.calendar.shown
     }
 
     /// What the sidebar shows now, for the keyboard.
@@ -419,7 +419,7 @@ impl Nimbra {
             lists_accounts: self.sidebar_prefs.lists_accounts(),
             lists_calendar: self.sidebar_prefs.lists_calendar(),
             shown: &self.account_id,
-            mailbox: self.mailbox,
+            mailbox: self.sidebar_view(self.mailbox),
             every,
             folders: if every {
                 self.settings
@@ -428,7 +428,12 @@ impl Nimbra {
             } else {
                 self.own_servers()
             },
-            split: self.shown_split(),
+            // Its halves are tabs over the list (`focus`), and the inbox one row.
+            split: if self.inbox_divided(every) {
+                Vec::new()
+            } else {
+                self.shown_split()
+            },
             demo: self.is_demo(),
             labels: if every {
                 self.every_labels.len()
@@ -3725,8 +3730,8 @@ pub(super) fn category_icon(view: View) -> &'static str {
 }
 
 /// The unread of an inbox category: its labels' together (Notifications is Gmail's
-/// Updates, Forums and Social; Important, People and Updates). `None` when none of them
-/// is counted, or for another mailbox.
+/// Updates, Forums and Social). `None` when none of them is counted, or for another mailbox.
+/// Focused is People and Updates, and what of the inbox is in no category (`View::holds`).
 pub(super) fn category_unread(view: View, counts: &HashMap<String, (u32, u32)>) -> Option<u32> {
     let labels: &[&str] = match view.base() {
         View::Primary => &["CATEGORY_PERSONAL"],
@@ -3741,7 +3746,15 @@ pub(super) fn category_unread(view: View, counts: &HashMap<String, (u32, u32)>) 
         .filter_map(|id| counts.get(*id))
         .map(|(unread, _)| *unread)
         .collect();
-    (!found.is_empty()).then(|| found.iter().sum())
+    let sum = (!found.is_empty()).then(|| found.iter().sum::<u32>())?;
+    let inbox = match view.base() {
+        View::Priority => counts.get("INBOX"),
+        _ => None,
+    };
+    let rest = inbox.map_or(0, |(unread, _)| {
+        unread.saturating_sub(category_unread(View::Other, counts).unwrap_or(0))
+    });
+    Some(sum.max(rest))
 }
 
 #[cfg(test)]

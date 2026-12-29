@@ -110,6 +110,9 @@ mod mailbox;
 // Listening for new mail on several accounts' servers at once.
 #[path = "server_waits.rs"]
 mod server_waits;
+// Focused and Other: the inbox divided in two, under tabs over the list.
+#[path = "focus.rs"]
+mod focus;
 
 #[path = "kept.rs"]
 mod kept;
@@ -1161,6 +1164,10 @@ pub struct Nimbra {
     all_inboxes_saved_empty: bool,
     /// Every account was reached by the last All inboxes listing.
     all_inboxes_reached: bool,
+    /// The same two of each tab of All inboxes (`focus`), by its mailbox: those listed whole,
+    /// and those whose accounts were all reached.
+    tabs_whole: HashSet<View>,
+    tabs_reached: HashSet<View>,
     /// Each account's next page in every account's mailboxes (All inboxes is one), by
     /// mailbox and then account.
     all_next: HashMap<View, HashMap<String, String>>,
@@ -2590,6 +2597,8 @@ impl Nimbra {
             all_inboxes_whole: false,
             all_inboxes_saved_empty: false,
             all_inboxes_reached: false,
+            tabs_whole: HashSet::new(),
+            tabs_reached: HashSet::new(),
             all_next: HashMap::new(),
             every_reached: HashMap::new(),
             shifted: HashSet::new(),
@@ -3844,7 +3853,7 @@ impl Nimbra {
             View::Inbox if self.is_demo() => t!("app-view-important"),
             View::Inbox => t!("app-view-inbox"),
             View::Primary => t!("app-view-primary"),
-            View::Priority => t!("app-view-important"),
+            View::Priority => t!("app-view-focused"),
             View::Updates => t!("app-view-updates"),
             View::Promotions => t!("app-view-promotions"),
             View::Social => t!("app-view-social"),
@@ -4442,7 +4451,22 @@ impl Nimbra {
             self.duplicate_unread_overlap = 0;
             return;
         }
-        if self.mailbox == View::ALL_INBOXES {
+        if self.inbox_divided(true) {
+            // Both tabs together, of what is known of each.
+            let tabs = focus::TABS.map(View::every);
+            let rows = tabs.into_iter().filter_map(|tab| {
+                if self.mailbox == tab {
+                    Some((tab, crate::data::flatten_mails(self.listed())))
+                } else {
+                    Some((tab, self.cache.get(&tab)?.clone()))
+                }
+            });
+            let rows: Vec<_> = rows.collect();
+            self.duplicate_unread_overlap = rows
+                .into_iter()
+                .map(|(tab, raw)| self.deduplicate_rows(tab, raw).1)
+                .sum();
+        } else if self.mailbox == View::ALL_INBOXES {
             let raw = crate::data::flatten_mails(self.listed());
             let (_, overlap) = self.deduplicate_rows(View::ALL_INBOXES, raw);
             self.duplicate_unread_overlap = overlap;

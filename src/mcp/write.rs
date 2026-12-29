@@ -110,7 +110,7 @@ pub struct CategoryIn {
     pub account: String,
     /// The sender's email address.
     pub sender: String,
-    /// people, notifications or newsletters; important or other (in the Important & Other
+    /// people, notifications or newsletters; focused or other (in the Focused and Other
     /// style); or automatic, back to what their mail says.
     pub category: String,
 }
@@ -718,7 +718,7 @@ impl Tools {
                 "people" => Some(Category::Primary),
                 "notifications" | "other" => Some(Category::Forums),
                 "newsletters" => Some(Category::Promotions),
-                "important" => Some(Category::Updates),
+                "focused" | "important" => Some(Category::Updates),
                 other => return Err(format!("no category {other}")),
             };
             let linked = self.account(&input.account, Level::Triage).await?;
@@ -735,7 +735,7 @@ impl Tools {
                 == nimbra_core::settings::CategoryStyle::ImportantOther;
             let fits = match input.category.trim().to_ascii_lowercase().as_str() {
                 "automatic" => true,
-                "important" | "other" => by_importance,
+                "focused" | "important" | "other" => by_importance,
                 _ => !by_importance,
             };
             if !fits {

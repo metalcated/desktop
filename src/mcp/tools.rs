@@ -268,7 +268,7 @@ pub struct ListIn {
     /// The account's email address.
     pub account: String,
     /// inbox (the default), starred, sent, drafts, all, spam, trash, an inbox category
-    /// (people, notifications, newsletters, important or other, as list_mailboxes names
+    /// (people, notifications, newsletters, focused or other, as list_mailboxes names
     /// them), or a
     /// label or folder id from list_mailboxes.
     #[serde(default)]
@@ -527,12 +527,13 @@ fn limit(asked: Option<i32>) -> usize {
 }
 
 /// The inbox categories by the name list_threads takes, and their names: the three of the
-/// Categories style, then Important and Other.
-const CATEGORIES: [(&str, View, &str); 5] = [
+/// Categories style, then Focused (under its first name, Important, too) and Other.
+const CATEGORIES: [(&str, View, &str); 6] = [
     ("people", View::Primary, "People"),
     ("notifications", View::Updates, "Notifications"),
     ("newsletters", View::Promotions, "Newsletters"),
-    ("important", View::Priority, "Important"),
+    ("focused", View::Priority, "Focused"),
+    ("important", View::Priority, "Focused"),
     ("other", View::Other, "Other"),
 ];
 

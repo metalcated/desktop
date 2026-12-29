@@ -120,6 +120,8 @@ fn read() -> Option<Read> {
     let view = crate::place::load()
         .and_then(|place| mailbox::first_view(&place, &account.id))
         .unwrap_or(View::Inbox);
+    // As `Nimbra::open_store`.
+    let view = super::focus::starts_as(&settings, &account.id, view);
     // As `Nimbra::messages_in`.
     let messages = !settings.conversations && crate::app::can_list_messages(view);
     let opened = StoreRead {

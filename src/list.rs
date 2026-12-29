@@ -92,12 +92,18 @@ pub(super) const SELECT_ALL_MOST: usize = 2000;
 impl Nimbra {
     /// Whether nothing on screen means Inbox Zero, rather than nothing in this mailbox.
     pub(super) fn is_zero(&self) -> bool {
+        // A tab of All inboxes (`focus`) as All inboxes itself.
+        let every = self.all_inboxes_view(self.mailbox);
         shows_zero(
-            self.mailbox,
+            if every {
+                View::ALL_INBOXES
+            } else {
+                self.mailbox
+            },
             self.is_demo(),
             self.all_cleared(),
             self.next_pages.contains_key(&self.mailbox),
-            self.all_inboxes_whole,
+            self.all_inboxes_whole_in(self.mailbox),
         )
     }
 
@@ -1885,11 +1891,13 @@ impl Nimbra {
         let pill_w = queue_pill
             .as_ref()
             .map(|pill| super::queue::pill_width(&pill.label(), cx));
-        let fit = HeaderFit::new(
-            self.list_w() - 1. - LIST_LEFT - LIST_RIGHT,
-            (switch_w, switch_icons),
-            pill_w,
-        );
+        let room = self.list_w() - 1. - LIST_LEFT - LIST_RIGHT;
+        // Focused and Other in their place, where the inbox is divided (`focus`).
+        let tabs = self.focus_tabs().then(|| self.tabs_look(room, pill_w, cx));
+        if let Some(tabs) = &tabs {
+            (switch_w, switch_icons) = tabs.switch();
+        }
+        let fit = HeaderFit::new(room, (switch_w, switch_icons), pill_w);
         let widths = if fit.labels {
             worded
         } else {
@@ -2034,7 +2042,10 @@ impl Nimbra {
                         crate::csd::title_menu(event, window)
                     })
                     .when(files, |d| d.child(self.files_header(t, cx)))
-                    .when(!files, |d| {
+                    .when_some(tabs.as_ref(), |d, tabs| {
+                        d.child(self.focus_header(t, tabs, labels, listening, cx))
+                    })
+                    .when(!files && tabs.is_none(), |d| {
                         d.child(
                             div()
                                 .id("list-filters")
@@ -2789,7 +2800,7 @@ impl Nimbra {
             return div().into_any_element();
         }
         let unlisted = match self.mailbox {
-            View::ALL_INBOXES => !self.all_inboxes_whole,
+            view if self.all_inboxes_view(view) => !self.all_inboxes_whole_in(view),
             view => self.next_pages.contains_key(&view),
         };
         let (tile, title, line) = if search {

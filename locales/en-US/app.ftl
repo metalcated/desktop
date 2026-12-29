@@ -31,7 +31,8 @@ app-view-primary = People
 app-view-updates = Notifications
 app-view-promotions = Newsletters
 app-view-social = Social
-# The inbox categories' second part in their Important & Other style: the inbox's mail outside Important.
+# The two halves of an inbox, as tabs over the list: people and what is about the user's own (Focused), and newsletters, offers and mailing lists (Other).
+app-view-focused = Focused
 app-view-other = Other
 app-view-starred = Starred
 app-view-snoozed = Snoozed

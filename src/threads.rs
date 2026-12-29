@@ -498,7 +498,7 @@ impl Nimbra {
                 this.sync(index, change, true, cx);
             }
         });
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         self.history_groups.push(targets.len());
@@ -1785,7 +1785,7 @@ impl Nimbra {
                 }
             }
             self.mails[index].unread = unread;
-            if self.mailbox == View::ALL_INBOXES {
+            if self.all_inboxes_view(self.mailbox) {
                 self.refresh_duplicate_overlap();
             }
         }
@@ -1963,7 +1963,7 @@ impl Nimbra {
             self.sync_duplicate_copies(index, change, Some(key), cx);
         }
         self.sync(index, change, true, cx);
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         if open {
@@ -2300,7 +2300,7 @@ impl Nimbra {
             self.sync_duplicate_copies(index, change, Some(key), cx);
         }
         self.sync(index, change, true, cx);
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         self.offer_undo(
@@ -2632,7 +2632,7 @@ impl Nimbra {
                 self.mails[row].labels = mail.labels.clone();
             }
         }
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         if self.mails.get(self.selected).map(|m| self.thread_key(m)) != open {
@@ -2778,7 +2778,7 @@ impl Nimbra {
                 self.change_copy(&copy.mail, inverse, cx);
             }
         }
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         if let Some((_, Some(address))) = left {

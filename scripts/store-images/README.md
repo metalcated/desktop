@@ -40,4 +40,8 @@ Only ever on the built-in sample mail, never on a real mailbox. The sample names
 
 - Desktop on Linux: `capture/desktop-linux.sh`, at 1440 × 900 (`desktop-*`) and 1920 × 1080 (`wide-*`): the inbox, `MIRADOR_SCREEN=calendar-week` and `MIRADOR_SCREEN=palette`, each with `MIRADOR_THEME=light` and `dark`.
 - Android: `capture/StoreShots.kt`, a Robolectric test for a scratch copy of the android repo (phone 400 × 800 dp, tablets 16:9). A few screens it opens are private in the app, so open them up in the copy.
-- Mac, iPhone, iPad and Windows: on the real system, so that the window and the status bar are its own.
+- iPhone and iPad: `capture/simulator.sh`, on a Mac, with a Debug build made from a scratch copy.
+- Mac: `capture/desktop-mac.sh`, on a Mac, so that the window is the Mac's own.
+- Windows: on a real Windows PC, as `windows-inbox`, `windows-calendar` and `windows-palette`.
+
+The names say which system a screen is from: `iphone-`, `ipad-`, `mac-` and `windows-`. Where those aren't there, the Android app (`phone-`, `pad-`) and the Linux build (`desktop-`, `wide-`) stand in for them, which is fine for a draft but not for an upload.

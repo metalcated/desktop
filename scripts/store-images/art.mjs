@@ -37,8 +37,11 @@ export function screen(name) {
   if (!existsSync(file)) throw new Error(`missing screen: ${file}`);
   return data(file, 'image/png');
 }
-/** Whether that screen has been taken. */
-export const has = (name) => existsSync(path.join(shots, `${name}.png`));
+/** The screen from the system itself (`iphone-inbox`) when it has been taken, else the one that stands in for it (`phone-inbox`). */
+export const own = (kind, standIn) => {
+  const name = standIn.replace(/^[a-z]+/, kind);
+  return ['', '-dark'].every((mode) => existsSync(path.join(shots, `${name}${mode}.png`))) ? name : standIn;
+};
 
 /** The closed envelope of the app icon, as one flat drawing. */
 export const envelope = (size, { body = PAPER, seam = TONES.violet.base, fold = '#CDC5F6' } = {}, style = '') => `
@@ -113,9 +116,12 @@ const CUT = [60, 44];
 
 /** A phone, flat: one solid edge around a screen. `y` is its top; it runs on below the picture. */
 export function phone(shot, x, y, w, { edge = INK, ratio = 2, mode = 'both', z = 1 } = {}) {
-  const e = w * 0.026, sw = w - e * 2, r = w * 0.135, barH = (sw / 400) * 44;
+  // An iPhone's own picture is the whole screen, its status bar included.
+  const whole = shot.startsWith('iphone-');
+  if (whole) ratio = 2868 / 1320;
+  const e = w * 0.026, sw = w - e * 2, r = w * 0.135, barH = whole ? 0 : (sw / 400) * 44;
   const h = sw * ratio + barH + e * 2;
-  const draw = (name, dark) => `<div style="position:absolute;inset:0;background:${dark ? DARK : PAPER}">${bar(sw, dark ? PAPER : INK)}<img src="${screen(name)}" style="position:absolute;left:0;top:${barH}px;width:${sw}px;display:block"></div>`;
+  const draw = (name, dark) => `<div style="position:absolute;inset:0;background:${dark ? DARK : PAPER}">${whole ? '' : bar(sw, dark ? PAPER : INK)}<img src="${screen(name)}" style="position:absolute;left:0;top:${barH}px;width:${sw}px;display:block"></div>`;
   return `<div style="${absolute(x, y, w, h, `z-index:${z};background:${edge};border-radius:${r}px`)}">
   <div style="${absolute(e, e, sw, h - e * 2, `border-radius:${r - e}px;overflow:hidden`)}">${modes(shot, mode, draw)}</div></div>`;
 }

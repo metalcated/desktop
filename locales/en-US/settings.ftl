@@ -579,6 +579,132 @@ settings-signature-picture-not-picture = Nimbra can't use that file. Choose a PN
 settings-signature-picture-too-detailed = That picture is too detailed for a signature. A simpler logo works best.
 settings-signature-picture-not-saved = The picture couldn't be saved on this { -device }.
 
+# Settings › Composing › Design signature: a page that makes a signature from what is
+# filled in, with a preview of it over the page. The first is the row's title and the
+# page's, then the row's explanation and its button: for a signature not made there, and
+# for one that was.
+settings-signature-design = Design signature
+settings-signature-design-detail = Layouts, photos, logos, links and icons, made to look right in Outlook, Gmail and Apple Mail.
+settings-signature-design-open = Design…
+settings-signature-design-edit = Edit design
+# Under the preview.
+settings-signature-design-save = Save signature
+settings-signature-design-on-a11y = Preview on
+settings-signature-design-width-a11y = Preview width
+settings-signature-design-computer = Computer
+settings-signature-design-phone-width = Phone
+settings-signature-design-fine = Looks good
+# There instead while neither a name nor a company is filled in.
+settings-signature-design-nameless = Add your name
+# How many things on the page have a note beside them saying what is wrong.
+settings-signature-design-findings =
+    { $count ->
+        [one] { $count } thing to look at
+       *[other] { $count } things to look at
+    }
+# The preview while nothing is filled in.
+settings-signature-design-empty = Fill in your name to see your signature.
+# Over the page's cards, when saving takes the place of a signature made elsewhere, or
+# edited since it was designed.
+settings-signature-design-replaces = Saving replaces the signature you have now. Undo brings it back.
+settings-signature-design-replaces-edits = This signature was edited after it was designed. Saving replaces those edits. Undo brings them back.
+settings-signature-design-undo-tip = Back to the signature before you designed it
+# Leaving the page with changes.
+settings-signature-design-leave = Leave without saving?
+settings-signature-design-leave-detail = Your changes to this design will be lost.
+settings-signature-design-leave-confirm = Discard changes
+# The layouts: where the pictures and the text go.
+settings-signature-design-layout = Layout
+settings-signature-design-classic = Classic
+settings-signature-design-columns = Columns
+settings-signature-design-reversed = Reversed
+settings-signature-design-stacked = Stacked
+settings-signature-design-centered = Centered
+settings-signature-design-compact = Compact
+settings-signature-design-wide = This is wider than a phone's screen, so a phone shows the whole message smaller. Stacked, Centered and Compact take less room.
+settings-signature-design-details = Details
+settings-signature-design-name = Name
+settings-signature-design-pronouns = Pronouns
+settings-signature-design-title = Job title
+settings-signature-design-department = Department
+settings-signature-design-company = Company
+settings-signature-design-website = Website
+settings-signature-design-phone = Phone
+settings-signature-design-mobile = Mobile
+settings-signature-design-email = Email
+settings-signature-design-address = Address
+settings-signature-design-bad-email = This isn't a whole email address, so it is left out.
+settings-signature-design-bad-address = This isn't a whole address, so it is left out. Try example.com.
+settings-signature-design-pictures = Pictures
+settings-signature-design-photo = Photo
+settings-signature-design-photo-detail = A photo of you, cut to its shape. PNG, JPEG, GIF or WebP.
+settings-signature-design-logo = Logo
+settings-signature-design-logo-detail = Your company's, with its empty edges cut off.
+settings-signature-design-banner = Banner
+settings-signature-design-banner-detail = A wide picture under your signature: an event, an offer, an award.
+settings-signature-design-choose = Choose…
+settings-signature-design-replace = Replace…
+# A button with only an icon. { $what } is "Photo", "Logo", "Banner" or a place like "LinkedIn".
+settings-signature-design-remove = Remove { $what }
+settings-signature-design-up = Move { $what } up
+settings-signature-design-too-large = That file is over 20 MB. Choose a smaller one.
+settings-signature-design-too-small = That picture is too small to use. Choose a larger one.
+settings-signature-design-soft = This picture is small, so it may look blurred. A larger one stays sharp.
+settings-signature-design-photo-soft = There is little of the photo left at this zoom, so it may look blurred. Zoom out, or choose a larger one.
+settings-signature-design-lost-on-white = Most of this logo can't be seen on white. Give it a dark background.
+settings-signature-design-lost-on-dark = Most of this logo can't be seen where mail is dark. Give it a white background.
+settings-signature-design-place-a11y = Photo position
+settings-signature-design-place = Drag the photo to place it, or use the arrow keys.
+settings-signature-design-zoom = Zoom
+settings-signature-design-shape = Shape
+settings-signature-design-round = Round
+settings-signature-design-rounded = Rounded
+settings-signature-design-square = Square
+settings-signature-design-photo-size = Photo size
+settings-signature-design-logo-size = Logo size
+settings-signature-design-small = Small
+settings-signature-design-medium = Medium
+settings-signature-design-large = Large
+settings-signature-design-ground = Logo background
+settings-signature-design-ground-none = None
+settings-signature-design-ground-white = White
+settings-signature-design-ground-dark = Dark
+settings-signature-design-banner-alt = What the banner says
+settings-signature-design-no-alt = Say what it shows, for people who can't see pictures.
+# Where a button or a banner goes when it is clicked.
+settings-signature-design-link-to = Link
+# Profiles and pages, each an icon in the signature that links there.
+settings-signature-design-links = Links
+settings-signature-design-links-detail = Pick a place, then type your name there or paste the address.
+settings-signature-design-links-full = A signature can have { $n } links.
+settings-signature-design-add-link = Add { $place }
+settings-signature-design-link-a11y = { $place } link
+# { $example } is what an address there looks like: "linkedin.com/in/name".
+settings-signature-design-bad-link = This doesn't lead there, so it is left out. Try { $example }.
+settings-signature-design-button = Button
+settings-signature-design-button-label = Words
+settings-signature-design-button-hint = Book a meeting
+settings-signature-design-button-no-link = The button needs a whole address to go to. Try example.com.
+settings-signature-design-button-no-label = Say what the button does.
+settings-signature-design-style = Style
+settings-signature-design-accent = Accent color
+settings-signature-design-accent-detail = Links, icons and the lines between.
+# The accent can't be read as text on both white and dark, so text gets a near one.
+settings-signature-design-accent-ink = Links use { $color }, close to it, which reads on both light and dark mail.
+settings-signature-design-accent-hex = Accent color as hex
+settings-signature-design-font = Font
+settings-signature-design-font-detail = These are on nearly every computer and phone.
+settings-signature-design-text-size = Text size
+settings-signature-design-icons = Icons
+settings-signature-design-icons-accent = Accent
+settings-signature-design-icons-brand = In color
+settings-signature-design-icons-gray = Gray
+settings-signature-design-icons-words = Words
+settings-signature-design-letters = Letters before details
+settings-signature-design-letters-detail = T, M, E, W and A before your phone, mobile, email, website and address.
+settings-signature-design-note = Small print
+settings-signature-design-note-detail = A legal notice, or a line about the company.
+
 # The dialog before deleting a signature. { $name } is its name.
 settings-signature-delete-title = Delete “{ $name }”?
 settings-signature-delete-shared = It is shared, so every account loses it. Messages already sent and drafts keep it as they are.

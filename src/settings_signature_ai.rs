@@ -49,8 +49,12 @@ pub(super) enum SigAiState {
 pub(super) struct SigAiMemory {
     pub(super) id: String,
     pub(super) asks: Vec<String>,
-    /// The signature before writing help's last one, for Undo.
+    /// The signature before writing help's last one, or before Save signature in the
+    /// designer, for Undo.
     pub(super) before: Option<String>,
+    /// From the designer (`settings_signature_design.rs`): the design that signature had,
+    /// if any, for Undo too.
+    pub(super) design: Option<Option<crate::signature_designs::Kept>>,
 }
 
 /// The most asks kept and sent with the next one.
@@ -75,7 +79,18 @@ impl SettingsWindow {
             .map_or(&[], |memory| memory.asks.as_slice())
     }
 
-    /// The signature `id`'s Undo, if writing help made it and it was not edited since.
+    /// What Undo brings back, in words: the signature before the designer's, or writing help's.
+    pub(super) fn sig_undo_tip(&self) -> SharedString {
+        let memory = self.sig_ai_memory.as_ref();
+        if memory.is_some_and(|memory| memory.design.is_some()) {
+            t!("settings-signature-design-undo-tip")
+        } else {
+            t!("settings-signature-ai-undo-tip")
+        }
+    }
+
+    /// The signature `id`'s Undo, if writing help or the designer made it and it was not
+    /// edited since.
     pub(super) fn sig_ai_can_undo(&self, id: &str) -> bool {
         self.sig_ai_memory
             .as_ref()
@@ -333,6 +348,7 @@ impl SettingsWindow {
             memory.asks.remove(0);
         }
         memory.before = Some(before);
+        memory.design = None;
         self.sig_mode = if crate::signature::fits_text_editor(&html) {
             SigMode::Text
         } else {
@@ -356,12 +372,16 @@ impl SettingsWindow {
         };
         let id = memory.id.clone();
         memory.asks.pop();
+        let design = memory.design.take();
         self.sig_mode = if crate::signature::fits_text_editor(&before) {
             SigMode::Text
         } else {
             SigMode::Preview
         };
         self.change_signature(&id, cx, |s| s.html = before);
+        if let Some(design) = design {
+            self.design_undone(&id, design, cx);
+        }
         self.sig_ai = None;
         self.sig_source = None;
         self.sig_loaded = None;

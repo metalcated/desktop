@@ -68,8 +68,14 @@ mod settings_dns;
 mod settings_signature_ai;
 #[path = "settings_signature_picture.rs"]
 mod settings_signature_picture;
+// Settings › Composing › Design signature: a signature made from what is filled in.
+#[path = "settings_signature_design.rs"]
+mod settings_signature_design;
 #[path = "settings_templates.rs"]
 mod settings_templates;
+
+/// The least height the signature designer's preview stays in sight in, over its cards.
+const DESIGN_TALL: f32 = 600.;
 
 /// The app's icon on About, in points.
 const ABOUT_ICON: f32 = 96.;
@@ -122,6 +128,7 @@ const SCREENS: &[(&str, Tab)] = &[
     ("settings-composing-html", Tab::Composing),
     ("settings-composing-preview", Tab::Composing),
     ("settings-composing-ai", Tab::Composing),
+    ("settings-composing-design", Tab::Composing),
     ("settings-notifications", Tab::Notifications),
     ("settings-appearance", Tab::Appearance),
     ("settings-privacy", Tab::Privacy),
@@ -376,7 +383,9 @@ pub(super) struct SettingsWindow {
     sig_ai: Option<settings_signature_ai::SigAi>,
     /// What was asked of it for one signature, and the signature before its last answer.
     sig_ai_memory: Option<settings_signature_ai::SigAiMemory>,
-    /// A signature writing help just made (or Undo put back): shown with a reveal once the
+    /// The signature designer, a page under Composing (`settings_signature_design.rs`).
+    sig_design: Option<Box<settings_signature_design::DesignPage>>,
+    /// A signature writing help or the designer just made (or Undo put back): shown with a reveal once the
     /// editor has it (`EditorView::reveal`).
     sig_reveal: bool,
     sig_editor_failed: bool,
@@ -384,7 +393,9 @@ pub(super) struct SettingsWindow {
     /// The signature editor's page has drawn since it was made (hidden until then, so its
     /// blank first frames never flash).
     sig_painted: bool,
-    sig_editor_dark: Option<bool>,
+    /// What the editor's page is drawn for: the app dark or not, and, while the designer
+    /// is open, on dark and as wide as a phone or not (`design_look`).
+    sig_editor_look: Option<(bool, Option<(bool, bool)>)>,
     /// What the editor shows (signature id, mode), and the session it was loaded as.
     sig_loaded: Option<(String, SigMode)>,
     sig_session: u64,
@@ -791,6 +802,7 @@ impl SettingsWindow {
             if this.record.is_some() {
                 crate::apply_shortcuts(cx);
             }
+            this.design_window_closed();
         }));
         let filters = settings_filters::FiltersPane::new();
         // NIMBRA_SCREEN=settings-filter-edit opens a new filter's page for the first account,
@@ -947,11 +959,12 @@ impl SettingsWindow {
             sig_editor: None,
             sig_ai: None,
             sig_ai_memory: None,
+            sig_design: None,
             sig_reveal: false,
             sig_editor_failed: false,
             sig_editor_ready: false,
             sig_painted: false,
-            sig_editor_dark: None,
+            sig_editor_look: None,
             sig_loaded: None,
             sig_session: 0,
             sig_format: [false; 8],
@@ -1135,6 +1148,7 @@ impl SettingsWindow {
         self.quick_delete = None;
         self.filters.leave();
         self.activity_page = false;
+        self.design_out_of_sight(cx);
         if let Some(account) = account {
             if self.alias_account.as_ref() != Some(&account) {
                 self.alias_account = Some(account.clone());
@@ -1906,9 +1920,12 @@ impl Render for SettingsWindow {
         self.sync_signature_editor(window, cx);
         if self.tab == Tab::Composing && !self.sig_chips_measured {
             self.sig_chips_measured = true;
-            // The screenshot of writing help's chat, open on the signature.
-            if std::env::var("NIMBRA_SCREEN").as_deref() == Ok("settings-composing-ai") {
-                self.toggle_sig_ai(cx);
+            // The screenshots of writing help's chat, open on the signature, and of the
+            // designer.
+            match std::env::var("NIMBRA_SCREEN").as_deref() {
+                Ok("settings-composing-ai") => self.toggle_sig_ai(cx),
+                Ok("settings-composing-design") => self.open_design(cx),
+                _ => {}
             }
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
@@ -1968,6 +1985,7 @@ impl Render for SettingsWindow {
                 self.quick_title().map(|title| (tab.label(), title))
             }
             Tab::Filters => self.filters.title().map(|title| (tab.label(), title)),
+            Tab::Composing => self.design_title().map(|title| (tab.label(), title)),
             Tab::Assistants if self.activity_page => {
                 Some((tab.label(), t!("settings-assistants-activity-all")))
             }
@@ -1991,6 +2009,7 @@ impl Render for SettingsWindow {
             .or_else(|| self.space_delete_dialog(&t, cx))
             .or_else(|| self.quick_delete_dialog(&t, cx))
             .or_else(|| self.filter_delete_dialog(&t, cx))
+            .or_else(|| self.design_leave_dialog(&t, cx))
             .or_else(|| self.mailbox_dialog(&t, cx))
             .or_else(|| self.space_sheet_view(&t, cx))
             .or_else(|| self.reset_shortcuts_dialog(&t, cx))
@@ -2001,6 +2020,78 @@ impl Render for SettingsWindow {
             .or_else(|| self.phone_remove_dialog(&t, cx));
         let sidebar_focus = self.sidebar_focus.clone();
         let back_stop = self.stops.get("settings-back", cx);
+        // The page's head: the way back and its title.
+        let has_back = back.is_some();
+        let mut head: Vec<AnyElement> = Vec::new();
+        if let Some(back) = back {
+            let link = div()
+                .id("settings-back")
+                .a11y_button(back.clone())
+                .flex()
+                .items_center()
+                .gap(dp(4.))
+                .cursor_pointer()
+                .text_color(t.text2)
+                .hover(|s| s.text_color(t.text))
+                .child(icon("back", 14., t.text2))
+                .child(back)
+                .stop_text(back_stop, &t)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if to_sections {
+                        this.back_to_sections(cx);
+                    } else {
+                        this.page_back(cx);
+                    }
+                }));
+            // About is centred: its way back sits out of it, at the top,
+            // where every other page has it.
+            let place = if tab == Tab::About {
+                div().absolute().top(dp(PANE_TOP)).left(dp(side - 4.))
+            } else {
+                div().mb(dp(-10.)).ml(dp(-4.))
+            };
+            head.push(place.flex().child(link).into_any_element());
+        }
+        if tab != Tab::About {
+            let title = subpage.map_or(tab.label(), |(_, title)| title);
+            // The page's title, its first heading.
+            head.push(
+                title_text(&title, 22., t.text)
+                    .id("settings-title")
+                    .role(Role::Heading)
+                    .aria_level(1)
+                    .aria_label(title)
+                    .into_any_element(),
+            );
+        }
+        // The signature designer's preview, which stays in sight over its cards as they
+        // scroll, with the page's head: but in a window too short for both.
+        let tall = from_screen(crate::csd::content_size(window).height);
+        let top = (tab == Tab::Composing)
+            .then(|| self.design_top(&t, (tall * 0.42 - 30.).clamp(170., 400.), cx))
+            .flatten();
+        let mut pinned = None;
+        let (head, top) = match top {
+            Some(top) if tall >= DESIGN_TALL => {
+                pinned = Some(
+                    div().flex_none().border_b_1().border_color(t.border).child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(dp(14.))
+                            .w(dp(pane.min(680.)))
+                            .mx_auto()
+                            .px(dp(side))
+                            .pt(dp(PANE_TOP))
+                            .pb(dp(14.))
+                            .children(head)
+                            .child(top),
+                    ),
+                );
+                (Vec::new(), None)
+            }
+            top => (head, top),
+        };
         let root = div()
             // Its last pixels at a fractional scale (`ui::backdrop`).
             .children(crate::ui::backdrop(t.surface))
@@ -2188,98 +2279,68 @@ impl Render for SettingsWindow {
                         self.search_results(&t.in_sidebar(), cx)
                     }),
             )
-            // The section itself.
+            // The section itself, under what stays in sight over it.
             .child(
                 div()
-                    .id("settings-content")
-                    // The section's page: the tab panel of the section picked.
-                    .role(Role::TabPanel)
-                    .aria_label(tab.label())
                     .when(listing, |d| d.hidden())
                     .flex_1()
                     .min_w(dp(0.))
                     .h_full()
-                    .overflow_y_scroll()
-                    .when(single, |d| d.overflow_x_scroll())
-                    .track_scroll(&self.stops.scroll)
+                    .flex()
+                    .flex_col()
+                    .children(pinned)
                     .child(
                         div()
-                            .flex()
-                            .flex_col()
-                            .gap(dp(18.))
-                            // A definite width, so wrapped text is measured at its real width.
+                            .id("settings-content")
+                            // The section's page: the tab panel of the section picked.
+                            .role(Role::TabPanel)
+                            .aria_label(tab.label())
+                            .flex_1()
+                            .min_h(dp(0.))
                             .w_full()
-                            .min_w(dp(PAGE_FLOOR))
-                            .px(dp(side))
-                            .map(|d| match tab {
-                                // In the middle of the pane, whatever the window's size
-                                // (and scrolling when it is too short).
-                                // (A percentage height does not resolve inside a scroll.)
-                                // It wraps, so it fits any width: no floor to
-                                // scroll sideways past.
-                                // Its way back stays at the top, where every other page
-                                // has it, and the page keeps the middle: as much room
-                                // under it as above, so it is centred all the same.
-                                Tab::About => d
-                                    .min_w(dp(0.))
-                                    .min_h(crate::csd::content_size(window).height)
-                                    .justify_center()
-                                    .relative()
-                                    .py(dp(if back.is_some() { PANE_TOP + 40. } else { 40. })),
-                                // A definite width rather than a maximum: text wrapped
-                                // inside is measured at the width it is drawn at (under
-                                // `max_w` GPUI measured it wider, a line short, and a card
-                                // with two lines ran into the gap under it).
-                                // In the middle of a wider pane (its padding kept), so a
-                                // large window has the page in its middle, not at its left.
-                                _ => d
-                                    .w(dp(pane.min(680.)))
-                                    .mx_auto()
-                                    .pt(dp(PANE_TOP))
-                                    .pb(dp(40.)),
-                            })
-                            .when_some(back, |d, back| {
-                                let link = div()
-                                    .id("settings-back")
-                                    .a11y_button(back.clone())
+                            .overflow_y_scroll()
+                            .when(single, |d| d.overflow_x_scroll())
+                            .track_scroll(&self.stops.scroll)
+                            .child(
+                                div()
                                     .flex()
-                                    .items_center()
-                                    .gap(dp(4.))
-                                    .cursor_pointer()
-                                    .text_color(t.text2)
-                                    .hover(|s| s.text_color(t.text))
-                                    .child(icon("back", 14., t.text2))
-                                    .child(back)
-                                    .stop_text(back_stop, &t)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        if to_sections {
-                                            this.back_to_sections(cx);
-                                        } else {
-                                            this.page_back(cx);
-                                        }
-                                    }));
-                                // About is centred: its way back sits out of it, at the top,
-                                // where every other page has it.
-                                let place = div();
-                                let place = if tab == Tab::About {
-                                    place.absolute().top(dp(PANE_TOP)).left(dp(side - 4.))
-                                } else {
-                                    place.mb(dp(-10.)).ml(dp(-4.))
-                                };
-                                d.child(place.flex().child(link))
-                            })
-                            .when(tab != Tab::About, |d| {
-                                let title = subpage.map_or(tab.label(), |(_, title)| title);
-                                // The page's title, its first heading.
-                                d.child(
-                                    title_text(&title, 22., t.text)
-                                        .id("settings-title")
-                                        .role(Role::Heading)
-                                        .aria_level(1)
-                                        .aria_label(title),
-                                )
-                            })
-                            .children(content),
+                                    .flex_col()
+                                    .gap(dp(18.))
+                                    // A definite width, so wrapped text is measured at its real width.
+                                    .w_full()
+                                    .min_w(dp(PAGE_FLOOR))
+                                    .px(dp(side))
+                                    .map(|d| match tab {
+                                        // In the middle of the pane, whatever the window's size
+                                        // (and scrolling when it is too short).
+                                        // (A percentage height does not resolve inside a scroll.)
+                                        // It wraps, so it fits any width: no floor to
+                                        // scroll sideways past.
+                                        // Its way back stays at the top, where every other page
+                                        // has it, and the page keeps the middle: as much room
+                                        // under it as above, so it is centred all the same.
+                                        Tab::About => d
+                                            .min_w(dp(0.))
+                                            .min_h(crate::csd::content_size(window).height)
+                                            .justify_center()
+                                            .relative()
+                                            .py(dp(if has_back { PANE_TOP + 40. } else { 40. })),
+                                        // A definite width rather than a maximum: text wrapped
+                                        // inside is measured at the width it is drawn at (under
+                                        // `max_w` GPUI measured it wider, a line short, and a card
+                                        // with two lines ran into the gap under it).
+                                        // In the middle of a wider pane (its padding kept), so a
+                                        // large window has the page in its middle, not at its left.
+                                        _ => d
+                                            .w(dp(pane.min(680.)))
+                                            .mx_auto()
+                                            .pt(dp(if head.is_empty() { 18. } else { PANE_TOP }))
+                                            .pb(dp(40.)),
+                                    })
+                                    .children(head)
+                                    .children(top)
+                                    .children(content),
+                            ),
                     ),
             )
             // Its scroll bar, over the page's right edge.
@@ -3910,6 +3971,7 @@ impl SettingsWindow {
             || self.confirm_space_delete.is_some()
             || self.quick_delete.is_some()
             || self.filters.deleting.is_some()
+            || self.sig_design.as_ref().is_some_and(|page| page.leaving)
             || self.confirm_mailbox.is_some()
             || self.confirm_reset_shortcuts
             || self.confirm_import.is_some()
@@ -3988,7 +4050,10 @@ impl SettingsWindow {
         // to the list.
         let editing = !adding && self.editing_account.take().is_some();
         let quick = self.close_quick(cx);
-        let on_page = self.blocked_page
+        // The designer's changes may wait elsewhere while another section is shown.
+        let designing = self.tab == Tab::Composing && self.leave_design(cx);
+        let on_page = designing
+            || self.blocked_page
             || self.activity_page
             || adding
             || editing
@@ -7038,6 +7103,9 @@ impl SettingsWindow {
     }
 
     fn composing(&mut self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        if self.sig_design.is_some() {
+            return self.design_page(t, cx);
+        }
         let n = self.owner.read(cx);
         let (undo, quote, done, remind, own_window) = (
             n.settings.undo_send,
@@ -9896,6 +9964,7 @@ impl SettingsWindow {
                     .into_any_element()
                 };
                 rows.push(row(t, &t!("settings-signature-none"), &detail, control));
+                rows.push(self.design_row(t, None, cx));
             }
             Some(signature) => {
                 rows.push(self.signature_header(t, cx));
@@ -9907,6 +9976,7 @@ impl SettingsWindow {
                         n.settings.set_signature_shared(&id, !shared, &from)
                     }));
                 }
+                rows.push(self.design_row(t, Some(signature), cx));
                 rows.push(self.signature_editor(t, signature, default_id.as_ref(), cx));
                 rows.extend(self.signature_picture_rows(t, signature, cx));
             }
@@ -10155,10 +10225,10 @@ impl SettingsWindow {
             .text_size(dp(13.))
             .id("sig-ai-undo")
             .a11y_button(t!("settings-signature-ai-undo"))
-            .aria_description(t!("settings-signature-ai-undo-tip"))
+            .aria_description(self.sig_undo_tip())
             .stop(self.stops.get("sig-ai-undo", cx), t)
             .press_soft()
-            .tooltip(tip(t.dark, t!("settings-signature-ai-undo-tip"), ""))
+            .tooltip(tip(t.dark, self.sig_undo_tip(), ""))
             .on_click(cx.listener(|this, _, _, cx| this.sig_ai_undo(cx)))
         });
         let body = match mode {
@@ -10180,53 +10250,8 @@ impl SettingsWindow {
                     || (mode == SigMode::Text && fits)
                     || (mode == SigMode::Preview && in_view) =>
             {
-                let editor = self.sig_editor.clone();
-                let drawn = self.sig_editor.clone();
-                let editor_focus = self.sig_editor_focus.clone();
-                let left = self.sig_editor_left.clone();
-                let field = div()
-                    .id("sig-editor")
-                    // The editor's own web view says what is in it; this holds its focus,
-                    // named as the signature.
-                    .role(Role::Group)
-                    .aria_label(signature_name(&signature.name))
-                    .described(hint.clone())
-                    .key_context("Editor")
-                    .track_focus(&self.sig_editor_focus)
-                    .relative()
-                    .child(self.stops.reveal_for(&self.sig_editor_focus, 10., t))
-                    .h(dp(SIG_EDITOR_HEIGHT))
-                    .child(
-                        gpui::canvas(
-                            move |bounds, window, _| {
-                                if let Some(editor) = &editor {
-                                    editor.set_scale(window.scale_factor());
-                                    // Inset past the frame's rounded corners (radius 10:
-                                    // its arc is 3 in at the diagonal), so the square
-                                    // native view never covers them; the frame's own
-                                    // background, the page's colour, fills the band.
-                                    let inset = SIG_EDITOR_INSET;
-                                    left.set(f32::from(bounds.origin.x) + inset);
-                                    editor.set_bounds(
-                                        f32::from(bounds.origin.x) + inset,
-                                        f32::from(bounds.origin.y) + inset,
-                                        f32::from(bounds.size.width) - 2. * inset,
-                                        f32::from(bounds.size.height) - 2. * inset,
-                                    );
-                                    editor.prepaint(window)
-                                } else {
-                                    None
-                                }
-                            },
-                            // A native view draws itself; on Linux the app draws it.
-                            move |_, hitbox, window, cx| {
-                                if let Some(editor) = &drawn {
-                                    editor.paint(hitbox, &editor_focus, window, cx);
-                                }
-                            },
-                        )
-                        .size_full(),
-                    );
+                let name = signature_name(&signature.name);
+                let field = self.editor_slot(t, name, hint.clone(), SIG_EDITOR_HEIGHT);
                 if mode == SigMode::Text {
                     div()
                         .flex()
@@ -10267,7 +10292,7 @@ impl SettingsWindow {
                     })),
                 )
                 .into_any_element(),
-            SigMode::Html | SigMode::Preview => self.signature_preview(t, &full),
+            SigMode::Html | SigMode::Preview => self.signature_preview(t, &full, SIG_EDITOR_HEIGHT),
         };
         div()
             .flex()
@@ -10315,6 +10340,64 @@ impl SettingsWindow {
                 meta(hint, if failure.is_some() { t.error } else { t.text3 }).mt(dp(6.)),
             ))
             .into_any_element()
+    }
+
+    /// The room the signature's web view is drawn in, `height` tall: this element only
+    /// reserves the space, and tells the view where it is each frame.
+    fn editor_slot(
+        &self,
+        t: &Theme,
+        name: SharedString,
+        hint: SharedString,
+        height: f32,
+    ) -> Stateful<Div> {
+        let editor = self.sig_editor.clone();
+        let drawn = self.sig_editor.clone();
+        let editor_focus = self.sig_editor_focus.clone();
+        let left = self.sig_editor_left.clone();
+        div()
+            .id("sig-editor")
+            // The editor's own web view says what is in it; this holds its focus,
+            // named as the signature.
+            .role(Role::Group)
+            .aria_label(name)
+            .described(hint)
+            .key_context("Editor")
+            .track_focus(&self.sig_editor_focus)
+            .relative()
+            .child(self.stops.reveal_for(&self.sig_editor_focus, 10., t))
+            .h(dp(height))
+            .child(
+                gpui::canvas(
+                    move |bounds, window, _| {
+                        if let Some(editor) = &editor {
+                            editor.set_scale(window.scale_factor());
+                            // Inset past the frame's rounded corners (radius 10:
+                            // its arc is 3 in at the diagonal), so the square
+                            // native view never covers them; the frame's own
+                            // background, the page's colour, fills the band.
+                            let inset = SIG_EDITOR_INSET;
+                            left.set(f32::from(bounds.origin.x) + inset);
+                            editor.set_bounds(
+                                f32::from(bounds.origin.x) + inset,
+                                f32::from(bounds.origin.y) + inset,
+                                f32::from(bounds.size.width) - 2. * inset,
+                                f32::from(bounds.size.height) - 2. * inset,
+                            );
+                            editor.prepaint(window)
+                        } else {
+                            None
+                        }
+                    },
+                    // A native view draws itself; on Linux the app draws it.
+                    move |_, hitbox, window, cx| {
+                        if let Some(editor) = &drawn {
+                            editor.paint(hitbox, &editor_focus, window, cx);
+                        }
+                    },
+                )
+                .size_full(),
+            )
     }
 
     /// The formatting buttons over the signature's text editor, as the composer has them:
@@ -10464,14 +10547,14 @@ impl SettingsWindow {
 
     /// The signature drawn natively, as the reader draws mail (when the web view can't
     /// show it). Nothing is fetched: images are placeholders with their description.
-    fn signature_preview(&self, t: &Theme, html: &str) -> AnyElement {
+    fn signature_preview(&self, t: &Theme, html: &str, height: f32) -> AnyElement {
         let blocks = crate::rich::from_html(html);
         div()
             .id("sig-preview")
             // The signature as a document, each block read in turn.
             .role(Role::Document)
             .aria_label(t!("settings-signature-preview"))
-            .h(dp(SIG_EDITOR_HEIGHT))
+            .h(dp(height))
             .overflow_y_scroll()
             .px(dp(20.))
             .py(dp(14.))
@@ -10501,6 +10584,9 @@ impl SettingsWindow {
             || self.confirm_remove.is_some()
         {
             return None;
+        }
+        if let Some(design) = self.design_wanted() {
+            return design;
         }
         let signature = self.sig_editing(cx)?;
         // Writing help's chat stands in its place.
@@ -10582,7 +10668,17 @@ impl SettingsWindow {
             cx.notify();
         }
         let dark = self.owner.read(cx).dark;
-        if self.sig_editor_dark != Some(dark) {
+        let look = (dark, self.design_look());
+        if self.sig_editor_look != Some(look) {
+            // The designer shows a signature on a page of its own colour, and as wide.
+            let (dark, on, wide) = match look.1 {
+                Some((dark, phone)) => (
+                    dark,
+                    Some(c(settings_signature_design::preview_ground(dark), 1.)),
+                    if phone { "375px" } else { "none" },
+                ),
+                None => (dark, None, "none"),
+            };
             let t = Theme::of(dark);
             let css = |color: Hsla| {
                 let c = color.to_rgb();
@@ -10595,21 +10691,27 @@ impl SettingsWindow {
                 )
             };
             editor.theme(serde_json::json!({
-                "--bg": css(t.raised),
+                "--bg": css(on.unwrap_or(t.raised)),
                 "--text": css(t.text),
                 "--dim": css(t.text3),
                 "--accent": css(t.violet),
                 "--link": css(t.link()),
                 "--line": css(t.border_strong),
                 "--shadow": css(t.shadow),
-                "--max": "none",
+                "--max": wide,
                 // 12 from the frame's edge, less the view's inset.
                 "--pad": format!("{}px", 12. - SIG_EDITOR_INSET),
             }));
             editor.placeholder(&t!("settings-signature-placeholder"));
-            self.sig_editor_dark = Some(dark);
+            self.sig_editor_look = Some(look);
         }
-        if self.sig_loaded.as_ref() != Some(&wanted) {
+        if self.sig_loaded.as_ref() != Some(&wanted)
+            && let Some(shown) = self.design_shown()
+        {
+            self.sig_session += 1;
+            editor.preview(&shown);
+            self.sig_loaded = Some(wanted);
+        } else if self.sig_loaded.as_ref() != Some(&wanted) {
             let (html, full) = self
                 .owner
                 .read(cx)
@@ -10659,7 +10761,7 @@ impl SettingsWindow {
                 }
                 self.sig_editor_ready = true;
                 self.sig_loaded = None;
-                self.sig_editor_dark = None;
+                self.sig_editor_look = None;
                 self.sig_shown = false;
                 self.sig_painted = false;
             }

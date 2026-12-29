@@ -1,8 +1,8 @@
-# The app is the root package; the calendar engine is a crate of its own beside it. Both are
-# checked by a plain `cargo test` and `cargo clippy`.
+# The app is the root package; the calendar engine and the signature designer are crates of
+# their own beside it. All are checked by a plain `cargo test` and `cargo clippy`.
 [workspace]
-members = ["crates/nimbra-calendar"]
-default-members = [".", "crates/nimbra-calendar"]
+members = ["crates/nimbra-calendar", "crates/nimbra-signature"]
+default-members = [".", "crates/nimbra-calendar", "crates/nimbra-signature"]
 exclude = ["third_party"]
 
 [package]
@@ -25,6 +25,8 @@ nimbra-core = { git = "https://github.com/nimbra-mail/core", tag = "v0.1.132" }
 # The calendar engine, without any UI or network of its own (`src/calendar/` runs it), so the
 # iOS and Android apps can build it too.
 nimbra-calendar = { path = "crates/nimbra-calendar" }
+# The signature designer, without any UI (`src/settings_signature_design.rs` draws it).
+nimbra-signature = { path = "crates/nimbra-signature" }
 anyhow = "1.0.105"
 base64 = "0.23"
 # With month and day names in each language Nimbra speaks, for dates off macOS (`when.rs`).

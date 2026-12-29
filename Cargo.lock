@@ -4777,6 +4777,7 @@ dependencies = [
  "log",
  "nimbra-calendar",
  "nimbra-core",
+ "nimbra-signature",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-contacts",
@@ -4874,6 +4875,17 @@ dependencies = [
  "windows-native-keyring-store",
  "windows-sys 0.61.2",
  "zbus-secret-service-keyring-store",
+]
+
+[[package]]
+name = "nimbra-signature"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "image",
+ "serde",
+ "serde_json",
+ "url",
 ]
 
 [[package]]

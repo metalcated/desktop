@@ -87,6 +87,7 @@ mod session;
 mod shortcuts;
 mod side_scroll;
 mod sidebar_prefs;
+mod signature_designs;
 mod signature_images;
 mod sky;
 mod space_pager;

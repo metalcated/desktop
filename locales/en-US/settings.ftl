@@ -405,24 +405,16 @@ settings-app-icon-nimbra-dark = Sealed Dark
 settings-app-icon-ink = Ink
 settings-app-icon-coast = Coast
 settings-app-icon-fern = Fern
-settings-app-icon-lookout = Lookout
-settings-app-icon-lookout-night = Lookout Night
+settings-app-icon-cloud = Cloud
+settings-app-icon-rose = Rose
 settings-app-icon-horizon = Horizon
 settings-app-icon-horizon-night = Horizon Night
-settings-app-icon-tower = Tower
-settings-app-icon-tower-night = Tower Night
-settings-app-icon-beacon = Beacon
-settings-app-icon-beacon-night = Beacon Night
-settings-app-icon-summit = Summit
-settings-app-icon-summit-night = Summit Night
 settings-app-icon-letter = Letter
 settings-app-icon-letter-dark = Letter Dark
 settings-app-icon-outline = Outline
 settings-app-icon-outline-dark = Outline Dark
 settings-app-icon-swift = Swift
 settings-app-icon-swift-dark = Swift Dark
-settings-app-icon-cloud = Cloud
-settings-app-icon-rose = Rose
 settings-app-icon-detail = Shown in { -dock }, also while Nimbra is closed.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures

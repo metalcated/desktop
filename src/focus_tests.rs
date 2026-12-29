@@ -176,6 +176,35 @@ fn all_inboxes_has_the_tabs_once_every_account_has() {
     assert_eq!(rows(&nimbra, cx).len(), 10);
 }
 
+/// A settings backup with the switch on divides the inbox on screen at once, and one with it
+/// off joins it again: both sort it from then on, or no longer.
+#[test]
+fn an_imported_backup_brings_the_switch() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let file = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+        let bytes = nimbra.read_with(cx, |n, _| n.backup_file(&HashMap::new()).expect("exported"));
+        nimbra_core::backup::Backup::read(&bytes).expect("a backup")
+    };
+    let off = file(&nimbra, cx);
+    switch(&nimbra, cx, true);
+    let halved = file(&nimbra, cx);
+    let sorts = || fake.sorts.load(std::sync::atomic::Ordering::SeqCst);
+
+    nimbra.update(cx, |n, cx| n.import_backup(&off, cx));
+    cx.run_until_parked();
+    assert_eq!(on(&nimbra, cx), View::Inbox);
+    assert_eq!(rows(&nimbra, cx).len(), 5);
+    assert!(!sorts());
+
+    nimbra.update(cx, |n, cx| n.import_backup(&halved, cx));
+    cx.run_until_parked();
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    assert_eq!(rows(&nimbra, cx), ["person*", "alert", "plain"]);
+    assert!(sorts());
+}
+
 #[test]
 fn a_launch_opens_on_focused_wherever_the_inbox_was_left() {
     for left in [View::Inbox, View::Priority, View::Other] {
@@ -220,7 +249,8 @@ fn a_launch_opens_on_focused_wherever_the_inbox_was_left() {
 fn a_notification_opens_the_tab_its_mail_is_in() {
     let fake = mixed("me@example.com", "");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_after(&mut app, &[fake.clone()], |_| switched_on());
+    let (_one, _, nimbra, cx) =
+        launched_after(&mut app, std::slice::from_ref(&fake), |_| switched_on());
     let open = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, id: &str| {
         nimbra.update(cx, |n, cx| n.open_thread(id.to_string(), cx));
         cx.run_until_parked();
@@ -289,7 +319,7 @@ fn a_sender_is_put_in_the_other_tab_from_the_row_menu() {
     cx.run_until_parked();
     let chosen = |fake: &Fake| fake.chosen.lock().unwrap().clone();
     let alert = ("alert@senders.example".to_string(), Some(Category::Forums));
-    assert_eq!(chosen(&fake), [alert.clone()]);
+    assert_eq!(chosen(&fake), std::slice::from_ref(&alert));
     let said = nimbra
         .read_with(cx, |n, _| n.notice.clone())
         .unwrap_or_default();

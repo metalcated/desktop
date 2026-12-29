@@ -41,6 +41,7 @@ const SAVING: &str = "saving";
 const AI: &str = "ai";
 const NOTES: &str = "notes";
 const DISPLAY: &str = "display";
+const DESIGNS: &str = "signature_designs";
 const IMAGES: &str = "images";
 const CALENDAR: &str = "calendar";
 
@@ -123,6 +124,9 @@ impl Nimbra {
                     .for_backup(account_addresses(&self.settings)),
             ),
             calendar: Some(crate::calendar::prefs().for_backup()),
+            designs: crate::signature_designs::for_backup(
+                &super::settings_signature_design::signatures_of(&self.settings),
+            ),
         })?;
         backup::export_with(&self.settings, app, |id| {
             filters.get(id).cloned().unwrap_or_default()
@@ -301,6 +305,10 @@ impl Nimbra {
         self.images_setting_changed(cx);
         if let Some(prefs) = part.calendar {
             crate::calendar::set_prefs(prefs.restored());
+        }
+        if let Some(designs) = part.designs {
+            let signatures = super::settings_signature_design::signatures_of(&self.settings);
+            crate::signature_designs::restore(designs, &signatures, cx);
         }
         if let Some(display) = part.display {
             // The engine keeps interface sizes to its own steps (175% at most): the app's
@@ -709,6 +717,9 @@ struct AppPart {
     images: Option<crate::image_prefs::ByAddress>,
     /// How the calendar is shown and what a new event starts with (`calendar::Prefs`).
     calendar: Option<crate::calendar::Prefs>,
+    /// Settings › Composing: what the designer's signatures are made from
+    /// (`signature_designs.rs`), for the signatures here they made.
+    designs: Option<crate::signature_designs::Designs>,
 }
 
 /// The app's part of Appearance that follows the system's display settings.
@@ -744,6 +755,7 @@ fn app_values(
         (DISPLAY, json(&part.display)?),
         (IMAGES, json(&part.images)?),
         (CALENDAR, json(&part.calendar)?),
+        (DESIGNS, json(&part.designs)?),
     ];
     Ok(parts
         .into_iter()
@@ -781,6 +793,7 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
         display: read(app, DISPLAY),
         images: read(app, IMAGES),
         calendar: read(app, CALENDAR),
+        designs: read(app, DESIGNS),
     }
 }
 
@@ -1278,6 +1291,11 @@ mod tests {
                 side: false,
                 alarm: None,
                 ..Default::default()
+            }),
+            designs: Some({
+                let mut designs = crate::signature_designs::Designs::default();
+                designs.keep("sig-1", "<b>Mira</b>", Default::default());
+                designs
             }),
         }
     }

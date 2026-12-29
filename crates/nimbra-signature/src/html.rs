@@ -107,9 +107,8 @@ impl Maker<'_> {
 
     fn photo(&self) -> Option<(String, u32)> {
         let shown = self.pictures.photo.as_ref()?;
-        let name = self.design.details.name.trim();
-        let alt = if name.is_empty() { "Photo" } else { name };
-        Some((self.picture(shown, alt, None), shown.width))
+        // Not the name, which is beside it: a screen reader would read that twice.
+        Some((self.picture(shown, "Photo", None), shown.width))
     }
 
     fn logo(&self) -> Option<(String, u32)> {

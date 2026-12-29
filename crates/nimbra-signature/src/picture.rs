@@ -139,6 +139,11 @@ pub fn readable(source: &[u8]) -> bool {
     !source.is_empty() && source.len() <= MAX_SOURCE && decode(source).is_ok()
 }
 
+/// A kept source's width and height, in pixels.
+pub fn dimensions(source: &[u8]) -> Option<(u32, u32)> {
+    decode(source).ok().map(|picture| picture.dimensions())
+}
+
 /// A photo chosen from a file, as a design keeps it: upright, small, and with nothing else
 /// the file carried (where and when it was taken).
 pub fn photo_source(bytes: &[u8]) -> Result<Vec<u8>, Refused> {
@@ -157,20 +162,80 @@ pub fn photo_source(bytes: &[u8]) -> Result<Vec<u8>, Refused> {
     if see_through(&small) {
         return Ok(png(&small));
     }
+    jpeg(small)
+}
+
+/// `picture`, which nothing shows through, as a JPEG.
+fn jpeg(picture: RgbaImage) -> Result<Vec<u8>, Refused> {
     let mut out = Vec::new();
     let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90);
-    DynamicImage::ImageRgba8(small)
+    DynamicImage::ImageRgba8(picture)
         .to_rgb8()
         .write_with_encoder(encoder)
         .map_err(|_| Refused::NotAPicture)?;
     Ok(out)
 }
 
+/// A PNG source larger than this is a photo rather than a drawing: kept as a JPEG where
+/// nothing shows through it, a fraction of the size.
+const DRAWING: usize = 200 * 1024;
+
 /// A logo or a banner chosen from a file, as a design keeps it: its empty edge cut off.
 pub fn logo_source(bytes: &[u8]) -> Result<Vec<u8>, Refused> {
     let picture = trimmed(&decode(bytes)?);
     let (w, h) = fitted(picture.dimensions(), (LOGO_SIDE, LOGO_SIDE));
-    Ok(png(&sized(&picture, w, h)))
+    let small = sized(&picture, w, h);
+    let drawing = png(&small);
+    if drawing.len() <= DRAWING || see_through(&small) {
+        return Ok(drawing);
+    }
+    jpeg(small)
+}
+
+/// The colours a logo is made of, the one it has most of first: at most three, none of them
+/// a grey, and no two alike. For the accent to be picked from.
+pub fn colors(source: &[u8]) -> Vec<Rgb> {
+    let Ok(picture) = decode(source) else {
+        return Vec::new();
+    };
+    let (w, h) = fitted(picture.dimensions(), (96, 96));
+    let small = sized(&picture, w, h);
+    // By a coarse grid of colours, each with how many pixels it has and their sum.
+    let mut found: std::collections::BTreeMap<[u8; 3], (u32, [u32; 3])> = Default::default();
+    for p in small.pixels() {
+        let [r, g, b, a] = p.0;
+        let (most, least) = (r.max(g).max(b), r.min(g).min(b));
+        // Nor the pale mix where a colour meets the white around it.
+        if a < 200 || most < 40 || u32::from(most - least) * 5 < u32::from(most) * 2 {
+            continue;
+        }
+        let (count, sum) = found.entry([r >> 5, g >> 5, b >> 5]).or_default();
+        *count += 1;
+        for (sum, c) in sum.iter_mut().zip([r, g, b]) {
+            *sum += u32::from(c);
+        }
+    }
+    let mut found: Vec<(u32, [u32; 3])> = found.into_values().collect();
+    found.sort_by_key(|(count, _)| std::cmp::Reverse(*count));
+    // Fewer than this are the mixes where two colours meet.
+    let enough = found.first().map_or(0, |(count, _)| count / 8).max(8);
+    let mut colors: Vec<Rgb> = Vec::new();
+    for (count, sum) in found {
+        let [r, g, b] = sum.map(|c| ((c + count / 2) / count) as u8);
+        let far = |other: &Rgb| {
+            u32::from(other.0.abs_diff(r))
+                + u32::from(other.1.abs_diff(g))
+                + u32::from(other.2.abs_diff(b))
+                > 90
+        };
+        if count > enough && colors.iter().all(far) {
+            colors.push(Rgb(r, g, b));
+        }
+        if colors.len() == 3 {
+            break;
+        }
+    }
+    colors
 }
 
 /// `picture` without the edge that is all see-through, or all one colour (a logo on a white
@@ -571,5 +636,43 @@ mod tests {
         let (ready, looks) = banner(&small).unwrap();
         assert_eq!((ready.width, ready.height), (200, 50));
         assert!(looks.soft);
+    }
+
+    #[test]
+    fn a_logos_colours_are_offered_and_its_greys_are_not() {
+        let mut logo = RgbaImage::from_pixel(200, 100, Rgba([255, 255, 255, 255]));
+        for (x, _, p) in logo.enumerate_pixels_mut() {
+            match x {
+                20..100 => *p = Rgba([20, 90, 200, 255]),
+                100..140 => *p = Rgba([230, 120, 20, 255]),
+                140..180 => *p = Rgba([60, 60, 64, 255]),
+                _ => {}
+            }
+        }
+        let near = |a: Rgb, b: Rgb| {
+            a.0.abs_diff(b.0) < 4 && a.1.abs_diff(b.1) < 4 && a.2.abs_diff(b.2) < 4
+        };
+        match colors(&png(&logo)).as_slice() {
+            [blue, orange] => assert!(
+                near(*blue, Rgb(20, 90, 200)) && near(*orange, Rgb(230, 120, 20)),
+                "{blue} {orange}"
+            ),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(colors(b"not a picture"), []);
+    }
+
+    #[test]
+    fn a_large_photo_as_a_banner_is_kept_small() {
+        // Noise, the worst there is for a PNG.
+        let mut seed = 7u32;
+        let noise = RgbaImage::from_fn(1600, 500, |_, _| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let [r, g, b, _] = seed.to_be_bytes();
+            Rgba([r, g, b, 255])
+        });
+        let kept = logo_source(&png(&noise)).unwrap();
+        assert!(kept.starts_with(&[0xff, 0xd8]), "a JPEG");
+        assert!(readable(&kept) && kept.len() < 400 * 1024, "{}", kept.len());
     }
 }

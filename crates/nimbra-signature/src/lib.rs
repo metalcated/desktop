@@ -310,6 +310,23 @@ impl Photo {
             Size::Large => 96,
         }
     }
+
+    /// Moves the picture under its frame, as a hand on it would: `by` the frame's own width
+    /// and height (1 is all of it), right and down. `size` is the source's
+    /// (`picture::dimensions`). It stops at the picture's edges.
+    pub fn drag(&mut self, (w, h): (u32, u32), by: (f32, f32)) {
+        let side = w.min(h) as f32 / self.zoom.clamp(1., MAX_ZOOM);
+        let moved = |at: f32, room: u32, by: f32| {
+            let free = room as f32 - side;
+            // Nowhere to go: the frame shows all of it this way.
+            if free < 1. {
+                return at;
+            }
+            (at - by * side / free).clamp(0., 1.)
+        };
+        self.x = moved(self.x, w, by.0);
+        self.y = moved(self.y, h, by.1);
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -536,6 +553,24 @@ mod tests {
         let little: Design = serde_json::from_str(r#"{"details":{"name":"Mira"}}"#).unwrap();
         assert_eq!(little.details.name, "Mira");
         assert_eq!(little.style, Style::default());
+    }
+
+    #[test]
+    fn a_photo_follows_the_hand_and_stops_at_its_edges() {
+        let mut photo = Photo {
+            x: 0.5,
+            y: 0.5,
+            ..Default::default()
+        };
+        // Twice as wide as high: only the width has room, and all of it is one frame.
+        photo.drag((200, 100), (0.25, 0.25));
+        assert_eq!((photo.x, photo.y), (0.25, 0.5));
+        photo.drag((200, 100), (3., 0.));
+        assert_eq!(photo.x, 0.);
+        // Zoomed in, there is room both ways.
+        photo.zoom = 2.;
+        photo.drag((200, 100), (0., -0.5));
+        assert_eq!(photo.y, 1.);
     }
 
     #[test]

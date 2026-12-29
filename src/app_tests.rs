@@ -5974,6 +5974,9 @@ fn the_welcome_and_add_account_fit_a_narrow_tile() {
     for width in [1300., 640., 480., 360., 300.] {
         cx.simulate_resize(gpui::size(crate::ui::to_screen(width), px(800.)));
         frames(cx, 3);
+        // The sidebar may slide away for it, timed on the clock.
+        std::thread::sleep(Duration::from_secs_f32(super::PANEL_SLIDE_SECONDS + 0.05));
+        frames(cx, 2);
         let pane = cx.debug_bounds("status-welcome").expect("the welcome");
         // Google and Another address (Microsoft only with its client id).
         let mut cards = 0;

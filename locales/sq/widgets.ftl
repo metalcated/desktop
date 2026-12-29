@@ -12,7 +12,7 @@ widgets-unread-count =
        *[other] { $count } të palexuara
     }
 
-## The gallery where a widget is picked, and what a widget says while Nimbra is closed. Read
+## The gallery where a widget is picked, and what a widget says while Mirador is closed. Read
 ## by scripts/widget-strings.py, for macOS: plain text only, no variables or terms.
 
 widgets-gallery-unread = Të palexuara
@@ -25,5 +25,5 @@ widgets-gallery-inbox-about = Mesazhet tuaja më të reja, nga të gjitha llogar
 widgets-gallery-sample-lunch = Drekë të enjten?
 widgets-gallery-sample-photos = Foto nga fundjava
 widgets-gallery-sample-notes = Shënime nga ky mëngjes
-# What a widget says while Nimbra is closed.
-widgets-closed = Hapni Nimbra-n për të parë mesazhet tuaja.
+# What a widget says while Mirador is closed.
+widgets-closed = Hapni Mirador-in për të parë mesazhet tuaja.

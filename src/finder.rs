@@ -3,8 +3,8 @@
 
 use super::*;
 use futures::StreamExt as _;
-use nimbra_core::listing::{self, Row};
-use nimbra_core::query::Query;
+use mirador_core::listing::{self, Row};
+use mirador_core::query::Query;
 
 /// The app's icon for the search panel's footer, flat (no system glass or glare, which is
 /// noise this small), light or dark with the theme: 36 pixels, for 18 pt on a Retina screen,
@@ -135,7 +135,7 @@ fn finished(typed: &str, start: usize, word: &str) -> String {
 
 /// A search word for a label or folder by name (`in:"Work/Clients"`).
 fn in_word(name: &str) -> String {
-    use nimbra_core::query::{Group, Place, Term, What};
+    use mirador_core::query::{Group, Place, Term, What};
     Query {
         groups: vec![Group(vec![Term {
             not: false,
@@ -236,7 +236,7 @@ const PEOPLE: usize = 3;
 /// The search for mail exchanged with a person picked in the search panel, on every kind
 /// of account: their address alone when it cannot be one (`people_search_query`).
 fn person_query(address: &str) -> String {
-    nimbra_core::mail::people_search_query(address).unwrap_or_else(|| address.to_string())
+    mirador_core::mail::people_search_query(address).unwrap_or_else(|| address.to_string())
 }
 
 /// Whether people are offered for what is typed: not for an empty query, nor one with
@@ -446,7 +446,7 @@ impl LabelIds {
 /// The words of a search to light up where they are found: its plain words, and what
 /// `subject:`, `from:`... look for, lowercased. Never a word it leaves out.
 pub(super) fn found_words(query: &Query) -> Vec<String> {
-    use nimbra_core::query::What;
+    use mirador_core::query::What;
     query
         .terms()
         .filter(|term| !term.not)
@@ -524,7 +524,7 @@ pub(super) fn from_found(text: &str, words: &[String]) -> String {
 }
 
 /// A message's own text: its blocks before its quoted history (`quoted.rs`), unquoted.
-fn own_text(blocks: &[nimbra_core::rich::Block]) -> impl Iterator<Item = &str> {
+fn own_text(blocks: &[mirador_core::rich::Block]) -> impl Iterator<Item = &str> {
     let end = crate::quoted::history_block(blocks).unwrap_or(blocks.len());
     blocks[..end]
         .iter()
@@ -569,7 +569,7 @@ fn quoted_line(mail: &Mail, words: &[String]) -> Option<(usize, String)> {
         .enumerate()
         .filter_map(|(k, html)| Some((k, html.filter(|h| h.contains("gmail_quote"))?)))
         .find_map(|(k, html)| {
-            let text = nimbra_core::signature::to_text(html);
+            let text = mirador_core::signature::to_text(html);
             let line = text.lines().find(|l| !found_ranges(l, words).is_empty())?;
             Some((k, line.trim().to_string()))
         })
@@ -656,8 +656,8 @@ pub(super) fn sent_query(typed: &str, anywhere: bool) -> String {
 /// Whether the search leaves `mail` out, listed in `view`: what is in Trash or Spam, as
 /// the servers' searches (and All results) do.
 fn hidden_in_view(view: View, mail: &Mail) -> bool {
-    nimbra_core::mail::Bin::of_view(view).is_some()
-        || nimbra_core::mail::Bin::of_labels(&mail.labels).is_some()
+    mirador_core::mail::Bin::of_view(view).is_some()
+        || mirador_core::mail::Bin::of_labels(&mail.labels).is_some()
 }
 
 /// What the search panel and the list search for, read in the language shown
@@ -671,8 +671,8 @@ pub(super) fn read_query(text: &str) -> Option<Query> {
 /// Whether sample mail is found by a search, as a provider would find it.
 pub(super) fn sample_found(mail: &Mail, query: &str) -> bool {
     read_query(query).is_some_and(|query| {
-        let text = nimbra_core::query::haystack(mail);
-        query.matches(mail, &text, nimbra_core::query::today(), |_| None) == Some(true)
+        let text = mirador_core::query::haystack(mail);
+        query.matches(mail, &text, mirador_core::query::today(), |_| None) == Some(true)
     })
 }
 
@@ -683,7 +683,7 @@ pub(super) fn matching(
     labels: &LabelIds,
     limit: usize,
 ) -> Vec<usize> {
-    let today = nimbra_core::query::today();
+    let today = mirador_core::query::today();
     // Trash and Spam only when the search says to look there (`in:`), as the servers.
     let anywhere = query.has_place();
     let mut found: Vec<usize> = (0..index.len())
@@ -708,7 +708,7 @@ pub(super) fn matching(
     found
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether there is more than one account to search.
     pub(super) fn several_accounts(&self) -> bool {
         !self.is_demo() && self.settings.space_accounts().count() >= 2
@@ -875,7 +875,7 @@ impl Nimbra {
             let people = self
                 .match_contacts(&value, &[])
                 .into_iter()
-                .filter(|p| nimbra_core::mail::is_address(&p.address))
+                .filter(|p| mirador_core::mail::is_address(&p.address))
                 .take(PEOPLE)
                 .map(|p| Person {
                     address: p.address.to_lowercase(),
@@ -1357,10 +1357,10 @@ impl Nimbra {
                             let row = match kept {
                                 Some(row) => row,
                                 None => {
-                                    let messages = nimbra_core::quota::background(|| {
+                                    let messages = mirador_core::quota::background(|| {
                                         super::mailbox::read_row(&*client?, &id).ok()
                                     })?;
-                                    let mut row = nimbra_core::listing::Row::default();
+                                    let mut row = mirador_core::listing::Row::default();
                                     row.fill(messages);
                                     row
                                 }
@@ -1398,7 +1398,7 @@ impl Nimbra {
             return;
         }
         let lacks = |text: &str| found_ranges(text, &self.search_words).is_empty();
-        let asked: Vec<(String, String, Arc<nimbra_core::mailstore::MailStore>)> = self
+        let asked: Vec<(String, String, Arc<mirador_core::mailstore::MailStore>)> = self
             .mails
             .iter()
             .filter(|m| !m.loaded && lacks(&m.subject) && lacks(&m.snippet))
@@ -1553,7 +1553,7 @@ impl Nimbra {
         let mut people: Vec<Person> = self
             .match_contacts(query.trim(), &[])
             .into_iter()
-            .filter(|p| nimbra_core::mail::people_search_query(&p.address).is_some())
+            .filter(|p| mirador_core::mail::people_search_query(&p.address).is_some())
             .take(PEOPLE)
             .map(|p| Person {
                 address: p.address.to_lowercase(),
@@ -1740,7 +1740,7 @@ impl Nimbra {
             .chain(kept)
             .filter(|(_, _, mail)| seen.insert(identity(mail)))
             .map(|(view, row, mail)| Searchable {
-                text: nimbra_core::query::haystack(mail),
+                text: mirador_core::query::haystack(mail),
                 facts: facts(mail),
                 view,
                 row,
@@ -2939,7 +2939,7 @@ pub(super) fn reveal_row(scroll: &gpui::ScrollHandle, child: usize, pad: f32) {
 /// How far below the window's top the search panel and the command palette open.
 pub(super) const PANEL_TOP: f32 = 140.;
 
-impl Nimbra {
+impl Mirador {
     /// The panels' width: `FINDER_WIDTH`, or the window's less its sides where it is
     /// narrower.
     pub(super) fn panel_width(&self) -> f32 {
@@ -3190,18 +3190,18 @@ mod tests {
 
     #[test]
     fn a_conversation_is_found_in_a_messages_own_text_not_a_quote() {
-        use nimbra_core::rich::{Block, Kind};
+        use mirador_core::rich::{Block, Kind};
         let block = |text: &str, quote: u8| Block {
             kind: Kind::Paragraph,
             quote,
             text: text.to_string(),
             spans: Vec::new(),
         };
-        let earlier = |text: &str| nimbra_core::listing::Earlier {
+        let earlier = |text: &str| mirador_core::listing::Earlier {
             blocks: vec![block(text, 0)],
             ..Default::default()
         };
-        let mail = Mail::from(nimbra_core::listing::Row {
+        let mail = Mail::from(mirador_core::listing::Row {
             snippet: "Booked".into(),
             body: vec![block("Booked", 0), block("the 300k budget", 1)].into(),
             earlier: vec![
@@ -3607,7 +3607,7 @@ mod tests {
         mail.unread = true;
         mail.labels = vec!["INBOX".into(), "l1".into()];
         let index = [Searchable {
-            text: nimbra_core::query::haystack(&mail),
+            text: mirador_core::query::haystack(&mail),
             facts: facts(&mail),
             ..entry("", 1)
         }];

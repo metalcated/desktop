@@ -35,7 +35,7 @@ settings-search-empty = Nincs egyező beállítás
 
 # Settings › Diagnostics
 
-settings-diagnostics-detail = Jelentés a Nimbra állapotáról, ami segít egy probléma megoldásában, például ha egy fiók nem tölt be teljesen. Ezen a számítógépen készül, és sehová sem kerül, amíg el nem küldi vagy ki nem másolja. A címek, jelszavak és bejelentkezések rejtve vannak, és egyetlen levele sincs benne.
+settings-diagnostics-detail = Jelentés a Mirador állapotáról, ami segít egy probléma megoldásában, például ha egy fiók nem tölt be teljesen. Ezen a számítógépen készül, és sehová sem kerül, amíg el nem küldi vagy ki nem másolja. A címek, jelszavak és bejelentkezések rejtve vannak, és egyetlen levele sincs benne.
 settings-diagnostics-making = A jelentés készítése…
 settings-diagnostics-email = E-mail a támogatásnak
 # { $address } is support's email address.
@@ -46,7 +46,7 @@ settings-diagnostics-log = Naplófájl mutatása
 settings-diagnostics-refresh = Frissítés
 # The page's explanation, and under it, beside a lock, what is never in the report
 # (settings-diagnostics-detail, in two).
-settings-diagnostics-intro = Jelentés a Nimbra állapotáról, ami segít egy probléma megoldásában, például ha egy fiók nem tölt be teljesen. Ezen a számítógépen készül, és sehová sem kerül, amíg el nem küldi vagy ki nem másolja.
+settings-diagnostics-intro = Jelentés a Mirador állapotáról, ami segít egy probléma megoldásában, például ha egy fiók nem tölt be teljesen. Ezen a számítógépen készül, és sehová sem kerül, amíg el nem küldi vagy ki nem másolja.
 settings-diagnostics-private = A címek, jelszavak és bejelentkezések rejtve vannak, és egyetlen levele sincs benne.
 # The summary card: when the report was made, and the mailbox shown with its state.
 settings-diagnostics-made = Jelentés ideje
@@ -111,7 +111,7 @@ settings-diagnostics-wrap = Sortörés
 # Clear log, in the log's title, and the question it asks first.
 settings-diagnostics-clear = Napló törlése
 settings-diagnostics-clear-title = Törli a naplót?
-settings-diagnostics-clear-detail = A Nimbra naplója ezen a számítógépen kiürül, és az új sorok mostantól kezdődnek. Ez nem vonható vissza.
+settings-diagnostics-clear-detail = A Mirador naplója ezen a számítógépen kiürül, és az új sorok mostantól kezdődnek. Ez nem vonható vissza.
 settings-diagnostics-clear-confirm = Törlés
 settings-diagnostics-clear-failed = A naplót nem sikerült törölni.
 
@@ -128,24 +128,24 @@ settings-blocked-unblock = Tiltás feloldása
 # Beside "Blocked senders" when no one is blocked (else the number).
 settings-blocked-count-none = Nincs
 
-# A notice when the system refused to make Nimbra the default mail app.
+# A notice when the system refused to make Mirador the default mail app.
 settings-mail-app-not-made =
     { $os ->
-        [macos] A macOS nem tette a Nimbrát alapértelmezett levelezőalkalmazássá. Próbálja újra egy pillanat múlva.
-        [windows] A Windows nem tette a Nimbrát alapértelmezett levelezőalkalmazássá. Próbálja újra egy pillanat múlva.
-       *[linux] A rendszer nem tette a Nimbrát alapértelmezett levelezőalkalmazássá. Próbálja újra egy pillanat múlva.
+        [macos] A macOS nem tette a Miradort alapértelmezett levelezőalkalmazássá. Próbálja újra egy pillanat múlva.
+        [windows] A Windows nem tette a Miradort alapértelmezett levelezőalkalmazássá. Próbálja újra egy pillanat múlva.
+       *[linux] A rendszer nem tette a Miradort alapértelmezett levelezőalkalmazássá. Próbálja újra egy pillanat múlva.
     }
 
 # The dialog before removing an account.
 settings-sign-out = Kijelentkezés
 # { $email } is the account's address.
 settings-sign-out-title = Kijelentkezik ebből: { $email }?
-settings-sign-out-detail = A Nimbra kijelentkezik belőle, és törli a leveleit és a hozzájuk írt jegyzeteit ezen a { -device }. A szerveren lévő levelei és a többi fiókja változatlanok maradnak.
+settings-sign-out-detail = A Mirador kijelentkezik belőle, és törli a leveleit és a hozzájuk írt jegyzeteit ezen a { -device }. A szerveren lévő levelei és a többi fiókja változatlanok maradnak.
 # Under it, when the account still has something waiting; { $n } is how many.
 settings-sign-out-unsent = { $n } üzenet még nincs elküldve. Kijelentkezéskor törlődik.
 settings-sign-out-changes = { $n } módosítás még nem ért el a szerverre. Kijelentkezéskor elvész.
 settings-sign-out-scheduled = { $n } ütemezett üzenet nem lesz elküldve. A Piszkozatokban marad.
-# The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
+# The switch beside each account in Settings › Accounts: off, Mirador stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Fiók kikapcsolása
 settings-account-turn-on = Fiók bekapcsolása
@@ -154,7 +154,7 @@ settings-account-last-on = Legalább egy fiók bekapcsolva marad
 
 # Settings › General
 
-settings-login = A Nimbra megnyitása bejelentkezéskor
+settings-login = A Mirador megnyitása bejelentkezéskor
 settings-check-every = Új levelek ellenőrzése
 # The choices of how often to check: "10 s", "1 min".
 settings-seconds = { $n } mp
@@ -168,32 +168,32 @@ settings-save-ask = Rákérdezés minden alkalommal
 settings-save-choose = Kiválasztás
 # { $folder } is the folder's name.
 settings-save-ask-detail = Minden fájlnál rákérdez, kiindulva innen: { $folder }.
-# Nimbra's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
+# Mirador's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
 settings-tray =
     { $os ->
-        [macos] A Nimbra megjelenítése a menüsorban
-       *[other] A Nimbra megtartása az értesítési területen
+        [macos] A Mirador megjelenítése a menüsorban
+       *[other] A Mirador megtartása az értesítési területen
     }
 settings-tray-detail =
     { $os ->
-        [macos] A menüsorban lévő ikonjáról megnyithatja a Nimbrát, ellenőrizheti a leveleket, vagy kiléphet belőle.
-       *[other] Az ablak bezárása után a Nimbra tovább fut az értesítési területen, ellenőrzi a leveleket és értesíti Önt. Kilépni az ikon menüjéből lehet.
+        [macos] A menüsorban lévő ikonjáról megnyithatja a Miradort, ellenőrizheti a leveleket, vagy kiléphet belőle.
+       *[other] Az ablak bezárása után a Mirador tovább fut az értesítési területen, ellenőrzi a leveleket és értesíti Önt. Kilépni az ikon menüjéből lehet.
     }
 # Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
-settings-tray-none = A Nimbra futtatása a háttérben
-settings-tray-none-detail = Az ablak bezárása után a Nimbra tovább fut, ellenőrzi a leveleket és értesíti Önt. Az ablak visszahozásához nyissa meg újra a Nimbrát, a kilépéshez pedig nyomja meg benne a { -mod }Q billentyűket.
+settings-tray-none = A Mirador futtatása a háttérben
+settings-tray-none-detail = Az ablak bezárása után a Mirador tovább fut, ellenőrzi a leveleket és értesíti Önt. Az ablak visszahozásához nyissa meg újra a Miradort, a kilépéshez pedig nyomja meg benne a { -mod }Q billentyűket.
 settings-auto-update = Automatikus frissítés
-# What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
-# Windows' on Nimbra's GitHub releases, Linux's package source).
+# What the update check does: where it looks differs (the Mac's feed is on GitHub,
+# Windows' on Mirador's GitHub releases, Linux's package source).
 settings-auto-update-detail =
     { $os ->
-        [macos] Néhány óránként új verziót keres a nimbra.me oldalon, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
-        [windows] Néhány óránként új verziót keres a Nimbra GitHub-kiadásai között, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
-       *[linux] Néhány óránként új verziót keres a nimbra.me oldalon, és felajánlja. A rendszer a Nimbra csomagforrásából telepíti, majd Ön újraindítja. Az ellenőrzés a kérésen kívül semmit sem küld.
+        [macos] Néhány óránként új verziót keres a GitHubon, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
+        [windows] Néhány óránként új verziót keres a Mirador GitHub-kiadásai között, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
+       *[linux] Néhány óránként új verziót keres a GitHubon, és felajánlja. A rendszer a Mirador csomagforrásából telepíti, majd Ön újraindítja. Az ellenőrzés a kérésen kívül semmit sem küld.
     }
 settings-mail-app = Alapértelmezett levelezőalkalmazás
 settings-mail-app-make-default = Legyen alapértelmezett
-settings-mail-app-windows = Megnyitja a Windows Gépházat, ahol a Nimbrát választhatja az e-mailekhez.
+settings-mail-app-windows = Megnyitja a Windows Gépházat, ahol a Miradort választhatja az e-mailekhez.
 
 # Settings › Accounts
 
@@ -215,7 +215,7 @@ settings-account-photo-google = Google-fotó megjelenítése
 settings-account-photo-google-detail = Engedélyezze egyszer az alapprofilját a böngészőben, ugyanezzel a fiókkal.
 settings-account-photo-allow = Engedélyezés
 settings-account-photo-letter = Betű a fotója helyett?
-settings-account-photo-letter-detail = A Google minden alkalmazásnak ezt a képet adja. A sajátjához a People API-nak bekapcsolva kell lennie a Nimbra Google Cloud-projektjében.
+settings-account-photo-letter-detail = A Google minden alkalmazásnak ezt a képet adja. A sajátjához a People API-nak bekapcsolva kell lennie a Mirador Google Cloud-projektjében.
 settings-account-photo-check-again = Újraellenőrzés
 settings-account-photo-none = A Google-nél nincs fotó ehhez a fiókhoz
 settings-account-photo-none-detail = Ha beállított egyet, lehet, hogy a Workspace-rendszergazdája elrejti az alkalmazások elől.
@@ -228,7 +228,7 @@ settings-theme-light = Világos
 settings-theme-dark = Sötét
 settings-colors = Színek
 # The sets of colours' names.
-settings-colors-nimbra = Nimbra
+settings-colors-mirador = Mirador
 settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
@@ -274,7 +274,7 @@ settings-custom-hex-detail = Hex szín, vagy ezek egyike
 settings-custom-low-contrast = Egyes szövegek nehezen olvashatók a hátterükön
 settings-custom-send = Küldés
 settings-interface-size = Felület mérete
-settings-interface-size-detail = Minden a Nimbra ablakaiban ({ -alt }{ -mod }+ és { -alt }{ -mod }−)
+settings-interface-size-detail = Minden a Mirador ablakaiban ({ -alt }{ -mod }+ és { -alt }{ -mod }−)
 settings-follow-text-size = A rendszer szövegméretének követése
 settings-follow-text-size-detail = A felület mérete a rendszer akadálymentességi beállításaiban megadott szövegmérettel együtt nő
 settings-text-size = Levelek betűmérete
@@ -345,10 +345,10 @@ settings-text-size-named = Betűméret: { $size }
 settings-text-size-back-to-default = Vissza az alapértelmezettre
 
 # The app icons' names (Settings › Appearance › App Icon).
-settings-app-icon-nimbra = Automatikus
-settings-app-icon-nimbra-light = Sealed világos
-settings-app-icon-nimbra-dark = Sealed sötét
-settings-app-icon-detail = Megjelenik { -dock }, akkor is, ha a Nimbra be van zárva.
+settings-app-icon-mirador = Automatikus
+settings-app-icon-mirador-light = Sealed világos
+settings-app-icon-mirador-dark = Sealed sötét
+settings-app-icon-detail = Megjelenik { -dock }, akkor is, ha a Mirador be van zárva.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures
 
@@ -429,13 +429,13 @@ settings-addresses-default-detail = Az új üzenetek erről a címről indulnak,
 settings-addresses-remove = Cím eltávolítása
 settings-addresses-unaligned = A Gmail a saját szervereiről küldi, ezért egyes címzettek spamnek tekinthetik. A Gmailben küldje a cím saját SMTP-szerverén keresztül, vagy adja hozzá a Gmailt a domain SPF- és DKIM-rekordjaihoz.
 settings-addresses-add-gmail = Cím hozzáadása
-settings-addresses-add-gmail-detail = A Gmail előbb ellenőrzi, hogy az Öné. A Nimbra átveszi, amikor elkészült.
+settings-addresses-add-gmail-detail = A Gmail előbb ellenőrzi, hogy az Öné. A Mirador átveszi, amikor elkészült.
 settings-addresses-open-gmail = Gmail-beállítások megnyitása
 settings-addresses-add = Hozzáadás
 # Under the card of addresses.
 settings-addresses-caption-gmail = Ezek a Gmail „Levél küldése másként” beállításából származnak, és szinkronban maradnak vele. A Gmail csak akkor küld egy címről, ha azt ott megerősítették.
-settings-addresses-caption-jmap = Előbb adja hozzá a címet identitásként a szolgáltatója beállításaiban. A Nimbra átveszi, amikor elkészült, és beírt címről csak akkor küld, ha egy identitás lefedi.
-settings-addresses-caption-other = Előbb állítsa be a címet a levelezési szolgáltatójánál. A Nimbra ennek a fióknak a szerverén keresztül küld róla, és egy szerver, amely nem ismeri, elutasíthatja az üzenetet, vagy a saját címéről küldheti el.
+settings-addresses-caption-jmap = Előbb adja hozzá a címet identitásként a szolgáltatója beállításaiban. A Mirador átveszi, amikor elkészült, és beírt címről csak akkor küld, ha egy identitás lefedi.
+settings-addresses-caption-other = Előbb állítsa be a címet a levelezési szolgáltatójánál. A Mirador ennek a fióknak a szerverén keresztül küld róla, és egy szerver, amely nem ismeri, elutasíthatja az üzenetet, vagy a saját címéről küldheti el.
 # Why an address typed in could not be added.
 settings-addresses-not-an-address = Ez nem e-mail-cím.
 settings-addresses-own-address = Ez a fiók saját címe.
@@ -455,7 +455,7 @@ settings-signatures-account = Minden fióknak megvannak a saját aláírásai, �
 # A notice: { $n } is how many signatures an account can have.
 settings-signature-limit = Egy fióknak legfeljebb { $n } aláírása lehet.
 settings-signature-new = Új aláírás
-settings-signature-sent-with = A Nimbra alkalmazással küldve
+settings-signature-sent-with = A Mirador alkalmazással küldve
 # Beside the default signature, and its badge.
 settings-signature-default = Alapértelmezett
 settings-signature-make-default = Legyen alapértelmezett
@@ -503,7 +503,7 @@ settings-signature-picture-prompt = Kiválasztás
 # Why the file chosen could not be the picture.
 settings-signature-picture-unreadable = A fájlt nem sikerült beolvasni.
 settings-signature-picture-too-large = Ez a fájl nagyobb 10 MB-nál. Válasszon kisebbet.
-settings-signature-picture-not-picture = A Nimbra nem tudja használni ezt a fájlt. Válasszon PNG, JPEG, GIF vagy WebP képet.
+settings-signature-picture-not-picture = A Mirador nem tudja használni ezt a fájlt. Válasszon PNG, JPEG, GIF vagy WebP képet.
 settings-signature-picture-too-detailed = Ez a kép túl részletes egy aláíráshoz. Egy egyszerűbb logó működik a legjobban.
 settings-signature-picture-not-saved = A képet nem sikerült menteni ezen a { -device }.
 
@@ -514,7 +514,7 @@ settings-signature-delete-detail = Az új üzenetek már nem használhatják. A 
 settings-signature-delete-confirm = Törlés
 
 # Settings › Shortcuts
-# { $preset } is a set of keys to start from, named after an app: Nimbra, Gmail, Apple
+# { $preset } is a set of keys to start from, named after an app: Mirador, Gmail, Apple
 # Mail or Outlook.
 
 settings-shortcuts-keys-like = Billentyűkiosztás
@@ -552,37 +552,37 @@ settings-notify = Értesítés új levelekről
 settings-mute-new-mail = Új levelek értesítéseinek némítása
 settings-mute-spaces = Terek némítása
 # Under a switch the system's settings keep from working.
-settings-notifications-blocked = A Nimbra számára kikapcsolva itt: { -notification-settings }.
+settings-notifications-blocked = A Mirador számára kikapcsolva itt: { -notification-settings }.
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = Teszt küldése
 settings-notification-testing = Várakozás a rendszerre…
 settings-notification-failed = Nem sikerült értesítést küldeni. Ellenőrizd a rendszerbeállításokat.
 settings-guide-ask = Új levél értesítések engedélyezése
-settings-guide-ask-detail = A { -device } megkérdezi, küldhet-e neked értesítéseket a Nimbra.
+settings-guide-ask-detail = A { -device } megkérdezi, küldhet-e neked értesítéseket a Mirador.
 settings-guide-allow = Engedély kérése
 settings-guide-prompt = Várakozás az engedélyre
 settings-guide-prompt-detail = Válaszd az „Engedélyezés” lehetőséget a(z) { -os } kérésében.
 settings-guide-checking = Értesítési beállítások ellenőrzése…
-settings-guide-bundle = Az értesítések beállításához nyisd meg a Nimbra.app-ot.
+settings-guide-bundle = Az értesítések beállításához nyisd meg a Mirador.app-ot.
 settings-guide-unavailable = Nem sikerült elérni az értesítési beállításokat
-settings-guide-manual = Nyisd meg: Rendszerbeállítások › Értesítések › Nimbra, majd térj vissza ide.
-settings-guide-blocked = A Nimbra értesítései ki vannak kapcsolva ezen a gépen ({ -device })
+settings-guide-manual = Nyisd meg: Rendszerbeállítások › Értesítések › Mirador, majd térj vissza ide.
+settings-guide-blocked = A Mirador értesítései ki vannak kapcsolva ezen a gépen ({ -device })
 settings-guide-still-blocked = Az értesítések továbbra is ki vannak kapcsolva a Rendszerbeállításokban
 settings-guide-still-quiet = A szalagértesítések továbbra is ki vannak kapcsolva a Rendszerbeállításokban
-settings-guide-allow-detail = A Rendszerbeállítások › Értesítések › Nimbra alatt kapcsold be az „Értesítések engedélyezése” opciót. A teszthez térj vissza ide.
+settings-guide-allow-detail = A Rendszerbeállítások › Értesítések › Mirador alatt kapcsold be az „Értesítések engedélyezése” opciót. A teszthez térj vissza ide.
 settings-guide-quiet = A szalagértesítések ki vannak kapcsolva
-settings-guide-banner-detail = A Rendszerbeállítások › Értesítések › Nimbra alatt válaszd a „Szalagértesítések” vagy „Figyelmeztetések” lehetőséget. A teszthez térj vissza ide.
+settings-guide-banner-detail = A Rendszerbeállítások › Értesítések › Mirador alatt válaszd a „Szalagértesítések” vagy „Figyelmeztetések” lehetőséget. A teszthez térj vissza ide.
 settings-guide-open = Rendszerbeállítások megnyitása
 settings-guide-check = Ellenőrzés újra
 settings-guide-ready = Az értesítések engedélyezve vannak
-settings-guide-sample = Ez egy tesztértesítés a Nimbrától.
+settings-guide-sample = Ez egy tesztértesítés a Miradortól.
 settings-guide-test-detail = Küldj egy tesztszalagot a leveleid használata nélkül.
 settings-guide-confirm = Láttad a tesztszalagot?
 settings-guide-seen = Igen, láttam
 settings-guide-not-seen = Nem
 settings-guide-done = Az értesítések működnek
 settings-guide-missing = Fókusz és szalagok ellenőrzése
-settings-guide-focus = A Vezérlőközpontban nézd meg, hogy egy Fókusz nem némítja-e el a Nimbrát. A Rendszerbeállítások › Értesítések › Nimbra alatt válaszd a „Szalagértesítések” vagy „Figyelmeztetések” lehetőséget. Aztán próbáld újra.
+settings-guide-focus = A Vezérlőközpontban nézd meg, hogy egy Fókusz nem némítja-e el a Miradort. A Rendszerbeállítások › Értesítések › Mirador alatt válaszd a „Szalagértesítések” vagy „Figyelmeztetések” lehetőséget. Aztán próbáld újra.
 settings-notify-about = Értesítés ezekről
 settings-notify-inbox = Bejövő
 settings-notify-all-folders = Összes mappa
@@ -592,10 +592,10 @@ settings-sound-hear = Meghallgatás
 settings-notification-pictures = Feladók képeinek mutatása
 settings-notification-buttons = Értesítések gombjai
 settings-badge = Jelvény az alkalmazásikonon
-# macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
+# macOS: the unread count beside Mirador's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = Olvasatlanok számának megjelenítése a menüsorban
-settings-menu-bar-count-off = Használatához kapcsold be A Nimbra megjelenítése a menüsorban beállítást az Általános részben.
+settings-menu-bar-count-off = Használatához kapcsold be A Mirador megjelenítése a menüsorban beállítást az Általános részben.
 settings-badge-counts = A jelvény számlálója
 settings-badge-spaces = Terek a jelvényen
 
@@ -623,7 +623,7 @@ settings-keep-years =
 settings-keep-everything = Mindent
 settings-clear = Az ezen a { -device } tárolt levelek törlése
 settings-clear-detail = A levelei a szerveren maradnak, és szükség szerint újra letöltődnek.
-settings-clear-detail-contacts = A levelei a szerveren maradnak, és szükség szerint újra letöltődnek. Amit a Nimbra az Apple Kontaktokból tárol, az is törlődik, és az Apple Kontaktok kikapcsol.
+settings-clear-detail-contacts = A levelei a szerveren maradnak, és szükség szerint újra letöltődnek. Amit a Mirador az Apple Kontaktokból tárol, az is törlődik, és az Apple Kontaktok kikapcsol.
 settings-clear-button = Törlés
 # Privacy's Clear: every account's mail.
 settings-clear-all-button = Összes törlése
@@ -644,14 +644,14 @@ settings-messages =
        *[other] { $count } üzenet
     }
 # The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
-settings-storage-nimbra = Nimbra · { $size }
+settings-storage-mirador = Mirador · { $size }
 settings-storage-this-account = Ez a fiók · { $size }
 settings-storage-other-accounts = Többi fiók · { $size }
 settings-storage-other-apps = Más alkalmazások · { $size }
 settings-storage-free = Szabad · { $free } / { $total }
 settings-usage-counts = Névtelen használati számlálás
-settings-usage-counts-detail = Minden indításkor egyetlen számlálás megy el az alkalmazás és a { -os } verziószámával: nincs azonosító, nincs cím, semmi a leveleiről. Ebből tudjuk, hányan használják a Nimbrát.
-# What Nimbra does to keep mail private, under the settings.
+settings-usage-counts-detail = Minden indításkor egyetlen számlálás megy el az alkalmazás és a { -os } verziószámával: nincs azonosító, nincs cím, semmi a leveleiről. Ebből tudjuk, hányan használják a Miradort.
+# What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Titkosítva a lemezen
 settings-fact-encrypted-detail =
     { $os ->
@@ -667,7 +667,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = A jelszavak és bejelentkezések soha nem kerülnek fájlba.
 settings-fact-scopes = Csak amire szüksége van
-settings-fact-scopes-detail = A Nimbra olvasásra, rendszerezésre és küldésre kér engedélyt. A végleges törléshez egyszer kér.
+settings-fact-scopes-detail = A Mirador olvasásra, rendszerezésre és küldésre kér engedélyt. A végleges törléshez egyszer kér.
 settings-fact-safe = Biztonságos megjelenítés
 settings-fact-safe-detail = A szkriptek soha nem futnak, a hivatkozások a böngészőben nyílnak meg. A távoli képekről, amelyekből a feladók megtudhatják, hogy megnyitotta a levelüket, Ön dönt a Beállítások › Olvasás részben.
 settings-shortcuts-how = Kattintson egy billentyűparancsra a módosításához. Az Esc megszakítja.
@@ -699,7 +699,7 @@ settings-shortcuts-fixed = { $key }: { $name }, ez nem módosítható.
 
 # Settings › About
 
-# { $version } is Nimbra's version ("1.2.0").
+# { $version } is Mirador's version ("1.2.0").
 settings-about-version = Verzió: { $version }
 # { $status } is what the last check for a new version found.
 settings-about-version-status = Verzió: { $version } · { $status }
@@ -710,7 +710,7 @@ settings-about-check = Frissítések keresése
 settings-about-checking = Ellenőrzés…
 settings-about-website = Weboldal megnyitása
 # Opens the newsletter question again.
-settings-about-news = Feliratkozás a Nimbra híreire
+settings-about-news = Feliratkozás a Mirador híreire
 settings-about-privacy = Adatvédelem
 settings-about-terms = Feltételek
 
@@ -766,7 +766,7 @@ settings-mailbox-use-spam = Használat Spamként
 settings-account-sign-in = Bejelentkezés
 settings-account-change-servers = Szerverek módosítása
 # { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
-settings-account-servers-detail = Bejövő { $incoming }, kimenő { $outgoing }. Módosítsa őket vagy a jelszót: a Nimbra mentés előtt ellenőrzi őket.
+settings-account-servers-detail = Bejövő { $incoming }, kimenő { $outgoing }. Módosítsa őket vagy a jelszót: a Mirador mentés előtt ellenőrzi őket.
 settings-account-token-detail = Fastmail API-tokennel jelentkezik be. Hozzon létre újat, ha a régi már nem működik.
 settings-account-password-detail = A jelszavával vagy API-kulccsal jelentkezik be.
 settings-account-sign-in-microsoft = Microsofttal jelentkezik be, a böngészőben.
@@ -776,7 +776,7 @@ settings-account-sign-in-google = Google-lel jelentkezik be, a böngészőben.
 settings-account-shared = Megosztott postafiókok
 settings-account-shared-detail = Postafiókok, amelyekhez teljes hozzáférése van a Microsoft 365-ben, például support@. Az oldalsávon a Megosztott részben jelennek meg.
 settings-account-shared-add = Hozzáadás
-# On the Add button while Nimbra checks with Microsoft that the mailbox can be opened.
+# On the Add button while Mirador checks with Microsoft that the mailbox can be opened.
 settings-account-shared-checking = Ellenőrzés…
 settings-account-shared-remove = Megosztott postafiók eltávolítása
 # The group title above the account's mail on this device.
@@ -789,13 +789,13 @@ settings-account-clear = A fiók leveleinek törlése
 # { $size } is how much it frees, such as "1.2 GB".
 settings-account-clear-detail = Körülbelül { $size } helyet szabadít fel. A levelei a szerveren maradnak, és szükség szerint újra letöltődnek. A fiók bejelentkezve marad.
 
-## Assistants: apps like Claude or Cursor that use Nimbra through MCP.
+## Assistants: apps like Claude or Cursor that use Mirador through MCP.
 
 settings-assistants-loading = Betöltés…
-settings-assistants-on = Az asszisztensek használhatják a Nimbrát
+settings-assistants-on = Az asszisztensek használhatják a Miradort
 settings-assistants-on-detail = A Claude, a Cursor és más, MCP-t ismerő alkalmazások elérhetik az alább engedélyezett fiókokat. Semmi sincs megosztva, amíg ki nem választja egy fiók szintjét.
 settings-assistants-accounts = Fiókok
-settings-assistants-live = Most használják a Nimbrát
+settings-assistants-live = Most használják a Miradort
 settings-assistants-off = Ki
 settings-assistants-read = Olvasás
 settings-assistants-triage = Rendszerezés
@@ -805,7 +805,7 @@ settings-assistants-off-detail = Az asszisztensek nem látják ezt a fiókot.
 settings-assistants-read-detail = Az asszisztensek kereshetnek a fiók leveleiben és mellékleteiben, és elolvashatják őket.
 settings-assistants-triage-detail = Emellett archiválhatják, a kukába helyezhetik, csillagozhatják, címkézhetik, és olvasottnak vagy olvasatlannak jelölhetik a leveleket.
 settings-assistants-drafts-detail = Emellett piszkozatokat írhatnak. Ezek csak a Piszkozatok közé kerülnek.
-settings-assistants-send-detail = Emellett kérhetik egy piszkozat elküldését. A Nimbra minden üzenetet megmutat Önnek, és csak az Ön igenjére küldi el.
+settings-assistants-send-detail = Emellett kérhetik egy piszkozat elküldését. A Mirador minden üzenetet megmutat Önnek, és csak az Ön igenjére küldi el.
 # Settings › Assistants MCP: which files on this computer assistants may attach to their drafts.
 settings-assistants-files = Fájlok ezen a { -device }
 settings-assistants-files-label = Csatolás piszkozatokhoz
@@ -821,15 +821,15 @@ settings-assistants-files-any-warning = Egy asszisztens bármelyik fájlodat csa
 # The button of the system's folder picker.
 settings-assistants-files-choose = Engedélyezés
 settings-assistants-connect-title = Asszisztens csatlakoztatása
-settings-assistants-claude-code = Futtassa ezt egyszer egy terminálban, hogy hozzáadja a Nimbrát a Claude Code-hoz.
+settings-assistants-claude-code = Futtassa ezt egyszer egy terminálban, hogy hozzáadja a Miradort a Claude Code-hoz.
 settings-assistants-copy = Másolás
 settings-assistants-copied = Kimásolva. Illessze be oda, ahol az asszisztens kéri.
 settings-assistants-connect = Csatlakoztatás
 settings-assistants-disconnect = Leválasztás
-settings-assistants-connected = { $name } csatlakoztatva van a Nimbrához.
-settings-assistants-not-connected = Hozzáadja a Nimbrát ennek a beállításaihoz: { $name }.
+settings-assistants-connected = { $name } csatlakoztatva van a Miradorhoz.
+settings-assistants-not-connected = Hozzáadja a Miradort ennek a beállításaihoz: { $name }.
 settings-assistants-not-installed = { $name } még nincs beállítva ezen a számítógépen.
-settings-assistants-restart-app = Csatlakoztatva. Indítsa újra az alkalmazást, hogy megjelenjen benne a Nimbra.
+settings-assistants-restart-app = Csatlakoztatva. Indítsa újra az alkalmazást, hogy megjelenjen benne a Mirador.
 settings-assistants-removed = Leválasztva.
 settings-assistants-status-connected = Csatlakoztatva
 settings-assistants-status-ready = Nincs csatlakoztatva
@@ -867,9 +867,9 @@ settings-assistants-was-refused = Elutasítva
 settings-assistants-failed = Sikertelen
 settings-assistants-facts = Adatvédelem és biztonság
 settings-assistants-fact-provider-title = A levelei az asszisztens szolgáltatójához kerülnek
-settings-assistants-fact-provider = Az asszisztens által olvasott leveleket az adott szolgáltató feltételei szerint kezelik. A Nimbra soha nem tanít modellt az Ön leveleivel.
+settings-assistants-fact-provider = Az asszisztens által olvasott leveleket az adott szolgáltató feltételei szerint kezelik. A Mirador soha nem tanít modellt az Ön leveleivel.
 settings-assistants-fact-send-title = Minden üzenetet Ön hagy jóvá
-settings-assistants-fact-send = Az Ön igenje nélkül a Nimbra semmit sem küld el, és utána még néhány másodpercig visszavonhatja.
+settings-assistants-fact-send = Az Ön igenje nélkül a Mirador semmit sem küld el, és utána még néhány másodpercig visszavonhatja.
 settings-assistants-fact-never-title = Néhány dolog mindig tiltott
 settings-assistants-fact-never = Az asszisztensek soha nem törölhetnek véglegesen levelet, nem módosíthatnak beállításokat, és nem láthatják a bejelentkezési adatait. Szűrőt csak az Ön igenjével adhatnak hozzá vagy törölhetnek.
 settings-assistants-fact-injection-title = A levelek utasításokat hordozhatnak
@@ -886,7 +886,7 @@ settings-smime-import-prompt = Importálás
 settings-smime-import-button = Importálás
 settings-smime-cancel = Mégsem
 settings-smime-password = Jelszó ehhez: { $file }
-settings-smime-password-detail = A jelszó, amellyel a fájlt exportálták. A Nimbra a tanúsítványt { $os ->
+settings-smime-password-detail = A jelszó, amellyel a fájlt exportálták. A Mirador a tanúsítványt { $os ->
         [macos] a kulcskarikában
         [windows] a Windows Hitelesítőadat-kezelőben
        *[linux] a bejelentkezési kulcstartóban
@@ -899,7 +899,7 @@ settings-smime-remove-detail = Az ehhez titkosított levelek nem nyílnak meg ez
 settings-smime-sign = Új üzenetek aláírása
 settings-smime-sign-detail = A címzettek láthatják, hogy az üzenet Öntől származik, és nem változott.
 settings-smime-encrypt = Új üzenetek titkosítása
-settings-smime-encrypt-detail = Csak a tanúsítvánnyal rendelkező címzettek olvashatják el őket. A Nimbra akkor kapja meg egy címzett tanúsítványát, amikor az aláírt levelet küld Önnek.
+settings-smime-encrypt-detail = Csak a tanúsítvánnyal rendelkező címzettek olvashatják el őket. A Mirador akkor kapja meg egy címzett tanúsítványát, amikor az aláírt levelet küld Önnek.
 settings-smime-unreadable = A fájlt nem sikerült beolvasni.
 settings-smime-wrong-password = Ez a jelszó nem nyitja meg a fájlt.
 settings-smime-no-key = A fájlban van tanúsítvány, de nincs privát kulcs. Exportálja újra a kulccsal együtt.
@@ -921,7 +921,7 @@ settings-openpgp-import-prompt = Importálás
 settings-openpgp-import-button = Importálás
 settings-openpgp-cancel = Mégsem
 settings-openpgp-passphrase = Jelmondat ehhez: { $file }
-settings-openpgp-passphrase-detail = Ezt a kulcsot jelmondat védi. A Nimbra egyszer kéri el, és a kulcsot { $os ->
+settings-openpgp-passphrase-detail = Ezt a kulcsot jelmondat védi. A Mirador egyszer kéri el, és a kulcsot { $os ->
         [macos] a kulcskarikában
         [windows] a Windows Hitelesítőadat-kezelőben
        *[linux] a bejelentkezési kulcstartóban
@@ -950,7 +950,7 @@ settings-openpgp-scheme-detail = Ennek a fióknak S/MIME-tanúsítványa és Ope
 settings-openpgp-sign = Új üzenetek aláírása OpenPGP-vel
 settings-openpgp-sign-detail = A címzettek láthatják, hogy az üzenet Öntől származik, és nem változott.
 settings-openpgp-encrypt = Új üzenetek titkosítása OpenPGP-vel
-settings-openpgp-encrypt-detail = Csak azok a címzettek olvashatják el őket, akiknek az OpenPGP-kulcsa megvan a Nimbrában.
+settings-openpgp-encrypt-detail = Csak azok a címzettek olvashatják el őket, akiknek az OpenPGP-kulcsa megvan a Miradorban.
 settings-openpgp-unreadable = Ez a fájl nem OpenPGP-kulcs.
 settings-openpgp-wrong-passphrase = Ez a jelmondat nem oldja fel a kulcsot.
 settings-openpgp-no-secret = Ez egy nyilvános kulcs. Importálja a titkos kulcsot az aláíráshoz és a titkosított levelek olvasásához.
@@ -963,10 +963,10 @@ settings-openpgp-keychain = A kulcsot nem sikerült menteni { $os ->
     }.
 settings-openpgp-not-created = A kulcsot nem sikerült létrehozni: { $error }
 settings-openpgp-people = Mások OpenPGP-kulcsai
-settings-openpgp-people-detail = A kulcsok, amelyekkel a Nimbra titkosítja a másoknak küldött leveleket, és ellenőrzi az aláírásaikat.
+settings-openpgp-people-detail = A kulcsok, amelyekkel a Mirador titkosítja a másoknak küldött leveleket, és ellenőrzi az aláírásaikat.
 settings-openpgp-people-import-title = Nyilvános kulcs importálása
 settings-openpgp-people-empty = Még nincsenek kulcsok
-settings-openpgp-people-empty-detail = A Nimbra akkor ad hozzá egyet, amikor Ön importálja, írás közben megtalálja, vagy egy üzenetből hozzáadja.
+settings-openpgp-people-empty-detail = A Mirador akkor ad hozzá egyet, amikor Ön importálja, írás közben megtalálja, vagy egy üzenetből hozzáadja.
 settings-openpgp-people-added =
     { $count ->
         [one] { $count } kulcs hozzáadva.
@@ -986,7 +986,7 @@ settings-openpgp-verify-ask = Vesse össze ezt az ujjlenyomatot vele: { $address
 settings-openpgp-verify-detail = Kérje meg, hogy olvassa fel Önnek a sajátját, személyesen vagy hívásban. Csak akkor jelölje ellenőrzöttnek, ha minden csoport egyezik.
 settings-openpgp-mark-verified = Megjelölés ellenőrzöttként
 settings-openpgp-remove-key-ask = Eltávolítja ennek a címnek a kulcsát: { $address }?
-settings-openpgp-remove-key-detail = Nem lehet titkosítani a leveleket ide: { $address }, amíg a Nimbrának nem lesz újra kulcsa ehhez a címhez.
+settings-openpgp-remove-key-detail = Nem lehet titkosítani a leveleket ide: { $address }, amíg a Miradornak nem lesz újra kulcsa ehhez a címhez.
 settings-notes = Jegyzetek
 settings-row-notes = Jegyzetek megjelenítése a listában
 settings-row-notes-detail = A listában minden levél alatt megmutatja a jegyzetét.
@@ -997,7 +997,7 @@ settings-note-color-detail = A listában és a megnyitott levelekben lévő jegy
 settings-filters-what = Új levelek rendezése érkezéskor.
 settings-filters-none = Nincs szűrő
 settings-filters-how = Létrehozáshoz válaszd az üzenet ⋯ menüjében a Hasonló üzenetek szűrése lehetőséget, vagy az Új szűrőt.
-settings-filters-when = A szűrők automatikusan rendezik az új leveleket. A Nimbra bezárt állapotában érkező leveleket a Nimbra következő indításakor rendezi. A szűrők ezen a számítógépen tárolódnak.
+settings-filters-when = A szűrők automatikusan rendezik az új leveleket. A Mirador bezárt állapotában érkező leveleket a Mirador következő indításakor rendezi. A szűrők ezen a számítógépen tárolódnak.
 settings-filter-new = Új szűrő
 settings-filter-edit = Szűrő szerkesztése
 settings-filter-edit-button = Szerkesztés

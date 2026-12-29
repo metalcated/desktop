@@ -23,23 +23,23 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      # The mail engine (nimbra-core) comes from git at the tag in Cargo.toml.
+      # The mail engine (mirador-core) comes from git at the tag in Cargo.toml.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: desktop
-      # A Cargo.lock made with scripts/local-core.sh on points nimbra-core at ../core;
+      # A Cargo.lock made with scripts/local-core.sh on points mirador-core at ../core;
       # it must name a GitHub release, or a merged core commit pinned by rev.
       - name: Check the mail engine's source
         run: |
-          source=$(awk '/^name = "nimbra-core"$/ { found = 1; next }
+          source=$(awk '/^name = "mirador-core"$/ { found = 1; next }
                         found && /^source = / { print; exit }
                         found && /^$/ { exit }' Cargo.lock)
           case "$source" in
             # A release tag, or a merged commit pinned by rev between core releases; or this
             # fork's own engine, by rev (the end of Cargo.toml).
-            'source = "git+https://github.com/nimbra-mail/core?tag='*|'source = "git+https://github.com/nimbra-mail/core?rev='*|'source = "git+https://github.com/metalcated/core?rev='*) echo "$source" ;;
+            'source = "git+https://github.com/metalcated/mirador-core?tag='*|'source = "git+https://github.com/metalcated/mirador-core?rev='*|'source = "git+https://github.com/metalcated/mirador-core?rev='*) echo "$source" ;;
             *)
-              echo "::error file=Cargo.lock::nimbra-core is not from github.com/nimbra-mail/core (${source:-a local path}). Run scripts/local-core.sh off and commit Cargo.lock again."
+              echo "::error file=Cargo.lock::mirador-core is not from github.com/metalcated/mirador-core (${source:-a local path}). Run scripts/local-core.sh off and commit Cargo.lock again."
               exit 1
               ;;
           esac

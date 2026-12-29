@@ -1,9 +1,9 @@
 # Assistants
 
-Nimbra can be used from AI assistants that speak [MCP](https://modelcontextprotocol.io),
+Mirador can be used from AI assistants that speak [MCP](https://modelcontextprotocol.io),
 such as Claude Desktop, Claude Code, Cursor and VS Code. They can search and read your
-mail, sort it, and write drafts in it. Nimbra decides what they reach, and nothing is sent
-without your yes in Nimbra.
+mail, sort it, and write drafts in it. Mirador decides what they reach, and nothing is sent
+without your yes in Mirador.
 
 - [Turning it on](#turning-it-on)
 - [What each account allows](#what-each-account-allows)
@@ -15,10 +15,10 @@ without your yes in Nimbra.
 
 ## Turning it on
 
-**Settings › Assistants MCP › Let assistants use Nimbra.** It is off until you turn it on. Even
+**Settings › Assistants MCP › Let assistants use Mirador.** It is off until you turn it on. Even
 then, no account shares anything until you choose its level.
 
-The first time an assistant connects, Nimbra asks whether to allow it, by name ("Claude",
+The first time an assistant connects, Mirador asks whether to allow it, by name ("Claude",
 "Cursor"). **Assistants you answered** lists your answers, and **Forget** asks again next time.
 
 ## What each account allows
@@ -35,33 +35,33 @@ Each level includes the ones before it.
 
 A tool that no account's level allows isn't offered to assistants at all. Assistants can
 never delete mail for good, make, rename or delete labels, change settings, or see your
-sign-ins. Making or deleting a filter asks you first: Nimbra shows you the filter, and only
+sign-ins. Making or deleting a filter asks you first: Mirador shows you the filter, and only
 your yes does it.
 
 ## Connecting an assistant
 
 **Settings › Assistants MCP › Connect an assistant:**
 
-- **Claude Desktop** and **Cursor:** **Connect** adds Nimbra to the app's settings
+- **Claude Desktop** and **Cursor:** **Connect** adds Mirador to the app's settings
   (`claude_desktop_config.json`, `~/.cursor/mcp.json`), keeping everything else there.
   Restart the app.
 - **Claude Code:** **Copy command** copies
-  `claude mcp add --scope user nimbra -- <path to nimbra-mcp>`; run it in a terminal. The
+  `claude mcp add --scope user mirador -- <path to mirador-mcp>`; run it in a terminal. The
   Claude Code plugin in `assistants/claude-code` does the same:
-  `/plugin marketplace add nimbra-mail/desktop`, then `/plugin install nimbra@nimbra`.
+  `/plugin marketplace add metalcated/mirador-desktop`, then `/plugin install mirador@mirador`.
 - **Any other app:** **Copy command** copies the helper's command: give it to the app as a
   local (stdio) MCP server.
 
-The helper is `nimbra-mcp`, installed with Nimbra: `Nimbra.app/Contents/MacOS/nimbra-mcp`
-on a Mac, beside `nimbra` on Linux (`<AppImage> --mcp` for an AppImage), beside
-`nimbra.exe` on Windows.
+The helper is `mirador-mcp`, installed with Mirador: `Mirador.app/Contents/MacOS/mirador-mcp`
+on a Mac, beside `mirador` on Linux (`<AppImage> --mcp` for an AppImage), beside
+`mirador.exe` on Windows.
 `scripts/mcpb.sh` packs it as a Claude Desktop extension (`.mcpb`).
 
-Nimbra must be running; the helper starts it in the background when it isn't.
+Mirador must be running; the helper starts it in the background when it isn't.
 
 ## Sending
 
-`send_draft` never sends by itself. Nimbra comes forward with the whole message: who it's
+`send_draft` never sends by itself. Mirador comes forward with the whole message: who it's
 from and to (anyone the account has never written with is marked **new**), the subject,
 the text and the files. Only **Send** there sends it, after your undo delay
 (**Settings › Composing**), and **Undo** or `Z` keeps it in Drafts. **Edit** opens it in
@@ -80,7 +80,7 @@ Accounts are named by their email address.
 | `list_threads`     | Read   | A page of a mailbox, newest first, with a cursor. A thread whose latest message was never sent has `latest_is_draft` true, here and in `search_threads`. |
 | `search_threads`   | Read   | Gmail-style search in one account or every readable one.        |
 | `read_thread`      | Read   | A thread's messages as plain text, quoted history left out. One that was written but never sent has `draft` true. |
-| `get_open`         | Read   | The conversation you have open in Nimbra, and the ones picked in the list ([The email you have open](#the-email-you-have-open)). |
+| `get_open`         | Read   | The conversation you have open in Mirador, and the ones picked in the list ([The email you have open](#the-email-you-have-open)). |
 | `read_link`        | Read   | The thread of the email a link names ([Links](#links-to-an-email)), from whichever allowed account has it. |
 | `list_attachments` | Read   | Names, types and sizes of a thread's files.                     |
 | `get_attachment`   | Read   | Small text and pictures inline; larger files saved (up to 50 MB). |
@@ -114,23 +114,23 @@ moves it back.
 
 ## Links to an email
 
-Every thread and message an assistant reads carries its `link` (`nimbra://message/…`), the
-link **Copy Nimbra link** gives in Nimbra: the email's Message-ID, so it holds through moves
+Every thread and message an assistant reads carries its `link` (`mirador://message/…`), the
+link **Copy Mirador link** gives in Mirador: the email's Message-ID, so it holds through moves
 between folders and on every device. An assistant can put it in a to-do or an issue it
-writes, and clicking it opens the email in Nimbra. `read_link` takes a link you paste and
-reads that email's thread from whichever account you allowed has it: Nimbra asks each
+writes, and clicking it opens the email in Mirador. `read_link` takes a link you paste and
+reads that email's thread from whichever account you allowed has it: Mirador asks each
 readable account in turn, its server for older mail, and stops at the first that has it.
 A link names an email and nothing else, so `read_link` only reads.
 
 ## The email you have open
 
-`get_open` tells an assistant what you're looking at in Nimbra, so "summarize this",
+`get_open` tells an assistant what you're looking at in Mirador, so "summarize this",
 "reply to this email" or "archive these" need no search or link. It names the
-conversation open in the Nimbra window you used last (a message window of its own, or the
+conversation open in the Mirador window you used last (a message window of its own, or the
 reader beside the list), and the conversations picked in the list when two or more are,
 by account, thread id and subject; the assistant reads them with `read_thread`.
 
-It answers for the moment it's asked, and nothing else: Nimbra never tells an assistant
+It answers for the moment it's asked, and nothing else: Mirador never tells an assistant
 what you open as you go, and keeps no history of it. A conversation in an account that
 doesn't allow reading is left out without being named, and when nothing is open the
 assistant is told to ask you which email you mean.
@@ -156,12 +156,12 @@ A draft can carry files of three kinds:
 | Choose folder | Files in the folder you pick and the folders in it.                        |
 | Any file      | Any file you can open, except the places below. Settings warns you first. |
 
-Whatever you choose, Nimbra never attaches hidden files or files in hidden folders (such
-as `~/.ssh` or `.env`), Nimbra's own folders, and with **Any file** what the system and
+Whatever you choose, Mirador never attaches hidden files or files in hidden folders (such
+as `~/.ssh` or `.env`), Mirador's own folders, and with **Any file** what the system and
 apps keep for themselves: `~/Library` on a Mac (but iCloud Drive and the drives in
 `~/Library/CloudStorage`), `AppData` on Windows, and the system's folders (`/etc`,
 `/proc`…). A path is resolved before it's checked, so a link or `..` can't lead out of the
-folder you chose. When an assistant asks for a file you don't allow, Nimbra tells it why
+folder you chose. When an assistant asks for a file you don't allow, Mirador tells it why
 and where you'd change it, so it can tell you.
 
 The assistant gets the file's name back, never its content. The choice is kept in the
@@ -178,30 +178,30 @@ on Gmail, and `label:` also finds a tag on IMAP accounts that keep tags.
 ## How it works
 
 The app is the MCP server (`src/mcp/`, the official Rust SDK `rmcp`, protocol 2026-07-28
-with older clients still served). An assistant starts `nimbra-mcp` (`src/bin/`, std only),
+with older clients still served). An assistant starts `mirador-mcp` (`src/bin/`, std only),
 which passes MCP's bytes to the running app over a socket only you can use:
-`~/Library/Application Support/Nimbra/mcp.sock` (mode 600) on a Mac,
-`$XDG_RUNTIME_DIR/com.riangle.nimbra/mcp` on Linux, the named pipe
-`\\.\pipe\Nimbra.MCP.<user>` (your account alone) on Windows. So the engine keeps one
+`~/Library/Application Support/Mirador/mcp.sock` (mode 600) on a Mac,
+`$XDG_RUNTIME_DIR/dev.metalcated.mirador/mcp` on Linux, the named pipe
+`\\.\pipe\Mirador.MCP.<user>` (your account alone) on Windows. So the engine keeps one
 owner: the app's sign-ins, connections and encrypted stores, never a second process's, and
 no other program can reach the server through the network.
 
-On a Mac signed by Nimbra's team, the app serves only a helper signed by that team as
-`com.riangle.nimbra.mcp`, checked by the connection's audit token. Levels, the assistants
+On a Mac signed by Mirador's team, the app serves only a helper signed by that team as
+`dev.metalcated.mirador.mcp`, checked by the connection's audit token. Levels, the assistants
 you answered and the activity log are in an encrypted store of their own (`mcp`), whose key
-only Nimbra gets from the keychain; the on switch is `assistants.json` in the data folder.
+only Mirador gets from the keychain; the on switch is `assistants.json` in the data folder.
 
 ## Safety
 
 Every email is written by its sender and can try to give an assistant instructions (a
-"prompt injection"). Nimbra limits what that can do:
+"prompt injection"). Mirador limits what that can do:
 
 - Mail reaches assistants as plain text inside an `untrusted` marker. Links name only their
   site, never the address; pictures are their description; hidden characters are removed.
 - An assistant reaches only the accounts and levels you chose, and changes only its own
   drafts. One you schedule leaves as you left it: the assistant can't change, delete or send
   it until you cancel that.
-- Sending always waits for you, in Nimbra's window, which an assistant can't answer for you.
+- Sending always waits for you, in Mirador's window, which an assistant can't answer for you.
 - Calls are limited per account and minute, so your own mail keeps up (Gmail's quota is
   shared).
 - **Recent activity** in Settings › Assistants MCP shows the latest calls, and **All

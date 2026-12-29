@@ -1,4 +1,4 @@
-//! The user's own installed Claude Code (`claude -p`), signed in by them. Nimbra never reads
+//! The user's own installed Claude Code (`claude -p`), signed in by them. Mirador never reads
 //! its sign-in. Opt-in: it runs on the user's Claude plan, under Anthropic's terms.
 //!
 //! Locked down to a text job: no tools at all (`--tools ""`), no MCP servers of the user's
@@ -22,7 +22,7 @@ pub struct ClaudeCli {
     pub model: String,
 }
 
-/// The arguments, all Nimbra's own: the mail and the task go in on stdin, never here.
+/// The arguments, all Mirador's own: the mail and the task go in on stdin, never here.
 pub fn args(system: &str, model: &str) -> Vec<String> {
     let mut args: Vec<String> = [
         "-p",
@@ -172,7 +172,7 @@ fn event(line: &str) -> Result<Event, AiError> {
     }
 }
 
-/// The CLI where Nimbra finds it, if it's there.
+/// The CLI where Mirador finds it, if it's there.
 pub fn find(set_by_user: Option<&Path>) -> Option<PathBuf> {
     super::super::locate::find("claude", set_by_user)
 }

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Builds WPE WebKit (the WPE Platform API: wpe-webkit-2.0, wpe-platform-2.0) from its release
-# tarball into a folder Nimbra's Linux packages carry, as no distribution Nimbra supports
+# tarball into a folder Mirador's Linux packages carry, as no distribution Mirador supports
 # ships one new enough everywhere (docs/platforms.md):
 #
 #   scripts/wpe-build.sh [<folder>]
 #
-#   <folder>/lib/libWPEWebKit-2.0.so.1          the library, found by libnimbra_wpe.so's RUNPATH
+#   <folder>/lib/libWPEWebKit-2.0.so.1          the library, found by libmirador_wpe.so's RUNPATH
 #   <folder>/lib/wpe-webkit-2.0/WPE*Process      its helper processes
 #   <folder>/lib/wpe-webkit-2.0/injected-bundle/
 #   <folder>/lib/<other libraries>               what it needs that differs between
 #                                                distributions (ICU, libxml2, libjpeg, AVIF,
 #                                                Enchant and Hunspell)
-#   <folder>/include, <folder>/lib/pkgconfig     to build Nimbra against it
+#   <folder>/include, <folder>/lib/pkgconfig     to build Mirador against it
 #   <folder>/share/wpe-webkit-2.0                its resources
 #
 # The folder moves as a whole: patches/wpewebkit-relocatable.patch makes WebKit look for its
@@ -20,13 +20,13 @@
 #
 # The version and the tarball's SHA-256 come from linux/wpe.lock; the tarball is also checked
 # by its PGP signature (the keys of wpewebkit.org/release/verify, in
-# linux/wpewebkit/signing-keys.gpg). The options are linux/wpewebkit/nimbra.cmake. Only
+# linux/wpewebkit/signing-keys.gpg). The options are linux/wpewebkit/mirador.cmake. Only
 # .github/workflows/wpe.yml runs it in CI (Ubuntu 22.04, glibc 2.35), when the version or the
 # build changes (scripts/wpe-bump.sh), and attaches the folder to a release; CI and the release
 # download that (scripts/wpe-fetch.sh). Run it here to try a change, or in an Ubuntu 22.04
 # container to check the script. Needs the packages listed in docs/platforms.md ("WPE
-# WebKit"), patchelf and gpgv. Default folder: $NIMBRA_WPE_DIR, or
-# ~/.cache/nimbra-wpe/<version>-<key>-<machine>. Prints it.
+# WebKit"), patchelf and gpgv. Default folder: $MIRADOR_WPE_DIR, or
+# ~/.cache/mirador-wpe/<version>-<key>-<machine>. Prints it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -37,7 +37,7 @@ WPE_SHA256="$(lock source_sha256)"
   { echo "error: linux/wpe.lock has no version or source_sha256" >&2; exit 1; }
 # The folder WebKit is built for; never on a user's computer, so it always looks beside
 # itself (patches/wpewebkit-relocatable.patch).
-PREFIX=/opt/nimbra-wpe
+PREFIX=/opt/mirador-wpe
 # Enchant, the spell checker WebKit asks, goes inside too, with patches/enchant-relocatable.patch:
 # a copy taken from a distribution looks for its dictionary modules in that distribution's own
 # folder (/usr/lib/x86_64-linux-gnu/enchant-2), so spell checking would silently do nothing
@@ -54,13 +54,13 @@ ENCHANT_SHA256=ce9ba47fd4d34031bd69445598a698a6611602b2b0e91d705e91a6f5099ead6e
 FREETYPE_VERSION=2.13.3
 FREETYPE_SHA256=0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289
 
-options=linux/wpewebkit/nimbra.cmake
+options=linux/wpewebkit/mirador.cmake
 # patches/wpewebkit-*.patch, in order: relocatable (above), gcc12 (an assertion GCC 12, the
 # compiler Ubuntu 22.04 has, rejects), colrv1 (FreeType's headers, above).
 patches=(patches/wpewebkit-*.patch)
 key="$(cat "$0" linux/wpe.lock "$options" "${patches[@]}" patches/enchant-relocatable.patch | sed '/_sha256=/{/^source_/!d}' | sha256sum | cut -c1-12)"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/nimbra-wpe"
-out="${1:-${NIMBRA_WPE_DIR:-$cache/$WPE_VERSION-$key-$(uname -m)}}"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/mirador-wpe"
+out="${1:-${MIRADOR_WPE_DIR:-$cache/$WPE_VERSION-$key-$(uname -m)}}"
 if [ -f "$out/.complete" ] && [ "$(cat "$out/.complete")" = "$WPE_VERSION-$key" ]; then
   echo "$out"
   exit 0
@@ -91,11 +91,11 @@ freetype_tarball="$cache/freetype-$FREETYPE_VERSION.tar.xz"
 echo "$FREETYPE_SHA256  $freetype_tarball" | sha256sum -c --quiet - ||
   { rm -f "$freetype_tarball"; echo "error: freetype-$FREETYPE_VERSION.tar.xz is not the expected file" >&2; exit 1; }
 
-# The build folder (kept with NIMBRA_WPE_KEEP_WORK=1). NIMBRA_WPE_RESUME=1 goes on with one
+# The build folder (kept with MIRADOR_WPE_KEEP_WORK=1). MIRADOR_WPE_RESUME=1 goes on with one
 # already configured there, after a failed or stopped build, instead of starting over.
-work="${NIMBRA_WPE_WORK:-$cache/work-$WPE_VERSION-$key}"
+work="${MIRADOR_WPE_WORK:-$cache/work-$WPE_VERSION-$key}"
 src="$work/wpewebkit-$WPE_VERSION"
-if [ -n "${NIMBRA_WPE_RESUME:-}" ] && [ -f "$work/build/build.ninja" ]; then
+if [ -n "${MIRADOR_WPE_RESUME:-}" ] && [ -f "$work/build/build.ninja" ]; then
   echo "Going on with the build in $work" >&2
 else
   rm -rf "$work"
@@ -117,7 +117,7 @@ else
     -Wno-dev >"$work/configure.log" ||
     { tail -40 "$work/configure.log" >&2; exit 1; }
 fi
-ninja -C "$work/build" ${NIMBRA_WPE_JOBS:+-j "$NIMBRA_WPE_JOBS"}
+ninja -C "$work/build" ${MIRADOR_WPE_JOBS:+-j "$MIRADOR_WPE_JOBS"}
 stage="$work/stage"
 DESTDIR="$stage" ninja -C "$work/build" install >/dev/null
 
@@ -130,7 +130,7 @@ patch -d "$work/enchant/enchant-$ENCHANT_VERSION" -p1 --quiet <patches/enchant-r
   ./configure -q --prefix="$PREFIX" --libdir="$PREFIX/lib" --disable-static \
     --with-hunspell --with-hunspell-dir=/usr/share/hunspell --without-aspell --without-hspell \
     --without-nuspell --without-voikko >"$work/enchant.log" 2>&1
-  make -j "${NIMBRA_WPE_JOBS:-$(nproc)}" >>"$work/enchant.log" 2>&1
+  make -j "${MIRADOR_WPE_JOBS:-$(nproc)}" >>"$work/enchant.log" 2>&1
   make install DESTDIR="$stage" >>"$work/enchant.log" 2>&1
 ) || { tail -40 "$work/enchant.log" >&2; exit 1; }
 
@@ -198,6 +198,6 @@ missing="$(find "$lib" -type f \( -name '*.so*' -o -name 'WPE*Process' \) -exec 
 [ -z "$missing" ] || { echo "error: not found: $missing" >&2; exit 1; }
 
 echo "$WPE_VERSION-$key" >"$out/.complete"
-[ -n "${NIMBRA_WPE_KEEP_WORK:-}" ] || rm -rf "$work"
+[ -n "${MIRADOR_WPE_KEEP_WORK:-}" ] || rm -rf "$work"
 echo "bundled $bundled libraries, $(du -sh "$lib" | cut -f1) in lib" >&2
 echo "$out"

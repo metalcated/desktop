@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Packs Nimbra as an AppImage, dist/nimbra-<version>-linux-<arch>.AppImage: one file that
+# Packs Mirador as an AppImage, dist/mirador-<version>-linux-<arch>.AppImage: one file that
 # runs on most desktops, its web engine (WPE WebKit), GLib and libsoup inside it, so the
 # system needs none of them. WPE WebKit is the folder scripts/wpe-build.sh makes
-# (NIMBRA_WPE_DIR, or else the one linux/wpe.lock pins, from scripts/wpe-fetch.sh). From the
+# (MIRADOR_WPE_DIR, or else the one linux/wpe.lock pins, from scripts/wpe-fetch.sh). From the
 # system it takes glibc (the build system's: 2.35 or newer when built on Ubuntu 22.04, as CI
 # does, so Ubuntu 22.04, Debian 12, Fedora 36), the graphics drivers (Mesa or NVIDIA's GL,
 # EGL and Vulkan), X11 and Wayland's client libraries, fontconfig and FreeType, and GnuTLS
@@ -10,7 +10,7 @@
 # them.
 #
 # linux/AppRun starts it: it points GIO at its modules inside and keeps the host's own
-# values, which the programs Nimbra opens get back (restore_host_environment in GPUI's
+# values, which the programs Mirador opens get back (restore_host_environment in GPUI's
 # patch). WPE WebKit finds its helper processes beside its own library (usr/lib/wpe-webkit-2.0,
 # patches/wpewebkit-relocatable.patch); its sandbox runs them with the system's bwrap and
 # xdg-dbus-proxy.
@@ -23,17 +23,17 @@
 # Run on Ubuntu 22.04 after the build (CI's `appimage` job), with the build's dependencies and
 # patchelf, dpkg-dev, librsvg2-common and glib-networking (for WPE WebKit, also the libraries
 # scripts/wpe-build.sh builds it against: linuxdeploy carries the ones it takes from this
-# Ubuntu, such as GLib and libsoup). NIMBRA_BINARY=<path> packs that
-# binary (default target/release/nimbra). The tools (linuxdeploy, appimagetool and the
+# Ubuntu, such as GLib and libsoup). MIRADOR_BINARY=<path> packs that
+# binary (default target/release/mirador). The tools (linuxdeploy, appimagetool and the
 # AppImage runtime) are fetched at the versions below and checked by their SHA-256.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_ID=com.riangle.nimbra
+APP_ID=dev.metalcated.mirador
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 ARCH="$(uname -m)"
 TRIPLET="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
-BINARY="${NIMBRA_BINARY:-${CARGO_TARGET_DIR:-target}/release/nimbra}"
+BINARY="${MIRADOR_BINARY:-${CARGO_TARGET_DIR:-target}/release/mirador}"
 DIST=dist
 [ -x "$BINARY" ] || { echo "error: no binary at $BINARY" >&2; exit 1; }
 
@@ -54,7 +54,7 @@ case "$ARCH" in
   *) echo "error: no AppImage tools for $ARCH" >&2; exit 1 ;;
 esac
 
-tools="${NIMBRA_APPIMAGE_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/nimbra-appimage}"
+tools="${MIRADOR_APPIMAGE_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/mirador-appimage}"
 mkdir -p "$tools"
 # Downloads <url> to <name> in the tools folder, unless it is there, and checks its SHA-256.
 fetch() {
@@ -82,11 +82,11 @@ trap 'rm -rf "$scratch"' EXIT
 app="$scratch/AppDir"
 lib="$app/usr/lib"
 
-install -Dm755 "$BINARY" "$app/usr/bin/nimbra"
-strip --strip-unneeded "$app/usr/bin/nimbra"
+install -Dm755 "$BINARY" "$app/usr/bin/mirador"
+strip --strip-unneeded "$app/usr/bin/mirador"
 install -Dm644 "linux/$APP_ID.desktop" "$app/usr/share/applications/$APP_ID.desktop"
 # The web page AppImage managers (AppManager) show for it; appimagetool adds its version.
-sed -i '/^\[Desktop Entry\]$/a X-AppImage-Homepage=https://nimbra.me' \
+sed -i '/^\[Desktop Entry\]$/a X-AppImage-Homepage=https://github.com/metalcated/mirador-desktop' \
   "$app/usr/share/applications/$APP_ID.desktop"
 install -Dm644 "linux/$APP_ID.metainfo.xml" "$app/usr/share/metainfo/$APP_ID.metainfo.xml"
 for icon in linux/icons/*/"$APP_ID.png"; do
@@ -94,10 +94,10 @@ for icon in linux/icons/*/"$APP_ID.png"; do
   install -Dm644 "$icon" "$app/usr/share/icons/hicolor/$size/apps/$APP_ID.png"
 done
 
-# WPE WebKit, when the binary was built with it (one built without it shows mail in Nimbra's
-# own reader), with the libnimbra_wpe.so built beside it: as scripts/bundle-linux.sh.
-GLUE="$(dirname "$BINARY")/libnimbra_wpe.so"
-wpe_build() { grep -aos 'nimbra-wpe-[0-9a-f]\{16\}' "$1" | sort -u || true; }
+# WPE WebKit, when the binary was built with it (one built without it shows mail in Mirador's
+# own reader), with the libmirador_wpe.so built beside it: as scripts/bundle-linux.sh.
+GLUE="$(dirname "$BINARY")/libmirador_wpe.so"
+wpe_build() { grep -aos 'mirador-wpe-[0-9a-f]\{16\}' "$1" | sort -u || true; }
 build="$(wpe_build "$BINARY")"
 [ "$(wpe_build "$GLUE")" = "$build" ] || { echo "error: $BINARY and $GLUE are not from one build" >&2; exit 1; }
 
@@ -112,14 +112,14 @@ done
 # WPE WebKit: the folder scripts/wpe-build.sh made, as it is, in usr/lib: the library, the
 # libraries it carries, and its helpers and injected bundle in usr/lib/wpe-webkit-2.0, found
 # beside the library. linuxdeploy adds what they take from this Ubuntu (GLib, libsoup).
-# libnimbra_wpe.so goes where the binary looks for it in every package, usr/lib/nimbra.
+# libmirador_wpe.so goes where the binary looks for it in every package, usr/lib/mirador.
 if [ -n "$build" ]; then
-  wpe_dir="${NIMBRA_WPE_DIR:-$(scripts/wpe-fetch.sh)}"
+  wpe_dir="${MIRADOR_WPE_DIR:-$(scripts/wpe-fetch.sh)}"
   [ -f "$wpe_dir/lib/libWPEWebKit-2.0.so.1" ] || { echo "error: no WPE WebKit in $wpe_dir" >&2; exit 1; }
   mkdir -p "$lib"
   (cd "$wpe_dir/lib" && tar --exclude=./pkgconfig -cf - .) | tar -C "$lib" -xf -
-  install -Dm755 "$GLUE" "$lib/nimbra/libnimbra_wpe.so"
-  for file in "$lib/nimbra/libnimbra_wpe.so" "$lib"/wpe-webkit-2.0/WPE*Process \
+  install -Dm755 "$GLUE" "$lib/mirador/libmirador_wpe.so"
+  for file in "$lib/mirador/libmirador_wpe.so" "$lib"/wpe-webkit-2.0/WPE*Process \
     "$lib"/wpe-webkit-2.0/injected-bundle/*.so; do
     helpers+=(--deploy-deps-only="$file")
   done
@@ -129,11 +129,11 @@ fi
 
 "$tools/linuxdeploy-$LINUXDEPLOY-$ARCH.AppImage" \
   --appdir "$app" "${helpers[@]}" \
-  --executable "$app/usr/bin/nimbra" \
+  --executable "$app/usr/bin/mirador" \
   --desktop-file "$app/usr/share/applications/$APP_ID.desktop" \
   --icon-file "$app/usr/share/icons/hicolor/256x256/apps/$APP_ID.png"
 
-# Nimbra's own launcher, which gives the programs Nimbra opens the host's variables back.
+# Mirador's own launcher, which gives the programs Mirador opens the host's variables back.
 rm -rf "$app/apprun-hooks" "$app/AppRun.wrapped" "$app/AppRun"
 sed "s|@TRIPLET@|$TRIPLET|" linux/AppRun > "$app/AppRun"
 chmod 755 "$app/AppRun"
@@ -149,9 +149,9 @@ for name in libharfbuzz.so.0 libgraphite2.so.3 libfribidi.so.0 libgpg-error.so.0
 done
 if [ -n "$build" ]; then
   # linuxdeploy points the helpers' RUNPATH at its own idea of usr/lib: they and
-  # libnimbra_wpe.so sit one folder down, their injected bundle two.
+  # libmirador_wpe.so sit one folder down, their injected bundle two.
   # shellcheck disable=SC2016 # $ORIGIN is for the loader, not the shell.
-  for file in "$lib/nimbra/libnimbra_wpe.so" "$lib"/wpe-webkit-2.0/WPE*Process; do
+  for file in "$lib/mirador/libmirador_wpe.so" "$lib"/wpe-webkit-2.0/WPE*Process; do
     patchelf --set-rpath '$ORIGIN/..' "$file"
   done
   # shellcheck disable=SC2016
@@ -159,14 +159,14 @@ if [ -n "$build" ]; then
 fi
 
 mkdir -p "$DIST"
-name="nimbra-$VERSION-linux-$ARCH.AppImage"
+name="mirador-$VERSION-linux-$ARCH.AppImage"
 appimage="$DIST/$name"
 # appimagetool writes the .zsync file (its zsyncmake, with the AppImage's name as its relative
 # URL) into the current folder: moved beside the AppImage below.
 rm -f "$name.zsync"
 VERSION="$VERSION" "$tools/appimagetool-$APPIMAGETOOL-$ARCH.AppImage" --no-appstream --comp zstd \
   --runtime-file "$tools/runtime-$RUNTIME-$ARCH" \
-  --updateinformation "gh-releases-zsync|nimbra-mail|desktop|latest|nimbra-*-linux-$ARCH.AppImage.zsync" \
+  --updateinformation "gh-releases-zsync|metalcated|mirador-desktop|latest|mirador-*-linux-$ARCH.AppImage.zsync" \
   "$app" "$appimage"
 mv "$name.zsync" "$appimage.zsync"
 echo "$appimage"

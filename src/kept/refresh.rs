@@ -4,8 +4,8 @@
 use crate::mail::{Client, Label, View};
 use crate::tally::Counts;
 use anyhow::Result;
-use nimbra_core::listing;
-use nimbra_core::mailstore::{self, MailStore, Page};
+use mirador_core::listing;
+use mirador_core::mailstore::{self, MailStore, Page};
 use std::collections::HashSet;
 
 /// What a check of the open mailbox, kept in the account's store, asks for: taken on the
@@ -14,7 +14,7 @@ pub(super) struct Refresh {
     /// The mailbox shown, and its label's id for a label.
     pub view: View,
     pub label: Option<String>,
-    /// It lists messages one by one (`Nimbra::messages_in`), not conversations.
+    /// It lists messages one by one (`Mirador::messages_in`), not conversations.
     pub messages: bool,
     /// Asked by a reload: the mailbox's first page is listed afresh from the server
     /// (`mailstore::relist_kept`), putting right what the change feed missed.
@@ -35,7 +35,7 @@ pub(super) struct Refresh {
     pub jmap: bool,
     /// The account's address as settings know it, so a first listing need not ask.
     pub known_email: Option<String>,
-    /// No labels are known (`Nimbra::needs_listing_labels`): asked for with the list.
+    /// No labels are known (`Mirador::needs_listing_labels`): asked for with the list.
     pub need_labels: bool,
     /// The ids counted for the sidebar, from the labels known.
     pub known_ids: Vec<String>,
@@ -51,7 +51,7 @@ pub(super) struct Refreshed {
     pub labels: Option<Vec<Label>>,
     /// The sidebar's counts: empty when none were due or nothing changed.
     pub counts: Counts,
-    /// The labels to count once the page is shown (`Nimbra::count_shown`): this connection
+    /// The labels to count once the page is shown (`Mirador::count_shown`): this connection
     /// has not counted them yet, or not for `listing::COUNT_EVERY`. Counting every folder
     /// can take a while on IMAP, and the page does not wait for it.
     pub count_after: Option<Vec<String>>,
@@ -74,7 +74,7 @@ impl Refresh {
             && !self.messages
             && self.first
             && self.need_labels
-            && let Some((snapshot, page)) = nimbra_core::quota::interactive(|| {
+            && let Some((snapshot, page)) = mirador_core::quota::interactive(|| {
                 mailstore::initial_page(client, db, self.view, label, self.depth)
             })?
         {
@@ -159,7 +159,7 @@ fn never_listed(stored: &mailstore::StoredPage) -> bool {
 mod tests {
     use super::*;
     use crate::mail;
-    use nimbra_core::testing::Fake;
+    use mirador_core::testing::Fake;
     use std::sync::Arc;
 
     fn refresh(first: bool, need_labels: bool, count: bool) -> Refresh {

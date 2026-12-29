@@ -1,4 +1,4 @@
-Nimbra's patch to GPUI, to accesskit_unix (the AT-SPI adapter GPUI's Linux windows use) and to
+Mirador's patch to GPUI, to accesskit_unix (the AT-SPI adapter GPUI's Linux windows use) and to
 cosmic-text (which lays out GPUI's text on Linux).
 
 Base: GPUI 0.3.0 from crates.io: gpui, gpui_platform_apple, gpui_platform_linux,
@@ -8,9 +8,9 @@ accesskit_unix 0.22.1 and cosmic-text 0.19.0
 scripts/gpui-patch.sh sync unpacks each into third_party/gpui/<crate> (gitignored) and applies
 this patch; Cargo uses those folders through [patch.crates-io] in Cargo.toml.
 
-What GPUI 0.3.0 does not do yet, and Nimbra needs:
+What GPUI 0.3.0 does not do yet, and Mirador needs:
 
-gpui (app.rs, keymap/binding.rs), for the API Nimbra was written against:
+gpui (app.rs, keymap/binding.rs), for the API Mirador was written against:
 - App::open_window_sync is public: it opens the window at once and returns its handle, as
   open_window did before it returned a task.
 - KeyBinding::load_for_os: a key binding from text for a given OS, with no App (load needs
@@ -19,10 +19,10 @@ gpui (app.rs, keymap/binding.rs), for the API Nimbra was written against:
 gpui_platform_windows:
 - hold_main_thread_tasks: runs a closure with the app's main-thread tasks held until it
   returns. Building WebView2 pumps messages while it waits, which would otherwise run tasks
-  inside whatever has the app borrowed (a render) and panic. Nimbra's editor calls it.
+  inside whatever has the app borrowed (a render) and panic. Mirador's editor calls it.
   A window's callbacks into the app (input, frames, moves) hold them too, also from the
   timer that runs them while a window is dragged or resized: a message loop inside one, such
-  as Windows' own for a resize, ran a task with the app borrowed, and Nimbra crashed.
+  as Windows' own for a resize, ran a task with the app borrowed, and Mirador crashed.
   What has Windows move or resize a window or open its menu meanwhile waits for the callback's
   end, and a new size that came anyway is said again then: the app kept the old one.
   So does a key: GPUI reads keys in its own message loop, and one that another loop handed
@@ -31,7 +31,7 @@ gpui_platform_windows:
   view).
 - Pop-ups: one that is not to take the keyboard is never activated (WS_EX_NOACTIVATE, and
   MA_NOACTIVATE to a click), so address suggestions and notices leave focus where it was. A
-  pop-up keeps DirectComposition (Nimbra turns it off for windows, so WebView2 draws), so
+  pop-up keeps DirectComposition (Mirador turns it off for windows, so WebView2 draws), so
   its clear corners stay see-through, and Windows 11 neither rounds it nor puts its frame's
   shadow around it.
 - Text with CJK characters is laid out in a CJK locale: kana makes a line Japanese, Hangul
@@ -41,7 +41,7 @@ gpui_platform_windows:
   Traditional glyph forms.
 
 gpui (app_menu.rs) and gpui_platform_macos: Menu::windows_menu marks the menu AppKit makes
-its Window menu (setWindowsMenu), which GPUI found by the English name "Window": Nimbra's
+its Window menu (setWindowsMenu), which GPUI found by the English name "Window": Mirador's
 menus are translated.
 
 gpui_platform_linux (X11): a pop-up opened to take the keyboard gets it once it is on screen
@@ -144,7 +144,7 @@ on Linux:
 - GPU memory is taken in blocks of 4 MB, not of 8 MB and up, which stayed half empty.
 
 gpui (accessibility: view.rs, element.rs, elements/div.rs, window.rs, window/a11y.rs, the test
-platform), for screen readers in Nimbra's windows:
+platform), for screen readers in Mirador's windows:
 - A cached view is drawn again, not reused, while assistive technology is connected. The
   tree is built each frame from the elements prepainted in it, and reusing a view's last
   prepaint added none of its nodes: its whole subtree (with its nodes' bounds, focus and
@@ -439,7 +439,7 @@ index afca31f829433e697939c6a4a95e43373e691359..fb4f9db27975911df708430484cb6153
      /// a full tree.
      pub fn update_if_active(&mut self, update_factory: impl FnOnce() -> TreeUpdate) {
          let mut state = self.state.lock().unwrap();
-+        // Nimbra: whether the update brings the node a plug waits for (crate::embed).
++        // Mirador: whether the update brings the node a plug waits for (crate::embed).
 +        let mut replug = false;
          match &mut *state {
              AdapterState::Inactive { .. } => (),
@@ -473,7 +473,7 @@ index afca31f829433e697939c6a4a95e43373e691359..fb4f9db27975911df708430484cb6153
      }
  }
  
-+/// Nimbra: whether `update` has a node with the author id of a plug whose node was not
++/// Mirador: whether `update` has a node with the author id of a plug whose node was not
 +/// found yet (crate::embed): only then are the trees walked for it, not on every update.
 +fn brings_wanted_node(update: &TreeUpdate) -> bool {
 +    crate::embed::any_wanted(update.nodes.iter().filter_map(|(_, node)| node.author_id()))
@@ -486,10 +486,10 @@ index afca31f829433e697939c6a4a95e43373e691359..fb4f9db27975911df708430484cb6153
  }
  
  pub(crate) enum Message {
-+    /// Nimbra: a plug was set or removed, or an update brought the node one waits for
++    /// Mirador: a plug was set or removed, or an update brought the node one waits for
 +    /// (crate::embed).
 +    PlugsChanged,
-+    /// Nimbra: the plug under node `node_id` of adapter `adapter_id` answered `Embedded`
++    /// Mirador: the plug under node `node_id` of adapter `adapter_id` answered `Embedded`
 +    /// (`answered`), or failed to (crate::embed).
 +    PlugAnswered {
 +        author_id: String,
@@ -569,7 +569,7 @@ index 7d5333032cf360eb40897b48a4d3de8a1fef494b..2124d32abfff5bd3bccd405820c94e32
              .await
      }
  
-+    /// Nimbra: the call that tells `plug` its parent is the node `node_id` (crate::embed),
++    /// Mirador: the call that tells `plug` its parent is the node `node_id` (crate::embed),
 +    /// then says the node has a new child: a future to spawn, so a plug whose process hangs
 +    /// never holds up the event loop. It comes to whether the plug answered (its page is
 +    /// on the bus, reachable); one whose process has gone gets an error from the bus.
@@ -618,7 +618,7 @@ index 7d5333032cf360eb40897b48a4d3de8a1fef494b..2124d32abfff5bd3bccd405820c94e32
 +        })
 +    }
 +
-+    /// Nimbra: says the node `node_id` no longer has `plug` as a child (crate::embed).
++    /// Mirador: says the node `node_id` no longer has `plug` as a child (crate::embed).
 +    pub(crate) async fn unembed_plug(
 +        &self,
 +        adapter_id: usize,
@@ -657,7 +657,7 @@ index ad61060cd8bfdf85ef4e8039e41d1d2adca0bbae..c5acd1e39e0374e92a902d7a99f35759
          |error| crate::util::map_error_from_node(&self.node, error)
      }
 +
-+    /// Nimbra: the other process's object listed as this node's last child (crate::embed).
++    /// Mirador: the other process's object listed as this node's last child (crate::embed).
 +    fn plug(&self) -> Option<OwnedObjectAddress> {
 +        if !crate::embed::any() {
 +            return None;
@@ -734,7 +734,7 @@ index 8acd0ec5db1ba4f27584bb69bd3e3ff587c9b933..879c6071f75d06b203d0f9faf95bb9d9
          }
      }
  
-+    /// Nimbra: another process's object (crate::embed), or `None` for an invalid path.
++    /// Mirador: another process's object (crate::embed), or `None` for an invalid path.
 +    pub(crate) fn foreign(bus_name: &str, path: &str) -> Option<Self> {
 +        let path = ObjectPath::try_from(path).ok()?;
 +        Some(Self {
@@ -787,7 +787,7 @@ index 5a990886fff31f2c8795579accc66d2fa46ab9f8..a83ce828b4be23cc780221d8f85f8bd7
              }
              message = messages.next() => {
                  if let Some(message) = message {
-+                    // Nimbra: when to look for the plugs' nodes (crate::embed): a plug set,
++                    // Mirador: when to look for the plugs' nodes (crate::embed): a plug set,
 +                    // an adapter come, a node with a plug's author id that was not found
 +                    // yet (PlugsChanged from an update), or the node a plug was under gone.
 +                    let replug = match &message {
@@ -830,7 +830,7 @@ index 5a990886fff31f2c8795579accc66d2fa46ab9f8..a83ce828b4be23cc780221d8f85f8bd7
      }
  }
  
-+/// Nimbra: forgets the plugs under the nodes `gone` says are gone (a node removed, or a
++/// Mirador: forgets the plugs under the nodes `gone` says are gone (a node removed, or a
 +/// whole adapter): unanswered, and looked for again. Whether there were any.
 +fn lose_plugs(embedded: &mut Embedded, gone: impl Fn(usize, NodeId) -> bool) -> bool {
 +    let lost: Vec<String> = embedded
@@ -846,11 +846,11 @@ index 5a990886fff31f2c8795579accc66d2fa46ab9f8..a83ce828b4be23cc780221d8f85f8bd7
 +    !lost.is_empty()
 +}
 +
-+/// Nimbra: each plug told its parent (crate::embed), by author id: the plug and the node
++/// Mirador: each plug told its parent (crate::embed), by author id: the plug and the node
 +/// (adapter id, node id) it was embedded under.
 +type Embedded = HashMap<String, (crate::embed::Plug, usize, NodeId)>;
 +
-+/// Nimbra: the first node in an active tree whose author id is `author_id`, as
++/// Mirador: the first node in an active tree whose author id is `author_id`, as
 +/// (adapter id, node id). Walks the trees only while a plug is set.
 +fn find_node(adapters: &[AdapterEntry], author_id: &str) -> Option<(usize, NodeId)> {
 +    for entry in adapters {
@@ -872,7 +872,7 @@ index 5a990886fff31f2c8795579accc66d2fa46ab9f8..a83ce828b4be23cc780221d8f85f8bd7
 +    None
 +}
 +
-+/// Nimbra: whether node `node_id` of adapter `adapter_id` is still in its tree with this
++/// Mirador: whether node `node_id` of adapter `adapter_id` is still in its tree with this
 +/// author id.
 +fn node_has_id(
 +    adapters: &[AdapterEntry],
@@ -895,7 +895,7 @@ index 5a990886fff31f2c8795579accc66d2fa46ab9f8..a83ce828b4be23cc780221d8f85f8bd7
 +        })
 +}
 +
-+/// Nimbra: tells each plug its parent when it is new or its node changed, and says when one
++/// Mirador: tells each plug its parent when it is new or its node changed, and says when one
 +/// went away (crate::embed). A plug whose node is in no tree is noted as missing: it is
 +/// looked for again only when an update brings a node with its author id
 +/// (`Adapter::update_if_active`), not on every update.
@@ -977,7 +977,7 @@ index 0000000000000000000000000000000000000000..235902528b798a6938d07f586c17086b
 --- /dev/null
 +++ b/third_party/gpui/accesskit_unix/src/embed.rs
 @@ -0,0 +1,240 @@
-+// Nimbra: another process's AT-SPI object as the last child of a node (a "plug" in a
++// Mirador: another process's AT-SPI object as the last child of a node (a "plug" in a
 +// "socket", as ATK's AtkSocket does), for web views whose page lives in a web process.
 +//
 +// The app names the node by its author id (`Node::set_author_id`) and gives the plug's bus
@@ -1354,7 +1354,7 @@ index f1a55cb5ca1072fa240d45749ed747b538642663..c668e815bfd925d1ac3666dcdf2bf944
      }
  
 -    pub(crate) fn open_window_sync<V: 'static + Render>(
-+    /// Nimbra: opens the window now, as `open_window` did before it became a task, so the
++    /// Mirador: opens the window now, as `open_window` did before it became a task, so the
 +    /// caller has its handle at once (to focus it, or keep it to close later).
 +    pub fn open_window_sync<V: 'static + Render>(
          &mut self,
@@ -1741,10 +1741,10 @@ index 7d67693d128285165dba673c886d3674cf29dcd1..78f8c5892731466f4a0ffd143d531bc2
 +        assert_eq!(node.label(), None);
 +
 +        // With a value of its own, the label stays a label; other roles too.
-+        interactivity.aria.value = Some("Nimbra".into());
++        interactivity.aria.value = Some("Mirador".into());
 +        let mut node = accesskit::Node::new(accesskit::Role::Label);
 +        interactivity.write_a11y_info(&mut node);
-+        assert_eq!(node.value(), Some("Nimbra"));
++        assert_eq!(node.value(), Some("Mirador"));
 +        assert_eq!(node.label(), Some("Default mail app"));
 +        interactivity.override_role = Some(accesskit::Role::Button);
 +        interactivity.aria.value = None;
@@ -2154,7 +2154,7 @@ index 1ca888b67bc592a742e6ab684e319872c91de420..e2b3a4132e28a86c10b0421664ff6357
          )
      }
  
-+    /// Nimbra: `load` for the given OS, with no `App`: for key bindings made from text
++    /// Mirador: `load` for the given OS, with no `App`: for key bindings made from text
 +    /// before there is one (and in tests), as GPUI 0.2 did. The keys are read as typed
 +    /// (no keyboard layout's equivalents).
 +    pub fn load_for_os(
@@ -2187,27 +2187,27 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..7577c79904ffe53d92383724af7bd106
  }
  
 +/// Gives `command` the environment the app was started with, where a launcher changed it to
-+/// find libraries the app carries (Nimbra's AppImage, its `AppRun`): each variable named in
-+/// `NIMBRA_APPIMAGE_ENV` gets back its value from `NIMBRA_HOST_<name>`, or is removed if it
++/// find libraries the app carries (Mirador's AppImage, its `AppRun`): each variable named in
++/// `MIRADOR_APPIMAGE_ENV` gets back its value from `MIRADOR_HOST_<name>`, or is removed if it
 +/// had none, and the program starts in the folder the app was started in. A browser or an
 +/// attachment's app must not load the app's own GTK modules. Does nothing elsewhere.
 +#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 +pub fn restore_host_environment(command: &mut std::process::Command) {
-+    let Some(names) = std::env::var_os("NIMBRA_APPIMAGE_ENV") else {
++    let Some(names) = std::env::var_os("MIRADOR_APPIMAGE_ENV") else {
 +        return;
 +    };
 +    for name in names.to_string_lossy().split_whitespace() {
-+        match std::env::var_os(format!("NIMBRA_HOST_{name}")) {
++        match std::env::var_os(format!("MIRADOR_HOST_{name}")) {
 +            Some(value) => command.env(name, value),
 +            None => command.env_remove(name),
 +        };
-+        command.env_remove(format!("NIMBRA_HOST_{name}"));
++        command.env_remove(format!("MIRADOR_HOST_{name}"));
 +    }
-+    command.env_remove("NIMBRA_APPIMAGE_ENV");
-+    if let Some(folder) = std::env::var_os("NIMBRA_HOST_PWD") {
++    command.env_remove("MIRADOR_APPIMAGE_ENV");
++    if let Some(folder) = std::env::var_os("MIRADOR_HOST_PWD") {
 +        command.current_dir(folder);
 +    }
-+    command.env_remove("NIMBRA_HOST_PWD");
++    command.env_remove("MIRADOR_HOST_PWD");
 +}
 +
  #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -2238,7 +2238,7 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..7577c79904ffe53d92383724af7bd106
      fn background_appearance(&self) -> WindowBackgroundAppearance;
      fn set_title(&mut self, title: &str);
      fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance);
-+    /// Nimbra: see [`Window::set_background_blur_bounds`].
++    /// Mirador: see [`Window::set_background_blur_bounds`].
 +    fn set_background_blur_bounds(&self, _bounds: Bounds<Pixels>) {}
      fn minimize(&self);
      fn zoom(&self);
@@ -2247,7 +2247,7 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..7577c79904ffe53d92383724af7bd106
  
      pub window_min_size: Option<Size<Pixels>>,
  
-+    /// Nimbra: what the window asks for right after it is made (`set_background_appearance`,
++    /// Mirador: what the window asks for right after it is made (`set_background_appearance`,
 +    /// `request_decorations`), so Wayland's is made opaque or see-through at once.
 +    pub window_background: WindowBackgroundAppearance,
 +    pub window_decorations: WindowDecorations,
@@ -2259,8 +2259,8 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..7577c79904ffe53d92383724af7bd106
      ExternalPaths(crate::ExternalPaths),
  }
  
-+/// Nimbra: how a string entry's metadata marks the HTML that follows (`ClipboardItem::new_html`).
-+const HTML_METADATA: &str = "nimbra-html\n";
++/// Mirador: how a string entry's metadata marks the HTML that follows (`ClipboardItem::new_html`).
++const HTML_METADATA: &str = "mirador-html\n";
 +
  impl ClipboardItem {
      /// Create a new ClipboardItem::String with no associated metadata
@@ -2269,13 +2269,13 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..7577c79904ffe53d92383724af7bd106
          }
      }
  
-+    /// Nimbra: text with its HTML form (copied from a web view), which Linux offers as
++    /// Mirador: text with its HTML form (copied from a web view), which Linux offers as
 +    /// `text/html` beside the text. Elsewhere the HTML is only the item's metadata.
 +    pub fn new_html(text: String, html: String) -> Self {
 +        Self::new_string_with_metadata(text, format!("{HTML_METADATA}{html}"))
 +    }
 +
-+    /// Nimbra: the HTML form of an item made by [`ClipboardItem::new_html`], or read from a
++    /// Mirador: the HTML form of an item made by [`ClipboardItem::new_html`], or read from a
 +    /// Linux clipboard that offers `text/html`.
 +    pub fn html(&self) -> Option<&str> {
 +        self.metadata()?.strip_prefix(HTML_METADATA)
@@ -2293,7 +2293,7 @@ index 27c20c00badc50a965560073885f09a4e271ce5e..724e000ae2363fded69923c5528989a7
      /// Whether this menu is disabled
      pub disabled: bool,
 +
-+    /// Nimbra: the system's Window menu (macOS adds its window list to it), whatever its
++    /// Mirador: the system's Window menu (macOS adds its window list to it), whatever its
 +    /// name says in the language shown.
 +    pub windows_menu: bool,
  }
@@ -2357,14 +2357,14 @@ index b9f2d823e78be238364d7b3809af8992a0d5fedd..625fb9c38af1d19a378d1898b8bb7eb2
          }
      }
  
-+    /// Nimbra: takes away what is under the path, by its colour's opacity, instead of
++    /// Mirador: takes away what is under the path, by its colour's opacity, instead of
 +    /// painting it. Only the wgpu renderer knows it; others paint the path.
 +    pub fn erasing(mut self) -> Self {
 +        self.erases = true;
 +        self
 +    }
 +
-+    /// Nimbra: whether the path erases (`erasing`).
++    /// Mirador: whether the path erases (`erasing`).
 +    pub fn erases(&self) -> bool {
 +        self.erases
 +    }
@@ -2441,7 +2441,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
          self.mouse_position = self.platform_window.mouse_position();
  
 -        self.refresh();
-+        // Nimbra: a window that only moved draws nothing new. Redrawing it all on every
++        // Mirador: a window that only moved draws nothing new. Redrawing it all on every
 +        // step of a drag (a long list too) took the frames the drag needed.
 +        if rescaled || resized {
 +            self.refresh();
@@ -2453,7 +2453,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
              .set_background_appearance(background_appearance);
      }
  
-+    /// Nimbra: the only part of a `Blurred` window that is see-through, empty for none: the
++    /// Mirador: the only part of a `Blurred` window that is see-through, empty for none: the
 +    /// desktop blurs just that, and is told the rest is opaque. All of it until this is
 +    /// called. Wayland only.
 +    pub fn set_background_blur_bounds(&self, bounds: Bounds<Pixels>) {
@@ -2467,7 +2467,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
          ));
      }
  
-+    /// Nimbra: takes away what is painted under `path`, all of it at an `amount` of 1, down to
++    /// Mirador: takes away what is painted under `path`, all of it at an `amount` of 1, down to
 +    /// what is behind a see-through window. Only with the wgpu renderer (`PaintedPath::erasing`).
 +    pub fn erase_path(&mut self, path: Path, amount: f32) {
 +        self.invalidator.debug_assert_paint();
@@ -2487,7 +2487,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
          self.last_input_modality = match &event {
              PlatformInput::KeyDown(_) => InputModality::Keyboard,
              PlatformInput::MouseMove(_) | PlatformInput::MouseDown(_) => InputModality::Mouse,
-+            // Nimbra: a file dragged in from another app moves the pointer over the window,
++            // Mirador: a file dragged in from another app moves the pointer over the window,
 +            // and is dispatched below as mouse moves and a mouse up. Left in the keyboard's
 +            // modality (a key typed just before), no hitbox is hovered: nothing showed the
 +            // drop and the first file dropped after typing was lost.
@@ -2890,7 +2890,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
      buffers: Vec<InstanceBuffer>,
  }
  
-+/// Nimbra: the pool's default buffer size, and the most buffers it keeps.
++/// Mirador: the pool's default buffer size, and the most buffers it keeps.
 +const DEFAULT_INSTANCE_BUFFER_SIZE: usize = 2 * 1024 * 1024;
 +const MAX_POOLED_INSTANCE_BUFFERS: usize = 2;
 +
@@ -2912,7 +2912,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
          }
      }
 +
-+    /// Nimbra: when windows settle, drop surplus buffers and shrink oversized pools back to default.
++    /// Mirador: when windows settle, drop surplus buffers and shrink oversized pools back to default.
 +    pub(crate) fn trim_idle(&mut self) {
 +        if self.buffer_size > DEFAULT_INSTANCE_BUFFER_SIZE {
 +            self.reset(DEFAULT_INSTANCE_BUFFER_SIZE);
@@ -2922,7 +2922,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
 +    }
  }
  
-+/// Nimbra: the drawables a window keeps while it draws, and once it is at rest: after
++/// Mirador: the drawables a window keeps while it draws, and once it is at rest: after
 +/// `REST_FRAMES` refreshes with nothing drawn, or when its display link pauses for want of
 +/// frames. A third one is only made when two are still on their way to the screen, so
 +/// allowing it costs nothing to a window that draws now and then.
@@ -2936,7 +2936,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
      is_apple_gpu: bool,
      is_unified_memory: bool,
      presents_with_transaction: bool,
-+    /// Nimbra: whether native views move with the frame being drawn
++    /// Mirador: whether native views move with the frame being drawn
 +    /// (`set_in_step_with_views`).
 +    in_step_with_views: bool,
 +    /// Whether the layer presents with the transaction now.
@@ -2948,9 +2948,9 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
      /// rendering headlessly without reading pixels back.
      #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
      headless_render_target: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
-+    /// Nimbra: the drawables the layer keeps now (`BUSY_DRAWABLES` or `RESTING_DRAWABLES`).
++    /// Mirador: the drawables the layer keeps now (`BUSY_DRAWABLES` or `RESTING_DRAWABLES`).
 +    drawables: usize,
-+    /// Nimbra: whether a frame was drawn since the window last completed one, and the
++    /// Mirador: whether a frame was drawn since the window last completed one, and the
 +    /// frames completed in a row without drawing.
 +    drew: bool,
 +    frames_at_rest: u32,
@@ -2962,7 +2962,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
          // https://developer.apple.com/documentation/metal/managing-your-game-window-for-metal-in-macos
          layer.setOpaque(!transparent);
 -        layer.setMaximumDrawableCount(3);
-+        // Nimbra: three window-sized drawables while the window draws (a launch, a scroll, an
++        // Mirador: three window-sized drawables while the window draws (a launch, a scroll, an
 +        // animation), two once it is at rest (`completed_frame`, `at_rest`): a third only
 +        // holds memory then, and without it a busy window waits for one.
 +        layer.setMaximumDrawableCount(BUSY_DRAWABLES);
@@ -2988,7 +2988,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
          })
      }
  
-+    /// Nimbra: the window completed a frame (each refresh, drawn or not). After
++    /// Mirador: the window completed a frame (each refresh, drawn or not). After
 +    /// `REST_FRAMES` in a row with nothing drawn, it is at rest.
 +    pub fn completed_frame(&mut self) {
 +        if std::mem::take(&mut self.drew) {
@@ -3001,7 +3001,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
 +        }
 +    }
 +
-+    /// Nimbra: the window is at rest (its display link paused, or `REST_FRAMES` without a
++    /// Mirador: the window is at rest (its display link paused, or `REST_FRAMES` without a
 +    /// frame drawn): it keeps `RESTING_DRAWABLES`, and the instance buffers are trimmed.
 +    pub fn at_rest(&mut self) {
 +        self.drew = false;
@@ -3027,7 +3027,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
 +        self.sync_layer_transaction();
 +    }
 +
-+    /// Nimbra: native views that move with the next frame, as a web view scrolling with the
++    /// Mirador: native views that move with the next frame, as a web view scrolling with the
 +    /// page around it, show when Core Animation commits their move. The frame is presented in
 +    /// that commit too, so the two stay together. Other frames are presented as soon as the
 +    /// GPU is done, as before, without the main thread waiting for it.
@@ -3054,7 +3054,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
              self.shows_native_views = shows_native_views;
              layer.setOpaque(self.opaque && !shows_native_views);
          }
-+        // Nimbra: the first frame after rest takes the third drawable back at once. Waiting
++        // Mirador: the first frame after rest takes the third drawable back at once. Waiting
 +        // for a second frame to tell a run of them from a lone one, the first frames of a
 +        // scroll or an animation waited in `nextDrawable` for one of two.
 +        if self.drawables != BUSY_DRAWABLES {
@@ -3145,7 +3145,7 @@ index f5d8bcccb0aec7895d5322220b81195c3c71081e..596726846df163e7fdf324784fca6f03
      power_mode_listener: Option<Task<()>>,
 -    /// Runs after each foreground runnable registered by [`LinuxCommon::register_sources`].
 +    /// Runs after each foreground runnable registered by [`LinuxCommon::register_sources`], and
-+    /// (Nimbra) after each turn of the event loop.
++    /// (Mirador) after each turn of the event loop.
      ///
      /// X11 uses this to handle events that a runnable's requests read into xcb's queue, where
      /// they would not wake the event loop.
@@ -3156,7 +3156,7 @@ index f5d8bcccb0aec7895d5322220b81195c3c71081e..596726846df163e7fdf324784fca6f03
 -            .run(None, &mut (), |_| self.apply_pending_mode())
 +            .run(None, &mut (), |_| {
 +                self.apply_pending_mode();
-+                // Nimbra: not only runnables read events into xcb's queue (a portal's or a
++                // Mirador: not only runnables read events into xcb's queue (a portal's or a
 +                // monitor's change can), and at rest no X11 window's timer finds them.
 +                if let Some(after_runnable) =
 +                    self.with_common(|common| common.after_runnable.clone())
@@ -3179,14 +3179,14 @@ index f5d8bcccb0aec7895d5322220b81195c3c71081e..596726846df163e7fdf324784fca6f03
 +
 +static COMPOSITOR_GPU: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
 +
-+/// Nimbra: whether the desktop blurs what is behind a window that asks for it
++/// Mirador: whether the desktop blurs what is behind a window that asks for it
 +/// (`WindowBackgroundAppearance::Blurred`) now: its compositor says so, and again when it
 +/// changes. Never on X11.
 +pub fn background_blur() -> bool {
 +    BACKGROUND_BLUR.load(std::sync::atomic::Ordering::Relaxed)
 +}
 +
-+/// Nimbra: calls `changed` when `background_blur` does, from the platform's event loop. Once.
++/// Mirador: calls `changed` when `background_blur` does, from the platform's event loop. Once.
 +pub fn on_background_blur_changed(changed: fn()) {
 +    let _ = BACKGROUND_BLUR_CHANGED.set(changed);
 +}
@@ -3289,7 +3289,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
 +        let background_effects_manager: Option<
 +            ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1,
 +        > = globals.bind(&qh, 1..=1, ()).ok();
-+        // Nimbra: KDE's own protocol is there only while its blur is on; the other one says
++        // Mirador: KDE's own protocol is there only while its blur is on; the other one says
 +        // (its `capabilities` event).
 +        if background_effects_manager.is_none() && kde_blur_manager.is_some() {
 +            crate::linux::platform::set_background_blur(true);
@@ -3312,7 +3312,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
      vertical_modifier: f32,
      horizontal_modifier: f32,
      scroll_event_received: bool,
-+    /// Nimbra: a touchpad scroll's fingers are down (`TouchPhase::Started` was sent), what
++    /// Mirador: a touchpad scroll's fingers are down (`TouchPhase::Started` was sent), what
 +    /// they moved lately (for `Glide::fling`), whether `axis_stop` came in this frame, the
 +    /// glide after a notch or a fling, and whether its timer runs (`start_glide`).
 +    finger_scroll: bool,
@@ -3356,7 +3356,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
  delegate_noop!(WaylandClientStatePtr: ignore wp_viewporter::WpViewporter);
  delegate_noop!(WaylandClientStatePtr: ignore wp_viewport::WpViewport);
  
-+/// Nimbra: whether the compositor blurs now (`background_blur`).
++/// Mirador: whether the compositor blurs now (`background_blur`).
 +impl Dispatch<ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1, ()>
 +    for WaylandClientStatePtr
 +{
@@ -3534,7 +3534,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
      }
  }
 +
-+/// Nimbra: steps the glide (`WaylandClientState::glide`) every `glide::TICK`, scrolling the
++/// Mirador: steps the glide (`WaylandClientState::glide`) every `glide::TICK`, scrolling the
 +/// window under the pointer, until it ends or something stops it. One timer at a time.
 +fn start_glide(this: &WaylandClientStatePtr) {
 +    let Some(client) = this.0.upgrade() else {
@@ -3598,7 +3598,7 @@ index 86dc7da97b97834acc32206b4b31b143b77b4967..1e4e94c0a360658febdd707dc0717631
  pub(crate) const TEXT_MIME_TYPES: [&str; 3] =
      ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"];
  pub(crate) const FILE_LIST_MIME_TYPE: &str = "text/uri-list";
-+/// Nimbra: HTML beside the text (`ClipboardItem::new_html`).
++/// Mirador: HTML beside the text (`ClipboardItem::new_html`).
 +pub(crate) const HTML_MIME_TYPE: &str = "text/html";
  
  /// Text mime types that we'll accept from other programs.
@@ -3607,7 +3607,7 @@ index 86dc7da97b97834acc32206b4b31b143b77b4967..1e4e94c0a360658febdd707dc0717631
          // copying from eg: firefox inserts a lot of blank
          // lines, and that is super annoying.
          let result = text_content.replace("\r\n", "\n");
-+        // Nimbra: the text's HTML form too, when the offer has one.
++        // Mirador: the text's HTML form too, when the offer has one.
 +        if self.has_mime_type(HTML_MIME_TYPE)
 +            && let Some(html) = self
 +                .read_bytes(connection, HTML_MIME_TYPE)
@@ -3624,7 +3624,7 @@ index 86dc7da97b97834acc32206b4b31b143b77b4967..1e4e94c0a360658febdd707dc0717631
  
 -    pub fn send(&self, _mime_type: String, fd: OwnedFd) {
 +    pub fn send(&self, mime_type: String, fd: OwnedFd) {
-+        // Nimbra: the HTML form, when that is what is asked for.
++        // Mirador: the HTML form, when that is what is asked for.
 +        if mime_type == HTML_MIME_TYPE
 +            && let Some(html) = self.contents.as_ref().and_then(|contents| contents.html())
 +        {
@@ -3636,7 +3636,7 @@ index 86dc7da97b97834acc32206b4b31b143b77b4967..1e4e94c0a360658febdd707dc0717631
          }
      }
  
-+    /// Nimbra: whether what is being written has an HTML form to offer.
++    /// Mirador: whether what is being written has an HTML form to offer.
 +    pub fn has_html(&self) -> bool {
 +        self.contents
 +            .as_ref()
@@ -3652,7 +3652,7 @@ index 0000000000000000000000000000000000000000..52ea55cfb4a3f377424f8a258e57793f
 --- /dev/null
 +++ b/third_party/gpui/gpui_platform_linux/src/linux/wayland/glide.rs
 @@ -0,0 +1,221 @@
-+//! Smooth scrolling on Wayland (Nimbra). The compositor hands a client a wheel notch as
++//! Smooth scrolling on Wayland (Mirador). The compositor hands a client a wheel notch as
 +//! one step and a touchpad scroll as raw finger movement that stops dead when the fingers
 +//! lift: easing a notch out and carrying a fling on are the client's to draw, as GTK and
 +//! the browsers do.
@@ -3881,7 +3881,7 @@ index d3df641e19c1717b94cf0fd83d1de8899c7b6546..b6ac601e734db472cad5bc56ed5c5694
      input_handler: Option<PlatformInputHandler>,
      decorations: WindowDecorations,
      background_appearance: WindowBackgroundAppearance,
-+    /// Nimbra: the see-through part of a blurred window (`set_background_blur_bounds`).
++    /// Mirador: the see-through part of a blurred window (`set_background_blur_bounds`).
 +    background_blur_bounds: Option<Bounds<Pixels>>,
      fullscreen: bool,
      maximized: bool,
@@ -3905,7 +3905,7 @@ index d3df641e19c1717b94cf0fd83d1de8899c7b6546..b6ac601e734db472cad5bc56ed5c5694
                  .size
                  .map(|dimension| px(f32::from(dimension).max(1.0)));
          }
-+        // Nimbra: as `request_decorations` and `set_background_appearance` leave them right
++        // Mirador: as `request_decorations` and `set_background_appearance` leave them right
 +        // after, so the renderer isn't made for a see-through window and then an opaque one.
 +        let decorations = match surface_state.decoration() {
 +            Some(_) => options.window_decorations,
@@ -3981,7 +3981,7 @@ index d3df641e19c1717b94cf0fd83d1de8899c7b6546..b6ac601e734db472cad5bc56ed5c5694
          .compositor
          .create_region(&state.globals.qh, ());
  
-+    // Nimbra: the see-through part of a blurred window, out to whole points.
++    // Mirador: the see-through part of a blurred window, out to whole points.
 +    let see_through = state.background_blur_bounds.map(|bounds| {
 +        let (left, top) = (bounds.left().as_f32().floor(), bounds.top().as_f32().floor());
 +        let (right, bottom) = (bounds.right().as_f32().ceil(), bounds.bottom().as_f32().ceil());
@@ -4086,7 +4086,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
      refresh_state: Option<RefreshState>,
      last_visibility: Visibility,
      is_mapped: bool,
-+    // Nimbra: a pop-up asked to take the keyboard. The window manager leaves it alone
++    // Mirador: a pop-up asked to take the keyboard. The window manager leaves it alone
 +    // (override-redirect), so it is given the keyboard itself once it is on screen.
 +    focus_on_map: bool,
  }
@@ -4106,7 +4106,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
 +    PeriodicRefresh { refresh_rate: Duration },
 +}
 +
-+/// Nimbra: a window's refresh timer. While the window draws it ticks once per refresh of the
++/// Mirador: a window's refresh timer. While the window draws it ticks once per refresh of the
 +/// screen; after a tick that drew nothing it stops, until there is something to draw (`wake`).
 +/// A wake can come while the client or the window is borrowed, so this has its own cells.
 +pub(crate) struct FrameTimer {
@@ -4230,12 +4230,12 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
  
      pub(crate) gpu_context: GpuContext,
      pub(crate) compositor_gpu: Option<CompositorGpuHint>,
-+    /// Nimbra: the GPU driver's own connection. Its threads read the one they present on, and
++    /// Mirador: the GPU driver's own connection. Its threads read the one they present on, and
 +    /// events of ours they read would wait in xcb's queue without waking the event loop.
 +    render_connection: Rc<XCBConnection>,
  
      pub(crate) scale_factor: f32,
-+    /// Nimbra: the desktop's monitors as its compositor last told them (`compositor`), and
++    /// Mirador: the desktop's monitors as its compositor last told them (`compositor`), and
 +    /// the layout windows take their scales from, when the app scales itself on them.
 +    desktop_outputs: Option<Vec<super::compositor::Output>>,
 +    layout: Option<Rc<super::compositor::Layout>>,
@@ -4246,7 +4246,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
      pub(crate) windows: FxHashMap<xproto::Window, WindowRef>,
      pub(crate) mouse_focused_window: Option<xproto::Window>,
      pub(crate) keyboard_focused_window: Option<xproto::Window>,
-+    // Nimbra: a window of ours whose keyboard focus went to a child window inside it (an
++    // Mirador: a window of ours whose keyboard focus went to a child window inside it (an
 +    // embedded web view). It stays active; a click on it takes the keyboard back.
 +    pub(crate) focus_in_child: Option<xproto::Window>,
      pub(crate) xkb: xkbc::State,
@@ -4308,7 +4308,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
          let resource_database = x11rb::resource_manager::new_from_default(&xcb_connection)
              .context("Failed to create resource database")?;
          let scale_factor = get_scale_factor(&xcb_connection, &resource_database, x_root_index);
-+        // Nimbra: unless a scale is set (Xft.dpi, GPUI_X11_SCALE_FACTOR), each window takes
++        // Mirador: unless a scale is set (Xft.dpi, GPUI_X11_SCALE_FACTOR), each window takes
 +        // its monitor's from the desktop, and follows it when it changes.
 +        let (outputs_sender, outputs_channel) = calloop::channel::channel();
 +        let desktop_outputs = if scale_is_set(&resource_database) {
@@ -4383,7 +4383,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
  pub(crate) struct X11Client(pub(crate) Rc<RefCell<X11ClientState>>);
  
  impl X11Client {
-+    /// Nimbra: the desktop's monitors changed (`outputs`, from its compositor) or X's did
++    /// Mirador: the desktop's monitors changed (`outputs`, from its compositor) or X's did
 +    /// (`None`): every window is drawn for the monitor it is on, at that one's scale.
 +    fn update_layout(&self, outputs: Option<Vec<super::compositor::Output>>) {
 +        let (windows, layout) = {
@@ -4498,7 +4498,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
              Event::FocusOut(event) => {
                  let window = self.get_window(event.event)?;
 -                window.set_active(false);
-+                // Nimbra: focus that went to a child window inside this one (an embedded web
++                // Mirador: focus that went to a child window inside this one (an embedded web
 +                // view) leaves the window active, as it is on macOS and Windows.
 +                let into_child = event.detail == xproto::NotifyDetail::INFERIOR;
 +                if !into_child {
@@ -4513,7 +4513,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
              Event::XinputButtonPress(event) => {
                  let window = self.get_window(event.event)?;
                  let mut state = self.0.borrow_mut();
-+                // Nimbra: a click on the window takes the keyboard back from a child window
++                // Mirador: a click on the window takes the keyboard back from a child window
 +                // inside it (X moves focus only when asked).
 +                if state.focus_in_child == Some(event.event) {
 +                    state.focus_in_child = None;
@@ -4694,7 +4694,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
 -            .set_text(
 -                std::borrow::Cow::Owned(item.text().unwrap_or_default()),
 +        let text = item.text().unwrap_or_default();
-+        // Nimbra: an item with HTML offers it as text/html too.
++        // Mirador: an item with HTML offers it as text/html too.
 +        let written = match item.html() {
 +            Some(html) => state.clipboard.set_text_and_html(
 +                text,
@@ -4825,7 +4825,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
      1.0
  }
  
-+/// Nimbra: whether the user set the scale (Xft.dpi, or GPUI_X11_SCALE_FACTOR): then it is
++/// Mirador: whether the user set the scale (Xft.dpi, or GPUI_X11_SCALE_FACTOR): then it is
 +/// every window's, and the desktop's own scales are not asked for.
 +fn scale_is_set(resource_database: &Database) -> bool {
 +    std::env::var(GPUI_X11_SCALE_FACTOR_ENV).is_ok_and(|var| !var.is_empty())
@@ -4836,7 +4836,7 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
 +            .is_some()
 +}
 +
-+/// Nimbra: the layout windows take their scales from (`compositor::Layout`), from the
++/// Mirador: the layout windows take their scales from (`compositor::Layout`), from the
 +/// desktop's `outputs` and X's monitors; logged.
 +fn desktop_layout(
 +    connection: &XCBConnection,
@@ -4920,7 +4920,7 @@ index 5517a0c2a624c4c4e16170c8133361b9ee03dd4d..5ea6089235d3e92550e7ed502b01230e
          TEXT_MIME_UNKNOWN: b"text/plain",
  
 -        // HTML: b"text/html",
-+        // Nimbra: HTML beside the text (`ClipboardItem::new_html`).
++        // Mirador: HTML beside the text (`ClipboardItem::new_html`).
 +        HTML: b"text/html",
          // URI_LIST: b"text/uri-list",
  
@@ -4929,7 +4929,7 @@ index 5517a0c2a624c4c4e16170c8133361b9ee03dd4d..5ea6089235d3e92550e7ed502b01230e
          self.inner.write(data, selection, wait)
      }
  
-+    /// Nimbra: text with its HTML form, offered as both.
++    /// Mirador: text with its HTML form, offered as both.
 +    pub(crate) fn set_text_and_html(
 +        &self,
 +        text: String,
@@ -4957,7 +4957,7 @@ index 5517a0c2a624c4c4e16170c8133361b9ee03dd4d..5ea6089235d3e92550e7ed502b01230e
          } else {
              String::from_utf8(result.bytes).map_err(|_| Error::ConversionFailure)?
          };
-+        // Nimbra: the text's HTML form too, when the owner has one.
++        // Mirador: the text's HTML form too, when the owner has one.
 +        if let Ok(html) = self.inner.read(&[self.inner.atoms.HTML], selection)
 +            && html.format == self.inner.atoms.HTML
 +            && let Ok(html) = String::from_utf8(html.bytes)
@@ -5541,7 +5541,7 @@ index 61b43c634f2fc4d5be49cb62269802886b8356b0..bb39cd0e7157678f1590cda2f0101ec9
 -        Ok(Self {
 -            x_screen_index,
 -            bounds: Bounds {
-+        // Nimbra: with the desktop's scales, every monitor as the desktop lays them out, in
++        // Mirador: with the desktop's scales, every monitor as the desktop lays them out, in
 +        // points, as windows are placed.
 +        let bounds = match layout.map(|layout| layout.bounds_in_points()) {
 +            Some((x, y, width, height)) => Bounds {
@@ -5583,22 +5583,22 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
      pub(crate) last_sync_counter: Option<sync::Int64>,
      bounds: Bounds<Pixels>,
      scale_factor: f32,
-+    /// Nimbra: the window's place on the screen in X's pixels, as last known.
++    /// Mirador: the window's place on the screen in X's pixels, as last known.
 +    pixel_bounds: Bounds<i32>,
-+    /// Nimbra: the scale the client draws at where the desktop gives no scales of its own
++    /// Mirador: the scale the client draws at where the desktop gives no scales of its own
 +    /// (`Layout`), and with them, the monitors and the one this window is drawn for.
 +    default_scale: f32,
 +    layout: Option<Rc<Layout>>,
 +    monitor: Option<Monitor>,
-+    /// Nimbra: the monitor the window has moved to, with another scale, and since when:
++    /// Mirador: the monitor the window has moved to, with another scale, and since when:
 +    /// it takes that scale once it has stayed there a moment (`RESCALE_AFTER`).
 +    rescale: Option<(Monitor, std::time::Instant)>,
-+    /// Nimbra: a pop-up keeps the scale it opened at (its parent's): it is never moved.
++    /// Mirador: a pop-up keeps the scale it opened at (its parent's): it is never moved.
 +    popup: bool,
      /// Taken when the window is dropped. Its GPU objects use the X connection, so they mustn't
      /// outlive the window, which a display mode switch relies on.
      renderer: Option<WgpuRenderer>,
-+    /// Nimbra: the connection the renderer presents on (`X11ClientState::render_connection`).
++    /// Mirador: the connection the renderer presents on (`X11ClientState::render_connection`).
 +    render_xcb: Rc<XCBConnection>,
      display: Rc<dyn PlatformDisplay>,
      input_handler: Option<PlatformInputHandler>,
@@ -5607,7 +5607,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
      visibility: WindowVisibility,
      hovered: bool,
      force_render_after_recovery: bool,
-+    /// Nimbra: the last frame did not reach the screen (`draw`), so it is presented again, once.
++    /// Mirador: the last frame did not reach the screen (`draw`), so it is presented again, once.
 +    frame_refused: bool,
 +    /// After a recovery from a lost GPU failed: when to try again, and how long the wait
 +    /// after that one is. Each try blocks this thread for a while (`recover` waits for the
@@ -5640,7 +5640,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
          supports_xinput_gestures: bool,
          is_bgr: bool,
      ) -> anyhow::Result<Self> {
-+        // Nimbra: drawn at the scale of the monitor it opens on, the one holding the most of
++        // Mirador: drawn at the scale of the monitor it opens on, the one holding the most of
 +        // it; a pop-up at its parent's, so a menu is never another size than its window.
 +        let default_scale = scale_factor;
 +        let popup = params.kind == WindowKind::PopUp;
@@ -5736,7 +5736,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
          self.bounds.size
      }
 +
-+    /// Nimbra: notes that the window moved to another monitor (`Layout`): one at the same
++    /// Mirador: notes that the window moved to another monitor (`Layout`): one at the same
 +    /// scale is taken at once (only where its points are counted from changes), one at
 +    /// another scale once the window has stayed on it a moment (`rescale_if_due`).
 +    fn consider_monitor(&mut self) {
@@ -5763,11 +5763,11 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
 +    }
 +}
 +
-+/// Nimbra: how long a window stays on a monitor with another scale before it takes it. Not
++/// Mirador: how long a window stays on a monitor with another scale before it takes it. Not
 +/// at once: dragged across the edge between two, it would change size back and forth.
 +const RESCALE_AFTER: std::time::Duration = std::time::Duration::from_millis(150);
 +
-+/// Nimbra: a place on the screen in X's pixels, in points: its origin from `monitor` (the
++/// Mirador: a place on the screen in X's pixels, in points: its origin from `monitor` (the
 +/// desktop's layout) where there is one, otherwise at `scale` as its size is.
 +fn to_points(bounds: Bounds<i32>, scale: f32, monitor: Option<&Monitor>) -> Bounds<Pixels> {
 +    let origin = match monitor {
@@ -5794,7 +5794,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
          // The renderer's GPU objects use the X connection, and a display mode switch closes the
          // connection once no window is left in the client's window map, so both go now.
          state.renderer.take();
-+        // Nimbra: the driver only queues the frees of the window's buffers, and with no window
++        // Mirador: the driver only queues the frees of the window's buffers, and with no window
 +        // left nothing else would send them.
 +        xcb_flush(&state.render_xcb);
  
@@ -5921,7 +5921,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
          Ok(())
      }
  
-+    /// Nimbra: takes the scale of the monitor the window moved to, once it has stayed there
++    /// Mirador: takes the scale of the monitor the window moved to, once it has stayed there
 +    /// a moment (`consider_monitor`).
 +    fn rescale_if_due(&self) {
 +        let due = {
@@ -5944,7 +5944,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
 +        }
 +    }
 +
-+    /// Nimbra: the desktop's monitors changed (a scale set, one plugged in or out): the
++    /// Mirador: the desktop's monitors changed (a scale set, one plugged in or out): the
 +    /// window is drawn for the one it is on now, at once.
 +    pub fn set_layout(&self, layout: Option<Rc<Layout>>) {
 +        let change = {
@@ -5965,7 +5965,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
 +        }
 +    }
 +
-+    /// Nimbra: draws the window for `monitor` at `scale`, in the pixels it has. Its size
++    /// Mirador: draws the window for `monitor` at `scale`, in the pixels it has. Its size
 +    /// stays the window manager's to set: one that keeps a window's size in points across
 +    /// monitors (Hyprland does) resizes it as it moves it, and a size asked for here was
 +    /// remembered, by Hyprland, as a tiled window's floating size.
@@ -6013,7 +6013,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
          let Some(renderer) = &mut inner.renderer else {
              return;
          };
-+        // Nimbra: one more tick, to draw again what this can't (`force_render_after_recovery`,
++        // Mirador: one more tick, to draw again what this can't (`force_render_after_recovery`,
 +        // `frame_refused`).
 +        self.0.frame_timer.wake();
  
@@ -6056,7 +6056,7 @@ index f86d6094cd213bc77a9b78c1454277b3b5632d88..09a03d3062055c8317da687cd5d29029
          }
  
 -        renderer.draw(scene);
-+        // Nimbra: the renderer drops a frame when the driver wants other buffers for the window,
++        // Mirador: the renderer drops a frame when the driver wants other buffers for the window,
 +        // as it does right after a window's first frame under Xwayland. GPUI counts that frame as
 +        // shown, so nothing would draw it again until the window changes.
 +        // Once: a try can block this thread for a second, and a driver can refuse them all.
@@ -6073,7 +6073,7 @@ index 82b7c96312b3b0bdc95b42fd8acbd7b93acbfb06..e5ffb36cadde76289d06b9a553b4eb12
          xev: C::XEvent,
      ) -> Result<(), ClientError> {
 -        match xev.response_type {
-+        // Nimbra: a key sent by another client (`SendEvent`, as the app passes on a key a
++        // Mirador: a key sent by another client (`SendEvent`, as the app passes on a key a
 +        // web view got without the keyboard) comes back with the sent bit (0x80) set in its
 +        // type; it is a key all the same.
 +        match xev.response_type & 0x7f {
@@ -6206,7 +6206,7 @@ index 17d89dfcf9384fa5c9766ab9f4b1bc1dadb5fe0c..d7101c61a8bfa59701b242bea600c0f9
          }
          let mut this = self.0.lock();
          let native_view_layout = native_views::plan_layout(&this, scene);
-+        // Nimbra: a scene that native views move with shows in the same Core
++        // Mirador: a scene that native views move with shows in the same Core
 +        // Animation commit as they do.
 +        let views_moved = native_views::views_moved(&mut this) || !native_view_layout.is_empty();
 +        this.renderer.set_in_step_with_views(views_moved);
@@ -6377,7 +6377,7 @@ index 17d89dfcf9384fa5c9766ab9f4b1bc1dadb5fe0c..d7101c61a8bfa59701b242bea600c0f9
 +        {
 +            let mut lock = window_state.lock();
 +            lock.request_frame_callback = Some(callback);
-+            // Nimbra: the renderer keeps fewer drawables once the window is at rest.
++            // Mirador: the renderer keeps fewer drawables once the window is at rest.
 +            lock.renderer.completed_frame();
 +        }
          native_views::check_pointer_after_frame(&window_state);
@@ -6392,7 +6392,7 @@ index 17d89dfcf9384fa5c9766ab9f4b1bc1dadb5fe0c..d7101c61a8bfa59701b242bea600c0f9
 +    {
 +        let mut lock = window_state.lock();
 +        lock.request_frame_callback = Some(callback);
-+        // Nimbra: an idle tick pauses the link, so the window is at rest; else it completed
++        // Mirador: an idle tick pauses the link, so the window is at rest; else it completed
 +        // a frame. The renderer keeps fewer drawables at rest.
 +        if frames.end_frame() {
 +            lock.renderer.at_rest();
@@ -7024,7 +7024,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
  pub(crate) const WM_GPUI_GPU_DEVICE_LOST: u32 = WM_GPUI_KEYBOARD_LAYOUT_CHANGED + 1;
  pub(crate) const WM_GPUI_DISPLAYS_CHANGED: u32 = WM_GPUI_GPU_DEVICE_LOST + 1;
  pub(crate) const WM_GPUI_PRESENTABILITY_CHANGED: u32 = WM_GPUI_DISPLAYS_CHANGED + 1;
-+/// Nimbra: the keys kept for this window (`keep_key`) are due.
++/// Mirador: the keys kept for this window (`keep_key`) are due.
 +pub(crate) const WM_GPUI_KEPT_KEYS: u32 = WM_GPUI_PRESENTABILITY_CHANGED + 1;
  
  const SIZE_MOVE_LOOP_TIMER_ID: usize = 1;
@@ -7033,7 +7033,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
          lparam: LPARAM,
      ) -> LRESULT {
          let handled = match msg {
-+            // Nimbra: what has Windows move or resize the window, or open its menu, while the
++            // Mirador: what has Windows move or resize the window, or open its menu, while the
 +            // app is busy with a call from a window (`hold_main_thread_tasks`), waits for it.
 +            WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK
 +                if matches!(wparam.0 as u32, HTCAPTION | HTLEFT..=HTBOTTOMRIGHT)
@@ -7047,14 +7047,14 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
 +            {
 +                Some(0)
 +            }
-+            // Nimbra: so does a click in the window, which the app would never hear of.
++            // Mirador: so does a click in the window, which the app would never hear of.
 +            WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_MBUTTONDOWN
 +            | WM_MBUTTONUP | WM_XBUTTONDOWN | WM_XBUTTONUP
 +                if crate::platform::after_hold(handle, msg, wparam, lparam) =>
 +            {
 +                Some(0)
 +            }
-+            // Nimbra: a key handed out by another loop than the app's while the app is busy
++            // Mirador: a key handed out by another loop than the app's while the app is busy
 +            // comes when it is not, and the character made of it with it.
 +            WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP
 +                if crate::platform::keep_key(handle, msg, wparam, lparam) =>
@@ -7073,7 +7073,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
              // whichever window was active before the click. If that handler consumes the
              // press, `DefWindowProc` never sees it, so the window is never activated at all.
              // So, let's eagerly activate the window.
-+            // Nimbra: a pop-up that is not to take the keyboard (`WS_EX_NOACTIVATE`) is not
++            // Mirador: a pop-up that is not to take the keyboard (`WS_EX_NOACTIVATE`) is not
 +            // activated by a click either, so focus stays where it was.
 +            WM_MOUSEACTIVATE if no_activate(handle) => Some(MA_NOACTIVATE as isize),
              WM_MOUSEACTIVATE => Some(MA_ACTIVATE as isize),
@@ -7098,7 +7098,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
          }
  
          self.handle_size_change(new_size, scale_factor, should_resize_renderer);
-+        // Nimbra: the app is busy and could not take it in: said again once it is not.
++        // Mirador: the app is busy and could not take it in: said again once it is not.
 +        crate::platform::after_hold(handle, WM_SIZE, wparam, lparam);
          Some(0)
      }
@@ -7110,7 +7110,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
 -            let mut runnables = self.main_receiver.clone().try_iter();
 -            while let Some(Ok(runnable)) = runnables.next() {
 -                WindowsDispatcher::execute_runnable(runnable);
-+            // Nimbra: held (`hold_main_thread_tasks`): the next tick runs them, or the wake
++            // Mirador: held (`hold_main_thread_tasks`): the next tick runs them, or the wake
 +            // posted when it ends.
 +            if !crate::platform::main_thread_tasks_held() {
 +                let mut runnables = self.main_receiver.clone().try_iter();
@@ -7124,7 +7124,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
          if handled { Some(0) } else { Some(1) }
      }
  
-+    /// Nimbra: the keys kept while the app was busy, as the app's own loop handles keys, each
++    /// Mirador: the keys kept while the app was busy, as the app's own loop handles keys, each
 +    /// with Shift, Ctrl and Alt as they were when it was pressed.
 +    fn handle_kept_keys(&self, handle: HWND) -> Option<isize> {
 +        for key in crate::platform::take_keys(handle) {
@@ -7166,7 +7166,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
      ) -> Option<isize> {
 -        unsafe { SetCapture(handle) };
 +        unsafe {
-+            // Nimbra: a child window (an app's web view) may hold the keyboard: a click on the
++            // Mirador: a child window (an app's web view) may hold the keyboard: a click on the
 +            // app's own drawing gives it back to the window.
 +            if GetFocus() != handle && !no_activate(handle) {
 +                SetFocus(Some(handle)).log_err();
@@ -7180,7 +7180,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
      }
  }
  
-+/// Nimbra: takes the characters waiting for this window, in order, and gives each to `f`.
++/// Mirador: takes the characters waiting for this window, in order, and gives each to `f`.
 +fn each_character(handle: HWND, f: impl Fn(&MSG)) {
 +    for (first, last) in [(WM_CHAR, WM_DEADCHAR), (WM_SYSCHAR, WM_SYSDEADCHAR)] {
 +        let mut typed = MSG::default();
@@ -7199,7 +7199,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
      }
  }
 +
-+/// Nimbra: a pop-up made not to take the keyboard (`WS_EX_NOACTIVATE`).
++/// Mirador: a pop-up made not to take the keyboard (`WS_EX_NOACTIVATE`).
 +fn no_activate(handle: HWND) -> bool {
 +    let style = unsafe { GetWindowLongW(handle, GWL_EXSTYLE) } as u32;
 +    style & WS_EX_NOACTIVATE.0 != 0
@@ -7212,7 +7212,7 @@ index 95dc1fbf7676cbbcd6e318a8854745fb0604b522..519b62ad8374b80295f82e42e6a2ef40
  pub(crate) use wrapper::*;
  
  pub use platform::WindowsPlatform;
-+/// Nimbra: see `hold_main_thread_tasks`.
++/// Mirador: see `hold_main_thread_tasks`.
 +pub use platform::hold_main_thread_tasks;
  
  pub(crate) use windows::Win32::Foundation::HWND;
@@ -7245,7 +7245,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
  }
  
 +thread_local! {
-+    /// Nimbra: how deep `hold_main_thread_tasks` is, whether a task arrived meanwhile, and
++    /// Mirador: how deep `hold_main_thread_tasks` is, whether a task arrived meanwhile, and
 +    /// where to post it again (the platform window and its validation number).
 +    static HELD: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 +    static MISSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -7260,7 +7260,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
 +    static GRABBED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 +}
 +
-+/// Nimbra: whether the app's main-thread tasks are held now. If so, they are woken when the
++/// Mirador: whether the app's main-thread tasks are held now. If so, they are woken when the
 +/// hold ends.
 +pub(crate) fn main_thread_tasks_held() -> bool {
 +    let held = HELD.with(|held| held.get()) > 0;
@@ -7270,7 +7270,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
 +    held
 +}
 +
-+/// Nimbra: keeps a window's message for when the hold ends, if there is one (the last of its
++/// Mirador: keeps a window's message for when the hold ends, if there is one (the last of its
 +/// kind). Moved or resized inside it, the window could tell the app nothing of its new size.
 +pub(crate) fn after_hold(handle: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> bool {
 +    let held = HELD.with(|held| held.get()) > 0;
@@ -7284,7 +7284,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
 +    held
 +}
 +
-+/// Nimbra: whether this press is one kept (`after_hold`) whose button was let go since: there
++/// Mirador: whether this press is one kept (`after_hold`) whose button was let go since: there
 +/// is nothing to drag, and the window would follow the mouse.
 +pub(crate) fn grab_is_over(message: u32) -> bool {
 +    message == WM_NCLBUTTONDOWN && GRABBED.with(|grabbed| grabbed.take()) && !button_held()
@@ -7299,7 +7299,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
 +    }
 +}
 +
-+/// Nimbra: a key message kept for later, and the keyboard as it was with it.
++/// Mirador: a key message kept for later, and the keyboard as it was with it.
 +pub(crate) struct KeptKey {
 +    message: MSG,
 +    keyboard: [u8; 256],
@@ -7348,7 +7348,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
 +    }
 +}
 +
-+/// Nimbra: keeps a key for when the hold ends, if there is one. The app reads key presses in
++/// Mirador: keeps a key for when the hold ends, if there is one. The app reads key presses in
 +/// its own message loop only (`translate_accelerator`): one that another loop hands out, as
 +/// WebView2 being made does, never reached it, and Windows beeped for one with Alt.
 +pub(crate) fn keep_key(handle: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> bool {
@@ -7382,13 +7382,13 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
 +    true
 +}
 +
-+/// Nimbra: whether keys of this window are kept, so that a character now is one of theirs:
++/// Mirador: whether keys of this window are kept, so that a character now is one of theirs:
 +/// it is made again when they come.
 +pub(crate) fn keys_kept(handle: HWND) -> bool {
 +    KEYS.with_borrow(|keys| keys.iter().any(|key| key.message.hwnd == handle))
 +}
 +
-+/// Nimbra: the keys kept for this window, unless the app is busy again (they are posted anew
++/// Mirador: the keys kept for this window, unless the app is busy again (they are posted anew
 +/// when that ends).
 +pub(crate) fn take_keys(handle: HWND) -> Vec<KeptKey> {
 +    if HELD.with(|held| held.get()) > 0 {
@@ -7442,7 +7442,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
 +    }
 +}
 +
-+/// Nimbra: runs `f` with the app's main-thread tasks held until it returns. A Windows call
++/// Mirador: runs `f` with the app's main-thread tasks held until it returns. A Windows call
 +/// that pumps messages while it waits (WebView2 being made, for one) would otherwise run
 +/// them inside whatever has the app borrowed, such as a render, and they would find it
 +/// borrowed. The dispatcher's wake stays posted meanwhile, so it posts no more; the held
@@ -7494,7 +7494,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
  
      #[inline]
      fn run_foreground_task(&self) -> Option<isize> {
-+        // Nimbra: held (`hold_main_thread_tasks`): they stay queued and run when it ends.
++        // Mirador: held (`hold_main_thread_tasks`): they stay queued and run when it ends.
 +        if main_thread_tasks_held() {
 +            return Some(0);
 +        }
@@ -7510,7 +7510,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          #[cfg(feature = "d3d11")]
          let font_params = font_params.into();
 -        let renderer = graphics.create_renderer(hwnd, font_params)?;
-+        // Nimbra: the renderer draws through DirectComposition exactly when the window was
++        // Mirador: the renderer draws through DirectComposition exactly when the window was
 +        // made for it (`WS_EX_NOREDIRECTIONBITMAP`), so a pop-up can keep it on its own.
 +        let direct_composition = (window_params.dwExStyle & WS_EX_NOREDIRECTIONBITMAP).0 != 0;
 +        let renderer = graphics.create_renderer_with(hwnd, font_params, !direct_composition)?;
@@ -7522,12 +7522,12 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
              (dwexstyle, dwstyle)
          };
 -        if graphics.uses_direct_composition() {
-+        // Nimbra: a pop-up that is not to take the keyboard is never activated: address
++        // Mirador: a pop-up that is not to take the keyboard is never activated: address
 +        // suggestions, tooltips and notices leave focus where it was.
 +        if params.kind == WindowKind::PopUp && !params.focus {
 +            dwexstyle |= WS_EX_NOACTIVATE;
 +        }
-+        // Nimbra: a pop-up holds no child window (a web view), so it keeps DirectComposition
++        // Mirador: a pop-up holds no child window (a web view), so it keeps DirectComposition
 +        // and with it a transparent background: without it, its clear corners draw black.
 +        if graphics.uses_direct_composition() || params.kind == WindowKind::PopUp {
              dwexstyle |= WS_EX_NOREDIRECTIONBITMAP;
@@ -7557,7 +7557,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          self.inner.state.callbacks.visibility_change.take();
          self.inner.dialog_owner.close();
 -        unsafe { ShowWindowAsync(self.inner.hwnd, SW_HIDE).ok().log_err() };
-+        // Nimbra: a window that belongs to another hides in the task below, once its owner
++        // Mirador: a window that belongs to another hides in the task below, once its owner
 +        // has the keyboard (`activate_owner`).
 +        let owned = owner_of(self.inner.hwnd).is_some();
 +        if !owned {
@@ -7579,17 +7579,17 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
      }
  }
  
-+/// Nimbra: the window `hwnd` belongs to, if any.
++/// Mirador: the window `hwnd` belongs to, if any.
 +fn owner_of(hwnd: HWND) -> Option<HWND> {
 +    unsafe { GetWindow(hwnd, GW_OWNER) }
 +        .ok()
 +        .filter(|owner| !owner.is_invalid())
 +}
 +
-+/// Nimbra: passes the keyboard from a closing window to its owner. Left to choose as the
++/// Mirador: passes the keyboard from a closing window to its owner. Left to choose as the
 +/// front window hides, Windows goes back to the one active before it: for a menu opened
 +/// from another menu that one is gone, and another app came to the front instead. Does
-+/// nothing when another window is in front, so it never brings Nimbra forward. Runs from
++/// nothing when another window is in front, so it never brings Mirador forward. Runs from
 +/// a task, never while GPUI is busy: activating a window calls back into it.
 +fn activate_owner(hwnd: HWND) {
 +    let Some(owner) = owner_of(hwnd) else {
@@ -7612,7 +7612,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
              WindowBackgroundAppearance::Opaque => {
                  set_window_composition_attribute(hwnd, build_number, None, 0);
              }
-+            // Nimbra: a pop-up drawn through DirectComposition is see-through where it draws
++            // Mirador: a pop-up drawn through DirectComposition is see-through where it draws
 +            // nothing already; an accent would tint all of it pale.
 +            WindowBackgroundAppearance::Transparent if is_plain_pop_up(hwnd) => {
 +                set_window_composition_attribute(hwnd, build_number, None, 0);
@@ -7625,7 +7625,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
      }
  
 -    fn on_request_frame(&self, callback: Box<dyn FnMut(RequestFrameOptions)>) {
-+    // Nimbra: the app is borrowed while one of these runs (`hold_main_thread_tasks`).
++    // Mirador: the app is borrowed while one of these runs (`hold_main_thread_tasks`).
 +    fn on_request_frame(&self, mut callback: Box<dyn FnMut(RequestFrameOptions)>) {
 +        let callback = Box::new(move |options| hold_main_thread_tasks(|| callback(options)));
          self.state.callbacks.request_frame.set(Some(callback));
@@ -7725,7 +7725,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
      unsafe { GetWindowPlacement(hwnd, &mut placement)? };
      // the bounds may be not inside the display
 -    let bounds = if display.check_given_bounds(initial_bounds) {
-+    // Nimbra: a pop-up (`exact`) opens where it is asked, even partly off the screen. The
++    // Mirador: a pop-up (`exact`) opens where it is asked, even partly off the screen. The
 +    // default bounds are for a saved window whose monitor has gone: given to the Undo pill
 +    // of a main window reaching below the screen, they made it a card the size of the screen.
 +    let bounds = if exact || display.check_given_bounds(initial_bounds) {
@@ -7736,7 +7736,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
      }
  }
  
-+/// Nimbra: a pop-up draws its own corners and shadow: Windows 11 must not round it or put its
++/// Mirador: a pop-up draws its own corners and shadow: Windows 11 must not round it or put its
 +/// frame's shadow around the whole window (the clear margin the pop-up keeps for its own).
 +fn plain_pop_up(hwnd: HWND) {
 +    let corners = DWMWCP_DONOTROUND;
@@ -7759,7 +7759,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
 +    }
 +}
 +
-+/// Nimbra: a pop-up drawn through DirectComposition (`WS_EX_NOREDIRECTIONBITMAP`).
++/// Mirador: a pop-up drawn through DirectComposition (`WS_EX_NOREDIRECTIONBITMAP`).
 +fn is_plain_pop_up(hwnd: HWND) -> bool {
 +    let style = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32;
 +    style & WS_EX_TOOLWINDOW.0 != 0 && style & WS_EX_NOREDIRECTIONBITMAP.0 != 0
@@ -7780,7 +7780,7 @@ index ae8cac64608a7d7f76df44db7abe5b6e2f1b09d0..961e56b9f03720f17324640c2e5aad59
 +        self.create_renderer_with(hwnd, font_params, self.disable_direct_composition)
 +    }
 +
-+    /// Nimbra: creates the renderer for a window that chooses DirectComposition for itself,
++    /// Mirador: creates the renderer for a window that chooses DirectComposition for itself,
 +    /// such as a pop-up that keeps it, and with it a see-through background, in a session
 +    /// that turned it off for windows holding a web view.
 +    pub fn create_renderer_with(
@@ -7823,11 +7823,11 @@ index cbd64756664f1a283c73011b310d0a8082be33e1..662689a416e94e49f4d4fdc56188777a
 -pub struct CosmicTextSystem(RwLock<CosmicTextSystemState>);
 +pub struct CosmicTextSystem(
 +    LazyLock<RwLock<CosmicTextSystemState>, MakeState>,
-+    /// Nimbra: the fonts added before the state is made, which takes them.
++    /// Mirador: the fonts added before the state is made, which takes them.
 +    Arc<Mutex<Option<Vec<Cow<'static, [u8]>>>>>,
 +);
 +
-+/// Nimbra: makes the state at its first use.
++/// Mirador: makes the state at its first use.
 +type MakeState = Box<dyn FnOnce() -> RwLock<CosmicTextSystemState> + Send>;
  
  #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -7836,7 +7836,7 @@ index cbd64756664f1a283c73011b310d0a8082be33e1..662689a416e94e49f4d4fdc56188777a
              .missing_glyphs(text, font_runs, missing_text_indices)
      }
  
-+    /// Nimbra: the system's fonts are read on a thread, so the app can go on to open its
++    /// Mirador: the system's fonts are read on a thread, so the app can go on to open its
 +    /// window; the first use of the text system other than `add_fonts` waits for them.
      pub fn new(system_font_fallback: &str) -> Self {
 -        let font_system = FontSystem::new();
@@ -7945,7 +7945,7 @@ index 8dd2d02232995c162ac8d4bed05016368cccefda..cfe7e70f16742f072ff62b0d7a9d2e2a
  
      if ((input.underline_id & SIMPLE_PRIMITIVE_FLAG) != 0u) {
 -        return blend_color(input.color, input.color.a);
-+        // Nimbra: blend_color applies the colour's own alpha; given here too, it was squared.
++        // Mirador: blend_color applies the colour's own alpha; given here too, it was squared.
 +        return blend_color(input.color, 1.0);
      }
  
@@ -7993,7 +7993,7 @@ index a8642f82ed98a3ec819f4797b99090c1c3f5552e..5eb6a0d2b30f9d33f5fafdf10f02f83a
 +    /// Creates a context that can draw `window`, and the window's surface, which has to come
 +    /// from the context's own instance.
 +    ///
-+    /// Nimbra: asks for Vulkan alone first. With OpenGL in the instance too, wgpu opens an
++    /// Mirador: asks for Vulkan alone first. With OpenGL in the instance too, wgpu opens an
 +    /// OpenGL context at once (EGL, Mesa, LLVM) and keeps it as long as the app runs, though
 +    /// Vulkan draws. A hardware GPU on Vulkan comes before any on OpenGL (`sort_adapters`), so
 +    /// the choice is the same; without one, the surface and instance go and both are asked for.
@@ -8118,7 +8118,7 @@ index a8642f82ed98a3ec819f4797b99090c1c3f5552e..5eb6a0d2b30f9d33f5fafdf10f02f83a
                  required_features,
                  required_limits,
 -                memory_hints: wgpu::MemoryHints::MemoryUsage,
-+                // Nimbra: blocks of 4 MB, wgpu's smallest. `MemoryUsage` takes 8 MB, then 16
++                // Mirador: blocks of 4 MB, wgpu's smallest. `MemoryUsage` takes 8 MB, then 16
 +                // and up, which a window's textures leave half empty.
 +                memory_hints: wgpu::MemoryHints::Manual {
 +                    suballocated_device_memory_block_size: (4 << 20)..(4 << 20),
@@ -8182,7 +8182,7 @@ index b25f2f440f395823e004a2353b3f569263e4ec74..b4a63a1b23b953248016457e382fe64c
      opaque_quads: wgpu::RenderPipeline,
      shadows: wgpu::RenderPipeline,
      path_tiles: wgpu::RenderPipeline,
-+    /// Nimbra: paths that erase (`PaintedPath::erases`).
++    /// Mirador: paths that erase (`PaintedPath::erases`).
 +    path_erase: wgpu::RenderPipeline,
      underlines: wgpu::RenderPipeline,
      mono_sprites: wgpu::RenderPipeline,
@@ -8199,7 +8199,7 @@ index b25f2f440f395823e004a2353b3f569263e4ec74..b4a63a1b23b953248016457e382fe64c
      surfaces: wgpu::BindGroupLayout,
  }
  
-+/// Nimbra: a device's shaders, layouts and pipelines, shared by every window drawn on it
++/// Mirador: a device's shaders, layouts and pipelines, shared by every window drawn on it
 +/// (`WgpuContext`): another window, or one that turns opaque or see-through, compiles nothing
 +/// again. It goes with the context when the device is lost.
 +pub(crate) struct PipelineCache {
@@ -8411,7 +8411,7 @@ index b25f2f440f395823e004a2353b3f569263e4ec74..b4a63a1b23b953248016457e382fe64c
 +            shader_module,
 +        );
 +
-+        // Nimbra: nothing of the path, and what is there less the path's coverage.
++        // Mirador: nothing of the path, and what is there less the path's coverage.
 +        let erase = wgpu::BlendComponent {
 +            src_factor: wgpu::BlendFactor::Zero,
 +            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
@@ -8546,7 +8546,7 @@ index b25f2f440f395823e004a2353b3f569263e4ec74..b4a63a1b23b953248016457e382fe64c
 -                            instance_range(tiles_start..path_tile_cursor),
 -                            &mut pass,
 -                        )
-+                        // Nimbra: in runs, as those that erase have a pipeline of their own.
++                        // Mirador: in runs, as those that erase have a pipeline of their own.
 +                        for run in
 +                            scene.paths[range].chunk_by(|a, b| a.erases() == b.erases())
 +                        {

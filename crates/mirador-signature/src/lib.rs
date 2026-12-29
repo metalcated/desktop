@@ -8,7 +8,7 @@
 //! rounds no corners. Plain text has no colour of its own, so it turns white where mail is
 //! read on dark; colours are brought to where they read on white and on dark (`color`).
 //!
-//! What is written is what the engine keeps of a signature (`nimbra_core::signature::clean`
+//! What is written is what the engine keeps of a signature (`mirador_core::signature::clean`
 //! changes nothing in it: the app's tests check that), and `check` says what would not look
 //! right before it is sent.
 

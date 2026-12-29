@@ -21,7 +21,7 @@ mod platform {
     /// NSEventModifierFlagControl: ⌃ with an arrow belongs to the system (Spaces).
     const CONTROL: u64 = 1 << 18;
     /// What the editor's web view is called (its NSView identifier).
-    const EDITOR: &str = "nimbra-editor";
+    const EDITOR: &str = "mirador-editor";
 
     /// Marks `view` (an NSView) as the message editor.
     ///

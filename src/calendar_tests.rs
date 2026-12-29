@@ -7,13 +7,13 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use gpui::{Entity, VisualTestContext};
-use nimbra_calendar::dav::Transport;
-use nimbra_calendar::fake::{self, WORK};
-use nimbra_calendar::fake_graph::{self, FakeGraph};
-use nimbra_calendar::jiff::{SignedDuration, Timestamp, Zoned};
-use nimbra_core::testing::Fake as Mail;
+use mirador_calendar::dav::Transport;
+use mirador_calendar::fake::{self, WORK};
+use mirador_calendar::fake_graph::{self, FakeGraph};
+use mirador_calendar::jiff::{SignedDuration, Timestamp, Zoned};
+use mirador_core::testing::Fake as Mail;
 
-use super::Nimbra;
+use super::Mirador;
 use super::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
 use super::app_tests::{OneApp, as_microsoft, launched_with, server_with, wait};
 use super::calendar_invites::Invite;
@@ -24,7 +24,7 @@ use crate::mail;
 /// The calendar shown on an account with one email, with the calendars of nobody yet.
 struct Open<'a> {
     _one: OneApp,
-    nimbra: Entity<Nimbra>,
+    mirador: Entity<Mirador>,
     cx: &'a mut VisualTestContext,
     mail: Arc<Mail>,
     server: Arc<fake::Fake>,
@@ -34,18 +34,18 @@ struct Open<'a> {
 impl<'a> Open<'a> {
     fn new(app: &'a mut gpui::TestAppContext) -> Self {
         let mail = server_with("me@example.com", "t1");
-        let (_one, _, nimbra, cx) = launched_with(app, std::slice::from_ref(&mail));
+        let (_one, _, mirador, cx) = launched_with(app, std::slice::from_ref(&mail));
         screen_reader_on(cx);
         let server = Arc::new(fake::Fake::new(Default::default()));
         let passwords = Arc::new(Passwords::default());
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             let (server, passwords) = (server.clone(), passwords.clone());
             let desk = n.calendar.desk.clone();
             desk.update(cx, |desk, cx| desk.ask(server, passwords, cx));
         });
         Open {
             _one,
-            nimbra,
+            mirador,
             cx,
             mail,
             server,
@@ -111,7 +111,7 @@ impl<'a> Open<'a> {
 
     /// Whether a sheet or a menu of the calendar's is open.
     fn over(&mut self) -> bool {
-        self.nimbra.read_with(self.cx, |n, cx| {
+        self.mirador.read_with(self.cx, |n, cx| {
             let pane = n.calendar.pane.as_ref();
             pane.is_some_and(|pane| pane.read(cx).over())
         })
@@ -138,7 +138,7 @@ impl<'a> Open<'a> {
 
     fn desk<R>(&mut self, f: impl FnOnce(&mut Desk, &mut gpui::Context<Desk>) -> R) -> R {
         let desk = self
-            .nimbra
+            .mirador
             .read_with(self.cx, |n, _| n.calendar.desk.clone());
         desk.update(self.cx, f)
     }
@@ -153,7 +153,7 @@ impl<'a> Open<'a> {
     }
 
     fn notice(&mut self) -> String {
-        let notice = self.nimbra.read_with(self.cx, |n, _| n.notice.clone());
+        let notice = self.mirador.read_with(self.cx, |n, _| n.notice.clone());
         notice.unwrap_or_default().to_string()
     }
 }
@@ -179,7 +179,7 @@ fn an_account_is_added_once_its_password_is_right() {
     let mut app = gpui::TestAppContext::single();
     let mut open = Open::new(&mut app);
     open.press("Button", "Calendar");
-    assert!(open.nimbra.read_with(open.cx, |n, _| n.calendar.shown));
+    assert!(open.mirador.read_with(open.cx, |n, _| n.calendar.shown));
     open.press("Button", "Add a calendar");
     open.press("Button", "Another account");
     // Nothing typed yet: it says what is missing, and asks nobody.
@@ -210,7 +210,7 @@ fn an_account_is_added_once_its_password_is_right() {
     );
     // Esc has nothing left to close, and stays in the calendar.
     open.keys("escape");
-    assert!(open.nimbra.read_with(open.cx, |n, _| n.calendar.shown));
+    assert!(open.mirador.read_with(open.cx, |n, _| n.calendar.shown));
 }
 
 #[test]
@@ -248,7 +248,7 @@ fn a_click_outside_keeps_the_sheet_an_account_is_added_in() {
     assert!(!open.over());
     // A question is still left by a click outside it.
     open.press("Button", "Options for ann");
-    open.press("MenuItem", "Remove from Nimbra");
+    open.press("MenuItem", "Remove from Mirador");
     assert!(open.over());
     open.click_outside();
     assert!(!open.over());
@@ -379,10 +379,10 @@ fn the_keys_of_the_calendar_do_nothing_to_the_mail_behind_it() {
     }
     wait(open.cx, Duration::from_secs(30));
     assert_eq!(open.mail.asked(), Vec::new());
-    assert!(open.nimbra.read_with(open.cx, |n, _| n.compose.is_none()));
+    assert!(open.mirador.read_with(open.cx, |n, _| n.compose.is_none()));
     // Back to the mail, whose keys work again.
     open.keys("g i");
-    assert!(!open.nimbra.read_with(open.cx, |n, _| n.calendar.shown));
+    assert!(!open.mirador.read_with(open.cx, |n, _| n.calendar.shown));
     // The first opens the email, and the second files it.
     open.keys("e");
     open.keys("e");
@@ -418,8 +418,8 @@ fn a_reminder_opens_its_event() {
     open.keys("secondary-r");
     open.keys("g i");
     let reminders = |open: &mut Open| {
-        let read = |n: &Nimbra, _: &_| n.calendar.reminders();
-        open.nimbra.read_with(open.cx, read)
+        let read = |n: &Mirador, _: &_| n.calendar.reminders();
+        open.mirador.read_with(open.cx, read)
     };
     let at = |mins| Timestamp::now() + SignedDuration::from_mins(mins);
     open.desk(|desk, cx| desk.look(at(5), cx));
@@ -430,8 +430,8 @@ fn a_reminder_opens_its_event() {
     open.cx.run_until_parked();
     let shown = reminders(&mut open);
     assert_eq!(shown.len(), 1, "once");
-    let nimbra = open.nimbra.clone();
-    nimbra.update(open.cx, |n, cx| n.open_reminder(&shown[0].to_string(), cx));
+    let mirador = open.mirador.clone();
+    mirador.update(open.cx, |n, cx| n.open_reminder(&shown[0].to_string(), cx));
     open.cx.run_until_parked();
     open.sees("Dialog", "Dentist");
 }
@@ -523,14 +523,14 @@ ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:{to}\r\n{more}"
 impl Open<'_> {
     /// Opens the email, with this file on it.
     fn receives(&mut self, file: &[u8]) {
-        let nimbra = self.nimbra.clone();
-        nimbra.update(self.cx, |n, cx| {
+        let mirador = self.mirador.clone();
+        mirador.update(self.cx, |n, cx| {
             n.leave_calendar(cx);
             n.open(0);
             n.open_selected(cx);
         });
         self.cx.run_until_parked();
-        nimbra.update(self.cx, |n, cx| {
+        mirador.update(self.cx, |n, cx| {
             let att = mail::Attachment {
                 message_id: "m1".into(),
                 attachment_id: "a1".into(),
@@ -549,7 +549,7 @@ impl Open<'_> {
 
     /// The message being written: to whom, its subject and its file.
     fn written(&mut self) -> Option<(String, String, String)> {
-        self.nimbra.read_with(self.cx, |n, cx| {
+        self.mirador.read_with(self.cx, |n, cx| {
             let composer = n.compose.as_ref()?;
             let to = composer.chips[0].join(", ");
             let subject = composer.subject.read(cx).text().to_string();
@@ -593,7 +593,7 @@ fn an_invitation_is_accepted_into_the_calendar_and_answered_by_email() {
         "{}",
         open.notice()
     );
-    open.nimbra.clone().update(open.cx, |n, cx| {
+    open.mirador.clone().update(open.cx, |n, cx| {
         n.compose = None;
         cx.notify();
     });
@@ -614,7 +614,9 @@ fn an_invitation_is_accepted_into_the_calendar_and_answered_by_email() {
     );
     let maybe = open.sees("RadioButton", "Maybe");
     assert_eq!(maybe.selected(), Some(true));
-    open.nimbra.clone().update(open.cx, |n, _| n.compose = None);
+    open.mirador
+        .clone()
+        .update(open.cx, |n, _| n.compose = None);
 
     // It is called off.
     open.receives(&invitation("CANCEL", 2, "me@example.com", ""));
@@ -647,7 +649,9 @@ fn an_invitation_declined_is_put_in_no_calendar_and_an_event_for_others_can_be_a
     assert_eq!(open.written().unwrap().1, "Declined: Planning");
     open.synced();
     assert!(open.server.paths().is_empty());
-    open.nimbra.clone().update(open.cx, |n, _| n.compose = None);
+    open.mirador
+        .clone()
+        .update(open.cx, |n, _| n.compose = None);
 
     open.receives(&invitation("PUBLISH", 0, "someone@example.com", ""));
     open.press("Button", "Add to Calendar");
@@ -676,11 +680,11 @@ impl<'a> Open<'a> {
     fn page(
         &self,
     ) -> (
-        nimbra_calendar::Url,
+        mirador_calendar::Url,
         std::collections::HashMap<String, String>,
     ) {
         let url = self.cx.opened_url().expect("a page in the browser");
-        let url = nimbra_calendar::Url::parse(&url).unwrap();
+        let url = mirador_calendar::Url::parse(&url).unwrap();
         let asked = url.query_pairs().into_owned().collect();
         (url, asked)
     }
@@ -688,7 +692,7 @@ impl<'a> Open<'a> {
     /// The browser comes back with `more`: the page it is shown.
     fn comes_back(&mut self, more: &str) -> String {
         let (_, asked) = self.page();
-        let back = nimbra_calendar::Url::parse(&asked["redirect_uri"]).unwrap();
+        let back = mirador_calendar::Url::parse(&asked["redirect_uri"]).unwrap();
         let port = back.port().unwrap();
         let ask = |path: &str| {
             let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -814,7 +818,7 @@ fn a_sign_in_that_ended_is_made_again_as_the_same_account() {
     open.press("Button", "Cancel");
     open.synced();
     let (_, asked) = open.page();
-    let port = nimbra_calendar::Url::parse(&asked["redirect_uri"]).unwrap();
+    let port = mirador_calendar::Url::parse(&asked["redirect_uri"]).unwrap();
     let port = port.port().unwrap();
     assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_err());
 
@@ -887,7 +891,7 @@ impl Open<'_> {
 
     /// The mail account signs in at Gmail with an app password, and did before. Its id.
     fn gmail(&mut self, password: &str) -> String {
-        let id = self.nimbra.update(self.cx, |n, _| {
+        let id = self.mirador.update(self.cx, |n, _| {
             let account = &mut n.settings.accounts[0];
             account.servers = Some(crate::servers::Servers::gmail("ann@gmail.com"));
             account.id.clone()
@@ -988,7 +992,7 @@ fn a_gmail_account_brings_its_calendars_and_takes_them_with_it() {
     let signs_in = |open: &mut Open, password: &str| {
         open.passwords.keep_of_mail(&id, password);
         let (id, password) = (id.clone(), password.to_string());
-        open.nimbra.update(open.cx, |n, cx| {
+        open.mirador.update(open.cx, |n, cx| {
             n.keep_imap_account(
                 Some(id),
                 "me@example.com".into(),
@@ -1021,7 +1025,7 @@ fn a_gmail_account_brings_its_calendars_and_takes_them_with_it() {
     open.sees("Button", "Synced at");
 
     let gone = id.clone();
-    open.nimbra
+    open.mirador
         .update(open.cx, |n, cx| n.remove_account(gone, cx));
     open.synced();
     assert_eq!(sources(&mut open), 0);
@@ -1173,19 +1177,19 @@ fn an_accounts_own_password_syncs_from_the_keychain() {
 fn an_open_email_s_page_goes_while_the_calendar_shows() {
     let mut app = gpui::TestAppContext::single();
     let mut open = Open::new(&mut app);
-    open.nimbra.update(open.cx, |n, cx| {
+    open.mirador.update(open.cx, |n, cx| {
         n.mails[0].row.html = Some("<p>an email</p>".into());
         n.mails[0].row.loaded = true;
         n.open(0);
         n.open_selected(cx);
     });
     redraw(open.cx);
-    let on_top = |open: &mut Open| open.nimbra.read_with(open.cx, |n, _| n.original_shown());
+    let on_top = |open: &mut Open| open.mirador.read_with(open.cx, |n, _| n.original_shown());
     assert!(on_top(&mut open));
     // Drawn by the system over all the app draws, so it has to be told to go.
     open.press("Button", "Calendar");
     assert!(!on_top(&mut open));
-    open.nimbra.update(open.cx, |n, cx| n.leave_calendar(cx));
+    open.mirador.update(open.cx, |n, cx| n.leave_calendar(cx));
     redraw(open.cx);
     assert!(on_top(&mut open));
 }
@@ -1194,7 +1198,7 @@ fn an_open_email_s_page_goes_while_the_calendar_shows() {
 fn a_mail_account_s_password_adds_its_calendars() {
     let mut app = gpui::TestAppContext::single();
     let mut open = Open::new(&mut app);
-    let id = open.nimbra.update(open.cx, |n, _| {
+    let id = open.mirador.update(open.cx, |n, _| {
         n.settings.accounts[0].servers = Some(super::app_tests::imap_servers("ann"));
         n.settings.accounts[0].id.clone()
     });
@@ -1312,13 +1316,13 @@ fn microsoft_mail(open: &mut Open, provided: &Arc<Provided>) -> String {
         desk.register();
         desk.use_keychain();
     });
-    as_microsoft(&open.nimbra, open.cx)
+    as_microsoft(&open.mirador, open.cx)
 }
 
 /// Its mail signs in, as Microsoft's page gives it.
 fn mail_signs_in(open: &mut Open, id: &str) {
     let id = id.to_string();
-    open.nimbra.update(open.cx, |n, cx| {
+    open.mirador.update(open.cx, |n, cx| {
         let config = crate::microsoft::Config::new("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
         let tokens =
             crate::microsoft::Tokens::new(config.unwrap(), "of-the-mail".into(), String::new());
@@ -1479,13 +1483,13 @@ fn signing_out_of_the_mail_takes_the_calendars_that_came_with_it() {
     open.desk(|desk, cx| desk.add_here("Family", 0x3366ff, cx));
     assert_eq!(sources(&mut open), 2);
     assert!(calendar::prefs().with_mail.contains(&id));
-    open.nimbra
+    open.mirador
         .update(open.cx, |n, cx| n.remove_account(id.clone(), cx));
     open.synced();
     // Those of this computer stay.
     let left = open.desk(|desk, _| desk.book().sources().to_vec());
     assert_eq!(left.len(), 1);
-    assert_eq!(left[0].kind, nimbra_calendar::book::Kind::Here);
+    assert_eq!(left[0].kind, mirador_calendar::book::Kind::Here);
     assert!(calendar::prefs().with_mail.is_empty());
 }
 
@@ -1496,15 +1500,15 @@ fn signing_in_again_asks_for_the_calendars_here_until_it_is_turned_down() {
     let mut open = Open::new(&mut app);
     let id = microsoft_mail(&mut open, &provided);
     let asks = |open: &mut Open| {
-        let asks = |n: &Nimbra, cx: &gpui::App| n.asks_for_calendars(&id, cx);
-        open.nimbra.read_with(open.cx, asks)
+        let asks = |n: &Mirador, cx: &gpui::App| n.asks_for_calendars(&id, cx);
+        open.mirador.read_with(open.cx, asks)
     };
     // An account without calendars here: its organization may not allow them.
     assert!(!asks(&mut open));
     mail_signs_in(&mut open, &id);
     assert!(asks(&mut open));
     // Turned down: the mail alone the next time, so that it is not lost over them.
-    open.nimbra
+    open.mirador
         .update(open.cx, |n, _| n.not_with_calendars(&id));
     assert!(!asks(&mut open));
     // Its sign-in ended, then it signed in again: its calendars go on by themselves.

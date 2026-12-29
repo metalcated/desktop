@@ -1,5 +1,5 @@
 //! Embeds the translations (`locales/<id>/**/*.ftl`, read by `src/i18n.rs`), builds Linux's
-//! WPE WebKit glue (`wpe_glue`), and on Windows gives nimbra.exe its icon and version
+//! WPE WebKit glue (`wpe_glue`), and on Windows gives mirador.exe its icon and version
 //! details (what Explorer, the taskbar and Settings > Apps show).
 
 use std::fmt::Write as _;
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 fn main() {
     embed_locales();
     wpe_glue();
-    println!("cargo:rerun-if-changed=assets/windows/nimbra.ico");
+    println!("cargo:rerun-if-changed=assets/windows/mirador.ico");
     #[cfg(windows)]
     windows_icon();
 }
@@ -23,14 +23,14 @@ fn windows_icon() {
     }
     let mut resource = winresource::WindowsResource::new();
     resource
-        .set_icon("assets/windows/nimbra.ico")
-        .set("ProductName", "Nimbra")
-        .set("FileDescription", "Nimbra")
-        .set("InternalName", "nimbra")
-        .set("OriginalFilename", "nimbra.exe");
+        .set_icon("assets/windows/mirador.ico")
+        .set("ProductName", "Mirador")
+        .set("FileDescription", "Mirador")
+        .set("InternalName", "mirador")
+        .set("OriginalFilename", "mirador.exe");
     if let Err(error) = resource.compile() {
         // A build without the SDK's tools still makes a working exe, with the default icon.
-        println!("cargo:warning=no icon in nimbra.exe: {error}");
+        println!("cargo:warning=no icon in mirador.exe: {error}");
     }
 }
 
@@ -95,27 +95,27 @@ fn ftl_files(dir: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// Linux's web views (`src/webview/wpe/`) and printing's renderer (`src/print_linux/`): their
-/// C files built into one shared library, `libnimbra_wpe.so`, which links WPE WebKit itself
+/// C files built into one shared library, `libmirador_wpe.so`, which links WPE WebKit itself
 /// (`wpe-webkit-2.0`, `wpe-platform-2.0`, `wpe-platform-headless-2.0` in pkg-config) and which
 /// the app opens at its first web view (`src/webview/wpe/loader.rs`). With
-/// `NIMBRA_WPE_DIR` (the folder `scripts/wpe-build.sh` makes, as CI and the packs fetch it)
+/// `MIRADOR_WPE_DIR` (the folder `scripts/wpe-build.sh` makes, as CI and the packs fetch it)
 /// pkg-config looks there first, else at the system's (Arch, openSUSE). Found, the app is
-/// built with `NIMBRA_WPE_BUILD`; not found, without web views (emails in Nimbra's own
-/// reader), unless `NIMBRA_WPE_DIR` asked for it, which fails the build.
+/// built with `MIRADOR_WPE_BUILD`; not found, without web views (emails in Mirador's own
+/// reader), unless `MIRADOR_WPE_DIR` asked for it, which fails the build.
 ///
 /// It is left beside the program too, for the packs (`scripts/bundle-linux.sh` and
 /// `scripts/appimage.sh`) and to run in place, where it finds WPE WebKit on the system, or
-/// through `LD_LIBRARY_PATH="$NIMBRA_WPE_DIR/lib"`. In the packs WPE WebKit is in its own
+/// through `LD_LIBRARY_PATH="$MIRADOR_WPE_DIR/lib"`. In the packs WPE WebKit is in its own
 /// folder, which its RUNPATH names.
 fn wpe_glue() {
     println!("cargo:rerun-if-changed=src/webview/wpe");
     println!("cargo:rerun-if-changed=src/print_linux");
-    println!("cargo:rerun-if-env-changed=NIMBRA_WPE_DIR");
+    println!("cargo:rerun-if-env-changed=MIRADOR_WPE_DIR");
     println!("cargo:rerun-if-env-changed=PKG_CONFIG_PATH");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("linux") {
         return;
     }
-    let wanted = std::env::var_os("NIMBRA_WPE_DIR").filter(|dir| !dir.is_empty());
+    let wanted = std::env::var_os("MIRADOR_WPE_DIR").filter(|dir| !dir.is_empty());
     let search = wanted.as_ref().map(|dir| {
         let own = PathBuf::from(dir).join("lib/pkgconfig");
         let mut paths = vec![own];
@@ -146,7 +146,7 @@ fn wpe_glue() {
     let (Some(cflags), Some(libs)) = (pkg("--cflags"), pkg("--libs")) else {
         if let Some(dir) = &wanted {
             panic!(
-                "NIMBRA_WPE_DIR={}: pkg-config finds no wpe-webkit-2.0 in its lib/pkgconfig",
+                "MIRADOR_WPE_DIR={}: pkg-config finds no wpe-webkit-2.0 in its lib/pkgconfig",
                 dir.display()
             );
         }
@@ -170,13 +170,13 @@ fn wpe_glue() {
     ]) {
         agreed.write(&std::fs::read(file).expect("the glue's source"));
     }
-    let build = format!("nimbra-wpe-{:016x}", agreed.finish());
+    let build = format!("mirador-wpe-{:016x}", agreed.finish());
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("cargo's OUT_DIR"));
-    let library = out.join("libnimbra_wpe.so");
+    let library = out.join("libmirador_wpe.so");
     let compiler = std::env::var("CC").unwrap_or_else(|_| "cc".into());
     let built = std::process::Command::new(&compiler)
         .args(["-shared", "-fPIC", "-O2", "-Wall", "-Wno-unused-parameter"])
-        .arg(format!("-DNIMBRA_WPE_BUILD=\"{build}\""))
+        .arg(format!("-DMIRADOR_WPE_BUILD=\"{build}\""))
         .args(cflags.split_whitespace())
         .args(&sources)
         .arg("-o")
@@ -201,8 +201,8 @@ fn wpe_glue() {
         .find(|dir| dir.ends_with("build"))
         .and_then(Path::parent)
         .expect("cargo's build folder")
-        .join("libnimbra_wpe.so");
+        .join("libmirador_wpe.so");
     let _ = std::fs::remove_file(&beside);
     std::fs::copy(&library, &beside).expect("the WPE glue beside the program");
-    println!("cargo:rustc-env=NIMBRA_WPE_BUILD={build}");
+    println!("cargo:rustc-env=MIRADOR_WPE_BUILD={build}");
 }

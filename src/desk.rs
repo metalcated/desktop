@@ -72,7 +72,7 @@ impl Desk {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Trades the desk in use for `desk`.
     fn trade_desk(&mut self, desk: &mut Desk) {
         use std::mem::swap;

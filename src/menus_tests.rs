@@ -8,31 +8,31 @@ use crate::app::app_tests::{
     open_the_top, rows, server_with, signed_in, signed_in_to,
 };
 use gpui::VisualTestContext;
-use nimbra_core::testing::Fake;
+use mirador_core::testing::Fake;
 
 /// A right-click on the list's row `index` (`list.rs` calls this from the row's mouse down).
 fn right_click(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
     index: usize,
 ) -> gpui::AnyWindowHandle {
     cx.update(|window, cx| {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.open_row_menu(index, gpui::point(px(40.), px(80.)), window, cx)
+        mirador.update(cx, |mirador, cx| {
+            mirador.open_row_menu(index, gpui::point(px(40.), px(80.)), window, cx)
         })
     });
     cx.run_until_parked();
-    shown(nimbra, cx)
+    shown(mirador, cx)
 }
 
 /// Picks `action` from the open row menu with the arrow keys and Return.
 fn choose_row(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
     menu: gpui::AnyWindowHandle,
     action: RowAction,
 ) {
-    let to = nimbra
+    let to = mirador
         .read_with(cx, |n, _| {
             let at = n.row_actions.iter().position(|a| *a == action)?;
             Some(RowAction::keys_to(&n.row_actions, at))
@@ -43,10 +43,10 @@ fn choose_row(
 
 /// The window the open menu takes keys in: its own, or the one it is drawn in
 /// (`menu_inline`, `NOTICES_IN_WINDOW`).
-fn shown(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> gpui::AnyWindowHandle {
-    nimbra
-        .read_with(cx, |nimbra, _| {
-            (nimbra.menu_window.map(Into::into)).or(nimbra.menu_inline.as_ref().map(|m| m.2))
+fn shown(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) -> gpui::AnyWindowHandle {
+    mirador
+        .read_with(cx, |mirador, _| {
+            (mirador.menu_window.map(Into::into)).or(mirador.menu_inline.as_ref().map(|m| m.2))
         })
         .expect("the menu opens")
 }
@@ -60,39 +60,39 @@ fn keys(menu: gpui::AnyWindowHandle, cx: &mut VisualTestContext, keys: &str) {
 /// A reading toolbar's menu (⋯, Labels, Move to), as a click on its button opens it
 /// (`app.rs`).
 fn toolbar(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
     menu: Menu,
 ) -> gpui::AnyWindowHandle {
-    cx.update(|window, cx| nimbra.update(cx, |nimbra, cx| nimbra.toggle_menu(menu, window, cx)));
+    cx.update(|window, cx| mirador.update(cx, |mirador, cx| mirador.toggle_menu(menu, window, cx)));
     cx.run_until_parked();
-    shown(nimbra, cx)
+    shown(mirador, cx)
 }
 
-fn menu_open(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> bool {
-    nimbra.read_with(cx, |nimbra, _| nimbra.menu_open())
+fn menu_open(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) -> bool {
+    mirador.read_with(cx, |mirador, _| mirador.menu_open())
 }
 
 #[test]
 fn a_rows_menu_stars_it_with_the_arrow_keys_and_return() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let menu = right_click(&nimbra, cx, 0);
-    choose_row(&nimbra, cx, menu, RowAction::Star);
-    assert!(!menu_open(&nimbra, cx));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = right_click(&mirador, cx, 0);
+    choose_row(&mirador, cx, menu, RowAction::Star);
+    assert!(!menu_open(&mirador, cx));
     assert_eq!(asked_of(&work, "w1"), ["Star"]);
-    assert_eq!(rows(&nimbra, cx), ["w1+"]);
+    assert_eq!(rows(&mirador, cx), ["w1+"]);
 }
 
 #[test]
 fn escape_closes_a_menu_and_nothing_is_done() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let menu = right_click(&nimbra, cx, 0);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = right_click(&mirador, cx, 0);
     keys(menu, cx, "down escape");
-    assert!(!menu_open(&nimbra, cx));
+    assert!(!menu_open(&mirador, cx));
     assert!(asked_of(&work, "w1").is_empty());
 }
 
@@ -101,54 +101,54 @@ fn escape_closes_a_menu_and_nothing_is_done() {
 #[test]
 fn a_menu_has_the_keys_of_its_window_while_it_is_open() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     let other = cx.cx.add_window(|_, _| gpui::Empty);
     let has_keys = |cx: &mut VisualTestContext| {
-        let here = cx.update(|window, cx| nimbra.read(cx).menu_has_keys(window, cx));
+        let here = cx.update(|window, cx| mirador.read(cx).menu_has_keys(window, cx));
         let there = other.update(cx, |_, window, cx| {
-            nimbra.read(cx).menu_has_keys(window, cx)
+            mirador.read(cx).menu_has_keys(window, cx)
         });
         (here, there.unwrap())
     };
     assert_eq!(has_keys(cx), (false, false));
-    let menu = right_click(&nimbra, cx, 0);
+    let menu = right_click(&mirador, cx, 0);
     assert_eq!(has_keys(cx), (true, false));
     keys(menu, cx, "escape");
     assert_eq!(has_keys(cx), (false, false));
     // Home's, as a Space's: neither is a `MenuPopup`.
-    nimbra.update(cx, |n, cx| n.open_home_menu((40., 80.), cx));
+    mirador.update(cx, |n, cx| n.open_home_menu((40., 80.), cx));
     assert_eq!(has_keys(cx), (true, false));
-    nimbra.update(cx, |n, cx| n.close_home_menu(cx));
+    mirador.update(cx, |n, cx| n.close_home_menu(cx));
     assert_eq!(has_keys(cx), (false, false));
 }
 
 #[test]
 fn a_rows_menu_finds_the_mail_with_its_subject() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let menu = right_click(&nimbra, cx, 0);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let menu = right_click(&mirador, cx, 0);
     choose_row(
-        &nimbra,
+        &mirador,
         cx,
         menu,
         RowAction::Find(crate::app::finder::Related::Subject),
     );
-    let (mailbox, query) = nimbra.read_with(cx, |n, _| (n.mailbox.base(), n.query.clone()));
+    let (mailbox, query) = mirador.read_with(cx, |n, _| (n.mailbox.base(), n.query.clone()));
     assert!(mailbox == View::Search);
     assert_eq!(query, "subject:Subject subject:w1");
 }
 
 /// The item of an open menu at the place `find` gives, chosen (as a click on it does).
 fn choose(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
     menu: Menu,
-    find: impl Fn(&Nimbra) -> Option<usize>,
+    find: impl Fn(&Mirador) -> Option<usize>,
 ) {
-    let index = nimbra
+    let index = mirador
         .read_with(cx, |n, _| find(n))
         .expect("the menu offers it");
-    nimbra.update(cx, |n, cx| n.menu_choice(menu, index, cx));
+    mirador.update(cx, |n, cx| n.menu_choice(menu, index, cx));
     cx.run_until_parked();
 }
 
@@ -156,27 +156,27 @@ fn choose(
 fn a_messages_own_menu_marks_it_unread_and_goes_back_to_the_list() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    toolbar(&nimbra, cx, Menu::Message(0));
-    choose(&nimbra, cx, Menu::Message(0), |n| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    toolbar(&mirador, cx, Menu::Message(0));
+    choose(&mirador, cx, Menu::Message(0), |n| {
         let wanted = MessageAction::MarkUnreadFromHere;
         n.message_actions.iter().position(|a| *a == wanted)
     });
     // A conversation of one message: the thread itself, as Mark as unread.
     assert_eq!(asked_of(&work, "w1"), ["MarkUnread"]);
-    assert_eq!(rows(&nimbra, cx), ["w1*"]);
+    assert_eq!(rows(&mirador, cx), ["w1*"]);
 }
 
 #[test]
 fn a_lone_messages_delete_trashes_its_conversation() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    toolbar(&nimbra, cx, Menu::Message(0));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    toolbar(&mirador, cx, Menu::Message(0));
     // Last in the menu, after Block.
-    let last = nimbra.read_with(cx, |n, _| n.message_actions.last().copied());
+    let last = mirador.read_with(cx, |n, _| n.message_actions.last().copied());
     assert!(last == Some(MessageAction::Delete));
-    choose(&nimbra, cx, Menu::Message(0), |n| {
+    choose(&mirador, cx, Menu::Message(0), |n| {
         n.message_actions
             .iter()
             .position(|a| *a == MessageAction::Delete)
@@ -187,28 +187,28 @@ fn a_lone_messages_delete_trashes_its_conversation() {
 #[test]
 fn a_mailboxs_menu_hides_it_from_the_sidebar() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     let hidden = |cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.sidebar_now().is_hidden(View::Starred))
+        mirador.read_with(cx, |n, _| n.sidebar_now().is_hidden(View::Starred))
     };
     assert!(!hidden(cx));
     // Right-click on Starred in the sidebar (`sidebar.rs`), then Hide from sidebar.
     cx.update(|window, cx| {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.toggle_menu(Menu::Mailbox(View::Starred), window, cx)
+        mirador.update(cx, |mirador, cx| {
+            mirador.toggle_menu(Menu::Mailbox(View::Starred), window, cx)
         })
     });
     cx.run_until_parked();
-    let menu = shown(&nimbra, cx);
+    let menu = shown(&mirador, cx);
     keys(menu, cx, "down enter");
     assert!(hidden(cx));
 }
 
 /// Rows picked, as their checkboxes pick them (`toggle_pick`).
-fn pick(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, picked: &[usize]) {
-    nimbra.update(cx, |nimbra, cx| {
+fn pick(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, picked: &[usize]) {
+    mirador.update(cx, |mirador, cx| {
         for &row in picked {
-            nimbra.toggle_pick(row, cx);
+            mirador.toggle_pick(row, cx);
         }
     });
     cx.run_until_parked();
@@ -218,42 +218,42 @@ fn pick(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, picked: &[usize]) {
 fn a_picked_rows_menu_trashes_every_picked_thread() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = right_click(&nimbra, cx, 2);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    pick(&mirador, cx, &[0, 2]);
+    let menu = right_click(&mirador, cx, 2);
     // The last item.
     keys(menu, cx, "up enter");
     assert_eq!(asked_of(&fake, "t1"), ["Trash"]);
     assert_eq!(asked_of(&fake, "t3"), ["Trash"]);
     // Nothing was open, so the one left is neither opened nor read.
     assert!(asked_of(&fake, "t2").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&mirador, cx), ["t2*"]);
 }
 
 #[test]
 fn the_more_menu_reports_every_picked_thread_as_spam() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    toolbar(&nimbra, cx, Menu::More);
-    choose(&nimbra, cx, Menu::More, |n| {
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    pick(&mirador, cx, &[0, 2]);
+    toolbar(&mirador, cx, Menu::More);
+    choose(&mirador, cx, Menu::More, |n| {
         n.more_actions.iter().position(|a| *a == MoreAction::Spam)
     });
     assert_eq!(asked_of(&fake, "t1"), ["Spam"]);
     assert_eq!(asked_of(&fake, "t3"), ["Spam"]);
     assert_eq!(fake.labels_of("t3"), ["SPAM"]);
     // Nothing was open, so t2 is left unread.
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&mirador, cx), ["t2*"]);
 }
 
 #[test]
 fn the_labels_menu_labels_every_picked_thread_and_leaves_them_where_they_are() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    pick(&mirador, cx, &[0, 2]);
+    let menu = toolbar(&mirador, cx, Menu::Labels);
     // Work, the account's one label.
     keys(menu, cx, "down enter");
     let labelled = ["relabel +[\"Label_9\"] -[]"];
@@ -261,16 +261,16 @@ fn the_labels_menu_labels_every_picked_thread_and_leaves_them_where_they_are() {
     assert_eq!(asked_of(&fake, "t3"), labelled);
     assert!(asked_of(&fake, "t2").is_empty());
     assert_eq!(fake.labels_of("t3"), ["INBOX", "Label_9"]);
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*", "t3"]);
+    assert_eq!(rows(&mirador, cx), ["t1", "t2*", "t3"]);
 }
 
 #[test]
 fn move_to_a_label_takes_every_picked_thread_there_and_out_of_the_inbox() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    pick(&mirador, cx, &[0, 2]);
+    let menu = toolbar(&mirador, cx, Menu::MoveTo);
     // Work, then Spam and New label.
     keys(menu, cx, "down enter");
     // In the label before it leaves the inbox, so none is archived unlabelled.
@@ -279,7 +279,7 @@ fn move_to_a_label_takes_every_picked_thread_there_and_out_of_the_inbox() {
     assert_eq!(asked_of(&fake, "t3"), moved);
     assert_eq!(fake.labels_of("t1"), ["Label_9"]);
     // Nothing was open, so t2 is left unread.
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&mirador, cx), ["t2*"]);
 }
 
 /// A row's menu closed as Move to was about to open beside it: left open alone, it would
@@ -287,31 +287,31 @@ fn move_to_a_label_takes_every_picked_thread_there_and_out_of_the_inbox() {
 #[test]
 fn a_submenu_does_not_open_once_its_menu_has_closed() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
-    right_click(&nimbra, cx, 2);
-    nimbra.update(cx, |n, cx| {
+    let (_one, mirador, cx) = signed_in(&mut app, inbox());
+    right_click(&mirador, cx, 2);
+    mirador.update(cx, |n, cx| {
         let move_to = n.row_actions.iter().position(|a| *a == RowAction::MoveTo);
         n.row_sub(move_to.expect("the row menu offers it"), false, cx);
         n.close_menu_window(cx);
     });
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.sub_menu().is_none()));
+    assert!(mirador.read_with(cx, |n, _| n.sub_menu().is_none()));
 }
 
 #[test]
 fn undo_of_a_move_to_a_label_takes_it_out_of_the_labels_mailbox_too() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&mirador, cx, 2);
+    choose_row(&mirador, cx, menu, RowAction::MoveTo);
+    let picker = shown(&mirador, cx);
     // Work.
     keys(picker, cx, "down enter");
     // Back first, then out of Work: an IMAP server without Archive refuses to have it in no
     // folder on the way. So while the way back is held up, it stays in Work.
-    let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
-    let held: Vec<_> = nimbra.update(cx, |n, _| {
+    let account = mirador.read_with(cx, |n, _| n.account_id.clone());
+    let held: Vec<_> = mirador.update(cx, |n, _| {
         (0..crate::turns::AT_ONCE)
             .filter_map(|_| futures::FutureExt::now_or_never(n.turns.wait(&account)))
             .collect()
@@ -327,12 +327,12 @@ fn undo_of_a_move_to_a_label_takes_it_out_of_the_labels_mailbox_too() {
         asked_of(&fake, "t3")[2..],
         ["Unarchive", "relabel +[] -[\"Label_9\"]"]
     );
-    let work = nimbra
+    let work = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
 }
 
 /// The inbox with conversation t1 at its top, its messages (m1, m2 and so on) with these
@@ -361,15 +361,15 @@ fn each_of(fake: &Fake, thread: &str) -> Vec<Vec<String>> {
 }
 
 /// Moves the open conversation to Work.
-fn move_to_work(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
-    nimbra.update(cx, |n, cx| {
+fn move_to_work(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) {
+    mirador.update(cx, |n, cx| {
         n.move_selected(MoveTarget::Label("Label_9".into()), cx)
     });
 }
 
 /// The labels of the row of thread `id`, sorted.
-fn on_row(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) -> Vec<String> {
-    nimbra.read_with(cx, |n, _| {
+fn on_row(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, id: &str) -> Vec<String> {
+    mirador.read_with(cx, |n, _| {
         let row = n.mails.iter().find(|m| m.id.as_deref() == Some(id));
         let mut labels = row.expect("listed").labels.clone();
         labels.sort();
@@ -381,9 +381,9 @@ fn on_row(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) -> Vec<
 fn undo_of_a_move_leaves_what_was_in_the_folder_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&mirador, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]; 3]);
     cx.simulate_keystrokes("z");
@@ -391,8 +391,8 @@ fn undo_of_a_move_leaves_what_was_in_the_folder_before() {
     let now = each_of(&fake, "t1");
     assert!(now[0].contains(&"Label_9".to_string()), "{now:?}");
     assert_eq!(now[1..], [["INBOX"], ["INBOX"]]);
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(rows(&mirador, cx), ["t1", "t2"]);
+    assert_eq!(on_row(&mirador, cx, "t1"), ["INBOX", "Label_9"]);
     let off = |id: &str| asked_of(&fake, id).contains(&"relabel +[] -[\"Label_9\"]".to_string());
     assert!(!off("t1") && !off(&mail::message_row_id("t1", "m1")));
     assert!(off(&mail::message_row_id("t1", "m2")) && off(&mail::message_row_id("t1", "m3")));
@@ -402,15 +402,15 @@ fn undo_of_a_move_leaves_what_was_in_the_folder_before() {
 fn undo_of_a_move_of_what_was_all_in_the_folder_takes_nothing_out_of_it() {
     let fake = partly_filed(&[&["INBOX", "Label_9"], &["INBOX", "Label_9"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&mirador, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]; 2]);
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["INBOX", "Label_9"]; 2]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(on_row(&mirador, cx, "t1"), ["INBOX", "Label_9"]);
 }
 
 /// The server does not say which messages were there: off the whole conversation. One with
@@ -420,10 +420,10 @@ fn undo_of_a_move_takes_the_whole_conversation_out_when_what_was_there_is_not_kn
     use std::sync::atomic::Ordering::SeqCst;
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     fake.message_rows_fail.store(true, SeqCst);
-    move_to_work(&nimbra, cx);
+    move_to_work(&mirador, cx);
     cx.run_until_parked();
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
@@ -432,11 +432,11 @@ fn undo_of_a_move_takes_the_whole_conversation_out_when_what_was_there_is_not_kn
     assert_eq!(last.as_deref(), Some("relabel +[] -[\"Label_9\"]"));
     fake.message_rows_fail.store(false, SeqCst);
     let asked = fake.message_rows_asked.load(SeqCst);
-    let second = nimbra
+    let second = mirador
         .read_with(cx, |n, _| n.row_of("t2", &n.account_id))
         .expect("listed");
-    nimbra.update(cx, |n, _| n.selected = second);
-    move_to_work(&nimbra, cx);
+    mirador.update(cx, |n, _| n.selected = second);
+    move_to_work(&mirador, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t2"), [["Label_9"]]);
     assert_eq!(fake.message_rows_asked.load(SeqCst), asked);
@@ -446,20 +446,20 @@ fn undo_of_a_move_takes_the_whole_conversation_out_when_what_was_there_is_not_kn
 fn a_move_cancelled_leaves_what_was_in_the_folder_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     let before = each_of(&fake, "t1");
-    pick(&nimbra, cx, &[0, 1]);
-    move_to_work(&nimbra, cx);
-    let job = last_job(&nimbra, cx);
-    nimbra.update(cx, |n, cx| {
+    pick(&mirador, cx, &[0, 1]);
+    move_to_work(&mirador, cx);
+    let job = last_job(&mirador, cx);
+    mirador.update(cx, |n, cx| {
         n.queue_press(crate::app::queue::Press::Cancel(job), cx)
     });
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), before);
     assert_eq!(each_of(&fake, "t2"), [["INBOX"]]);
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(rows(&mirador, cx), ["t1", "t2"]);
+    assert_eq!(on_row(&mirador, cx, "t1"), ["INBOX", "Label_9"]);
 }
 
 /// Messages listed one by one: one that was in the folder already stays there.
@@ -467,11 +467,11 @@ fn a_move_cancelled_leaves_what_was_in_the_folder_before() {
 fn undo_of_a_move_of_one_message_leaves_it_in_the_folder_it_was_in() {
     let fake = partly_filed(&[&["INBOX", "Label_9"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.set_conversations(false, cx));
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    mirador.update(cx, |n, cx| n.set_conversations(false, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&mirador, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]]);
     cx.simulate_keystrokes("z");
@@ -490,21 +490,21 @@ fn undo_of_a_move_goes_back_to_the_inbox_though_it_had_come_from_that_label() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let work = nimbra
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let work = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
     open_the_top(cx);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let menu = toolbar(&mirador, cx, Menu::MoveTo);
     keys(menu, cx, "down down enter");
     assert_eq!(fake.labels_of("t1"), ["INBOX"]);
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    assert_eq!(rows(&mirador, cx), ["t1"]);
     open_the_top(cx);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let menu = toolbar(&mirador, cx, Menu::MoveTo);
     keys(menu, cx, "down enter");
     assert_eq!(fake.labels_of("t1"), ["Label_9"]);
     cx.simulate_keystrokes("z");
@@ -522,18 +522,18 @@ fn undo_of_a_move_goes_back_to_the_inbox_though_it_had_come_from_that_label() {
 fn undo_of_a_trash_leaves_the_label_an_earlier_move_put_on() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&mirador, cx, 2);
+    choose_row(&mirador, cx, menu, RowAction::MoveTo);
+    let picker = shown(&mirador, cx);
     keys(picker, cx, "down enter");
     assert_eq!(fake.labels_of("t3"), ["Label_9"]);
-    let work = nimbra
+    let work = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| n.remove_thread(0, mail::Change::Trash, cx));
+    mirador.update(cx, |n, cx| n.remove_thread(0, mail::Change::Trash, cx));
     cx.run_until_parked();
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
@@ -554,29 +554,29 @@ fn move_to_a_label_says_moved_there_not_done() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    let menu = toolbar(&mirador, cx, Menu::MoveTo);
     keys(menu, cx, "down enter");
-    let pill = nimbra.update(cx, |n, cx| {
+    let pill = mirador.update(cx, |n, cx| {
         n.undo_window
             .as_ref()
             .and_then(|pill| pill.update(cx, |pill, _| pill.label.clone()))
     });
     assert_eq!(pill, Some(t!("labels-moved", name = "Work")));
     // The pill says it once: no "Labelled" notice beside it.
-    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert_eq!(mirador.read_with(cx, |n, _| n.notice.clone()), None);
 }
 
 #[test]
 fn a_rows_menu_moves_that_thread_to_a_label() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
-    assert_eq!(move_labels(&nimbra, cx), ["Label_9"]);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&mirador, cx, 2);
+    choose_row(&mirador, cx, menu, RowAction::MoveTo);
+    let picker = shown(&mirador, cx);
+    assert_eq!(move_labels(&mirador, cx), ["Label_9"]);
     // Work.
     keys(picker, cx, "down enter");
     assert_eq!(
@@ -584,58 +584,58 @@ fn a_rows_menu_moves_that_thread_to_a_label() {
         ["relabel +[\"Label_9\"] -[]", "Archive"]
     );
     assert!(asked_of(&fake, "t1").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*"]);
+    assert_eq!(rows(&mirador, cx), ["t1", "t2*"]);
 }
 
 #[test]
 fn a_rows_menu_labels_that_thread() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::Label);
-    let picker = shown(&nimbra, cx);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&mirador, cx, 2);
+    choose_row(&mirador, cx, menu, RowAction::Label);
+    let picker = shown(&mirador, cx);
     keys(picker, cx, "down enter");
     assert_eq!(asked_of(&fake, "t3"), ["relabel +[\"Label_9\"] -[]"]);
     assert!(asked_of(&fake, "t1").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*", "t3"]);
+    assert_eq!(rows(&mirador, cx), ["t1", "t2*", "t3"]);
 }
 
 #[test]
 fn a_rows_menu_moves_another_thread_and_leaves_the_open_one_open() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let menu = right_click(&mirador, cx, 2);
+    choose_row(&mirador, cx, menu, RowAction::MoveTo);
+    let picker = shown(&mirador, cx);
     keys(picker, cx, "down enter");
     assert_eq!(
         asked_of(&fake, "t3"),
         ["relabel +[\"Label_9\"] -[]", "Archive"]
     );
     // As the menu's other actions: t1 stays open, and t2, which nobody opened, unread.
-    let open = nimbra.read_with(cx, |n, _| n.mails[n.selected].id.clone());
+    let open = mirador.read_with(cx, |n, _| n.mails[n.selected].id.clone());
     assert_eq!(open.as_deref(), Some("t1"));
     assert!(asked_of(&fake, "t2").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2*"]);
+    assert_eq!(rows(&mirador, cx), ["t1", "t2*"]);
 }
 
 #[test]
 fn a_rows_menu_labels_a_thread_not_picked_and_keeps_the_picked_ones() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 1]);
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::Label);
-    let picker = shown(&nimbra, cx);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    pick(&mirador, cx, &[0, 1]);
+    let menu = right_click(&mirador, cx, 2);
+    choose_row(&mirador, cx, menu, RowAction::Label);
+    let picker = shown(&mirador, cx);
     keys(picker, cx, "down enter");
     assert_eq!(asked_of(&fake, "t3"), ["relabel +[\"Label_9\"] -[]"]);
     assert!(asked_of(&fake, "t1").is_empty());
     assert!(asked_of(&fake, "t2").is_empty());
-    let picked = nimbra.read_with(cx, |n, _| {
+    let picked = mirador.read_with(cx, |n, _| {
         let mut picked: Vec<usize> = n.picked.iter().copied().collect();
         picked.sort_unstable();
         picked
@@ -647,27 +647,27 @@ fn a_rows_menu_labels_a_thread_not_picked_and_keeps_the_picked_ones() {
 fn a_picked_rows_menu_moves_every_picked_thread() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
-    let menu = right_click(&nimbra, cx, 2);
-    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
-    let picker = shown(&nimbra, cx);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    pick(&mirador, cx, &[0, 2]);
+    let menu = right_click(&mirador, cx, 2);
+    choose_row(&mirador, cx, menu, RowAction::MoveTo);
+    let picker = shown(&mirador, cx);
     keys(picker, cx, "down enter");
     let moved = ["relabel +[\"Label_9\"] -[]", "Archive"];
     assert_eq!(asked_of(&fake, "t1"), moved);
     assert_eq!(asked_of(&fake, "t3"), moved);
     // Nothing was open, so t2 is left unread.
     assert!(asked_of(&fake, "t2").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&mirador, cx), ["t2*"]);
 }
 
 #[test]
 fn a_rows_menu_is_in_named_sections_with_what_removes_it_last() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    right_click(&nimbra, cx, 0);
-    let (actions, breaks) = nimbra.read_with(cx, |n, cx| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    right_click(&mirador, cx, 0);
+    let (actions, breaks) = mirador.read_with(cx, |n, cx| {
         let breaks = match (&n.menu_window, &n.menu_inline) {
             (Some(window), _) => window.read_with(cx, |m, _| m.breaks.clone()).unwrap(),
             (_, Some((menu, ..))) => menu.read(cx).breaks.clone(),
@@ -695,10 +695,10 @@ fn a_rows_menu_is_in_named_sections_with_what_removes_it_last() {
 /// What is being written in the main window: which answer, to whom, about what, and the
 /// names of the files that go along.
 fn written(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
 ) -> Option<(Option<ComposeKind>, String, String, Vec<String>)> {
-    nimbra.read_with(cx, |n, cx| {
+    mirador.read_with(cx, |n, cx| {
         let composer = n.compose.as_ref()?;
         let out = composer.outgoing(cx);
         let files = out.kept.iter().map(|a| a.name.clone()).collect();
@@ -718,8 +718,8 @@ fn attached(message: &str, name: &str, mime: &str) -> mail::Attachment {
 }
 
 /// What a row's menu offers to answer with.
-fn answers(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<ComposeKind> {
-    nimbra.read_with(cx, |n, _| {
+fn answers(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) -> Vec<ComposeKind> {
+    mirador.read_with(cx, |n, _| {
         let kind = |action: &RowAction| match action {
             RowAction::Answer(kind) => Some(*kind),
             _ => None,
@@ -742,13 +742,13 @@ fn a_rows_menu_answers_the_conversation_it_was_opened_on() {
         let work = server_with("me@work.example", "w1");
         work.add(Fake::thread("w2", &["INBOX"], 500));
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+        let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
         open_the_top(cx);
         // Read, and from one person alone: nothing for Reply all to add.
-        let menu = right_click(&nimbra, cx, 1);
-        assert!(!answers(&nimbra, cx).contains(&ComposeKind::ReplyAll));
+        let menu = right_click(&mirador, cx, 1);
+        assert!(!answers(&mirador, cx).contains(&ComposeKind::ReplyAll));
         keys(menu, cx, "escape");
-        nimbra.update(cx, |n, _| {
+        mirador.update(cx, |n, _| {
             let mail = &mut n.mails[1];
             assert!(mail.loaded);
             mail.loaded = read;
@@ -760,9 +760,9 @@ fn a_rows_menu_answers_the_conversation_it_was_opened_on() {
             }
         });
         // Not read yet, nothing says Reply all reaches no one else.
-        let menu = right_click(&nimbra, cx, 1);
+        let menu = right_click(&mirador, cx, 1);
         assert!(
-            answers(&nimbra, cx)
+            answers(&mirador, cx)
                 == [
                     ComposeKind::Reply,
                     ComposeKind::ReplyAll,
@@ -770,12 +770,12 @@ fn a_rows_menu_answers_the_conversation_it_was_opened_on() {
                     ComposeKind::ForwardAsAttachment,
                 ]
         );
-        choose_row(&nimbra, cx, menu, RowAction::Answer(kind));
-        assert!(!menu_open(&nimbra, cx));
-        let (_, went_to, about, _) = written(&nimbra, cx).expect("an answer opens");
+        choose_row(&mirador, cx, menu, RowAction::Answer(kind));
+        assert!(!menu_open(&mirador, cx));
+        let (_, went_to, about, _) = written(&mirador, cx).expect("an answer opens");
         assert_eq!((went_to.as_str(), about.as_str()), (to, subject));
         // Its conversation is the one open, the answer under it.
-        let open = nimbra.read_with(cx, |n, _| n.mails[n.selected].id.clone());
+        let open = mirador.read_with(cx, |n, _| n.mails[n.selected].id.clone());
         assert_eq!(open.as_deref(), Some("w2"));
     }
 }
@@ -783,10 +783,10 @@ fn a_rows_menu_answers_the_conversation_it_was_opened_on() {
 #[test]
 fn the_answers_side_by_side_are_one_row_for_the_arrow_keys() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let menu = right_click(&nimbra, cx, 0);
-    let lit = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, cx| match (&n.menu_window, &n.menu_inline) {
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let menu = right_click(&mirador, cx, 0);
+    let lit = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, cx| match (&n.menu_window, &n.menu_inline) {
             (Some(window), _) => window.read_with(cx, |m, _| m.active).unwrap(),
             (_, Some((menu, ..))) => menu.read(cx).active,
             _ => panic!("no menu"),
@@ -806,34 +806,34 @@ fn the_answers_side_by_side_are_one_row_for_the_arrow_keys() {
         ("down", 4),
     ] {
         keys(menu, cx, pressed);
-        assert_eq!(lit(&nimbra, cx), Some(at), "{pressed}");
+        assert_eq!(lit(&mirador, cx), Some(at), "{pressed}");
     }
     // ↑ from them wraps to the last item, and ↓ from there back to the first.
     keys(menu, cx, "up up up");
-    let last = nimbra.read_with(cx, |n, _| n.row_actions.len() - 1);
-    assert_eq!(lit(&nimbra, cx), Some(last));
+    let last = mirador.read_with(cx, |n, _| n.row_actions.len() - 1);
+    assert_eq!(lit(&mirador, cx), Some(last));
     keys(menu, cx, "down");
-    assert_eq!(lit(&nimbra, cx), Some(0));
+    assert_eq!(lit(&mirador, cx), Some(0));
 }
 
 #[test]
 fn reply_with_attachments_takes_the_messages_files_along() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     open_the_top(cx);
-    let menu = right_click(&nimbra, cx, 0);
+    let menu = right_click(&mirador, cx, 0);
     // Read, and nothing is attached to it.
-    assert!(!answers(&nimbra, cx).contains(&ComposeKind::ReplyWithAttachments));
+    assert!(!answers(&mirador, cx).contains(&ComposeKind::ReplyWithAttachments));
     keys(menu, cx, "escape");
-    nimbra.update(cx, |n, _| {
+    mirador.update(cx, |n, _| {
         n.mails[0].header.attachments = vec![
             attached("w1-1", "plan.pdf", "application/pdf"),
             attached("w1-1", "invite.ics", "text/calendar"),
         ];
     });
     let with_files = RowAction::Answer(ComposeKind::ReplyWithAttachments);
-    let menu = right_click(&nimbra, cx, 0);
-    choose_row(&nimbra, cx, menu, with_files);
+    let menu = right_click(&mirador, cx, 0);
+    choose_row(&mirador, cx, menu, with_files);
     // A reply like any other, with the file and without the invitation.
     let reply = |files: &[&str]| {
         Some((
@@ -843,27 +843,27 @@ fn reply_with_attachments_takes_the_messages_files_along() {
             files.iter().map(|f| f.to_string()).collect::<Vec<_>>(),
         ))
     };
-    assert!(written(&nimbra, cx) == reply(&["plan.pdf"]));
+    assert!(written(&mirador, cx) == reply(&["plan.pdf"]));
     assert_eq!(
-        nimbra.read_with(cx, |n, _| n.compose.as_ref().and_then(|c| c.error.clone())),
+        mirador.read_with(cx, |n, _| n.compose.as_ref().and_then(|c| c.error.clone())),
         None
     );
     // Taken off, it comes back once with the same item, on the reply already open.
-    let serial = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.serial))
+    let serial = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.serial))
     };
-    let before = serial(&nimbra, cx);
-    nimbra.update(cx, |n, _| {
+    let before = serial(&mirador, cx);
+    mirador.update(cx, |n, _| {
         n.compose.as_mut().expect("the reply").kept.clear();
     });
     for _ in 0..2 {
-        let menu = right_click(&nimbra, cx, 0);
-        choose_row(&nimbra, cx, menu, with_files);
-        assert!(written(&nimbra, cx) == reply(&["plan.pdf"]));
+        let menu = right_click(&mirador, cx, 0);
+        choose_row(&mirador, cx, menu, with_files);
+        assert!(written(&mirador, cx) == reply(&["plan.pdf"]));
     }
-    assert_eq!(serial(&nimbra, cx), before);
+    assert_eq!(serial(&mirador, cx), before);
     // From a message's own menu too.
-    let own = nimbra.read_with(cx, |n, _| {
+    let own = mirador.read_with(cx, |n, _| {
         n.message_menu(0)
             .into_iter()
             .any(|(a, _, _)| a == MessageAction::ReplyWithAttachments)
@@ -874,13 +874,13 @@ fn reply_with_attachments_takes_the_messages_files_along() {
 #[test]
 fn the_files_are_those_of_the_newest_message_that_has_any() {
     let earlier = |name: &str| {
-        let mut earlier = nimbra_core::listing::Earlier::default();
+        let mut earlier = mirador_core::listing::Earlier::default();
         if !name.is_empty() {
             earlier.header.attachments = vec![attached(name, name, "application/pdf")];
         }
         earlier
     };
-    let mut row = nimbra_core::listing::Row {
+    let mut row = mirador_core::listing::Row {
         loaded: true,
         ..Default::default()
     };
@@ -899,9 +899,9 @@ fn the_files_are_those_of_the_newest_message_that_has_any() {
 #[test]
 fn several_picked_conversations_are_not_answered_at_once() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _servers, nimbra, cx) = both_inboxes_picked(&mut app);
-    right_click(&nimbra, cx, 0);
-    assert!(answers(&nimbra, cx).is_empty());
+    let (_one, _servers, mirador, cx) = both_inboxes_picked(&mut app);
+    right_click(&mirador, cx, 0);
+    assert!(answers(&mirador, cx).is_empty());
 }
 
 #[test]
@@ -909,20 +909,20 @@ fn a_draft_is_written_on_not_answered() {
     let fake = Fake::new("me@work.example");
     fake.add(Fake::thread("d1", &["DRAFT"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     cx.run_until_parked();
-    right_click(&nimbra, cx, 0);
-    assert!(answers(&nimbra, cx).is_empty());
+    right_click(&mirador, cx, 0);
+    assert!(answers(&mirador, cx).is_empty());
 }
 
 #[test]
 fn a_rows_menu_offers_move_to_but_no_label_on_an_account_of_folders() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    right_click(&nimbra, cx, 0);
-    let actions = nimbra.read_with(cx, |n, _| n.row_actions.clone());
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    right_click(&mirador, cx, 0);
+    let actions = mirador.read_with(cx, |n, _| n.row_actions.clone());
     assert!(actions.contains(&RowAction::MoveTo));
     assert!(!actions.contains(&RowAction::Label));
 }
@@ -935,22 +935,22 @@ fn gmail_over_imap_has_labels_and_a_row_keeps_its_place_with_one() {
         .unwrap()
         .push(mail::Label::new("f436c69656e74", "Client"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     // On a server of its own, folders.
-    assert!(nimbra.read_with(cx, |n, _| n.shows_folders()));
-    let account = as_gmail_imap(&nimbra, cx);
-    nimbra.read_with(cx, |n, _| {
+    assert!(mirador.read_with(cx, |n, _| n.shows_folders()));
+    let account = as_gmail_imap(&mirador, cx);
+    mirador.read_with(cx, |n, _| {
         assert!(!n.shows_folders());
         assert!(!n.has_folders(&account));
         assert!(!n.only_folders(&account));
     });
-    let menu = right_click(&nimbra, cx, 0);
-    choose_row(&nimbra, cx, menu, RowAction::Label);
-    let picker = shown(&nimbra, cx);
+    let menu = right_click(&mirador, cx, 0);
+    choose_row(&mirador, cx, menu, RowAction::Label);
+    let picker = shown(&mirador, cx);
     keys(picker, cx, "down enter");
     // The label goes on, and the mail stays in the inbox.
     assert_eq!(asked_of(&work, "w1"), ["relabel +[\"f436c69656e74\"] -[]"]);
-    assert_eq!(rows(&nimbra, cx), ["w1"]);
+    assert_eq!(rows(&mirador, cx), ["w1"]);
 }
 
 #[test]
@@ -962,18 +962,18 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let work = nimbra
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let work = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
     open_the_top(cx);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    assert_eq!(rows(&mirador, cx), ["t1"]);
+    let menu = toolbar(&mirador, cx, Menu::MoveTo);
     // Work, then Inbox.
     keys(menu, cx, "down down enter");
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
     // One change: kept in Work, it would be in the inbox and in the label at once.
     assert_eq!(
         asked_of(&fake, "t1"),
@@ -982,7 +982,7 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
     assert_eq!(fake.labels_of("t1"), ["INBOX"]);
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    assert_eq!(rows(&mirador, cx), ["t1"]);
     assert_eq!(
         asked_of(&fake, "t1")[1..],
         ["relabel +[\"Label_9\"] -[\"INBOX\"]"]
@@ -995,19 +995,19 @@ fn undo_takes_back_a_move_to_inbox_after_going_to_the_inbox() {
     let fake = Fake::new("me@example.com");
     fake.add(Fake::thread("t1", &[], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    assert_eq!(rows(&mirador, cx), ["t1"]);
+    mirador.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    nimbra.update(cx, |n, cx| n.undo(cx));
+    assert_eq!(rows(&mirador, cx), ["t1"]);
+    mirador.update(cx, |n, cx| n.undo(cx));
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
     assert_eq!(asked_of(&fake, "t1"), ["Unarchive", "Archive"]);
 }
 
@@ -1017,22 +1017,22 @@ fn undo_takes_back_a_move_to_inbox_on_an_imap_account_after_going_to_the_inbox()
     fake.add(Fake::thread("i1", &["INBOX"], 2_000));
     fake.add(Fake::thread("a1", &["ARCHIVE"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    mirador.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
     // The Inbox not listed this session: read from disk, slowly, so it shows loading first.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.cache.remove(&View::Inbox);
         n.select_mailbox_now(View::Inbox, cx)
     });
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["i1", "a1"]);
-    nimbra.update(cx, |n, cx| n.undo(cx));
+    assert_eq!(rows(&mirador, cx), ["i1", "a1"]);
+    mirador.update(cx, |n, cx| n.undo(cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["i1"]);
+    assert_eq!(rows(&mirador, cx), ["i1"]);
     assert_eq!(asked_of(&fake, "a1"), ["Unarchive", "Archive"]);
 }
 
@@ -1046,28 +1046,28 @@ fn the_reading_toolbar_offers_move_to_inbox_instead_of_done_for_archived_mail() 
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let instead = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.done_instead(&n.targets()).map(|(_, w)| w))
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let instead = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, _| n.done_instead(&n.targets()).map(|(_, w)| w))
     };
     let to_inbox = Some(t!("actions-menu-move-to-inbox"));
     // In the inbox, Done.
     open_the_top(cx);
-    assert_eq!(instead(&nimbra, cx), None);
+    assert_eq!(instead(&mirador, cx), None);
     // In Done, Done would move it back: it says so.
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
     open_the_top(cx);
-    assert_eq!(instead(&nimbra, cx), to_inbox);
+    assert_eq!(instead(&mirador, cx), to_inbox);
     // In a label: Done for mail still in the inbox, Move to inbox for archived mail.
-    let work = nimbra
+    let work = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
-    let open = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str| {
-        nimbra.update(cx, |n, _| {
+    assert_eq!(rows(&mirador, cx), ["t1", "t2"]);
+    let open = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext, id: &str| {
+        mirador.update(cx, |n, _| {
             n.selected = n
                 .mails
                 .iter()
@@ -1075,11 +1075,11 @@ fn the_reading_toolbar_offers_move_to_inbox_instead_of_done_for_archived_mail() 
                 .unwrap();
         })
     };
-    open(&nimbra, cx, "t2");
-    assert_eq!(instead(&nimbra, cx), None);
-    open(&nimbra, cx, "t1");
-    assert_eq!(instead(&nimbra, cx), to_inbox);
-    nimbra.update(cx, |n, cx| n.press_done(cx));
+    open(&mirador, cx, "t2");
+    assert_eq!(instead(&mirador, cx), None);
+    open(&mirador, cx, "t1");
+    assert_eq!(instead(&mirador, cx), to_inbox);
+    mirador.update(cx, |n, cx| n.press_done(cx));
     cx.run_until_parked();
     assert_eq!(
         asked_of(&fake, "t1"),
@@ -1098,23 +1098,23 @@ fn mail_filed_in_a_folder_is_offered_the_inbox_and_e_leaves_it_there() {
         .unwrap()
         .push(mail::Label::new("Projects", "Projects"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    open_label_named(&nimbra, cx, "Projects");
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&mirador, cx, "Projects");
     open_the_top(cx);
     // A message window's E as well.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.mark_done(cx);
         assert!(!n.done_thread(n.selected, cx));
     });
     cx.run_until_parked();
     assert!(asked_of(&fake, "f1").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["f1"]);
-    nimbra.update(cx, |n, cx| {
+    assert_eq!(rows(&mirador, cx), ["f1"]);
+    mirador.update(cx, |n, cx| {
         assert!(n.done_instead(&n.targets()).is_some());
         assert!(n.press_done_thread(n.selected, cx));
     });
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
     assert_eq!(
         asked_of(&fake, "f1"),
         ["relabel +[\"INBOX\"] -[\"Projects\"]"]
@@ -1132,9 +1132,9 @@ fn trashed_and_sent_mail_is_not_offered_the_inbox() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake);
-    open_label_named(&nimbra, cx, "Label_9");
-    nimbra.update(cx, |n, _| {
+    let (_one, mirador, cx) = signed_in(&mut app, fake);
+    open_label_named(&mirador, cx, "Label_9");
+    mirador.update(cx, |n, _| {
         assert!(n.back_to_inbox(&[0]));
         for labels in [&["TRASH", "Label_9"][..], &["SENT"], &["SENT", "DRAFT"]] {
             n.mails[0].labels = labels.iter().map(|l| l.to_string()).collect();
@@ -1143,20 +1143,20 @@ fn trashed_and_sent_mail_is_not_offered_the_inbox() {
     });
 }
 
-fn open_label_named(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) {
-    let at = nimbra
+fn open_label_named(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, id: &str) {
+    let at = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == id))
         .expect("in the sidebar");
-    go_to(nimbra, cx, View::Label(at));
+    go_to(mirador, cx, View::Label(at));
 }
 
-fn go_to(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, view: View) {
-    nimbra.update(cx, |n, cx| n.select_mailbox(view, cx));
+fn go_to(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, view: View) {
+    mirador.update(cx, |n, cx| n.select_mailbox(view, cx));
     cx.run_until_parked();
 }
 
-fn undo(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
-    nimbra.update(cx, |n, cx| n.undo(cx));
+fn undo(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) {
+    mirador.update(cx, |n, cx| n.undo(cx));
     cx.run_until_parked();
 }
 
@@ -1166,18 +1166,18 @@ fn undo(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
 fn undo_from_a_labels_mailbox_leaves_the_label_on() {
     let fake = partly_filed(&[&["INBOX", "Label_9"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    mirador.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
-    open_label_named(&nimbra, cx, "Label_9");
-    assert!(nimbra.read_with(cx, |n, _| n.can_undo()));
-    undo(&nimbra, cx);
+    open_label_named(&mirador, cx, "Label_9");
+    assert!(mirador.read_with(cx, |n, _| n.can_undo()));
+    undo(&mirador, cx);
     assert_eq!(asked_of(&fake, "t1"), ["Archive", "Unarchive"]);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(rows(&mirador, cx), ["t1"]);
+    assert_eq!(on_row(&mirador, cx, "t1"), ["INBOX", "Label_9"]);
     // Once: there is nothing more to take back.
-    assert!(!nimbra.read_with(cx, |n, _| n.can_undo()));
+    assert!(!mirador.read_with(cx, |n, _| n.can_undo()));
 }
 
 /// Undo from another mailbox is of the last change, a move to a label too, never of the one
@@ -1186,50 +1186,50 @@ fn undo_from_a_labels_mailbox_leaves_the_label_on() {
 fn undo_from_another_mailbox_takes_back_the_last_move_and_not_the_change_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    let second = nimbra
+    let second = mirador
         .read_with(cx, |n, _| n.row_of("t2", &n.account_id))
         .expect("listed");
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.selected = second;
         n.mark_done(cx)
     });
     cx.run_until_parked();
-    go_to(&nimbra, cx, View::Done);
-    go_to(&nimbra, cx, View::Inbox);
+    go_to(&mirador, cx, View::Done);
+    go_to(&mirador, cx, View::Inbox);
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&mirador, cx);
     cx.run_until_parked();
     assert_eq!(each_of(&fake, "t1"), [["Label_9"]; 2]);
-    go_to(&nimbra, cx, View::Done);
-    undo(&nimbra, cx);
+    go_to(&mirador, cx, View::Done);
+    undo(&mirador, cx);
     assert_eq!(asked_of(&fake, "t2"), ["Archive"]);
     let now = each_of(&fake, "t1");
     assert!(now[0].contains(&"Label_9".to_string()), "{now:?}");
     assert_eq!(now[1], ["INBOX"]);
-    go_to(&nimbra, cx, View::Inbox);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    go_to(&mirador, cx, View::Inbox);
+    assert_eq!(rows(&mirador, cx), ["t1"]);
 }
 
 #[test]
 fn undo_of_a_snooze_from_another_mailbox_cancels_it() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
+    let menu = mirador
         .read_with(cx, |n, _| n.snooze_window)
         .expect("the snooze menu opens");
     cx.cx.simulate_keystrokes(menu.into(), "enter");
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.snoozed.len()), 1);
-    go_to(&nimbra, cx, View::Done);
-    undo(&nimbra, cx);
-    assert!(nimbra.read_with(cx, |n, _| n.snoozed.is_empty()));
-    go_to(&nimbra, cx, View::Inbox);
-    assert!(rows(&nimbra, cx).iter().any(|row| row.starts_with("t1")));
+    assert_eq!(mirador.read_with(cx, |n, _| n.snoozed.len()), 1);
+    go_to(&mirador, cx, View::Done);
+    undo(&mirador, cx);
+    assert!(mirador.read_with(cx, |n, _| n.snoozed.is_empty()));
+    go_to(&mirador, cx, View::Inbox);
+    assert!(rows(&mirador, cx).iter().any(|row| row.starts_with("t1")));
 }
 
 /// Two accounts can know different conversations by the same id: a change made in one is
@@ -1241,20 +1241,20 @@ fn undo_does_not_follow_to_another_account() {
         server_with("me@home.example", "t1"),
     ];
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    let (_one, ids, mirador, cx) = launched_with(&mut app, &servers);
     open_the_top(cx);
-    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    mirador.update(cx, |n, cx| n.mark_done(cx));
     cx.run_until_parked();
-    go_to(&nimbra, cx, View::Done);
+    go_to(&mirador, cx, View::Done);
     let other = ids
         .iter()
-        .find(|id| nimbra.read_with(cx, |n, _| n.account_id != **id))
+        .find(|id| mirador.read_with(cx, |n, _| n.account_id != **id))
         .expect("another account")
         .clone();
-    nimbra.update(cx, |n, cx| n.switch_account(other, cx));
+    mirador.update(cx, |n, cx| n.switch_account(other, cx));
     cx.run_until_parked();
     let before = servers.each_ref().map(|server| asked_of(server, "t1"));
-    undo(&nimbra, cx);
+    undo(&mirador, cx);
     assert_eq!(
         servers.each_ref().map(|server| asked_of(server, "t1")),
         before
@@ -1266,13 +1266,13 @@ fn undo_does_not_follow_to_another_account() {
 fn undo_at_once_of_a_move_leaves_what_was_in_the_folder_before() {
     let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
-    move_to_work(&nimbra, cx);
+    move_to_work(&mirador, cx);
     cx.run_until_parked();
     // As it is while that is being asked, and its answer after: an Undo in the same moment as
     // its move would hold the test's one thread, which the move needs to go first.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let key = ("t1".to_string(), n.account_id.clone());
         let answer = n.moved_part.insert(key.clone(), None).expect("asked");
         n.undo(cx);
@@ -1283,7 +1283,7 @@ fn undo_at_once_of_a_move_leaves_what_was_in_the_folder_before() {
     let now = each_of(&fake, "t1");
     assert!(now[0].contains(&"Label_9".to_string()), "{now:?}");
     assert_eq!(now[1], ["INBOX"]);
-    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    assert_eq!(on_row(&mirador, cx, "t1"), ["INBOX", "Label_9"]);
 }
 
 /// Two accounts, `w1` at work and `h1` at home, both in All inboxes and both picked.
@@ -1292,40 +1292,40 @@ fn both_inboxes_picked(
 ) -> (
     crate::app::app_tests::OneApp,
     [Arc<Fake>; 2],
-    Entity<Nimbra>,
+    Entity<Mirador>,
     &mut VisualTestContext,
 ) {
     let servers = [
         server_with("me@work.example", "w1"),
         server_with("me@home.example", "h1"),
     ];
-    let (one, _, nimbra, cx) = launched_after(app, &servers, |ids| left_on_all_inboxes(&ids[0]));
-    assert_eq!(nimbra.read_with(cx, |n, _| n.mailbox), View::ALL_INBOXES);
-    pick(&nimbra, cx, &[0, 1]);
-    (one, servers, nimbra, cx)
+    let (one, _, mirador, cx) = launched_after(app, &servers, |ids| left_on_all_inboxes(&ids[0]));
+    assert_eq!(mirador.read_with(cx, |n, _| n.mailbox), View::ALL_INBOXES);
+    pick(&mirador, cx, &[0, 1]);
+    (one, servers, mirador, cx)
 }
 
 #[test]
 fn in_all_inboxes_each_picked_thread_is_changed_on_its_own_accounts_server() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, [work, home], nimbra, cx) = both_inboxes_picked(&mut app);
-    let menu = right_click(&nimbra, cx, 0);
-    choose_row(&nimbra, cx, menu, RowAction::Done);
+    let (_one, [work, home], mirador, cx) = both_inboxes_picked(&mut app);
+    let menu = right_click(&mirador, cx, 0);
+    choose_row(&mirador, cx, menu, RowAction::Done);
     assert_eq!(work.asked(), [("w1".to_string(), "Archive".to_string())]);
     assert_eq!(home.asked(), [("h1".to_string(), "Archive".to_string())]);
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
 }
 
 #[test]
 fn threads_of_two_accounts_get_no_label_from_the_labels_menu() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, [work, home], nimbra, cx) = both_inboxes_picked(&mut app);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
+    let (_one, [work, home], mirador, cx) = both_inboxes_picked(&mut app);
+    let menu = toolbar(&mirador, cx, Menu::Labels);
     // Its one row only says to pick threads of one account.
     keys(menu, cx, "down enter");
     assert!(work.asked().is_empty());
     assert!(home.asked().is_empty());
-    let sheet = nimbra.read_with(cx, |n, _| n.new_label.is_some());
+    let sheet = mirador.read_with(cx, |n, _| n.new_label.is_some());
     assert!(!sheet, "no new label sheet for no account");
 }
 
@@ -1333,22 +1333,26 @@ fn threads_of_two_accounts_get_no_label_from_the_labels_menu() {
 fn h_with_several_picked_snoozes_each_of_them() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    pick(&nimbra, cx, &[0, 2]);
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    pick(&mirador, cx, &[0, 2]);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = mirador
+        .read_with(cx, |mirador, _| mirador.snooze_window)
         .expect("the snooze menu opens");
     // Its first time.
     cx.cx.simulate_keystrokes(menu.into(), "enter");
     cx.run_until_parked();
-    let mut snoozed: Vec<String> = nimbra.read_with(cx, |nimbra, _| {
-        nimbra.snoozed.iter().map(|s| s.thread_id.clone()).collect()
+    let mut snoozed: Vec<String> = mirador.read_with(cx, |mirador, _| {
+        mirador
+            .snoozed
+            .iter()
+            .map(|s| s.thread_id.clone())
+            .collect()
     });
     snoozed.sort();
     assert_eq!(snoozed, ["t1", "t3"]);
     // Nothing was open, so t2 is left unread.
-    assert_eq!(rows(&nimbra, cx), ["t2*"]);
+    assert_eq!(rows(&mirador, cx), ["t2*"]);
 }
 
 #[test]
@@ -1356,11 +1360,11 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
     crate::i18n::set(crate::i18n::Language::English);
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = mirador
+        .read_with(cx, |mirador, _| mirador.snooze_window)
         .expect("the snooze menu opens");
 
     // Type `7d`: the guessed option appears first and is selected.
@@ -1395,8 +1399,8 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
     // Enter confirms the guessed time.
     cx.cx.simulate_keystrokes(menu.into(), "enter");
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.snooze_window.is_none()));
-    let snoozed: Vec<(String, i64)> = nimbra.read_with(cx, |n, _| {
+    assert!(mirador.read_with(cx, |n, _| n.snooze_window.is_none()));
+    let snoozed: Vec<(String, i64)> = mirador.read_with(cx, |n, _| {
         n.snoozed
             .iter()
             .map(|s| (s.thread_id.clone(), s.until_ms))
@@ -1409,24 +1413,24 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
 fn typing_unrecognized_snooze_text_does_not_pick_a_quick_time_on_enter() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = mirador
+        .read_with(cx, |mirador, _| mirador.snooze_window)
         .expect("the snooze menu opens");
 
     cx.cx.simulate_keystrokes(menu.into(), "z z z enter");
     cx.run_until_parked();
     // Menu stays open and nothing is snoozed.
-    assert!(nimbra.read_with(cx, |n, _| n.snooze_window.is_some()));
-    assert!(nimbra.read_with(cx, |n, _| n.snoozed.is_empty()));
+    assert!(mirador.read_with(cx, |n, _| n.snooze_window.is_some()));
+    assert!(mirador.read_with(cx, |n, _| n.snoozed.is_empty()));
 
     // Escape still closes the menu from the input field.
     cx.cx.simulate_keystrokes(menu.into(), "escape");
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.snooze_window.is_none()));
-    assert!(nimbra.read_with(cx, |n, _| n.snoozed.is_empty()));
+    assert!(mirador.read_with(cx, |n, _| n.snooze_window.is_none()));
+    assert!(mirador.read_with(cx, |n, _| n.snoozed.is_empty()));
 }
 
 #[test]
@@ -1434,11 +1438,11 @@ fn typing_10m_is_minutes_10mo_months_and_down_passes_the_guess() {
     crate::i18n::set(crate::i18n::Language::English);
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     cx.simulate_keystrokes("h");
-    let menu = nimbra
-        .read_with(cx, |nimbra, _| nimbra.snooze_window)
+    let menu = mirador
+        .read_with(cx, |mirador, _| mirador.snooze_window)
         .expect("the snooze menu opens");
 
     // 10m = 10 minutes
@@ -1467,7 +1471,7 @@ fn typing_10m_is_minutes_10mo_months_and_down_passes_the_guess() {
     // Pressing Down moves past the guessed row to the first quick time, and Enter picks it.
     cx.cx.simulate_keystrokes(menu.into(), "down enter");
     cx.run_until_parked();
-    let snoozed: Vec<(String, i64)> = nimbra.read_with(cx, |n, _| {
+    let snoozed: Vec<(String, i64)> = mirador.read_with(cx, |n, _| {
         n.snoozed
             .iter()
             .map(|s| (s.thread_id.clone(), s.until_ms))
@@ -1485,18 +1489,18 @@ fn a_labels_x_in_the_reader_takes_it_off_the_thread_and_on_the_server() {
         .unwrap()
         .push(mail::Label::new("Label_9", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     open_the_top(cx);
     // What a click on the × of Work's chip in the open thread does (`reading.rs`).
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.remove_label(0, "Label_9".into(), cx)
+    mirador.update(cx, |mirador, cx| {
+        mirador.remove_label(0, "Label_9".into(), cx)
     });
     cx.run_until_parked();
-    let shown = nimbra.read_with(cx, |n, _| n.mails[0].labels.clone());
+    let shown = mirador.read_with(cx, |n, _| n.mails[0].labels.clone());
     assert_eq!(shown, ["INBOX"]);
     assert_eq!(asked_of(&fake, "t1"), ["relabel +[] -[\"Label_9\"]"]);
     assert_eq!(fake.labels_of("t1"), ["INBOX"]);
-    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    assert_eq!(rows(&mirador, cx), ["t1"]);
 }
 
 /// An account on its own servers that can open a team's shared mailbox: its Inbox (`S1`,
@@ -1524,17 +1528,17 @@ fn with_a_shared_mailbox() -> Arc<Fake> {
 }
 
 /// Opens the shared mailbox's Inbox (`with_a_shared_mailbox`) from the sidebar.
-fn open_shared_inbox(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
-    let at = nimbra
+fn open_shared_inbox(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) {
+    let at = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "S1"))
         .expect("the shared Inbox in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
     cx.run_until_parked();
 }
 
 /// The labels the open Move to menu offers, by id.
-fn move_labels(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<String> {
-    nimbra.read_with(cx, |n, _| {
+fn move_labels(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) -> Vec<String> {
+    mirador.read_with(cx, |n, _| {
         n.move_targets
             .iter()
             .filter_map(|target| match target {
@@ -1549,52 +1553,52 @@ fn move_labels(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<Strin
 fn e_in_a_shared_inbox_archives_within_that_mailbox() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     // Never in the account's own inbox.
-    assert_eq!(rows(&nimbra, cx), ["w1"]);
-    open_shared_inbox(&nimbra, cx);
-    assert_eq!(rows(&nimbra, cx), ["s1"]);
+    assert_eq!(rows(&mirador, cx), ["w1"]);
+    open_shared_inbox(&mirador, cx);
+    assert_eq!(rows(&mirador, cx), ["s1"]);
     open_the_top(cx);
     cx.simulate_keystrokes("e");
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
     assert_eq!(asked_of(&fake, "s1"), ["Archive"]);
     // Nor in the account's own Done meanwhile: it is in that mailbox's archive.
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
     cx.run_until_parked();
-    assert!(!rows(&nimbra, cx).contains(&"s1".to_string()));
+    assert!(!rows(&mirador, cx).contains(&"s1".to_string()));
 }
 
 #[test]
 fn move_to_offers_only_the_folders_of_the_mailbox_the_mail_is_in() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     // The account's own mail: its own folders.
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
-    assert_eq!(move_labels(&nimbra, cx), ["L9"]);
-    nimbra.update(cx, |n, cx| n.close_menu_window(cx));
+    toolbar(&mirador, cx, Menu::MoveTo);
+    assert_eq!(move_labels(&mirador, cx), ["L9"]);
+    mirador.update(cx, |n, cx| n.close_menu_window(cx));
     // A shared mailbox's: that mailbox's.
-    open_shared_inbox(&nimbra, cx);
+    open_shared_inbox(&mirador, cx);
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
+    toolbar(&mirador, cx, Menu::MoveTo);
     // Its Inbox and Spam are Move to's own (`move_to_in_a_shared_mailbox_...`).
-    assert_eq!(move_labels(&nimbra, cx), ["S2"]);
+    assert_eq!(move_labels(&mirador, cx), ["S2"]);
     // Nor a new label, in Labels or Move to: it would be the account's own.
-    assert!(!nimbra.read_with(cx, |n, _| offers_new_label(&n.target_labels(&n.account_id))));
+    assert!(!mirador.read_with(cx, |n, _| offers_new_label(&n.target_labels(&n.account_id))));
 }
 
 #[test]
 fn a_new_label_nests_only_under_the_accounts_own() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, cx| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    mirador.update(cx, |n, cx| {
         n.open_label_sheet(LabelSheet::New { apply: false }, cx)
     });
     cx.run_until_parked();
-    let nest: Vec<String> = nimbra.read_with(cx, |n, _| {
+    let nest: Vec<String> = mirador.read_with(cx, |n, _| {
         n.nest_labels().into_iter().map(|l| l.id).collect()
     });
     assert_eq!(nest, ["L9"]);
@@ -1604,31 +1608,31 @@ fn a_new_label_nests_only_under_the_accounts_own() {
 fn dragged_mail_drops_only_on_the_folders_of_its_own_mailbox() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     let label = |id: &str| {
-        nimbra
+        mirador
             .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == id))
             .map(View::Label)
             .expect("in the sidebar")
     };
     let (work, inbox, projects) = (label("L9"), label("S1"), label("S2"));
     // Drags as the sidebar takes them: by the mailbox each label is a folder of.
-    let drop = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, onto: View| {
+    let drop = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext, onto: View| {
         cx.update(|window, cx| {
-            nimbra.update(cx, |n, cx| {
+            mirador.update(cx, |n, cx| {
                 let dragged = n.dragged_threads(0, false).expect("a row to drag");
                 n.drop_threads(&dragged, onto, None, window, cx)
             })
         });
         cx.run_until_parked();
     };
-    let dragged = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+    let dragged = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, _| {
             n.dragged_threads(0, false).and_then(|d| d.shared)
         })
     };
     // The account's own mail: its own folders, none of the shared mailbox's.
-    let own = dragged(&nimbra, cx);
+    let own = dragged(&mirador, cx);
     assert_eq!(own, None);
     assert!(crate::app::drag_threads::accepts(
         work,
@@ -1640,12 +1644,12 @@ fn dragged_mail_drops_only_on_the_folders_of_its_own_mailbox() {
         Some("shared/team"),
         own.as_deref()
     ));
-    drop(&nimbra, cx, projects);
+    drop(&mirador, cx, projects);
     assert!(asked_of(&fake, "w1").is_empty());
     // The shared mailbox's: its own folders alone.
-    nimbra.update(cx, |n, cx| n.select_mailbox(inbox, cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(inbox, cx));
     cx.run_until_parked();
-    let team = dragged(&nimbra, cx);
+    let team = dragged(&mirador, cx);
     assert_eq!(team.as_deref(), Some("shared/team"));
     assert!(!crate::app::drag_threads::accepts(
         work,
@@ -1657,39 +1661,39 @@ fn dragged_mail_drops_only_on_the_folders_of_its_own_mailbox() {
         Some("shared/team"),
         team.as_deref()
     ));
-    drop(&nimbra, cx, work);
+    drop(&mirador, cx, work);
     assert!(asked_of(&fake, "s1").is_empty());
-    drop(&nimbra, cx, projects);
+    drop(&mirador, cx, projects);
     // Out of its Inbox, as out of the account's own.
     assert_eq!(asked_of(&fake, "s1"), ["relabel +[\"S2\"] -[]", "Archive"]);
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
 }
 
 #[test]
 fn move_to_in_a_shared_mailbox_offers_its_inbox_and_spam_once() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let targets = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.move_targets.clone())
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let targets = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, _| n.move_targets.clone())
     };
     let projects = MoveTarget::Label("S2".into());
     // In its Inbox: its folders, and Spam once, as the built-in one that acts within it.
-    open_shared_inbox(&nimbra, cx);
+    open_shared_inbox(&mirador, cx);
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
-    assert_eq!(targets(&nimbra, cx), [projects.clone(), MoveTarget::Spam]);
-    nimbra.update(cx, |n, cx| n.close_menu_window(cx));
+    toolbar(&mirador, cx, Menu::MoveTo);
+    assert_eq!(targets(&mirador, cx), [projects.clone(), MoveTarget::Spam]);
+    mirador.update(cx, |n, cx| n.close_menu_window(cx));
     // In another of its folders: Inbox and Spam once each.
-    let at = nimbra
+    let at = mirador
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "S2"))
         .expect("Projects in the sidebar");
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
     cx.run_until_parked();
     open_the_top(cx);
-    toolbar(&nimbra, cx, Menu::MoveTo);
+    toolbar(&mirador, cx, Menu::MoveTo);
     assert_eq!(
-        targets(&nimbra, cx),
+        targets(&mirador, cx),
         [projects, MoveTarget::Inbox, MoveTarget::Spam]
     );
 }
@@ -1698,12 +1702,12 @@ fn move_to_in_a_shared_mailbox_offers_its_inbox_and_spam_once() {
 fn v_in_a_shared_mailbox_lists_its_inbox_and_spam_once_under_its_name() {
     let fake = with_a_shared_mailbox();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    open_shared_inbox(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_shared_inbox(&mirador, cx);
     open_the_top(cx);
     cx.simulate_keystrokes("v");
     cx.run_until_parked();
-    let (runs, tag) = nimbra.read_with(cx, |n, _| {
+    let (runs, tag) = mirador.read_with(cx, |n, _| {
         let runs: Vec<super::palette::PaletteRun> =
             n.palette_rows.iter().map(|r| r.run.clone()).collect();
         (runs, n.palette_rows.first().map(|r| r.hint.clone()))
@@ -1737,14 +1741,14 @@ fn each_shared_folder_clicked_lists_its_own_mail() {
     fake.add(Fake::thread("b1", &[mail::SHARED, "B1"], 3_000));
     fake.add(Fake::thread("b2", &[mail::SHARED, "B2"], 3_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let open = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str| {
-        let at = nimbra
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let open = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext, id: &str| {
+        let at = mirador
             .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == id))
             .expect("in the sidebar");
-        nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
+        mirador.update(cx, |n, cx| n.select_mailbox(View::Label(at), cx));
         cx.run_until_parked();
-        let open = nimbra.read_with(cx, |n, _| match n.mailbox {
+        let open = mirador.read_with(cx, |n, _| match n.mailbox {
             View::Label(i) => n.labels.get(i).map(|l| l.id.clone()),
             _ => None,
         });
@@ -1753,15 +1757,15 @@ fn each_shared_folder_clicked_lists_its_own_mail() {
             Some(id),
             "the folder clicked is the one open"
         );
-        rows(nimbra, cx)
+        rows(mirador, cx)
     };
     for _ in 0..2 {
-        assert_eq!(open(&nimbra, cx, "B2"), ["b2"]);
-        assert_eq!(open(&nimbra, cx, "S1"), ["s1"]);
-        assert_eq!(open(&nimbra, cx, "B1"), ["b1"]);
-        assert_eq!(open(&nimbra, cx, "S2"), ["s2"]);
-        assert!(open(&nimbra, cx, "S3").is_empty());
-        assert_eq!(open(&nimbra, cx, "L9"), Vec::<String>::new());
+        assert_eq!(open(&mirador, cx, "B2"), ["b2"]);
+        assert_eq!(open(&mirador, cx, "S1"), ["s1"]);
+        assert_eq!(open(&mirador, cx, "B1"), ["b1"]);
+        assert_eq!(open(&mirador, cx, "S2"), ["s2"]);
+        assert!(open(&mirador, cx, "S3").is_empty());
+        assert_eq!(open(&mirador, cx, "L9"), Vec::<String>::new());
     }
 }
 
@@ -1776,8 +1780,8 @@ fn a_folder_the_server_keeps_offers_no_rename_or_delete() {
         },
     ]);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.read_with(cx, |n, _| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    mirador.read_with(cx, |n, _| {
         let at = |id: &str| n.labels.iter().position(|l| l.id == id).unwrap();
         assert!(n.label_row_fixed(true, at("L8")));
         assert!(!n.label_row_fixed(true, at("L9")));
@@ -1787,23 +1791,23 @@ fn a_folder_the_server_keeps_offers_no_rename_or_delete() {
 #[test]
 fn a_rows_menu_copies_the_link_to_its_latest_email() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     // Its Message-ID not known: nothing to link to.
-    let menu = right_click(&nimbra, cx, 0);
-    assert!(nimbra.read_with(cx, |n, _| !n.row_actions.contains(&RowAction::CopyLink)));
+    let menu = right_click(&mirador, cx, 0);
+    assert!(mirador.read_with(cx, |n, _| !n.row_actions.contains(&RowAction::CopyLink)));
     keys(menu, cx, "escape");
-    nimbra.update(cx, |n, _| {
+    mirador.update(cx, |n, _| {
         n.mails[0].latest_message_id = Some("<w1+x@work.example>".into());
     });
-    right_click(&nimbra, cx, 0);
-    choose(&nimbra, cx, Menu::Row(0), |n| {
+    right_click(&mirador, cx, 0);
+    choose(&mirador, cx, Menu::Row(0), |n| {
         n.row_actions.iter().position(|a| *a == RowAction::CopyLink)
     });
     assert_eq!(
         cx.read_from_clipboard()
             .and_then(|item| item.text())
             .as_deref(),
-        Some("nimbra://message/%3Cw1%2Bx@work.example%3E")
+        Some("mirador://message/%3Cw1%2Bx@work.example%3E")
     );
 }
 
@@ -1968,7 +1972,7 @@ impl mail::Provider for RawFake {
     fn counts(&self, label_ids: &[String]) -> HashMap<String, (u32, u32)> {
         self.inner.counts(label_ids)
     }
-    fn count_clock(&self) -> Option<&nimbra_core::listing::CountClock> {
+    fn count_clock(&self) -> Option<&mirador_core::listing::CountClock> {
         self.inner.count_clock()
     }
     fn unread_elsewhere(&self) -> anyhow::Result<u32> {
@@ -1980,9 +1984,9 @@ impl mail::Provider for RawFake {
 fn view_source_sits_with_the_seldom_used_and_hides_when_unavailable() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     open_the_top(cx);
-    let actions = nimbra.read_with(cx, |n, _| {
+    let actions = mirador.read_with(cx, |n, _| {
         assert!(n.menu_state().source);
         n.message_menu(0)
             .into_iter()
@@ -2005,10 +2009,10 @@ fn view_source_sits_with_the_seldom_used_and_hides_when_unavailable() {
     )));
 
     // Without a key, View source is hidden.
-    nimbra.update(cx, |n, _| {
+    mirador.update(cx, |n, _| {
         n.mails[0].header.key.clear();
     });
-    let no_key = nimbra.read_with(cx, |n, _| {
+    let no_key = mirador.read_with(cx, |n, _| {
         assert!(!n.menu_state().source);
         n.message_menu(0)
             .into_iter()
@@ -2017,11 +2021,11 @@ fn view_source_sits_with_the_seldom_used_and_hides_when_unavailable() {
     assert!(!no_key);
 
     // In Drafts, View source is hidden even with a key.
-    nimbra.update(cx, |n, _| {
+    mirador.update(cx, |n, _| {
         n.mails[0].header.key = "w1-1".into();
         n.mailbox = View::Drafts;
     });
-    let in_drafts = nimbra.read_with(cx, |n, _| {
+    let in_drafts = mirador.read_with(cx, |n, _| {
         assert!(!n.menu_state().source);
         n.message_menu(0)
             .into_iter()
@@ -2050,15 +2054,15 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         downloads: std::sync::Mutex::new(Vec::new()),
     });
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in_to(&mut app, "me@work.example", client.clone());
+    let (_one, mirador, cx) = signed_in_to(&mut app, "me@work.example", client.clone());
     open_the_top(cx);
 
     // The command palette lists both View source and Copy source while a message with a key is open.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.open_palette(palette::PaletteMode::Commands, cx)
     });
     cx.run_until_parked();
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         assert!(
             n.palette_rows
                 .iter()
@@ -2070,11 +2074,11 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
                 .any(|r| r.run == palette::PaletteRun::CopySource)
         );
     });
-    nimbra.update(cx, |n, cx| n.close_palette(cx));
+    mirador.update(cx, |n, cx| n.close_palette(cx));
     cx.run_until_parked();
 
-    toolbar(&nimbra, cx, Menu::Message(0));
-    choose(&nimbra, cx, Menu::Message(0), |n| {
+    toolbar(&mirador, cx, Menu::Message(0));
+    choose(&mirador, cx, Menu::Message(0), |n| {
         n.message_actions
             .iter()
             .position(|a| *a == MessageAction::ViewSource)
@@ -2085,7 +2089,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         *client.downloads.lock().unwrap(),
         vec![("w1-1".to_string(), mail::ORIGINAL.to_string())]
     );
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         assert!(n.modal_open());
         let source = n.raw_source.as_ref().expect("raw source modal open");
         assert_eq!(source.tab, raw_source::SourceTab::Full);
@@ -2102,7 +2106,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         );
     });
 
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.set_raw_source_tab(raw_source::SourceTab::Headers, cx);
         n.copy_raw_source(raw_source::SourceTab::Headers, cx);
     });
@@ -2113,7 +2117,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
         Some(expected_headers)
     );
 
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.copy_raw_source(raw_source::SourceTab::Full, cx);
     });
     assert_eq!(
@@ -2126,7 +2130,7 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
     // Escape closes the modal cleanly.
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         assert!(n.raw_source.is_none());
         assert!(!n.modal_open());
     });
@@ -2135,9 +2139,9 @@ fn view_source_downloads_original_toggles_headers_and_copies() {
 #[test]
 fn demo_mode_hides_view_source_in_message_menu() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = crate::app::app_tests::open(&mut app);
-    assert!(nimbra.read_with(cx, |n, _| n.is_demo()));
-    let has_view_source = nimbra.read_with(cx, |n, _| {
+    let (_one, mirador, cx) = crate::app::app_tests::open(&mut app);
+    assert!(mirador.read_with(cx, |n, _| n.is_demo()));
+    let has_view_source = mirador.read_with(cx, |n, _| {
         n.message_menu(0)
             .into_iter()
             .any(|(a, _, _)| a == MessageAction::ViewSource)
@@ -2154,36 +2158,36 @@ fn on_an_imap_account_with_tags_label_lists_its_tags_and_move_to_its_folders() {
         .unwrap()
         .push(mail::Label::new("f576f726b", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, ids, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     // Folders alone: a label would only move the mail, as Move to does.
-    assert!(nimbra.read_with(cx, |n, _| n.only_folders(&ids[0])));
+    assert!(mirador.read_with(cx, |n, _| n.only_folders(&ids[0])));
     fake.labels
         .lock()
         .unwrap()
         .push(mail::Label::tag("k74726176656c", "Travel"));
-    nimbra.update(cx, |n, cx| n.refresh_labels(true, cx));
+    mirador.update(cx, |n, cx| n.refresh_labels(true, cx));
     cx.run_until_parked();
-    assert!(!nimbra.read_with(cx, |n, _| n.only_folders(&ids[0])));
-    let names = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+    assert!(!mirador.read_with(cx, |n, _| n.only_folders(&ids[0])));
+    let names = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, _| {
             n.menu_labels
                 .iter()
                 .map(|l| l.name.clone())
                 .collect::<Vec<_>>()
         })
     };
-    pick(&nimbra, cx, &[0, 1]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
-    assert_eq!(names(&nimbra, cx), ["Travel"]);
+    pick(&mirador, cx, &[0, 1]);
+    let menu = toolbar(&mirador, cx, Menu::Labels);
+    assert_eq!(names(&mirador, cx), ["Travel"]);
     keys(menu, cx, "down enter");
     let tagged = ["relabel +[\"k74726176656c\"] -[]"];
     assert_eq!(asked_of(&fake, "w1"), tagged);
     assert_eq!(asked_of(&fake, "w2"), tagged);
     // Tagged, they stay in the inbox.
-    assert_eq!(rows(&nimbra, cx), ["w1", "w2"]);
+    assert_eq!(rows(&mirador, cx), ["w1", "w2"]);
     // Move to lists the folder.
-    toolbar(&nimbra, cx, Menu::MoveTo);
-    let targets = nimbra.read_with(cx, |n, _| n.move_targets.clone());
+    toolbar(&mirador, cx, Menu::MoveTo);
+    let targets = mirador.read_with(cx, |n, _| n.move_targets.clone());
     assert!(targets.contains(&MoveTarget::Label("f576f726b".into())));
 }
 
@@ -2197,28 +2201,28 @@ fn label_ticks_what_the_threads_have_and_a_pick_puts_on_or_takes_off_staying_ope
     fake.add(Fake::thread("t0", &["INBOX", "L1", "L2"], 2_000));
     fake.add(Fake::thread("t1", &["INBOX", "L1"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let ticks = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| n.label_ticks())
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let ticks = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, _| n.label_ticks())
     };
-    pick(&nimbra, cx, &[0, 1]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
-    assert_eq!(ticks(&nimbra, cx), [Tick::All, Tick::Some]);
+    pick(&mirador, cx, &[0, 1]);
+    let menu = toolbar(&mirador, cx, Menu::Labels);
+    assert_eq!(ticks(&mirador, cx), [Tick::All, Tick::Some]);
     // Family, on one of them: Return puts it on the other too, and the menu stays.
     keys(menu, cx, "down down enter");
-    assert!(menu_open(&nimbra, cx));
+    assert!(menu_open(&mirador, cx));
     assert_eq!(asked_of(&fake, "t1"), ["relabel +[\"L2\"] -[]"]);
-    assert_eq!(ticks(&nimbra, cx), [Tick::All, Tick::All]);
+    assert_eq!(ticks(&mirador, cx), [Tick::All, Tick::All]);
     // Clients, on both: Space (nothing searched) takes it off both.
     keys(menu, cx, "up space");
-    assert!(menu_open(&nimbra, cx));
-    assert_eq!(ticks(&nimbra, cx), [Tick::None, Tick::All]);
+    assert!(menu_open(&mirador, cx));
+    assert_eq!(ticks(&mirador, cx), [Tick::None, Tick::All]);
     for id in ["t0", "t1"] {
         assert_eq!(asked_of(&fake, id).last().unwrap(), "relabel +[] -[\"L1\"]");
     }
     // Esc closes it.
     keys(menu, cx, "escape");
-    assert!(!menu_open(&nimbra, cx));
+    assert!(!menu_open(&mirador, cx));
 }
 
 #[test]
@@ -2230,9 +2234,9 @@ fn a_label_ticked_and_unticked_leaves_its_count_its_mailbox_and_the_server_as_th
         .push(mail::Label::new("L1", "Clients"));
     fake.add(Fake::thread("t0", &["INBOX"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let state = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.update(cx, |n, _| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let state = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.update(cx, |n, _| {
             let mut listed = Vec::new();
             n.pending.apply(
                 View::Label(0),
@@ -2246,10 +2250,10 @@ fn a_label_ticked_and_unticked_leaves_its_count_its_mailbox_and_the_server_as_th
             (n.counts.get("L1").map_or(0, |c| c.0), listed.len())
         })
     };
-    assert_eq!(state(&nimbra, cx), (0, 0));
-    toolbar(&nimbra, cx, Menu::Labels);
+    assert_eq!(state(&mirador, cx), (0, 0));
+    toolbar(&mirador, cx, Menu::Labels);
     // On and off, over and over, before the server has answered any of them.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.counts.insert("L1".into(), (0, 0));
         // Unread again: opening it at launch marked it read.
         n.mails[0].unread = true;
@@ -2260,7 +2264,7 @@ fn a_label_ticked_and_unticked_leaves_its_count_its_mailbox_and_the_server_as_th
             assert_eq!(n.counts["L1"].0, 0);
         }
     });
-    assert_eq!(state(&nimbra, cx), (0, 0));
+    assert_eq!(state(&mirador, cx), (0, 0));
     cx.run_until_parked();
     assert_eq!(
         asked_of(&fake, "t0"),
@@ -2280,9 +2284,9 @@ fn label_opens_the_labels_that_hold_a_ticked_one() {
     ]);
     fake.add(Fake::thread("t0", &["INBOX", "L2"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    toolbar(&nimbra, cx, Menu::Labels);
-    let open = nimbra.read_with(cx, |n, cx| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    toolbar(&mirador, cx, Menu::Labels);
+    let open = mirador.read_with(cx, |n, cx| {
         let (popup, _, _) = n.menu_inline.as_ref().expect("drawn in the window");
         let picker = popup.read(cx).picker.as_ref().expect("a picker");
         let named = |item: &usize| n.menu_labels[*item].name.clone();
@@ -2302,8 +2306,8 @@ fn a_tick_is_all_of_them_and_a_dash_only_some() {
 }
 
 /// Types `name` in the open label sheet and presses Return.
-fn create_in_sheet(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str) {
-    let input = nimbra
+fn create_in_sheet(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, name: &str) {
+    let input = mirador
         .read_with(cx, |n, _| n.new_label.clone())
         .expect("the label sheet is open");
     cx.update(|_, cx| input.update(cx, |input, cx| input.set(name.into(), usize::MAX, cx)));
@@ -2318,13 +2322,13 @@ fn the_tags_sections_new_tag_is_made_as_a_tag_on_the_server() {
     fake.keeps_tags
         .store(true, std::sync::atomic::Ordering::SeqCst);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, cx| n.open_new_tag(cx));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    mirador.update(cx, |n, cx| n.open_new_tag(cx));
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.sheet_tag()));
-    create_in_sheet(&nimbra, cx, "Urgent");
+    assert!(mirador.read_with(cx, |n, _| n.sheet_tag()));
+    create_in_sheet(&mirador, cx, "Urgent");
     assert_eq!(*fake.tags_asked.lock().unwrap(), ["Urgent"]);
-    let listed = nimbra.read_with(cx, |n, _| {
+    let listed = mirador.read_with(cx, |n, _| {
         n.labels
             .iter()
             .any(|l| l.id == "k757267656e74" && l.name == "Urgent" && l.is_tag())
@@ -2342,18 +2346,18 @@ fn a_new_label_from_label_on_a_tag_account_is_a_tag_put_on_the_thread() {
         .unwrap()
         .push(mail::Label::new("f576f726b", "Work"));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    pick(&nimbra, cx, &[0]);
-    let menu = toolbar(&nimbra, cx, Menu::Labels);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    pick(&mirador, cx, &[0]);
+    let menu = toolbar(&mirador, cx, Menu::Labels);
     // No tags yet: Create new is its one row.
-    assert!(nimbra.read_with(cx, |n, _| n.menu_labels.is_empty()));
+    assert!(mirador.read_with(cx, |n, _| n.menu_labels.is_empty()));
     keys(menu, cx, "down enter");
-    assert!(nimbra.read_with(cx, |n, _| n.sheet_tag()));
+    assert!(mirador.read_with(cx, |n, _| n.sheet_tag()));
     // A folder of that name is not the tag.
-    create_in_sheet(&nimbra, cx, "Work");
+    create_in_sheet(&mirador, cx, "Work");
     assert_eq!(*fake.tags_asked.lock().unwrap(), ["Work"]);
     assert_eq!(asked_of(&fake, "w1"), ["relabel +[\"k776f726b\"] -[]"]);
-    assert_eq!(rows(&nimbra, cx), ["w1"]);
+    assert_eq!(rows(&mirador, cx), ["w1"]);
 }
 
 #[test]
@@ -2364,8 +2368,8 @@ fn picked_rows_share_what_they_drag_and_another_row_drags_itself() {
         fake.add(Fake::thread(&format!("t{n}"), &["INBOX"], now - n * 60_000));
     }
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    nimbra.update(cx, |n, _| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    mirador.update(cx, |n, _| {
         n.picked = [0, 1, 2].into_iter().collect();
         let picked = n.picked_threads();
         assert_eq!(picked.len(), 3);
@@ -2423,11 +2427,11 @@ fn a_nested_label_shows_its_own_colour_and_without_one_the_top_labels() {
     ]);
     fake.add(Fake::thread("t1", &["INBOX"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let at = |n: &Nimbra, name: &str| n.labels.iter().position(|l| l.name == name).unwrap();
+    let (_one, ids, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let at = |n: &Mirador, name: &str| n.labels.iter().position(|l| l.name == name).unwrap();
     // As the sidebar has them, under the account itself and under All inboxes.
-    let sidebar = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str| {
-        nimbra.read_with(cx, |n, _| {
+    let sidebar = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext, name: &str| {
+        mirador.read_with(cx, |n, _| {
             let t = n.theme().label_icons();
             let own = n.branch_tint(&t, &ids[0], at(n, name), at(n, "Orders"));
             let every = |name: &str| {
@@ -2439,10 +2443,10 @@ fn a_nested_label_shows_its_own_colour_and_without_one_the_top_labels() {
             own
         })
     };
-    let menu = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, menu: Menu, name: &str| {
-        toolbar(nimbra, cx, menu);
+    let menu = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext, menu: Menu, name: &str| {
+        toolbar(mirador, cx, menu);
         cx.update(|_, cx| {
-            let n = nimbra.read(cx);
+            let n = mirador.read(cx);
             let popup = match (&n.menu_window, &n.menu_inline) {
                 (Some(handle), _) => handle.read(cx).unwrap(),
                 (None, Some((view, ..))) => view.read(cx),
@@ -2452,15 +2456,15 @@ fn a_nested_label_shows_its_own_colour_and_without_one_the_top_labels() {
             item.expect("its row").2
         })
     };
-    let shown = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str| {
-        let tint = sidebar(nimbra, cx, name);
+    let shown = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext, name: &str| {
+        let tint = sidebar(mirador, cx, name);
         for each in [Menu::Labels, Menu::MoveTo] {
-            assert_eq!(menu(nimbra, cx, each, name), tint, "{name}");
+            assert_eq!(menu(mirador, cx, each, name), tint, "{name}");
         }
         tint
     };
-    let give = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str, color| {
-        nimbra.update(cx, |n, cx| {
+    let give = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext, id: &str, color| {
+        mirador.update(cx, |n, cx| {
             n.settings.set_label_color(&ids[0], id, color);
             cx.notify();
         });
@@ -2468,27 +2472,27 @@ fn a_nested_label_shows_its_own_colour_and_without_one_the_top_labels() {
     };
     let hex = |color: &str| crate::theme::hex_color(color).unwrap();
     let (blue, red) = ("#4a86e8", "#fb4c2f");
-    nimbra.update(cx, |n, _| n.merge_every_labels());
-    pick(&nimbra, cx, &[0]);
+    mirador.update(cx, |n, _| n.merge_every_labels());
+    pick(&mirador, cx, &[0]);
 
     // None given: the whole branch in its top's tint.
-    let top = shown(&nimbra, cx, "Orders");
+    let top = shown(&mirador, cx, "Orders");
     for name in ["Orders/Returned", "Orders/Shipped", "Orders/Shipped/2026"] {
-        assert_eq!(shown(&nimbra, cx, name), top, "{name}");
+        assert_eq!(shown(&mirador, cx, name), top, "{name}");
     }
     // Given to one inside: that one's alone.
-    give(&nimbra, cx, "L4", Some(red));
-    assert_eq!(shown(&nimbra, cx, "Orders/Shipped"), hex(red));
+    give(&mirador, cx, "L4", Some(red));
+    assert_eq!(shown(&mirador, cx, "Orders/Shipped"), hex(red));
     for name in ["Orders", "Orders/Returned", "Orders/Shipped/2026"] {
-        assert_eq!(shown(&nimbra, cx, name), top, "{name}");
+        assert_eq!(shown(&mirador, cx, name), top, "{name}");
     }
     // Then to the top too: those with none take it, the one with its own keeps it.
-    give(&nimbra, cx, "L2", Some(blue));
-    assert_eq!(shown(&nimbra, cx, "Orders/Shipped"), hex(red));
+    give(&mirador, cx, "L2", Some(blue));
+    assert_eq!(shown(&mirador, cx, "Orders/Shipped"), hex(red));
     for name in ["Orders", "Orders/Returned", "Orders/Shipped/2026"] {
-        assert_eq!(shown(&nimbra, cx, name), hex(blue), "{name}");
+        assert_eq!(shown(&mirador, cx, name), hex(blue), "{name}");
     }
     // Back to Automatic, it is in its top's again.
-    give(&nimbra, cx, "L4", None);
-    assert_eq!(shown(&nimbra, cx, "Orders/Shipped"), hex(blue));
+    give(&mirador, cx, "L4", None);
+    assert_eq!(shown(&mirador, cx, "Orders/Shipped"), hex(blue));
 }

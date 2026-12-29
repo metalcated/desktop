@@ -25,7 +25,7 @@ pub(super) enum LabelAccounts {
     One(String),
 }
 
-/// What a "/" in the name typed in the label sheet does (`Nimbra::slash_typed`): a label's
+/// What a "/" in the name typed in the label sheet does (`Mirador::slash_typed`): a label's
 /// name is its path, on every kind of account.
 #[derive(Clone, PartialEq, Debug)]
 pub(super) enum Slash {
@@ -50,7 +50,7 @@ pub(super) enum MoveTarget {
     Spam,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Changes the label list, keeping the open label mailbox pointing at the same label.
     fn change_labels(
         &mut self,
@@ -63,7 +63,7 @@ impl Nimbra {
             _ => None,
         };
         change(&mut self.labels);
-        nimbra_core::listing::sort_labels(&mut self.labels);
+        mirador_core::listing::sort_labels(&mut self.labels);
         // A list being fetched now may be from before this change (`refresh_labels`).
         self.labels_asked = None;
         // Label mailboxes in memory are kept by position, which may have moved.
@@ -228,7 +228,7 @@ impl Nimbra {
                     .background_executor()
                     .spawn(async move {
                         if source == AliasSource::Jmap {
-                            nimbra_core::quota::background(|| client.send_as())
+                            mirador_core::quota::background(|| client.send_as())
                         } else {
                             client.send_as()
                         }
@@ -261,7 +261,7 @@ impl Nimbra {
     /// engine moves the labels inside it along, on every kind of account; each account's
     /// labels are listed again after, as those inside are renamed (and an IMAP folder's id
     /// is its name). Folds in the sidebar go with them, and so do each account's filters
-    /// (`nimbra_core::filters::follow`). Dropped there (`dropped`), Undo is
+    /// (`mirador_core::filters::follow`). Dropped there (`dropped`), Undo is
     /// offered once it is done.
     pub(super) fn edit_label(
         &mut self,
@@ -309,10 +309,10 @@ impl Nimbra {
                                 .and_then(|()| client.labels());
                             if let (Some((store, before)), Ok(after)) = (filters, &listed)
                                 && let Some(label) = before.iter().find(|l| l.id == id)
-                                && nimbra_core::filters::follow(&store, &before, after, label, &to)
+                                && mirador_core::filters::follow(&store, &before, after, label, &to)
                                     .is_err()
                             {
-                                eprintln!("nimbra: the filters could not follow a renamed label");
+                                eprintln!("mirador: the filters could not follow a renamed label");
                             }
                             let keeps = client.keeps_label_colors();
                             (account, listed, keeps)
@@ -560,7 +560,7 @@ impl Nimbra {
     /// Asks before deleting a label of every account's: from which accounts, all picked.
     pub(super) fn ask_delete_every_label(
         &mut self,
-        label: nimbra_core::listing::NamedLabel,
+        label: mirador_core::listing::NamedLabel,
         cx: &mut Context<Self>,
     ) {
         let accounts = label
@@ -1361,7 +1361,7 @@ impl Nimbra {
     /// label is named INBOX itself (inside that one is its own menu's).
     pub(super) fn inbox_parent(&self, account: &str) -> Option<String> {
         let labels = self.labels_of(account);
-        if let Some(holder) = nimbra_core::listing::inbox_holder(labels) {
+        if let Some(holder) = mirador_core::listing::inbox_holder(labels) {
             return Some(holder.to_string());
         }
         let own = labels.iter().filter(|l| l.shared.is_none() && !l.is_tag());
@@ -1570,7 +1570,7 @@ impl Nimbra {
             .cloned()
             .collect();
         if let Some(existing) =
-            nimbra_core::listing::label_named(&known, &name).map(|found| found.id.clone())
+            mirador_core::listing::label_named(&known, &name).map(|found| found.id.clone())
         {
             self.close_new_label(cx);
             let meant = self.label_for.clone();
@@ -1671,7 +1671,7 @@ impl Nimbra {
     }
 
     /// Puts slashes that only look the same in the sheet's name in place of those typed
-    /// (`nimbra_core::listing::look_alike_slash`), so it is one name; the keys are back in it.
+    /// (`mirador_core::listing::look_alike_slash`), so it is one name; the keys are back in it.
     pub(super) fn keep_slash(&mut self, cx: &mut Context<Self>) {
         let Some(input) = self.new_label.clone() else {
             return;
@@ -1679,7 +1679,7 @@ impl Nimbra {
         input.update(cx, |input, cx| {
             let typed = input.text();
             let own = typed.trim().trim_matches('/').trim();
-            let name = nimbra_core::listing::look_alike_slash(own);
+            let name = mirador_core::listing::look_alike_slash(own);
             input.set(name, usize::MAX, cx);
         });
         self.pending_focus = Some(input.read(cx).focus_handle(cx));
@@ -1693,7 +1693,7 @@ impl Nimbra {
         let folders = self.sheet_folders();
         let typed = self.new_label.as_ref()?.read(cx).text();
         let own = typed.trim().trim_matches('/').trim();
-        let look_alike = short(&nimbra_core::listing::look_alike_slash(own), 40);
+        let look_alike = short(&mirador_core::listing::look_alike_slash(own), 40);
         let (says, color) = match &slash {
             Slash::Itself if folders => (t!("labels-slash-folder"), t.error),
             Slash::Itself => (t!("labels-slash-label"), t.error),
@@ -2009,7 +2009,7 @@ impl Nimbra {
         let asked: Vec<(String, String, Arc<mail::Client>)> = self
             .settings
             .space_accounts()
-            .filter(|a| nimbra_core::listing::label_named(self.labels_of(&a.id), &name).is_none())
+            .filter(|a| mirador_core::listing::label_named(self.labels_of(&a.id), &name).is_none())
             .filter_map(|a| Some((a.id.clone(), a.email.clone(), self.client_for(Some(&a.id))?)))
             .collect();
         if asked.is_empty() {
@@ -2237,7 +2237,7 @@ impl Nimbra {
         let holder = self.sheet_inbox();
         let holder = holder.as_deref();
         let is_inbox = |name: &str| holder.is_some_and(|h| h.eq_ignore_ascii_case(name));
-        // On Proton Mail Bridge, each one is in its Folders or its Labels: by Nimbra's
+        // On Proton Mail Bridge, each one is in its Folders or its Labels: by Mirador's
         // names for them, with no label at the top to pick.
         let proton = self.sheet_on_proton();
         let picked_shown = picked.as_deref().map(|name| {
@@ -2482,7 +2482,7 @@ impl Nimbra {
             cx.notify();
             return;
         }
-        self.remove_targets(nimbra_core::listing::to_inbox(self.mailbox), cx);
+        self.remove_targets(mirador_core::listing::to_inbox(self.mailbox), cx);
     }
 
     /// The Blocked label a move of row `index` to the inbox must take off too, or it would
@@ -2707,7 +2707,7 @@ impl Nimbra {
             .spawn(async move {
                 let _working = working;
                 if crate::blocking::set(&store, &address, true).is_err() {
-                    eprintln!("nimbra: could not save the blocked senders");
+                    eprintln!("mirador: could not save the blocked senders");
                 }
             })
             .detach();
@@ -2837,7 +2837,7 @@ impl Nimbra {
     }
 
     /// Moves the open thread to Blocked, in its own account (`move_selected` knows only the
-    /// shown account's labels). Its Undo also unblocks the sender (`Nimbra::undo_block`);
+    /// shown account's labels). Its Undo also unblocks the sender (`Mirador::undo_block`);
     /// out of the inbox nothing leaves the list, so nothing to undo.
     fn block_moved(&mut self, label: String, name: &str, cx: &mut Context<Self>) {
         let leaves = inbox_like(self.mailbox);
@@ -2991,13 +2991,13 @@ impl Nimbra {
             .spawn(async move {
                 let _working = working;
                 if crate::blocking::set(&store, &address, false).is_err() {
-                    eprintln!("nimbra: could not save the blocked senders");
+                    eprintln!("mirador: could not save the blocked senders");
                 }
             })
             .detach();
     }
 
-    /// Moves what blocked senders left in an account's inbox (while Nimbra was closed),
+    /// Moves what blocked senders left in an account's inbox (while Mirador was closed),
     /// learning the senders already in its Blocked label the first time, then lets its
     /// filters catch up on that mail (`filters::sweep`).
     pub(super) fn sweep_blocked(&mut self, account: String, cx: &mut Context<Self>) {
@@ -3015,7 +3015,7 @@ impl Nimbra {
                     let _working = working;
                     // Blocked senders first: filters see what they left.
                     crate::blocking::sweep(&*client, &store)
-                        + nimbra_core::filters::sweep(&*client, &store)
+                        + mirador_core::filters::sweep(&*client, &store)
                 })
                 .await;
             this.update(cx, |this, cx| this.read_screeners(cx)).ok();
@@ -3250,7 +3250,7 @@ pub(super) fn moved_pill(name: &str, n: usize) -> SharedString {
     }
 }
 
-/// Putting this label on a thread, as it waits for the server (`Nimbra::going_out`).
+/// Putting this label on a thread, as it waits for the server (`Mirador::going_out`).
 fn adding(label_id: &str) -> outbox::Action {
     outbox::Action::Relabel {
         add: vec![label_id.to_string()],
@@ -3365,7 +3365,7 @@ pub(super) fn moved_to_as_built_in(label: &mail::Label) -> bool {
 }
 
 /// Whether the Labels and Move to menus offer a new label for mail whose labels in reach
-/// are `labels` (`Nimbra::target_labels`): not for a shared mailbox's mail, as a new label
+/// are `labels` (`Mirador::target_labels`): not for a shared mailbox's mail, as a new label
 /// is the account's own, out of its reach.
 pub(super) fn offers_new_label(labels: &[mail::Label]) -> bool {
     !labels.iter().any(|label| label.shared.is_some())
@@ -3375,7 +3375,7 @@ pub(super) fn one_account() -> SharedString {
     t!("labels-one-account")
 }
 
-use nimbra_core::listing::{label_order, same_labels};
+use mirador_core::listing::{label_order, same_labels};
 
 /// The label a label is inside, as the sidebar's tree has it (the nearest of `names` its
 /// name starts with, then "/"), and its own part of the name; none and the whole name at
@@ -3423,7 +3423,7 @@ pub(super) fn in_proton(name: &str) -> Option<(keyboard::Proton, &str)> {
         .or_else(|| keyboard::Proton::part(name))
 }
 
-/// Proton Mail Bridge's Folders or Labels, by the name Nimbra gives it.
+/// Proton Mail Bridge's Folders or Labels, by the name Mirador gives it.
 pub(super) fn proton_shown(place: keyboard::Proton) -> String {
     match place {
         keyboard::Proton::Folders => t!("labels-proton-folders"),
@@ -3452,7 +3452,7 @@ pub(super) fn bridge_nest_ok(whole: &str, editing: Option<&str>) -> bool {
 /// and its own part of the name. Not `editing` itself, nor the labels inside it. When
 /// labels are kept inside the inbox, the inbox comes first, named `inbox`, with them
 /// under it: a label can go inside it too. With none there yet, it does when `offered`: how
-/// the path of a label inside it starts (`Nimbra::sheet_inbox`).
+/// the path of a label inside it starts (`Mirador::sheet_inbox`).
 fn nest_choices(
     labels: &[mail::Label],
     editing: Option<&str>,
@@ -3595,7 +3595,7 @@ pub(super) fn pick_rows<'a>(
 }
 
 /// `text` as the pickers' search compares it: trimmed, lowercase, without accents
-/// ("Français" is found by "francais"), a look-alike slash as "/" (`Nimbra::keep_slash`).
+/// ("Français" is found by "francais"), a look-alike slash as "/" (`Mirador::keep_slash`).
 pub(super) fn search_fold(text: &str) -> String {
     use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
     text.trim()
@@ -3618,7 +3618,7 @@ pub(super) fn renamed_path(name: &str, old: &str, new: &str) -> Option<String> {
     }
 }
 
-/// `Nimbra::needs_listing_labels`: no labels known, and for a JMAP account (`kind`) none
+/// `Mirador::needs_listing_labels`: no labels known, and for a JMAP account (`kind`) none
 /// asked for this session (`asked`).
 fn listing_wants_labels(none_known: bool, kind: Option<AccountKind>, asked: bool) -> bool {
     none_known && (kind != Some(AccountKind::Jmap) || !asked)
@@ -3675,7 +3675,7 @@ mod listing_labels_tests {
 #[cfg(test)]
 mod blocked_tests {
     use super::*;
-    use nimbra_core::testing::Fake;
+    use mirador_core::testing::Fake;
 
     fn labels(names: &[&str]) -> Vec<mail::Label> {
         names
@@ -4110,40 +4110,40 @@ mod moved_folder_tests {
     #[test]
     fn a_moved_folder_keeps_its_place_and_those_inside_it_go_along() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = app_tests::open(&mut app);
+        let (_one, mirador, cx) = app_tests::open(&mut app);
         // As IMAP has them: a folder's id is its name.
         let folder = |name: &str| mail::Label::new(format!("folder:{name}"), name);
-        nimbra.update(cx, |nimbra, cx| {
-            let account = nimbra.account_id.clone();
+        mirador.update(cx, |mirador, cx| {
+            let account = mirador.account_id.clone();
             let key = format!("labels:{account}");
-            nimbra.labels = ["Bank", "Bank/2026", "Tech"].map(folder).to_vec();
+            mirador.labels = ["Bank", "Bank/2026", "Tech"].map(folder).to_vec();
             let order = ["folder:Tech", "folder:Bank/2026", "folder:Bank"];
             let order = order.map(String::from).to_vec();
-            nimbra
+            mirador
                 .settings
                 .sidebar_order
                 .insert(key.clone(), order.clone());
             let every = vec!["tech".into(), "bank".into(), "bank/2026".into()];
-            nimbra
+            mirador
                 .settings
                 .sidebar_order
                 .insert("labels:every".into(), every);
 
             let listed = ["Tech", "Tech/Bank", "Tech/Bank/2026"].map(folder).to_vec();
-            nimbra.put_listed_labels(&account, listed, "Bank", "Tech/Bank", cx);
+            mirador.put_listed_labels(&account, listed, "Bank", "Tech/Bank", cx);
             assert_eq!(
-                nimbra.settings.sidebar_order[&key],
+                mirador.settings.sidebar_order[&key],
                 ["folder:Tech", "folder:Tech/Bank/2026", "folder:Tech/Bank"]
             );
             assert_eq!(
-                nimbra.settings.sidebar_order["labels:every"],
+                mirador.settings.sidebar_order["labels:every"],
                 ["tech", "tech/bank", "tech/bank/2026"]
             );
 
             // And back, as Undo has it.
             let listed = ["Bank", "Bank/2026", "Tech"].map(folder).to_vec();
-            nimbra.put_listed_labels(&account, listed, "Tech/Bank", "Bank", cx);
-            assert_eq!(nimbra.settings.sidebar_order[&key], order);
+            mirador.put_listed_labels(&account, listed, "Tech/Bank", "Bank", cx);
+            assert_eq!(mirador.settings.sidebar_order[&key], order);
         });
     }
 }
@@ -4209,7 +4209,7 @@ impl SheetStops {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// The sheet's places, in Tab order, as it shows them now.
     fn sheet_order(&self, cx: &App) -> Vec<SheetStop> {
         [
@@ -4283,7 +4283,7 @@ impl Nimbra {
             SheetStop::Color => {
                 let colors: Vec<Option<&str>> = std::iter::once(None)
                     .chain(
-                        nimbra_core::label_colors::PALETTE
+                        mirador_core::label_colors::PALETTE
                             .iter()
                             .map(|(_, c)| Some(*c)),
                     )

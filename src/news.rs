@@ -8,7 +8,7 @@
 //! appears by itself again, whatever the answer. Settings › About opens it at any time.
 //!
 //! Nothing is sent unless someone says yes: then the address they chose, and only that,
-//! goes to nimbra.me, which adds it to the newsletter list (the website's
+//! goes to github.com/metalcated/mirador-desktop, which adds it to the newsletter list (the website's
 //! `app/api/subscribe`). Test copies and screenshots (`window_frame::kept`) never count a
 //! launch, so they never ask by themselves.
 
@@ -77,7 +77,7 @@ pub fn save(prefs: NewsPrefs) {
             .map_err(std::io::Error::other)
             .and_then(|json| crate::folders::write_whole(&path, &json));
         if written.is_err() {
-            eprintln!("nimbra: could not save the newsletter question's state");
+            eprintln!("mirador: could not save the newsletter question's state");
         }
     });
 }
@@ -112,15 +112,15 @@ pub fn valid(email: &str) -> bool {
 pub enum Failure {
     /// The address was refused as not one.
     Refused,
-    /// nimbra.me could not be reached, or could not take it right now.
+    /// github.com/metalcated/mirador-desktop could not be reached, or could not take it right now.
     Unreachable,
 }
 
-/// Where the address goes. A debug build may send it elsewhere (`NIMBRA_NEWS_URL`, such as
-/// the website running on this computer); a release build only ever sends it to nimbra.me.
+/// Where the address goes. A debug build may send it elsewhere (`MIRADOR_NEWS_URL`, such as
+/// the website running on this computer); a release build only ever sends it to github.com/metalcated/mirador-desktop.
 fn endpoint() -> String {
     if cfg!(debug_assertions)
-        && let Some(url) = std::env::var("NIMBRA_NEWS_URL")
+        && let Some(url) = std::env::var("MIRADOR_NEWS_URL")
             .ok()
             .filter(|u| !u.trim().is_empty())
     {

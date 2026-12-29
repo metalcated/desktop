@@ -376,7 +376,7 @@ impl Pager {
     }
 
     /// Holds the pages at `position`, as fingers resting mid-swipe would (screenshots of
-    /// a swipe, `NIMBRA_SCREEN=space-swipe`).
+    /// a swipe, `MIRADOR_SCREEN=space-swipe`).
     pub fn hold(&mut self, position: f32, home: usize) {
         self.settle = None;
         self.slide = None;
@@ -390,7 +390,7 @@ impl Pager {
     }
 
     /// Holds a switch's slide from the Space at place `from` to the one at `to`, `fraction`
-    /// of the way (screenshots of a slide, `NIMBRA_SCREEN=space-slide`).
+    /// of the way (screenshots of a slide, `MIRADOR_SCREEN=space-slide`).
     pub fn hold_slide(&mut self, from: usize, to: usize, fraction: f32, now: Instant) {
         let toward = if to > from { 1.0 } else { -1.0 };
         let shown = (1.0 - fraction.clamp(0.0, 1.0)) * toward;

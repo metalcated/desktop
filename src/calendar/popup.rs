@@ -8,7 +8,7 @@ use gpui::{
     AnyElement, Context, Entity, FocusHandle, Focusable as _, MouseButton, Pixels, Point,
     ScrollHandle, SharedString, Window, div,
 };
-use nimbra_calendar::jiff::civil::Date;
+use mirador_calendar::jiff::civil::Date;
 
 use super::pane::Pane;
 use crate::a11y::Accessible as _;

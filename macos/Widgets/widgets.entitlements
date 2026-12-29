@@ -7,7 +7,7 @@
   <key>com.apple.security.app-sandbox</key><true/>
   <key>com.apple.security.temporary-exception.sbpl</key>
   <array>
-    <string>(allow network-outbound (home-literal "/Library/Application Support/Nimbra/widget.sock"))</string>
+    <string>(allow network-outbound (home-literal "/Library/Application Support/Mirador/widget.sock"))</string>
   </array>
 </dict>
 </plist>

@@ -22,7 +22,7 @@ const GAP: f32 = 4.;
 
 /// The list's window.
 pub(super) struct SuggestPopup {
-    owner: WeakEntity<Nimbra>,
+    owner: WeakEntity<Mirador>,
     /// The window the composer is in, to give the keyboard back to after a click.
     composer_window: AnyWindowHandle,
     people: Vec<mail::Person>,
@@ -56,7 +56,7 @@ pub(super) fn anchor_at(window: &Window, origin: gpui::Point<gpui::Pixels>) -> O
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Puts the suggestions where the field's anchor was drawn: `at` is the anchor's top
     /// left as `anchor_at` gives it. Opens the window, or updates and
     /// moves it; closes it when there is nothing to suggest any more.
@@ -165,7 +165,8 @@ impl Nimbra {
                     // leaves no list floating over it. A press on the list itself can take
                     // the window's focus for a moment, so not while a button is down.
                     // Screenshots of it are taken from a window that is not in front.
-                    let pinned = std::env::var("NIMBRA_SCREEN").as_deref() == Ok("compose-suggest");
+                    let pinned =
+                        std::env::var("MIRADOR_SCREEN").as_deref() == Ok("compose-suggest");
                     cx.spawn_in(window, async move |this, cx| {
                         loop {
                             cx.background_executor()

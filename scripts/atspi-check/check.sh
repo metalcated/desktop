@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Runs Nimbra's demo build in a private, headless session with its own AT-SPI bus, and reads
+# Runs Mirador's demo build in a private, headless session with its own AT-SPI bus, and reads
 # its accessibility tree there the way Orca does. Nothing reaches the real desktop: its own
 # HOME and XDG folders, D-Bus session, AT-SPI bus and headless sway, started as systemd user
 # units and stopped by unit. See README.md.
 #
 #   scripts/atspi-check/check.sh start           the session (D-Bus, AT-SPI, sway, a keyboard)
-#   scripts/atspi-check/check.sh app [args]      the demo app in it (NIMBRA_DEMO=1)
+#   scripts/atspi-check/check.sh app [args]      the demo app in it (MIRADOR_DEMO=1)
 #   scripts/atspi-check/check.sh probe <cmd>     probe.py in it (dump, find, act, watch...)
 #   scripts/atspi-check/check.sh keys <wtype>    keys to the private compositor only
 #   scripts/atspi-check/check.sh shot [file]     a screenshot of it
 #   scripts/atspi-check/check.sh stop            stop it all
 #   scripts/atspi-check/check.sh status
 #
-# ATSPI_CHECK_RUN     the run folder (default ~/.cache/nimbra-atspi-check)
-# ATSPI_CHECK_UNIT    the units' prefix (default nimbra-atspi-check)
-# NIMBRA_BIN          the build to run (default $CARGO_TARGET_DIR or target, /debug/nimbra)
+# ATSPI_CHECK_RUN     the run folder (default ~/.cache/mirador-atspi-check)
+# ATSPI_CHECK_UNIT    the units' prefix (default mirador-atspi-check)
+# MIRADOR_BIN          the build to run (default $CARGO_TARGET_DIR or target, /debug/mirador)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
-run="${ATSPI_CHECK_RUN:-${XDG_CACHE_HOME:-$HOME/.cache}/nimbra-atspi-check}"
-unit="${ATSPI_CHECK_UNIT:-nimbra-atspi-check}"
-bin="${NIMBRA_BIN:-${CARGO_TARGET_DIR:-$repo/target}/debug/nimbra}"
+run="${ATSPI_CHECK_RUN:-${XDG_CACHE_HOME:-$HOME/.cache}/mirador-atspi-check}"
+unit="${ATSPI_CHECK_UNIT:-mirador-atspi-check}"
+bin="${MIRADOR_BIN:-${CARGO_TARGET_DIR:-$repo/target}/debug/mirador}"
 units=(app kbd session)
 
 # The private session's environment. Only ever this: never the desktop's bus or display.
@@ -29,7 +29,7 @@ private_env() {
   export HOME="$run/home" XDG_CONFIG_HOME="$run/config" XDG_DATA_HOME="$run/data" \
     XDG_CACHE_HOME="$run/cache" XDG_STATE_HOME="$run/state" XDG_RUNTIME_DIR="$run/run"
   export DBUS_SESSION_BUS_ADDRESS="unix:path=$run/run/bus" SWAYSOCK="$run/run/sway-ipc.sock"
-  export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1 NIMBRA_DEMO=1
+  export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1 MIRADOR_DEMO=1
   unset DISPLAY AT_SPI_BUS_ADDRESS XMODIFIERS GTK_IM_MODULE QT_IM_MODULE WAYLAND_DISPLAY
   # The compositor picks its socket's name (wayland-0, wayland-1...): the one in our folder.
   local socket
@@ -90,8 +90,8 @@ case "${1:-}" in
     shift
     [ -x "$bin" ] || { echo "atspi-check: no build at $bin (cargo build)" >&2; exit 1; }
     systemd-run --user -q --unit="$unit-app" -p KillMode=control-group -E RUST_BACKTRACE=1 \
-      -E ATSPI_CHECK_RUN="$run" -p StandardOutput="file:$run/nimbra.log" \
-      -p StandardError="file:$run/nimbra.log" "$here/check.sh" _app "$bin" "$@" ;;
+      -E ATSPI_CHECK_RUN="$run" -p StandardOutput="file:$run/mirador.log" \
+      -p StandardError="file:$run/mirador.log" "$here/check.sh" _app "$bin" "$@" ;;
   _app)
     shift
     private_env

@@ -13,11 +13,11 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use nimbra_core::listing::{Earlier, Row};
-use nimbra_core::mail::{self, View};
-use nimbra_core::mailstore::MailStore;
-use nimbra_core::query::Query;
-use nimbra_core::rich::{self, Block, Kind};
+use mirador_core::listing::{Earlier, Row};
+use mirador_core::mail::{self, View};
+use mirador_core::mailstore::MailStore;
+use mirador_core::query::Query;
+use mirador_core::rich::{self, Block, Kind};
 
 use crate::mcp::text;
 
@@ -58,7 +58,7 @@ pub struct Source {
     pub own: Vec<String>,
     /// Who the email is for.
     pub to: Vec<String>,
-    /// The user's signatures, as HTML: Nimbra adds them, so they are not part of how the
+    /// The user's signatures, as HTML: Mirador adds them, so they are not part of how the
     /// user writes.
     pub signatures: Vec<String>,
 }
@@ -264,7 +264,7 @@ fn ends_with(lines: &[&str], ending: &str) -> Option<usize> {
 }
 
 /// The emails without the last paragraph several of them share, when it is a signature
-/// Nimbra doesn't know (from another mail app): it has a number, an address or the name of
+/// Mirador doesn't know (from another mail app): it has a number, an address or the name of
 /// a phone. A name or "Kind regards," stays: that is how they end an email.
 fn without_footers(mut sent: Vec<Sent>) -> Vec<Sent> {
     let last = |text: &str| text.rsplit("\n\n").next().unwrap_or_default().to_string();
@@ -517,13 +517,13 @@ fn parts(text: &str) -> Parts {
 /// `client`'s account, listed in Sent, or only in All Mail as before Sent was ever opened.
 #[cfg(test)]
 pub(crate) fn keep_sent(
-    client: &Arc<nimbra_core::testing::Fake>,
+    client: &Arc<mirador_core::testing::Fake>,
     db: &MailStore,
     listed_in: View,
     emails: &[(&str, &str)],
 ) {
-    use nimbra_core::mail::{Client, Person};
-    use nimbra_core::testing::Fake;
+    use mirador_core::mail::{Client, Person};
+    use mirador_core::testing::Fake;
     let provider: Arc<Client> = client.clone();
     for (i, _) in emails.iter().enumerate() {
         let at = chrono::Utc::now().timestamp_millis() - i as i64 * 60_000;
@@ -531,7 +531,7 @@ pub(crate) fn keep_sent(
         row.sender_address = client.email.clone();
         client.add(row);
     }
-    nimbra_core::mailstore::page(&*provider, db, listed_in, None, None, 50).expect("the list");
+    mirador_core::mailstore::page(&*provider, db, listed_in, None, None, 50).expect("the list");
     for (i, (to, text)) in emails.iter().enumerate() {
         let id = format!("sent{i}");
         let mut messages = provider.thread(&id).expect("the thread");
@@ -550,9 +550,9 @@ pub(crate) fn keep_sent(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nimbra_core::listing::Header;
-    use nimbra_core::mail::Person;
-    use nimbra_core::testing::Fake;
+    use mirador_core::listing::Header;
+    use mirador_core::mail::Person;
+    use mirador_core::testing::Fake;
 
     #[test]
     fn sent_mail_is_read_from_the_kept_mail_even_before_sent_was_opened() {
@@ -651,9 +651,9 @@ mod tests {
         let mut draft = sent(4, "un brouillon jamais envoyé");
         draft.header.draft = true;
         let mut encrypted = sent(5, "un secret bien gardé");
-        encrypted.header.security.encryption = nimbra_core::smime::Encryption::Decrypted;
+        encrypted.header.security.encryption = mirador_core::smime::Encryption::Decrypted;
         let mut deleted = sent(6, "un message supprimé");
-        deleted.header.bin = Some(nimbra_core::mail::Bin::Trash);
+        deleted.header.bin = Some(mirador_core::mail::Bin::Trash);
         rows.extend([draft, encrypted, deleted]);
         let voice = source(rows, "a@example.com").read("", "").unwrap();
         assert_eq!(

@@ -1,8 +1,8 @@
 //! Where events go on the calendar's grids, worked out apart from how they are drawn.
 
-use nimbra_calendar::jiff::civil::{Date, Weekday};
-use nimbra_calendar::jiff::{ToSpan as _, tz::TimeZone};
-use nimbra_calendar::object::Occurrence;
+use mirador_calendar::jiff::civil::{Date, Weekday};
+use mirador_calendar::jiff::{ToSpan as _, tz::TimeZone};
+use mirador_calendar::object::Occurrence;
 
 pub const DAY: i32 = 24 * 60;
 /// An event shorter than this is drawn as if it took this long, so its title shows.
@@ -61,7 +61,7 @@ pub fn minutes_on(at: &Occurrence, day: Date, here: &TimeZone) -> Option<(i32, i
     if day < first || day > last {
         return None;
     }
-    let minute = |time: nimbra_calendar::jiff::Timestamp| {
+    let minute = |time: mirador_calendar::jiff::Timestamp| {
         let time = time.to_zoned(here.clone()).time();
         i32::from(time.hour()) * 60 + i32::from(time.minute())
     };
@@ -164,8 +164,8 @@ pub fn lanes(spans: &[(usize, usize)]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nimbra_calendar::jiff::civil::date;
-    use nimbra_calendar::object::Object;
+    use mirador_calendar::jiff::civil::date;
+    use mirador_calendar::object::Object;
 
     fn at(ics: &str) -> Occurrence {
         let ics = format!(

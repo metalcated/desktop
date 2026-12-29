@@ -22,7 +22,7 @@ use crate::time::{When, Zone, Zones, describe, moment};
 /// The most occurrences of one event given for a range: an event every minute is not one
 /// anybody reads.
 const MOST: usize = 2000;
-const PRODUCT: &str = "-//Nimbra//Calendar//EN";
+const PRODUCT: &str = "-//Mirador//Calendar//EN";
 
 #[derive(Clone, Debug)]
 pub struct Object {

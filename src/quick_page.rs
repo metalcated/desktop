@@ -302,7 +302,7 @@ impl SettingsWindow {
         cx.notify();
     }
 
-    /// NIMBRA_SCREEN=settings-quick-actions-edit: the page of the sample's first one, once
+    /// MIRADOR_SCREEN=settings-quick-actions-edit: the page of the sample's first one, once
     /// the window shows its section, which closes a page under it.
     pub(super) fn show_quick_sample(&mut self, cx: &mut Context<Self>) {
         let window = cx.weak_entity();
@@ -935,7 +935,7 @@ impl SettingsWindow {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Every account's folders and tags a quick action can name, each name once.
     pub(super) fn quick_choices(&self) -> Places {
         if self.is_demo() {

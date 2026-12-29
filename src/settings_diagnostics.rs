@@ -1,4 +1,4 @@
-//! Settings › Diagnostics: the report of how Nimbra is doing (`super::super::diagnostics`)
+//! Settings › Diagnostics: the report of how Mirador is doing (`super::super::diagnostics`)
 //! as a page. A card with the versions and the mailbox shown, the log's last lines under
 //! a title that folds them away, each account by its kind and how far its mail has come
 //! down (folded at first), and the buttons that send or copy the report. All of it is drawn from the same
@@ -658,7 +658,7 @@ fn diagnostics_summary(t: &Theme, facts: &Facts) -> AnyElement {
     });
     let facts_shown: [(SharedString, &str, AnyElement); 4] = [
         (
-            "Nimbra".into(),
+            "Mirador".into(),
             "",
             fact_value(t, facts.version.clone()).into_any_element(),
         ),
@@ -692,7 +692,7 @@ fn diagnostics_summary(t: &Theme, facts: &Facts) -> AnyElement {
                     .child(value),
             );
             // For a screen reader, an item of the card's list: the fact's name, and its
-            // value as the description ("Nimbra", "0.1.81").
+            // value as the description ("Mirador", "0.1.81").
             match &said {
                 Some(said) => div()
                     .id(("diagnostics-fact", i))
@@ -748,8 +748,8 @@ fn kind_name(kind: AccountKind) -> &'static str {
 }
 
 /// Why an account's fill last stopped, in the words of the sidebar's download note.
-fn stalled_words(stalled: nimbra_core::mailstore::Stalled) -> SharedString {
-    use nimbra_core::mailstore::Stalled;
+fn stalled_words(stalled: mirador_core::mailstore::Stalled) -> SharedString {
+    use mirador_core::mailstore::Stalled;
     match stalled {
         Stalled::Offline => t!("app-kept-paused-offline"),
         Stalled::SignedOut => t!("app-kept-paused-signed-out"),

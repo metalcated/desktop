@@ -3,13 +3,13 @@
 
 # The undo pill while a sent message can still be taken back.
 sending-sending = Enviando…
-sending-recovery-incomplete = Nimbra no pudo revisar todos los mensajes en espera. Mira Enviados y Borradores antes de volver a enviar.
+sending-recovery-incomplete = Mirador no pudo revisar todos los mensajes en espera. Mira Enviados y Borradores antes de volver a enviar.
 sending-sent = Mensaje enviado.
 # { $subject } is the message's subject, shortened.
 sending-sent-waiting = Se envió «{ $subject }», que estaba en espera.
-sending-copy-later = Nimbra guarda una copia y la deja en Enviados cuando el servidor lo permita.
-sending-copy-unconfirmed = Nimbra no pudo comprobar que Enviados tenga una copia.
-sending-copy-no-sent = Esta cuenta no tiene carpeta de Enviados, así que Nimbra guarda una copia. Elige una en Ajustes › Cuentas y Nimbra la dejará allí.
+sending-copy-later = Mirador guarda una copia y la deja en Enviados cuando el servidor lo permita.
+sending-copy-unconfirmed = Mirador no pudo comprobar que Enviados tenga una copia.
+sending-copy-no-sent = Esta cuenta no tiene carpeta de Enviados, así que Mirador guarda una copia. Elige una en Ajustes › Cuentas y Mirador la dejará allí.
 sending-choose-sent = Elegir carpeta de Enviados
 
 # Send, while the From address is changing and the files are still being moved.
@@ -65,10 +65,10 @@ sending-called-back =
        *[other] Los mensajes no se enviarán. Pasarán a Borradores cuando vuelva la conexión.
     }
 
-# A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
+# A message found unfinished when Mirador opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Un mensaje
 sending-quoted-subject = «{ $subject }»
-sending-quit-writing = { $what } se estaba escribiendo cuando Nimbra se cerró.
-sending-quit-unscheduled = { $what } no se programó antes de que Nimbra se cerrara.
+sending-quit-writing = { $what } se estaba escribiendo cuando Mirador se cerró.
+sending-quit-unscheduled = { $what } no se programó antes de que Mirador se cerrara.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Está guardado localmente y pasará a Borradores en cuanto responda el servidor.

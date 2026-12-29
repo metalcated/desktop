@@ -7,7 +7,7 @@
 //! ```ignore
 //! use crate::app::a11y_tests::{A11yTree, launched_accessible};
 //! let mut app = gpui::TestAppContext::single();
-//! let (_one, nimbra, cx) = launched_accessible(&mut app);
+//! let (_one, mirador, cx) = launched_accessible(&mut app);
 //! let tree = A11yTree::of(cx);
 //! let tab = tree.expect("Tab", "Home");
 //! assert_eq!(tab.selected(), Some(true));
@@ -82,10 +82,10 @@ pub(crate) fn out_of_view(cx: &mut gpui::VisualTestContext, node: &A11yNode) -> 
 /// a screen reader connected. Hold the `OneApp` for the test.
 pub(crate) fn launched_accessible(
     app: &mut gpui::TestAppContext,
-) -> (OneApp, Entity<Nimbra>, &mut gpui::VisualTestContext) {
-    let (one, _ids, nimbra, cx) = launched_with(app, &[server_with("me@example.com", "t1")]);
+) -> (OneApp, Entity<Mirador>, &mut gpui::VisualTestContext) {
+    let (one, _ids, mirador, cx) = launched_with(app, &[server_with("me@example.com", "t1")]);
     screen_reader_on(cx);
-    (one, nimbra, cx)
+    (one, mirador, cx)
 }
 
 /// The last frame's accessibility tree, parsed from `Window::debug_a11y_tree_json`.
@@ -356,7 +356,7 @@ impl A11yNode {
 #[test]
 fn the_tree_shows_the_spaces_switcher_to_a_screen_reader() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, cx) = launched_accessible(&mut app);
+    let (_one, _mirador, cx) = launched_accessible(&mut app);
     let tree = A11yTree::of(cx);
     assert_eq!(tree.root().role(), "Window");
     let home = tree.expect("Tab", &t!("spaces-home-a11y"));
@@ -369,7 +369,7 @@ fn the_tree_shows_the_spaces_switcher_to_a_screen_reader() {
 #[test]
 fn the_main_window_s_panes_are_landmarks() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, cx) = launched_accessible(&mut app);
+    let (_one, _mirador, cx) = launched_accessible(&mut app);
     let tree = A11yTree::of(cx);
     eprintln!("{}", tree.dump());
     let sidebar = tree.expect("Navigation", &t!("settings-sidebar"));
@@ -389,8 +389,8 @@ fn the_main_window_s_panes_are_landmarks() {
 #[test]
 fn a_pane_drawn_alone_keeps_the_others_in_the_tree() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    nimbra.update(cx, |nimbra, cx| nimbra.notify_reader(cx));
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    mirador.update(cx, |mirador, cx| mirador.notify_reader(cx));
     cx.run_until_parked();
     let tree = A11yTree::of(cx);
     tree.expect("Navigation", &t!("settings-sidebar"));
@@ -479,7 +479,10 @@ fn colour_swatches_are_radio_buttons_named_by_their_colour() {
     let tree = A11yTree::of(cx);
     let group = tree.expect("RadioGroup", "Color");
     let swatches = tree.children(&group);
-    assert_eq!(swatches.len(), nimbra_core::label_colors::PALETTE.len() + 1);
+    assert_eq!(
+        swatches.len(),
+        mirador_core::label_colors::PALETTE.len() + 1
+    );
     assert!(swatches.iter().all(|s| s.role() == "RadioButton"));
     assert_eq!(swatches[0].label(), Some(&*t!("color-automatic-a11y")));
     assert_eq!(swatches[0].selected(), Some(false));

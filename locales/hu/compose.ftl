@@ -60,7 +60,7 @@ compose-status-sample = Mintamód: semmi sem lesz elküldve.
 compose-status-drop = Húzza ide a fájlokat a csatoláshoz.
 compose-discard-draft = Piszkozat elvetése
 compose-send-later = Küldés később
-compose-send-later-tip = Ezen a { -device } küldi el a Nimbra, amíg fut
+compose-send-later-tip = Ezen a { -device } küldi el a Mirador, amíg fut
 compose-send = Küldés
 
 # Asked when a composer with something written is closed.

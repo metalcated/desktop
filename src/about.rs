@@ -1,12 +1,12 @@
-//! Nimbra › About Nimbra: the system About panel, with Nimbra's icon (light or dark, as macOS
+//! Mirador › About Mirador: the system About panel, with Mirador's icon (light or dark, as macOS
 //! shows the app), its version, a line on its license, and links to the source.
 // The panel is the Mac's: elsewhere these are not used yet.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 /// Where the links in the panel go.
-const SOURCE: &str = "https://github.com/nimbra-mail/desktop";
-const LICENSE: &str = "https://github.com/nimbra-mail/desktop/blob/main/LICENSE";
-const CHANGELOG: &str = "https://github.com/nimbra-mail/desktop/blob/main/CHANGELOG.md";
+const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
+const LICENSE: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
+const CHANGELOG: &str = "https://github.com/metalcated/mirador-desktop/blob/main/CHANGELOG.md";
 
 /// The paragraph under the version, and the links after it (label, address).
 fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
@@ -99,7 +99,7 @@ pub fn show() {
         }
 
         // The panel's own keys. "Version" is the build number in brackets: left out, as
-        // Nimbra's is the same as its version.
+        // Mirador's is the same as its version.
         let version = env!("CARGO_PKG_VERSION");
         let keys = [
             string("ApplicationName"),
@@ -109,7 +109,7 @@ pub fn show() {
             string("Credits"),
         ];
         let values = [
-            string("Nimbra"),
+            string("Mirador"),
             string(version),
             string(""),
             string(""),

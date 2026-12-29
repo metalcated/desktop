@@ -7,7 +7,7 @@ use crate::theme::{Accent, Tone};
 use crate::{mail, openpgp, smime};
 
 // The stored rows are the engine's: both apps list and keep the same ones.
-pub use nimbra_core::listing::{Earlier, Header, Row, Shared};
+pub use mirador_core::listing::{Earlier, Header, Row, Shared};
 
 /// Unmerged flags of a grouped primary row before cross-account deduplication, so
 /// flattening restores the primary account's exact state for caches and actions.
@@ -424,7 +424,7 @@ pub fn merge(cached: &[Mail], fresh: Vec<Mail>) -> Vec<Mail> {
             old_ids.insert((id, old.account.as_deref()), old.message_ids.as_slice());
         }
     }
-    let mut merged = nimbra_core::listing::merge(cached, fresh);
+    let mut merged = mirador_core::listing::merge(cached, fresh);
     if !old_ids.is_empty() {
         for mail in &mut merged {
             if mail.loaded
@@ -618,9 +618,9 @@ fn person(name: &str, address: &str) -> mail::Person {
 }
 
 /// The sample "Design crit moved" invitation (`invite.ics`), which the sample mail has no
-/// account to download from: Add to Calendar opens this (`NIMBRA_DEMO`, screenshots).
-pub const SAMPLE_INVITE: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nimbra//Sample//EN\r\n\
-METHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:design-crit-sample@nimbra.me\r\nDTSTAMP:20261212T120000Z\r\n\
+/// account to download from: Add to Calendar opens this (`MIRADOR_DEMO`, screenshots).
+pub const SAMPLE_INVITE: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mirador//Sample//EN\r\n\
+METHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:design-crit-sample@mirador.example\r\nDTSTAMP:20261212T120000Z\r\n\
 DTSTART:20261217T140000\r\nDTEND:20261217T150000\r\nSUMMARY:Design crit\r\nLOCATION:Studio B\r\n\
 ORGANIZER;CN=Elena Brooks:mailto:elena@example.com\r\n\
 ATTENDEE;CN=Elena Brooks;PARTSTAT=ACCEPTED:mailto:elena@example.com\r\n\
@@ -656,7 +656,7 @@ const SAMPLE_HTML: &str = r#"<html><head><meta name="color-scheme" content="ligh
                 <li>Mono for timestamps and <code>keyboard hints</code></li>
                 <li>One accent colour per label, nothing more</li></ul>
                 <h3>Next steps</h3>
-                <ol><li>Review the board: <a href="https://example.com/nimbra-moodboard">nimbra-moodboard</a></li>
+                <ol><li>Review the board: <a href="https://example.com/mirador-moodboard">mirador-moodboard</a></li>
                 <li>Pick two directions for light mode</li></ol>
                 <blockquote><p>Can the unread counts be a touch quieter?</p></blockquote>
                 <p>I think that note from last week still stands.</p>
@@ -711,7 +711,7 @@ pub fn inbox() -> Vec<Mail> {
         let (files, invite) = std::iter::once(&m.header)
             .chain(m.earlier.iter().map(|e| &e.header))
             .flat_map(|h| &h.attachments)
-            .map(|a| nimbra_core::mail::is_invite_file(&a.name, &a.mime))
+            .map(|a| mirador_core::mail::is_invite_file(&a.name, &a.mime))
             .fold((false, false), |(files, invite), calendar| {
                 (files || !calendar, invite || calendar)
             });
@@ -963,7 +963,7 @@ fn sample_threads() -> Vec<Mail> {
             .into();
             // An HTML message with no styling of its own, to check the web view's defaults.
             m.html = Some(
-                "<p><b>3 issues</b> were assigned to you in <a href=\"https://example.com\">Nimbra</a>.</p>\
+                "<p><b>3 issues</b> were assigned to you in <a href=\"https://example.com\">Mirador</a>.</p>\
                  <ol><li><b>NIM-214.</b> Command palette fuzzy matching, see <code>palette.rs</code></li>\
                  <li><b>NIM-219.</b> Snooze presets</li><li><b>NIM-223.</b> Keyboard hints overlap on narrow windows</li></ol>\
                  <p>Reply to this email directly or view it in Linear.</p>"
@@ -976,7 +976,7 @@ fn sample_threads() -> Vec<Mail> {
                 "Elena Brooks",
                 "EB",
                 Tone::Rose,
-                "Nimbra moodboard",
+                "Mirador moodboard",
                 "Pulled a few references for the aurora wallpaper and the serif.",
                 "Wednesday",
             );
@@ -1126,7 +1126,7 @@ fn sample_threads() -> Vec<Mail> {
                 html: None,
             }]
             .into();
-            let html = nimbra_core::composing::message_html(
+            let html = mirador_core::composing::message_html(
                 "Thanks Daniel, I will countersign this afternoon.<br><br>Luan",
                 None,
                 Some(
@@ -1169,13 +1169,13 @@ pub fn sample_sent(own: &str) -> Vec<Row> {
             own_copy: true,
             ..Header::default()
         },
-        body: nimbra_core::rich::from_text(text.split("\n\n").map(str::to_string).collect()).into(),
+        body: mirador_core::rich::from_text(text.split("\n\n").map(str::to_string).collect()).into(),
         ..Row::default()
     })
     .collect()
 }
 
-/// The sample data's scheduled messages (Scheduled's rows with NIMBRA_DEMO=1): each draft,
+/// The sample data's scheduled messages (Scheduled's rows with MIRADOR_DEMO=1): each draft,
 /// in how many days it sends and at what hour.
 /// The sample account's S/MIME certificate, so the composer shows Sign and Encrypt.
 pub fn sample_certificate() -> smime::Certificate {
@@ -1197,7 +1197,7 @@ const SAMPLE_ANA_KEY: &str = "D17C 0B4E 92F3 6A85 C1D2  E038 5C8E 1F27 A94D 03B6
 /// Sample mail: what "Attach my public key" attaches. Not a real key: sample mail never
 /// leaves this computer.
 pub const SAMPLE_PUBLIC_KEY: &str = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\
-Comment: Nimbra sample mail, not a real key\n\n-----END PGP PUBLIC KEY BLOCK-----\n";
+Comment: Mirador sample mail, not a real key\n\n-----END PGP PUBLIC KEY BLOCK-----\n";
 
 /// A sample person's OpenPGP key, as the book shows it.
 fn sample_key(name: &str, address: &str, fingerprint: &str, secret: bool) -> openpgp::KeyInfo {
@@ -1231,7 +1231,7 @@ fn sample_known(
     }
 }
 
-/// The sample account's OpenPGP key and the people's keys the sample book has (`NIMBRA_DEMO`):
+/// The sample account's OpenPGP key and the people's keys the sample book has (`MIRADOR_DEMO`):
 /// Daniel's, verified, and Jonah's, from his mail, not verified yet.
 pub fn sample_openpgp() -> (openpgp::KeyInfo, Vec<openpgp::KnownKey>) {
     use openpgp::{KeyOrigin, Trust};

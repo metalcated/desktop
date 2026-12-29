@@ -1,6 +1,6 @@
-# Nimbra in your language
+# Mirador in your language
 
-Nimbra's README in every language the app speaks. The English README is the original: if a translation falls behind, English has the latest.
+Mirador's README in every language the app speaks. The English README is the original: if a translation falls behind, English has the latest.
 
 - [English](../../README.md)
 - [Čeština](README.cs.md)
@@ -28,4 +28,4 @@ Nimbra's README in every language the app speaks. The English README is the orig
 - [简体中文](README.zh-Hans.md)
 - [繁體中文](README.zh-Hant.md)
 
-Want to help translate Nimbra itself? See [Translations](../../CONTRIBUTING.md#translations).
+Want to help translate Mirador itself? See [Translations](../../CONTRIBUTING.md#translations).

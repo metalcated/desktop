@@ -1,6 +1,6 @@
 name: WPE WebKit
 
-# Builds the WPE WebKit that Nimbra's Linux packages carry: wpewebkit-<version>-<build>-
+# Builds the WPE WebKit that Mirador's Linux packages carry: wpewebkit-<version>-<build>-
 # linux-<arch>.tar.xz for x86_64 and aarch64, each with its .sha256. Run by hand only, never
 # on a push: a WebKit build takes hours. Each run uploads them as workflow artifacts; with
 # `publish`, it also attaches them to this repo's release wpe-<version>-<build>. The Linux
@@ -84,7 +84,7 @@ jobs:
           set -euo pipefail
           mkdir -p work
           docker run --rm -v "$PWD/desktop:/src:ro" -v "$PWD/work:/work" -w /src \
-            -e HOME=/work -e NIMBRA_WPE_JOBS=4 -e VERSION -e ARCH "$IMAGE" bash -c '
+            -e HOME=/work -e MIRADOR_WPE_JOBS=4 -e VERSION -e ARCH "$IMAGE" bash -c '
               set -euo pipefail
               linux/wpewebkit/build-deps.sh >/dev/null
               start=$(date +%s)
@@ -145,4 +145,4 @@ jobs:
           fi
           gh release create "$tag" wpe/*.tar.xz wpe/*.sha256 -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --latest=false --title "WPE WebKit $VERSION" \
-            --notes "WPE WebKit ${VERSION%-*} as Nimbra's Linux packages carry it (build ${VERSION##*-}), made by .github/workflows/wpe.yml from $GITHUB_SHA. Not an app release."
+            --notes "WPE WebKit ${VERSION%-*} as Mirador's Linux packages carry it (build ${VERSION##*-}), made by .github/workflows/wpe.yml from $GITHUB_SHA. Not an app release."

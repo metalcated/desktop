@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How much of Nimbra each language speaks (locales/<id>/*.ftl, against English's).
+"""How much of Mirador each language speaks (locales/<id>/*.ftl, against English's).
 
     scripts/i18n-coverage.py          # write the table in CONTRIBUTING.md (between the
                                       # i18n markers)

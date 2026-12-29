@@ -6,22 +6,22 @@ app-notice-view = Pokaż
 app-cancel = Anuluj
 app-settings-window = Ustawienia
 
-## Where Nimbra keeps sign-ins and mail on this computer.
+## Where Mirador keeps sign-ins and mail on this computer.
 
-app-keychain-refused = Nimbra nie mogła odczytać twoich danych logowania z { -secrets }. Nic nie usunięto, a logowanie pozostaje aktywne. Spróbuj ponownie i zezwól na dostęp, jeśli { $os ->
+app-keychain-refused = Mirador nie mógł odczytać twoich danych logowania z { -secrets }. Nic nie usunięto, a logowanie pozostaje aktywne. Spróbuj ponownie i zezwól na dostęp, jeśli { $os ->
         [linux] twoje środowisko pulpitu
        *[other] { -os }
     } o to poprosi.
 app-keychain-waiting = { $os ->
         [linux] Twoje środowisko pulpitu
        *[other] { -os }
-    } może prosić o hasło lub pozwolenie, być może za innym oknem. Nimbra będzie kontynuować, gdy tylko dostanie odpowiedź.
-app-store-unavailable = Nimbra nie mogła otworzyć danych zapisanych na tym { -device }. Nic nie usunięto. Zezwól na dostęp do { $os ->
+    } może prosić o hasło lub pozwolenie, być może za innym oknem. Mirador będzie kontynuować, gdy tylko dostanie odpowiedź.
+app-store-unavailable = Mirador nie mógł otworzyć danych zapisanych na tym { -device }. Nic nie usunięto. Zezwól na dostęp do { $os ->
         [macos] pęku kluczy
         [windows] Menedżera poświadczeń
        *[linux] bazy kluczy
-    } i otwórz Nimbrę ponownie.
-app-keyring-unavailable = Nimbra nie może zapisać ani odczytać Twojego logowania: baza kluczy nie uruchomiła się. Zainstaluj lub uruchom taką, która udostępnia Secret Service, na przykład GNOME Keyring, KWallet lub KeePassXC, i spróbuj ponownie.
+    } i otwórz Mirador ponownie.
+app-keyring-unavailable = Mirador nie może zapisać ani odczytać Twojego logowania: baza kluczy nie uruchomiła się. Zainstaluj lub uruchom taką, która udostępnia Secret Service, na przykład GNOME Keyring, KWallet lub KeePassXC, i spróbuj ponownie.
 
 ## Mailbox names, as titles.
 
@@ -63,7 +63,7 @@ app-list-changed = Lista w międzyczasie się zmieniła, więc nic nie zrobiono.
 # { $whose } is the account’s address.
 app-other-sign-in-expired = Logowanie do { $whose } wygasło. Przełącz się na to konto, aby połączyć je ponownie.
 app-another-sign-in-expired = Logowanie do innego konta wygasło. Przełącz się na nie, aby połączyć je ponownie.
-app-portable-unguarded = Nimbra nie mogła ograniczyć dostępu do swoich folderów na tym dysku tylko do Ciebie. Inne osoby korzystające z tego komputera mogą je otwierać i zmieniać.
+app-portable-unguarded = Mirador nie mógł ograniczyć dostępu do swoich folderów na tym dysku tylko do Ciebie. Inne osoby korzystające z tego komputera mogą je otwierać i zmieniać.
 app-microsoft-expired = Twoje logowanie Microsoft wygasło. Zaloguj się ponownie, aby kontynuować.
 app-password-refused = Serwer przestał przyjmować hasło tego konta. Zaloguj się ponownie, aby kontynuować.
 app-token-refused = Serwer przestał przyjmować token API tego konta. Zaloguj się ponownie, aby kontynuować.
@@ -80,9 +80,9 @@ app-delete-forever-title = { $n ->
     }
 app-delete-forever-body = Zostaną trwale usunięte z serwera. Tego nie można cofnąć.
 app-delete-forever = Usuń na zawsze
-# An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
+# An assistant (Claude, Cursor…) connects to Mirador for the first time. { $name } is the app.
 app-allow-assistant-title = Zezwolić aplikacji { $name }?
-app-allow-assistant-body = { $name } chce używać narzędzi asystenta Nimbry. Ma dostęp tylko do kont, które włączysz w Ustawienia › Asystenci MCP, a Nimbra zapyta cię, zanim cokolwiek zostanie wysłane. Poczta, którą odczyta, trafia do dostawcy tego asystenta.
+app-allow-assistant-body = { $name } chce używać narzędzi asystenta Miradora. Ma dostęp tylko do kont, które włączysz w Ustawienia › Asystenci MCP, a Mirador zapyta cię, zanim cokolwiek zostanie wysłane. Poczta, którą odczyta, trafia do dostawcy tego asystenta.
 app-allow-assistant = Zezwól
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Wysłać wiadomość od asystenta { $name }?
@@ -103,7 +103,7 @@ app-assistant-filter-body = { $name } chce dodać ten filtr do konta { $account 
 app-assistant-filter-delete-title = Pozwolić asystentowi { $name } usunąć filtr?
 app-assistant-filter-delete-body = { $name } chce usunąć ten filtr z konta { $account }. Uporządkowana już poczta zostanie na swoim miejscu.
 app-full-access-title = Jeszcze jedno uprawnienie
-app-full-access-body = Trwałe usuwanie wymaga pełnego dostępu do poczty Google, o który Nimbra prosi dopiero wtedy, gdy jest potrzebny. Google otworzy się w przeglądarce, aby na to zezwolić; nic nie zostanie usunięte, dopóki tego nie zrobisz.
+app-full-access-body = Trwałe usuwanie wymaga pełnego dostępu do poczty Google, o który Mirador prosi dopiero wtedy, gdy jest potrzebny. Google otworzy się w przeglądarce, aby na to zezwolić; nic nie zostanie usunięte, dopóki tego nie zrobisz.
 app-full-access-continue = Kontynuuj w przeglądarce
 # { $bin } is "spam" or "trash".
 app-empty-bin-title = { $bin ->
@@ -154,7 +154,7 @@ app-delete-every-label-body = { $n ->
 
 app-status-sign-in-again = Zaloguj się ponownie
 app-status-sign-in = Zaloguj się
-app-status-microsoft-ended = Microsoft zakończył logowanie tego konta. Nimbra otworzy Microsoft w przeglądarce, aby zalogować się ponownie.
+app-status-microsoft-ended = Microsoft zakończył logowanie tego konta. Mirador otworzy Microsoft w przeglądarce, aby zalogować się ponownie.
 app-status-waiting-microsoft = Oczekiwanie na Microsoft
 app-status-waiting-google = Oczekiwanie na Google
 app-status-finish-in-browser = Dokończ logowanie w przeglądarce, a potem wróć tutaj.
@@ -165,7 +165,7 @@ app-status-own-servers = Serwer poczty przestał przyjmować hasło tego konta. 
 app-status-connect = Połącz swoją skrzynkę
 app-status-first-gmail = Dodaj Gmaila z hasłem aplikacji z Konta Google albo dowolny inny adres. Twoja poczta zostaje na tym { -device }, zaszyfrowana.
 app-status-add-gmail = Dodaj Gmaila
-app-status-google = Nimbra otworzy Google w przeglądarce, aby się zalogować. Może czytać i archiwizować twoją pocztę oraz wysyłać to, co napiszesz. Przed trwałym usunięciem poczty najpierw poprosi Google o twoją zgodę.
+app-status-google = Mirador otworzy Google w przeglądarce, aby się zalogować. Może czytać i archiwizować twoją pocztę oraz wysyłać to, co napiszesz. Przed trwałym usunięciem poczty najpierw poprosi Google o twoją zgodę.
 app-status-connect-gmail = Połącz Gmaila
 app-status-failed = Coś poszło nie tak
 app-status-try-again = Spróbuj ponownie
@@ -176,7 +176,7 @@ app-status-waiting-secrets = { $os ->
     }
 app-status-fetching = Pobieranie skrzynki odbiorczej
 app-status-few-seconds = To potrwa kilka sekund.
-app-welcome-private = Nimbra loguje się u twojego dostawcy. Twoja poczta zostaje na tym { -device }, zaszyfrowana.
+app-welcome-private = Mirador loguje się u twojego dostawcy. Twoja poczta zostaje na tym { -device }, zaszyfrowana.
 app-status-other-address = Użyj innego adresu
 app-google-before = Konto było już połączone przez Google?
 app-use-google-sign-in = Użyj logowania Google
@@ -185,7 +185,7 @@ app-use-app-password = Użyj hasła aplikacji
 
 ## Checking for mail, and its notifications.
 
-# The sample notification posted to check notifications work (NIMBRA_NOTIFY_TEST).
+# The sample notification posted to check notifications work (MIRADOR_NOTIFY_TEST).
 app-mailbox-notify-test = Powiadomienia działają.
 # A notification for the new mail beyond the few shown one by one.
 app-mailbox-more-new = { $n ->
@@ -200,7 +200,7 @@ app-mailbox-back-from-snooze = Wraca po odłożeniu
 # An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
 # is when it last answered: "9:41 PM", with the date when not today.
 app-mailbox-last-updated = { $account }: ostatnia aktualizacja { $time }
-# The same, when it has not answered since Nimbra started.
+# The same, when it has not answered since Mirador started.
 app-mailbox-not-checked = { $account }: nie udało się sprawdzić nowej poczty
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Nie usunięto wersji roboczej: { $error }
@@ -220,8 +220,8 @@ app-diagnostics-body =
 
 app-contacts-about = Podpowiada adresy, znajduje osoby w wyszukiwaniu i pokazuje ich zdjęcia na podstawie kontaktów na tym Macu. Nic nie jest nigdzie wysyłane.
 app-contacts-restricted = Kontakty Apple nie są dostępne na tym Macu.
-app-contacts-denied = Nimbra nie ma pozwolenia na odczyt kontaktów. Możesz na to zezwolić w Ustawieniach systemowych.
-app-contacts-not-asked = Nimbra potrzebuje twojej zgody na odczyt kontaktów.
+app-contacts-denied = Mirador nie ma pozwolenia na odczyt kontaktów. Możesz na to zezwolić w Ustawieniach systemowych.
+app-contacts-not-asked = Mirador potrzebuje twojej zgody na odczyt kontaktów.
 app-contacts-waiting = Oczekiwanie, aż macOS poprosi cię o dostęp.
 app-contacts-not-read = Nie udało się odczytać kontaktów.
 app-contacts-reading = Odczytywanie kontaktów.
@@ -277,8 +277,8 @@ app-downloads = Pobrane
 
 ## The loading screen, while the first load waits for the server.
 
-app-loading-slow = Serwer poczty długo nie odpowiada: duża skrzynka za pierwszym razem może zająć kilka minut. Nimbra sama ponawia próby; nic nie musisz robić.
-app-loading-rate-limited = Usługa poczty poprosiła Nimbrę, by na chwilę zwolniła. Nimbra sama ponawia próby; nic nie musisz robić.
+app-loading-slow = Serwer poczty długo nie odpowiada: duża skrzynka za pierwszym razem może zająć kilka minut. Mirador sam ponawia próby; nic nie musisz robić.
+app-loading-rate-limited = Usługa poczty poprosiła Mirador, by na chwilę zwolnił. Mirador sam ponawia próby; nic nie musisz robić.
 
 # The card at the bottom of the window while an account's mail service holds it back for
 # asking too much (Gmail's bandwidth limit). { $account } is its address.
@@ -289,7 +289,7 @@ app-cooldown-left = Ponowna próba za { $time }
 app-cooldown-now = Ponawianie…
 # The notification when that starts.
 app-cooldown-title = Synchronizacja wstrzymana
-app-cooldown-body = Konto { $account } osiągnęło limit swojej usługi poczty. Nimbra sama spróbuje ponownie za { $time }.
+app-cooldown-body = Konto { $account } osiągnęło limit swojej usługi poczty. Mirador sam spróbuje ponownie za { $time }.
 
 ## For screen readers: the main window's panes.
 

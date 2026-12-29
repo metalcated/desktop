@@ -2,12 +2,12 @@
 //! (`when`), and times as people type them.
 
 use gpui::SharedString;
-use nimbra_calendar::dav::Failure;
-use nimbra_calendar::event::Answer;
-use nimbra_calendar::jiff::civil::{Date, Time, Weekday};
-use nimbra_calendar::jiff::{Timestamp, tz::TimeZone};
-use nimbra_calendar::object::Occurrence;
-use nimbra_calendar::recur::{Freq, Rule, Until};
+use mirador_calendar::dav::Failure;
+use mirador_calendar::event::Answer;
+use mirador_calendar::jiff::civil::{Date, Time, Weekday};
+use mirador_calendar::jiff::{Timestamp, tz::TimeZone};
+use mirador_calendar::object::Occurrence;
+use mirador_calendar::recur::{Freq, Rule, Until};
 
 use super::layout;
 use super::signin::{Provider, Trouble};
@@ -367,7 +367,7 @@ fn same_half(half: &str, hour: u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nimbra_calendar::jiff::civil::{date, time};
+    use mirador_calendar::jiff::civil::{date, time};
 
     #[test]
     fn times_are_read_as_people_type_them() {

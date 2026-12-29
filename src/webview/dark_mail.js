@@ -1,6 +1,6 @@
 // Gives a light email a dark page (original view, dark theme, "Darken emails" on).
 //
-// This is Nimbra's script, not the mail's: it runs in a WebKit world of its own while the
+// This is Mirador's script, not the mail's: it runs in a WebKit world of its own while the
 // page's scripts stay off. The mail is hostile input, so this file only reads computed
 // colours and sets inline ones: no markup, no network, no messages to the app. The DOM is
 // read through prototype getters, because an element named "style" or "body" shadows the
@@ -167,7 +167,7 @@
       source = body;
     }
     const pageWas = over(fill.rgb, fill.alpha, base);
-    // With nothing of its own, the page is Nimbra's surface.
+    // With nothing of its own, the page is Mirador's surface.
     const pageNow = fill.alpha === 0 ? SURFACE : darkBackground(pageWas);
 
     const changes = [];
@@ -306,7 +306,7 @@
   /// Whether this page asks to be darkened (see ONLY_WITH).
   const wanted = () => {
     if (ONLY_WITH === null) return true;
-    for (const meta of queryAll.call(document, 'meta[name="nimbra-darken"]')) {
+    for (const meta of queryAll.call(document, 'meta[name="mirador-darken"]')) {
       const [mark, ...rgb] = (attribute.call(meta, 'content') ?? '').split(' ');
       if (mark !== ONLY_WITH) continue;
       if (rgb.length === 3) SURFACE = rgb.map(Number);

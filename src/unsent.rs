@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::outbox;
-use nimbra_core::store::Store;
+use mirador_core::store::Store;
 
 /// How many of each an account has waiting.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -63,7 +63,7 @@ impl Unsent {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// What `account` has waiting, as far as memory knows, and the rest to run off the main
     /// thread: one turned off, or not shown, has it on disk alone.
     pub(super) fn unsent(&self, account: &str) -> (Unsent, impl FnOnce() -> Unsent + Send + use<>) {

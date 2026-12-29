@@ -1,4 +1,4 @@
-# dmgbuild settings for Nimbra's disk image (used by scripts/dmg-macos.sh).
+# dmgbuild settings for Mirador's disk image (used by scripts/dmg-macos.sh).
 # The window is 660×400 points over assets/dmg/background (the Inbox zero sky, with a
 # hint on top); the two icons sit either side of the arrow drawn between them.
 
@@ -25,8 +25,8 @@ icon_size = 128
 text_size = 13
 arrange_by = None
 icon_locations = {
-    "Nimbra.app": (165, 190),
+    "Mirador.app": (165, 190),
     "Applications": (495, 190),
 }
-# "Nimbra", not "Nimbra.app" (unless Finder is set to show every extension).
-hide_extension = ["Nimbra.app"]
+# "Mirador", not "Mirador.app" (unless Finder is set to show every extension).
+hide_extension = ["Mirador.app"]

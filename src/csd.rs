@@ -1,4 +1,4 @@
-//! The window's own frame on Wayland, where the desktop may draw none. Nimbra asks for the
+//! The window's own frame on Wayland, where the desktop may draw none. Mirador asks for the
 //! desktop's title bar (server-side decorations, GPUI's default); KDE, Hyprland and sway
 //! give it, but GNOME has none to give, and GPUI then leaves the frame to the app
 //! (`Decorations::Client`). There, each window:
@@ -79,9 +79,9 @@ thread_local! {
 }
 
 /// The frame to ask the desktop for: its own (GPUI's default), or in a debug build with
-/// `NIMBRA_CSD=1` the app's, to try GNOME's frame on a desktop that would draw one.
+/// `MIRADOR_CSD=1` the app's, to try GNOME's frame on a desktop that would draw one.
 pub fn requested() -> Option<gpui::WindowDecorations> {
-    (cfg!(debug_assertions) && std::env::var_os("NIMBRA_CSD").is_some_and(|v| v == "1"))
+    (cfg!(debug_assertions) && std::env::var_os("MIRADOR_CSD").is_some_and(|v| v == "1"))
         .then_some(gpui::WindowDecorations::Client)
 }
 

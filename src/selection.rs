@@ -237,14 +237,14 @@ pub(super) fn wash(
 /// with the pointer moving or not. Over when the button is let go, the pointer leaves the
 /// edge (its next move there starts it again), or the conversation ends.
 fn scroll_at_edge(
-    nimbra: Entity<Nimbra>,
+    mirador: Entity<Mirador>,
     layouts: Layouts,
     scroll: gpui::ScrollHandle,
     window: &mut Window,
 ) {
     window.on_next_frame(move |window, cx| {
         let (at, zoom) = (window.mouse_position(), crate::ui::zoom());
-        let goes_on = nimbra.update(cx, |this, cx| {
+        let goes_on = mirador.update(cx, |this, cx| {
             let dragging = this.reader_selection.as_ref().is_some_and(|s| s.dragging);
             if dragging {
                 this.select_at(&layouts, &scroll, at, cx);
@@ -258,7 +258,7 @@ fn scroll_at_edge(
         });
         if goes_on {
             window.refresh();
-            scroll_at_edge(nimbra, layouts, scroll, window);
+            scroll_at_edge(mirador, layouts, scroll, window);
         }
     });
 }
@@ -297,7 +297,7 @@ fn point_at(layouts: &[(usize, gpui::TextLayout)], at: gpui::Point<gpui::Pixels>
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Where the main window's reader is now.
     pub(super) fn main_place(&self) -> Option<Place> {
         let thread = self.mails.get(self.selected)?;

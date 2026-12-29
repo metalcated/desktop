@@ -10,13 +10,13 @@ use std::collections::{HashSet, VecDeque};
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Task, Window, div};
-use nimbra_calendar::book::{Key, Seen};
-use nimbra_calendar::dav::Failure;
-use nimbra_calendar::jiff::Timestamp;
-use nimbra_core::accounts::Kind as AccountKind;
-use nimbra_core::settings::AccountRef;
+use mirador_calendar::book::{Key, Seen};
+use mirador_calendar::dav::Failure;
+use mirador_calendar::jiff::Timestamp;
+use mirador_core::accounts::Kind as AccountKind;
+use mirador_core::settings::AccountRef;
 
-use super::{Nimbra, Pane};
+use super::{Mirador, Pane};
 use crate::calendar::{self, Desk, DeskEvent, Found, Login, PaneEvent, Provider};
 use crate::ui::dp;
 
@@ -26,7 +26,7 @@ const REMINDERS_KEPT: usize = 60;
 /// What the calendar does as soon as it is drawn.
 pub(super) enum Wanted {
     Event(Key, Option<Timestamp>),
-    /// `NIMBRA_SCREEN=calendar-…`, on the sample data (screenshots).
+    /// `MIRADOR_SCREEN=calendar-…`, on the sample data (screenshots).
     Screen(String),
 }
 
@@ -50,8 +50,8 @@ pub(super) struct Calendar {
 }
 
 impl Calendar {
-    /// `screen` is `NIMBRA_SCREEN`: "calendar" and what follows it open the sample's.
-    pub fn new(sample: bool, screen: &str, cx: &mut Context<Nimbra>) -> Self {
+    /// `screen` is `MIRADOR_SCREEN`: "calendar" and what follows it open the sample's.
+    pub fn new(sample: bool, screen: &str, cx: &mut Context<Mirador>) -> Self {
         let desk = Desk::start(sample, cx);
         let _reminds = cx.subscribe(&desk, |this, _, event, cx| match event {
             DeskEvent::Remind(due) => this.remind(due),
@@ -93,7 +93,7 @@ fn by_app_password(account: &AccountRef) -> bool {
 /// those that sign in with one to servers of their own, or with a sign-in of the calendar's
 /// own on Google's or Microsoft's page. A JMAP token is for JMAP. `offered` are the accounts
 /// whose calendars the calendar offers by itself.
-fn logins(settings: &nimbra_core::settings::Settings, offered: &HashSet<String>) -> Vec<Login> {
+fn logins(settings: &mirador_core::settings::Settings, offered: &HashSet<String>) -> Vec<Login> {
     let of = |account: &AccountRef| login(account, offered.contains(&account.id));
     settings.accounts.iter().filter_map(of).collect()
 }
@@ -136,7 +136,7 @@ fn here(desk: &Desk, account: &AccountRef) -> bool {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Shows the calendar where the list and the reading pane are.
     pub(super) fn show_calendar(&mut self, cx: &mut Context<Self>) {
         if self.window_covered() {
@@ -446,9 +446,9 @@ impl Nimbra {
     }
 }
 
-/// A new message to these addresses, as a link (`Nimbra::open_mailto`).
+/// A new message to these addresses, as a link (`Mirador::open_mailto`).
 pub(super) fn message_to(to: &[String], subject: &str) -> String {
-    let mut link = nimbra_calendar::Url::parse("mailto:").expect("a mailto link");
+    let mut link = mirador_calendar::Url::parse("mailto:").expect("a mailto link");
     link.set_path(&to.join(","));
     // As `mailto::parse` reads it back: "+" is itself there, so a space is %20.
     let subject: String = subject

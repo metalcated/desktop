@@ -7,7 +7,7 @@
 //! moving a window frame by frame does not keep pace with what is drawn in it, and
 //! jitters. The notices at the bottom of the main window are its child
 //! windows at its level, so they move with it and stay behind other apps' windows when
-//! Nimbra is not in front, rather than floating over everything as pop-ups do.
+//! Mirador is not in front, rather than floating over everything as pop-ups do.
 
 /// Pop-ups never become the main window. GPUI's panel class (`GPUIPanel`, every pop-up:
 /// menus, tooltips, notices) says it can, so a menu that takes the keyboard (↑↓, Return,
@@ -204,7 +204,7 @@ mod platform {
                 let _: () = msg_send![animation, setRemovedOnCompletion: false];
             }
             let key: *mut AnyObject =
-                msg_send![class!(NSString), stringWithUTF8String: c"nimbra.slide".as_ptr()];
+                msg_send![class!(NSString), stringWithUTF8String: c"mirador.slide".as_ptr()];
             let _: () = msg_send![layer, addAnimation: animation, forKey: key];
         }
     }
@@ -219,7 +219,7 @@ mod platform {
 
     /// Keeps a pop-up on the desktop (Space) it opened on, as the window it belongs to.
     /// GPUI opens pop-ups able to join every Space, so a notice still on screen followed
-    /// a swipe to another desktop, without its window. It may still show over Nimbra in
+    /// a swipe to another desktop, without its window. It may still show over Mirador in
     /// full screen.
     pub fn stay_on_its_desktop(window: &gpui::Window) {
         // NSWindowCollectionBehaviorManaged | NSWindowCollectionBehaviorFullScreenAuxiliary.
@@ -240,7 +240,7 @@ mod platform {
         // SAFETY: main thread, live NSWindows: the app's key (or main) window and this one.
         unsafe {
             // The window in front: the app's key window, else its main one, else (the app not
-            // in front yet, as it starts) Nimbra's main window. Never the pop-up itself, which
+            // in front yet, as it starts) Mirador's main window. Never the pop-up itself, which
             // is key already when it takes the keyboard.
             let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
             let key: *mut AnyObject = msg_send![app, keyWindow];
@@ -305,7 +305,7 @@ mod platform {
             // SAFETY: main thread, live NSWindows (the main window's, while it is noted).
             unsafe {
                 // A child window brings its parent forward with it. A notice on the main
-                // window while another of Nimbra's windows is in front (Settings, say, where
+                // window while another of Mirador's windows is in front (Settings, say, where
                 // an account was signed out) leaves that one in front: the main window goes
                 // back behind it, with the notice.
                 if attach && !over_key {
@@ -480,8 +480,8 @@ pub use platform::hwnd;
 
 /// Windows: GPUI opens a pop-up always on top of every app (`WS_EX_TOPMOST`), so a notice
 /// ("Update ready", the sending pill) showed over a full-screen game, and Do not disturb
-/// can't hold an app's own windows back. Each pop-up belongs to Nimbra instead, as on the
-/// Mac: owned by the Nimbra window in front (the main one when Nimbra isn't), and not on
+/// can't hold an app's own windows back. Each pop-up belongs to Mirador instead, as on the
+/// Mac: owned by the Mirador window in front (the main one when Mirador isn't), and not on
 /// top of everything. An owned window stays above its owner and goes behind other apps'
 /// windows with it.
 #[cfg(target_os = "windows")]
@@ -521,13 +521,13 @@ mod platform {
 
     /// Another app is in front. A notice is a window of its own here, owned by the main
     /// window, and Windows keeps an owned window just above its owner: one shown over
-    /// another app brought Nimbra's main window up over it too, as if Nimbra had taken
+    /// another app brought Mirador's main window up over it too, as if Mirador had taken
     /// over. (Over a full-screen game it showed on top of everything.)
     pub fn held_back() -> bool {
         !crate::integration::app_is_active()
     }
 
-    /// The Nimbra window in front as a pop-up is about to open (this thread's active one),
+    /// The Mirador window in front as a pop-up is about to open (this thread's active one),
     /// which it is to belong to (`belong`).
     pub struct Opener(isize);
 
@@ -595,7 +595,7 @@ mod platform {
         }
     }
 
-    /// Makes the pop-up Nimbra's (see the module): called for every pop-up as it opens.
+    /// Makes the pop-up Mirador's (see the module): called for every pop-up as it opens.
     pub fn belong(window: &gpui::Window, opener: Opener) {
         let Some(popup) = hwnd(window) else {
             return;
@@ -606,7 +606,7 @@ mod platform {
         });
         // SAFETY: plain Win32 calls on the main thread, with live windows of this process.
         unsafe {
-            // The Nimbra window it opened from, else the main window.
+            // The Mirador window it opened from, else the main window.
             let active = HWND(opener.0 as *mut _);
             let owner = if !active.is_invalid() && active != popup {
                 active
@@ -687,9 +687,9 @@ mod platform {
     }
 }
 
-/// Whether Nimbra's notices are held back now: on Windows, while another app is in front.
+/// Whether Mirador's notices are held back now: on Windows, while another app is in front.
 /// A notice opens as a window of its own there, and even one that never takes the keyboard
-/// brought Nimbra up over the app in use, or showed over a full-screen game. What it says
+/// brought Mirador up over the app in use, or showed over a full-screen game. What it says
 /// stays where it always is (an update in Settings and the sidebar).
 ///
 /// Never in tests: they run with no window of theirs in front (a CI runner's service
@@ -839,7 +839,7 @@ pub fn is_popup(window: gpui::AnyWindowHandle) -> bool {
 /// no AppKit shadow (each draws its own). Every pop-up opens through here.
 ///
 /// With `attach`, it becomes a child of the window in front (the app's key window, else its
-/// main one, else Nimbra's main window as last drawn), at that window's level: it stays over that window only, moves with it, and
+/// main one, else Mirador's main window as last drawn), at that window's level: it stays over that window only, moves with it, and
 /// goes behind other apps' windows with it, instead of floating over everything at the
 /// pop-up level. The notices pass `false`: they attach to the main window (`enter`).
 ///

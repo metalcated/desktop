@@ -4,7 +4,7 @@
 
 use super::*;
 use gpui::Role;
-use nimbra_core::settings::{Template, TemplateError};
+use mirador_core::settings::{Template, TemplateError};
 
 /// The template being renamed, and why the last name was refused.
 pub(super) struct Renaming {

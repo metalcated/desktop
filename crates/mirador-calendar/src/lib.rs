@@ -1,4 +1,4 @@
-//! Nimbra's calendar engine, without any UI, network, disk or keychain of its own.
+//! Mirador's calendar engine, without any UI, network, disk or keychain of its own.
 //!
 //! - `ics`: iCalendar text as a tree that keeps everything in it, and back.
 //! - `time`, `recur`: times in their zones, and the dates a repeating rule gives.

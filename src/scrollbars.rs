@@ -31,10 +31,10 @@ pub fn shown() -> bool {
     SHOWN.load(Ordering::Relaxed)
 }
 
-/// Reads the saved choice as the app starts (`NIMBRA_SCROLLBARS=1` turns them on, for the
+/// Reads the saved choice as the app starts (`MIRADOR_SCROLLBARS=1` turns them on, for the
 /// sample data's screenshots, which keep no preferences).
 pub fn init() {
-    let asked = std::env::var_os("NIMBRA_SCROLLBARS").is_some_and(|v| v == "1");
+    let asked = std::env::var_os("MIRADOR_SCROLLBARS").is_some_and(|v| v == "1");
     SHOWN.store(asked || load().shown, Ordering::Relaxed);
 }
 
@@ -71,7 +71,7 @@ fn save(prefs: ScrollbarPrefs) {
             .map_err(std::io::Error::other)
             .and_then(|json| crate::folders::write_whole(&path, &json));
         if written.is_err() {
-            eprintln!("nimbra: could not save the scroll bars' preference");
+            eprintln!("mirador: could not save the scroll bars' preference");
         }
     });
 }

@@ -3,10 +3,10 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, SystemTime};
 
-use nimbra_core::listing::Row;
-use nimbra_core::mail::{self, Authenticity, Summary};
-use nimbra_core::notifying::{NAMED, NewMail};
-use nimbra_core::store::Store;
+use mirador_core::listing::Row;
+use mirador_core::mail::{self, Authenticity, Summary};
+use mirador_core::notifying::{NAMED, NewMail};
+use mirador_core::store::Store;
 
 use crate::data::Mail;
 
@@ -299,7 +299,7 @@ pub fn fresh_summaries(
     limit: usize,
 ) -> (Vec<String>, Vec<Summary>) {
     let fresh = match store {
-        Some(store) => nimbra_core::blocking::screen(client, store, fresh),
+        Some(store) => mirador_core::blocking::screen(client, store, fresh),
         None => fresh,
     };
     let summaries = fresh
@@ -448,7 +448,7 @@ impl Deduplicator {
 mod tests {
     use std::sync::Arc;
 
-    use nimbra_core::testing::Fake;
+    use mirador_core::testing::Fake;
 
     use super::*;
     use crate::data::Row;
@@ -796,7 +796,7 @@ mod tests {
         for i in 0..5 {
             fake.add(Fake::thread(&format!("t{i}"), &["INBOX", "UNREAD"], i));
         }
-        nimbra_core::blocking::set(&store, "t4@example.com", true).unwrap();
+        mirador_core::blocking::set(&store, "t4@example.com", true).unwrap();
         let ids: Vec<String> = (0..5).map(|i| format!("t{i}")).collect();
         let (screened, summaries) = fresh_summaries(&*client, Some(&store), ids, 4);
         assert_eq!(screened.len(), 4);

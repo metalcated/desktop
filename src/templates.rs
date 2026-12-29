@@ -9,7 +9,7 @@
 //! that is empty, so a reply keeps its "Re:". Saved under a name one already has, it takes
 //! that one's place: that is how a template is changed.
 
-use nimbra_core::settings::TemplateError;
+use mirador_core::settings::TemplateError;
 
 use super::*;
 
@@ -56,13 +56,13 @@ pub(super) fn why_not(error: TemplateError) -> SharedString {
         TemplateError::NoRoom => t!("compose-templates-no-room"),
         TemplateError::Full => t!(
             "compose-templates-full",
-            n = nimbra_core::settings::MAX_TEMPLATES
+            n = mirador_core::settings::MAX_TEMPLATES
         ),
         TemplateError::NameTaken => t!("compose-templates-taken"),
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// The Templates menu's items, kept in `template_choices`, and the templates as the
     /// picker lists them (searched by name and subject).
     pub(super) fn template_items(
@@ -201,7 +201,7 @@ impl Nimbra {
             }
         } else {
             // The plain composer (no web editor): after what is written, a line apart.
-            let text = nimbra_core::signature::to_text(&template.html);
+            let text = mirador_core::signature::to_text(&template.html);
             let written = composer
                 .lines
                 .iter()
@@ -271,7 +271,7 @@ impl Nimbra {
                     .map(str::to_string)
             })
             .unwrap_or_default();
-        let name = nimbra_core::settings::template_name(if subject.trim().is_empty() {
+        let name = mirador_core::settings::template_name(if subject.trim().is_empty() {
             &first_line
         } else {
             &subject
@@ -359,7 +359,7 @@ impl Nimbra {
         let ask = self.compose.as_ref()?.template_ask.as_ref()?;
         let typed = ask.name.read(cx).text();
         // Left empty, it is saved as Untitled, which may be there already.
-        let name = if nimbra_core::settings::template_name(&typed).is_empty() {
+        let name = if mirador_core::settings::template_name(&typed).is_empty() {
             t!("compose-templates-untitled").to_string()
         } else {
             typed

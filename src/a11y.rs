@@ -1,4 +1,4 @@
-//! What screen readers (VoiceOver, Narrator, NVDA, JAWS, Orca) are told about Nimbra's
+//! What screen readers (VoiceOver, Narrator, NVDA, JAWS, Orca) are told about Mirador's
 //! windows, through GPUI's AccessKit tree. Brief: `tasks/desktop/accessibility.md`.
 //!
 //! An element is in the tree only with an `.id(..)` and a `.role(..)`; everything else is
@@ -91,7 +91,7 @@ pub fn live_of(role: Role) -> Option<Live> {
     }
 }
 
-/// Shorthands for the accessibility builder calls Nimbra repeats.
+/// Shorthands for the accessibility builder calls Mirador repeats.
 pub trait Accessible: StatefulInteractiveElement + Sized {
     /// A button for a screen reader, named `label` (a `t!` message: what it does, as
     /// "Archive", not how it looks).

@@ -79,9 +79,9 @@ fn path() -> Option<PathBuf> {
 
 /// Test copies and screenshots open where they are told and leave the real one alone.
 pub fn kept() -> bool {
-    std::env::var_os("NIMBRA_DEMO").is_none()
-        && std::env::var_os("NIMBRA_SCREEN").is_none()
-        && std::env::var_os("NIMBRA_SHIFT").is_none()
+    std::env::var_os("MIRADOR_DEMO").is_none()
+        && std::env::var_os("MIRADOR_SCREEN").is_none()
+        && std::env::var_os("MIRADOR_SHIFT").is_none()
 }
 
 /// The frame, and the display it is on (GPUI's stable id for it).
@@ -111,7 +111,7 @@ pub fn save(saved: Saved) {
         .map_err(std::io::Error::other)
         .and_then(|json| crate::folders::write_whole(&path, &json));
     if written.is_err() {
-        eprintln!("nimbra: could not save the window's place");
+        eprintln!("mirador: could not save the window's place");
     }
 }
 

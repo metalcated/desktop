@@ -17,7 +17,7 @@ fn every_theme() -> Vec<(String, Theme)> {
     }
     for from in [
         None,
-        Some(Colors::Nimbra),
+        Some(Colors::Mirador),
         Some(Colors::One),
         Some(Colors::Nord),
         Some(Colors::Catppuccin),

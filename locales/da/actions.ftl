@@ -25,14 +25,14 @@ actions-menu-first-sync-count =
        *[other] { $n } samtaler
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is Mirador's version number.
+actions-menu-version = Mirador { $version }
 actions-menu-restart = Genstart
 actions-menu-update = Opdater
-actions-menu-updating = Opdaterer til Nimbra { $version }…
+actions-menu-updating = Opdaterer til Mirador { $version }…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size } MB
-actions-menu-checking = Tjekker Nimbra { $version }…
+actions-menu-checking = Tjekker Mirador { $version }…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = Luk
@@ -61,7 +61,7 @@ actions-menu-nowhere = Der er ikke noget sted at flytte dette til endnu.
 actions-menu-copy = Kopiér
 actions-menu-open-link = Åbn link
 actions-menu-copy-link = Kopiér link
-actions-menu-copy-nimbra-link = Kopiér Nimbra-link
+actions-menu-copy-mirador-link = Kopiér Mirador-link
 actions-link-copied = Link kopieret
 actions-address-copied = Adresse kopieret
 

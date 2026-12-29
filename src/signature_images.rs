@@ -1,11 +1,11 @@
-//! Signature pictures drawn natively, over the core's cache (`nimbra_core::signature_images`):
+//! Signature pictures drawn natively, over the core's cache (`mirador_core::signature_images`):
 //! the downloaded copies as GPUI images, and downloading the missing ones in the background.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use nimbra_core::rich::ImageKind;
-use nimbra_core::signature_images::{cached, fetch, wanted};
+use mirador_core::rich::ImageKind;
+use mirador_core::signature_images::{cached, fetch, wanted};
 
 thread_local! {
     static DRAWN: std::cell::RefCell<HashMap<String, Arc<gpui::Image>>> = Default::default();
@@ -125,7 +125,7 @@ pub fn ensure(
 /// Forgets the kept copies of `urls`, so the next `ensure` downloads them again (the
 /// "Refresh images" button, after a logo changed).
 pub fn forget(urls: &[String]) {
-    nimbra_core::signature_images::forget(urls);
+    mirador_core::signature_images::forget(urls);
     for url in urls {
         DRAWN.with(|drawn| drawn.borrow_mut().remove(url));
         FAILED.with_borrow_mut(|failed| failed.remove(url));

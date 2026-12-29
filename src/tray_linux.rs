@@ -1,8 +1,8 @@
-//! Linux: Nimbra's tray icon, a StatusNotifierItem (the freedesktop tray KDE, GNOME's
+//! Linux: Mirador's tray icon, a StatusNotifierItem (the freedesktop tray KDE, GNOME's
 //! AppIndicator extension, waybar, quickshell and others show) with its menu as a
 //! `com.canonical.dbusmenu`, served on a session bus connection of its own (zbus's async API,
 //! driven by `zbus::block_on`; zbus's own thread serves the calls after). A click on the
-//! icon opens Nimbra; the menu has Open Nimbra, Check for mail and Quit Nimbra.
+//! icon opens Mirador; the menu has Open Mirador, Check for mail and Quit Mirador.
 //!
 //! Without a tray on the desktop (plain GNOME), there is no icon (`install` says so), until
 //! one comes (`watch`).
@@ -70,7 +70,7 @@ async fn has_tray(connection: &Connection) -> zbus::Result<bool> {
 }
 
 /// Says (`Event::TrayCame`) whenever a tray starts, for as long as the app runs: a bar that
-/// starts after Nimbra at login, or that is started again and has forgotten the icon.
+/// starts after Mirador at login, or that is started again and has forgotten the icon.
 pub fn watch() {
     std::thread::spawn(|| {
         if let Err(error) = zbus::block_on(follow()) {
@@ -123,7 +123,7 @@ async fn serve(labels: Labels) -> zbus::Result<Connection> {
     Ok(connection)
 }
 
-/// The icon: Nimbra's, as a 36 pixel ARGB picture (the tray scales it), so it shows the
+/// The icon: Mirador's, as a 36 pixel ARGB picture (the tray scales it), so it shows the
 /// same from the AppImage or a build, whatever icon theme is installed.
 fn pixmap() -> Vec<(i32, i32, Vec<u8>)> {
     let Ok(image) = image::load_from_memory(include_bytes!("../assets/app-icon-36.png")) else {
@@ -169,12 +169,12 @@ impl Item {
 
     #[zbus(property)]
     fn id(&self) -> &str {
-        "nimbra"
+        "mirador"
     }
 
     #[zbus(property)]
     fn title(&self) -> &str {
-        "Nimbra"
+        "Mirador"
     }
 
     #[zbus(property)]
@@ -199,7 +199,7 @@ impl Item {
 
     #[zbus(property)]
     fn tool_tip(&self) -> ToolTip {
-        (String::new(), Vec::new(), "Nimbra".into(), String::new())
+        (String::new(), Vec::new(), "Mirador".into(), String::new())
     }
 
     #[zbus(property)]

@@ -28,7 +28,7 @@ pub enum Row {
     Section(&'static str),
 }
 
-/// What the sidebar draws, as `Nimbra::sidebar` draws it.
+/// What the sidebar draws, as `Mirador::sidebar` draws it.
 pub struct Sidebar<'a> {
     /// The accounts' ids, in the sidebar's order.
     pub accounts: Vec<String>,
@@ -49,7 +49,7 @@ pub struct Sidebar<'a> {
     /// The account has its own servers (IMAP): folders, and none of Gmail's categories or
     /// Important. Under All inboxes: every account has.
     pub folders: bool,
-    /// The inbox and its categories, when the account has them (`Nimbra::shown_split`):
+    /// The inbox and its categories, when the account has them (`Mirador::shown_split`):
     /// Gmail's, or sorted on this device. Under All inboxes, at least its inbox.
     pub split: Vec<View>,
     pub labels: usize,
@@ -387,7 +387,7 @@ impl Sidebar<'_> {
                 View::Sent,
                 View::Done,
             ],
-            "mailbox" => nimbra_core::listing::mailboxes(self.folders, !self.split.is_empty()),
+            "mailbox" => mirador_core::listing::mailboxes(self.folders, !self.split.is_empty()),
             // An IMAP account's folders are its labels; every account's labels by name
             // (folders too) are listed under All inboxes. The sample's are drawn as they are.
             "labels" if self.demo => Vec::new(),
@@ -1188,8 +1188,8 @@ mod tests {
             demo: false,
             every: accounts.len() >= 2 && mailbox.is_every(),
             folders: false,
-            split: nimbra_core::listing::split_mailboxes(
-                nimbra_core::settings::CategoryStyle::Categories,
+            split: mirador_core::listing::split_mailboxes(
+                mirador_core::settings::CategoryStyle::Categories,
             ),
             labels: 3,
             label_ids: vec!["L0".into(), "L1".into(), "L2".into()],

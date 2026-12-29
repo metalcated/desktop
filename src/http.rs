@@ -1,5 +1,5 @@
 //! The app's own HTTPS requests (the update feed and its download, the launch count), on
-//! ureq 3 with the engine's TLS settings (`nimbra_core::tls::https_config`: Mozilla's roots,
+//! ureq 3 with the engine's TLS settings (`mirador_core::tls::https_config`: Mozilla's roots,
 //! then the authorities the system trusts), as ureq 2 had them through `tls_config`. ureq's
 //! own TLS would make its settings afresh, without the system's certificate check, so it is
 //! not built in: `Https` wraps each connection in rustls with the engine's settings, through
@@ -55,7 +55,7 @@ impl<In: Transport> Connector<In> for Https {
         let host = host.trim_start_matches('[').trim_end_matches(']');
         let name = rustls::pki_types::ServerName::try_from(host.to_string())
             .map_err(|_| ureq::Error::BadUri(format!("{host} is not a host name")))?;
-        let mut connection = rustls::ClientConnection::new(nimbra_core::tls::https_config(), name)
+        let mut connection = rustls::ClientConnection::new(mirador_core::tls::https_config(), name)
             .map_err(|e| ureq::Error::Other(Box::new(e)))?;
         let mut socket = TransportAdapter::new(transport.boxed(), details.current_time.clone());
         socket.set_timeout(left_of(details));

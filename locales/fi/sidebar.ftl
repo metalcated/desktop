@@ -72,12 +72,12 @@ sidebar-demo-accounts = Työ · 3 tiliä
 sidebar-update-restart = Käynnistä uudelleen
 sidebar-update-install = Päivitä
 # $version is the new version's number, such as 1.4.0.
-sidebar-update-ready = Nimbra { $version } on valmis
-sidebar-update-available = Nimbra { $version } on saatavilla
-sidebar-update-restart-detail = Päivitä käynnistämällä Nimbra uudelleen
+sidebar-update-ready = Mirador { $version } on valmis
+sidebar-update-available = Mirador { $version } on saatavilla
+sidebar-update-restart-detail = Päivitä käynnistämällä Mirador uudelleen
 sidebar-update-install-detail = Asenna päivitys
 # $version is the version just installed.
-sidebar-just-updated = Nimbra päivitettiin versioon { $version }
+sidebar-just-updated = Mirador päivitettiin versioon { $version }
 sidebar-read-changelog = Lue muutosloki
 sidebar-open-release-notes = Avaa julkaisutiedot
 sidebar-dismiss = Hylkää

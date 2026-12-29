@@ -1,4 +1,4 @@
-//! Inbox Zero coming up as Nimbra opens: the stars come out, the horizon draws
+//! Inbox Zero coming up as Mirador opens: the stars come out, the horizon draws
 //! out, then the words settle into place.
 
 /// How far below their place the words start, in points.

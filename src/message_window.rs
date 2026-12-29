@@ -1,11 +1,11 @@
 //! A conversation in a window of its own (double-click a row). It shows the thread as the
-//! app knows it (the `Nimbra` entity), so it fills in when the content arrives, and acts on
+//! app knows it (the `Mirador` entity), so it fills in when the content arrives, and acts on
 //! it through the app.
 
 use super::*;
 
 pub(super) struct MessageWindow {
-    owner: Entity<Nimbra>,
+    owner: Entity<Mirador>,
     /// The thread's id (or, for sample mail, its subject).
     key: String,
     /// The account it was opened from. The main window may switch to another; this stays.
@@ -63,7 +63,7 @@ pub(super) struct MessageWindow {
     _observe: gpui::Subscription,
     /// Tells the app when this window is used (`watch_front`).
     _front: Option<gpui::Subscription>,
-    /// Keeps this window's frame in `Nimbra::window_frames` as it moves (set up with the
+    /// Keeps this window's frame in `Mirador::window_frames` as it moves (set up with the
     /// first frame): a move alone draws nothing.
     _placement: Option<gpui::Subscription>,
 }
@@ -88,7 +88,7 @@ pub(super) fn has_key(mail: &Mail, known: &str) -> bool {
 
 impl MessageWindow {
     pub(super) fn new(
-        owner: Entity<Nimbra>,
+        owner: Entity<Mirador>,
         mail: Mail,
         account: String,
         original: bool,
@@ -210,7 +210,7 @@ impl MessageWindow {
     }
 
     /// Tells the app each time this window is used, so "the email I have open" is this
-    /// window's while it is the last of Nimbra's used (`Nimbra::front`).
+    /// window's while it is the last of Mirador's used (`Mirador::front`).
     pub(super) fn watch_front(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let owner = self.owner.clone();
         self._front = Some(cx.observe_window_activation(window, move |_, window, cx| {
@@ -223,7 +223,7 @@ impl MessageWindow {
 
     /// The conversation this window shows, as an assistant may be told of it: none for an
     /// email opened from a file (in no account) or sample mail (no thread id).
-    pub(super) fn shown(&self, n: &Nimbra) -> Option<crate::mcp::Shown> {
+    pub(super) fn shown(&self, n: &Mirador) -> Option<crate::mcp::Shown> {
         if self.from_file {
             return None;
         }
@@ -249,7 +249,7 @@ impl MessageWindow {
     }
 
     /// The thread's copy in the app, when it still has it.
-    fn found<'a>(&self, n: &'a Nimbra) -> Option<&'a Mail> {
+    fn found<'a>(&self, n: &'a Mirador) -> Option<&'a Mail> {
         n.mails
             .iter()
             .chain(n.cache.values().flatten())
@@ -269,14 +269,14 @@ impl MessageWindow {
 
     /// The thread as this window shows it: fresh from the app when it still has it, else
     /// as last seen, with the messages opened or folded here since.
-    pub(super) fn current(&self, n: &Nimbra) -> Mail {
+    pub(super) fn current(&self, n: &Mirador) -> Mail {
         let found = self.found(n);
         let mail = found.map_or_else(|| self.last.clone(), |m| self.with_content(m));
         self.as_shown(n, mail, found.is_some())
     }
 
     /// `current` of the thread as it was found (`found`: the app still has it).
-    fn as_shown(&self, n: &Nimbra, mut mail: Mail, found: bool) -> Mail {
+    fn as_shown(&self, n: &Mirador, mut mail: Mail, found: bool) -> Mail {
         // On a mail no account means the one shown, which may no longer be this one's.
         mail.account = (self.account != n.account_id).then(|| self.account.clone());
         if !found {
@@ -324,7 +324,7 @@ impl MessageWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
         change: mail::Change,
-        act: impl FnOnce(&mut Nimbra, usize, &mut Context<Nimbra>) -> bool,
+        act: impl FnOnce(&mut Mirador, usize, &mut Context<Mirador>) -> bool,
     ) {
         // In no account: there is nothing to archive, delete or move.
         if self.from_file {
@@ -410,7 +410,7 @@ impl MessageWindow {
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-        act: impl FnOnce(&mut Nimbra, &mut Window, &mut Context<Nimbra>),
+        act: impl FnOnce(&mut Mirador, &mut Window, &mut Context<Mirador>),
     ) {
         // The main window's thread actions are for its threads, never for an email from a
         // file.
@@ -508,7 +508,7 @@ impl MessageWindow {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Reply, reply all or forward to `source`, written in the message window `here`.
     pub(super) fn reply_in_window(
         &mut self,
@@ -610,7 +610,7 @@ impl Render for MessageWindow {
             n.window_frames.insert(handle, (frame, display));
         });
         // A notice about something done here (an attached message that would not open,
-        // say), shown over this window (`Nimbra::say_in`).
+        // say), shown over this window (`Mirador::say_in`).
         self.owner
             .update(cx, |n, cx| n.sync_window_notice(window, cx));
         if self._placement.is_none() {
@@ -1116,7 +1116,7 @@ impl Render for MessageWindow {
             }));
         }
         // The source sheet opening here takes the keyboard to the window's own view, as one
-        // over the main window does (`Nimbra::follow_modal`), so Esc closes it. And the
+        // over the main window does (`Mirador::follow_modal`), so Esc closes it. And the
         // keyboard never stays with nothing, as in the main window: on Linux an email drawn
         // in the app lets go of it when the sheet hides it, and so does a menu drawn in the
         // window when it goes; the window would then take no key until clicked again.

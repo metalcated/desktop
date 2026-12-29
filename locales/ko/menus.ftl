@@ -1,13 +1,13 @@
 # The menu bar (macOS), its menus and their items. A key shown after an item's name, as in
 # "Reply  (R)", is added by the app.
 
-menu-app-about-nimbra = Nimbra에 관하여
+menu-app-about-mirador = Mirador에 관하여
 menu-app-check-for-updates = 업데이트 확인…
 menu-app-settings = 설정…
-menu-app-hide-nimbra = Nimbra 가리기
+menu-app-hide-mirador = Mirador 가리기
 menu-app-hide-others = 기타 가리기
 menu-app-show-all = 모두 보기
-menu-app-quit-nimbra = Nimbra 종료
+menu-app-quit-mirador = Mirador 종료
 
 menu-file = 파일
 menu-file-new-message = 새로운 메시지
@@ -71,7 +71,7 @@ menu-help-keyboard-shortcuts = 키보드 단축키
 menu-help-release-notes = 릴리스 노트
 menu-help-diagnostics = 진단…
 
-# The menu of Nimbra's icon in the Dock.
+# The menu of Mirador's icon in the Dock.
 menu-dock-new-message = 새로운 메시지
 menu-dock-inbox = 받은 편지함
 menu-dock-starred = 별표 표시됨

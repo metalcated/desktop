@@ -7,16 +7,16 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gpui::{App, AppContext as _, Context, Entity, EventEmitter, SharedString, Task};
-use nimbra_calendar::Url;
-use nimbra_calendar::book::{
+use mirador_calendar::Url;
+use mirador_calendar::book::{
     self, Book, Dirty, Files, Index, Key, Kind, Refused, Report, Seen, Source,
 };
-use nimbra_calendar::dav::{Auth, Dav, Failure, Place, Transport};
-use nimbra_calendar::event::{Draft, Event};
-use nimbra_calendar::graph::{self, Graph};
-use nimbra_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
-use nimbra_calendar::object::{Change, Object};
-use nimbra_core::store::Store;
+use mirador_calendar::dav::{Auth, Dav, Failure, Place, Transport};
+use mirador_calendar::event::{Draft, Event};
+use mirador_calendar::graph::{self, Graph};
+use mirador_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
+use mirador_calendar::object::{Change, Object};
+use mirador_core::store::Store;
 
 use super::keys::{Keychain, Keys};
 use super::net::{self, Net, Search};
@@ -156,7 +156,7 @@ impl SignIns {
             && let Err(why) = self.keys.keep(&source.id, new)
         {
             // The one there is stays good for weeks.
-            eprintln!("nimbra: the calendar's sign-in was not kept: {why:#}");
+            eprintln!("mirador: the calendar's sign-in was not kept: {why:#}");
         }
         let token = tokens.access.token.clone();
         self.remember(&source.id, tokens.access);
@@ -542,7 +542,7 @@ impl Desk {
                 .await;
             this.update(cx, |this, cx| {
                 if let Err(why) = kept {
-                    eprintln!("nimbra: the calendar's password was not kept: {why:#}");
+                    eprintln!("mirador: the calendar's password was not kept: {why:#}");
                 }
                 this.sync(&source, cx);
             })
@@ -950,7 +950,7 @@ impl Desk {
 /// What the keychain has of a sign-in. Without it there is nothing to try.
 fn kept(found: anyhow::Result<Option<String>>) -> Result<String, Failure> {
     let kept = found.map_err(|why| {
-        eprintln!("nimbra: the calendar's sign-in could not be read: {why:#}");
+        eprintln!("mirador: the calendar's sign-in could not be read: {why:#}");
         Failure::SignIn
     })?;
     kept.ok_or(Failure::SignIn)
@@ -995,5 +995,5 @@ pub fn fresh_uid() -> String {
         bytes = nanos.to_le_bytes();
     }
     let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-    format!("{hex}@nimbra")
+    format!("{hex}@mirador")
 }

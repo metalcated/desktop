@@ -7,14 +7,14 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, AnyWindowHandle, App, Context, SharedString, div};
-use nimbra_calendar::book::Key;
-use nimbra_calendar::event::{Answer, Event, Person};
-use nimbra_calendar::ics;
-use nimbra_calendar::jiff::Timestamp;
-use nimbra_calendar::object::{Change, Object, Scope};
-use nimbra_calendar::time::When;
+use mirador_calendar::book::Key;
+use mirador_calendar::event::{Answer, Event, Person};
+use mirador_calendar::ics;
+use mirador_calendar::jiff::Timestamp;
+use mirador_calendar::object::{Change, Object, Scope};
+use mirador_calendar::time::When;
 
-use super::Nimbra;
+use super::Mirador;
 use super::reader_keys::AsStop as _;
 use super::reading::{Fetch, message_window_of};
 use crate::a11y::Accessible as _;
@@ -74,7 +74,7 @@ impl Invite {
 /// An event of an invitation, by where it is.
 #[derive(Clone)]
 struct Asked {
-    /// Its message and attachment (`Nimbra::invites`).
+    /// Its message and attachment (`Mirador::invites`).
     file: (String, String),
     uid: String,
     account: String,
@@ -122,7 +122,7 @@ fn subject(answer: Answer, title: &str) -> SharedString {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Every address the user is invited by.
     pub(super) fn every_own_address(&self) -> Vec<String> {
         // The sample's.

@@ -50,7 +50,7 @@ pub(super) fn set_aside_notice(count: usize) -> String {
 }
 
 /// What the toast says once a message is scheduled for `when` (as `when::soon` writes it):
-/// it is sent from this Mac, so Nimbra has to be open then.
+/// it is sent from this Mac, so Mirador has to be open then.
 pub(super) fn scheduled_notice(when: &str) -> String {
     t!("scheduling-notice", when = when).to_string()
 }
@@ -96,7 +96,7 @@ fn copy_note(copy: Option<mail::SentCopy>) -> Option<SharedString> {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// `with_copy_note` for a message `account` sent. An IMAP account with no Sent folder
     /// can't file the copy it keeps until one is chosen: the note says so, and the notice's
     /// button opens that choice in Settings.
@@ -180,7 +180,7 @@ impl Nimbra {
             (Ok(done), None) => {
                 if done.set_aside > 0 {
                     eprintln!(
-                        "nimbra: set aside {} waiting change(s) the server never took",
+                        "mirador: set aside {} waiting change(s) the server never took",
                         done.set_aside
                     );
                 }
@@ -189,7 +189,7 @@ impl Nimbra {
             }
         };
         if self.catch_up_said.get(account) != Some(&said) {
-            eprintln!("nimbra: {said}");
+            eprintln!("mirador: {said}");
             self.catch_up_said.insert(account.to_string(), said);
         }
     }
@@ -477,7 +477,7 @@ impl Nimbra {
             if !matches!(left, Ok(Ok(_))) {
                 // Its writer said why (`Store::update_soon`).
                 eprintln!(
-                    "nimbra: could not take what went out of another account's offline queue"
+                    "mirador: could not take what went out of another account's offline queue"
                 );
             }
             this.refresh_away(account, cx);
@@ -575,7 +575,7 @@ impl Nimbra {
         self.retrying = true;
         self.retry_gen += 1;
         let attempt = self.retry_gen;
-        eprintln!("nimbra: {}", if self.offline { "offline" } else { "busy" });
+        eprintln!("mirador: {}", if self.offline { "offline" } else { "busy" });
         cx.spawn(async move |this, cx| {
             loop {
                 // Sooner when the Mac wakes or the network comes back.
@@ -644,7 +644,7 @@ impl Nimbra {
                                 // Said of the messages that went, not after one that did not.
                                 let copy = copy.filter(|_| kept.is_empty());
                                 this.stop_retrying();
-                                eprintln!("nimbra: back online ({changes} changes, {sent} messages caught up)");
+                                eprintln!("mirador: back online ({changes} changes, {sent} messages caught up)");
                                 if was_offline {
                                     // Actions, opened on what waited, has nothing left to
                                     // show: it gives way to the notice.
@@ -843,7 +843,7 @@ impl Nimbra {
             let listed =
                 cx.background_executor()
                     .spawn(async move {
-                        nimbra_core::listing::refresh(&*client, &store, View::Sent, None)
+                        mirador_core::listing::refresh(&*client, &store, View::Sent, None)
                     })
                     .await;
             let Ok(listed) = listed else {
@@ -1324,12 +1324,12 @@ impl Nimbra {
         }
         // What was handed to the writers, the settings and the records, is on disk first.
         if !crate::settings::flush() {
-            eprintln!("nimbra: the settings may not be saved");
+            eprintln!("mirador: the settings may not be saved");
         }
         let at_least = std::time::Instant::now() + Duration::from_secs(5);
         self.close_kept(deadline.max(at_least));
         if !crate::store::flush(deadline.max(at_least)) {
-            eprintln!("nimbra: some of the mail store may not be saved");
+            eprintln!("mirador: some of the mail store may not be saved");
         }
     }
 
@@ -1443,7 +1443,7 @@ impl Nimbra {
             cx.background_executor()
                 .spawn(async move {
                     if !job.keep() {
-                        eprintln!("nimbra: could not keep what was being written");
+                        eprintln!("mirador: could not keep what was being written");
                     } else if let Some(old) = old {
                         old.forget(); // the copy kept here before
                     }
@@ -1541,7 +1541,7 @@ impl Nimbra {
                         later,
                     })
                 }
-                Err(error) => eprintln!("nimbra: could not keep what was being written: {error}"),
+                Err(error) => eprintln!("mirador: could not keep what was being written: {error}"),
             }
         }
 
@@ -1578,7 +1578,7 @@ impl Nimbra {
                     saved: composer.saved_as.clone(),
                     later: None,
                 }),
-                Err(error) => eprintln!("nimbra: could not note the discarded draft: {error}"),
+                Err(error) => eprintln!("mirador: could not note the discarded draft: {error}"),
             }
         }
 
@@ -1777,7 +1777,7 @@ impl Nimbra {
         .detach();
     }
 
-    /// Checks for scheduled messages that are due, every 20 seconds while Nimbra runs.
+    /// Checks for scheduled messages that are due, every 20 seconds while Mirador runs.
     pub(super) fn watch_schedule(&mut self, cx: &mut Context<Self>) {
         self.send_due(cx);
         self.wake_due(cx);
@@ -2022,7 +2022,7 @@ impl Nimbra {
     }
 }
 
-/// A reply to show in the conversation it answers (`Nimbra::show_reply`): a composer's, or
+/// A reply to show in the conversation it answers (`Mirador::show_reply`): a composer's, or
 /// a draft kept on this computer (`local_drafts.rs`).
 pub(super) struct ItsReply {
     /// Its account, and the conversation.
@@ -2077,7 +2077,7 @@ pub(super) fn stand_in_for(header: &crate::data::Header) -> Option<u64> {
 /// conversation (a provider that files it elsewhere, or a slow Sent copy not read again).
 pub(super) const ON_ITS_WAY_FOR: Duration = Duration::from_secs(5 * 60);
 
-/// How many replies sent are remembered with their own copies (`Nimbra::sent_copies`).
+/// How many replies sent are remembered with their own copies (`Mirador::sent_copies`).
 const SENT_COPIES: usize = 20;
 
 /// Whether `header` is a reply on its way's (`OnItsWay`), shown only in this run.
@@ -2165,7 +2165,7 @@ fn person(text: &str) -> mail::Person {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Shows the reply `composer` has just sent in the conversation it answers, or, `draft`,
     /// the draft it was just closed to keep.
     pub(super) fn show_on_its_way(
@@ -2536,7 +2536,7 @@ const ASSISTANT_SERIALS: u64 = u64::MAX / 2;
 /// What the notice says once the connection is back and nothing waits (`CaughtUp`): first
 /// a message not sent by itself (`kept`: its subject, whether it may have arrived, whether
 /// Drafts has it), then how many waiting messages went, then changes set aside.
-/// Why an account's server took nothing (`Nimbra::unreached`).
+/// Why an account's server took nothing (`Mirador::unreached`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Unreached {
     /// It could not be reached.
@@ -2689,7 +2689,7 @@ fn due_now(scheduled: &[Scheduled], now: i64) -> Vec<Scheduled> {
 }
 
 /// The addresses in To, Cc and Bcc (each a comma-separated list) the user has not written to
-/// as far as Nimbra knows: not one of `mine` (lowercase) and not in their contacts (`known`).
+/// as far as Mirador knows: not one of `mine` (lowercase) and not in their contacts (`known`).
 /// The question before an assistant's message goes names them.
 fn unknown_recipients(
     lists: [&str; 3],
@@ -2712,7 +2712,7 @@ fn bare(person: &str) -> String {
     mail::address_of(person).to_lowercase()
 }
 
-impl Nimbra {
+impl Mirador {
     /// An assistant asks to send one of its drafts: the whole message is shown, and only a
     /// yes sends it. One question at a time; and never in the sample mail.
     pub(super) fn ask_to_send_for_assistant(
@@ -2722,13 +2722,13 @@ impl Nimbra {
     ) {
         if self.is_demo() {
             let _ = asked.answer.send(Err(
-                "Nimbra is showing sample mail: nothing can be sent".into()
+                "Mirador is showing sample mail: nothing can be sent".into()
             ));
             return;
         }
         if self.confirm.is_some() {
             let _ = asked.answer.send(Err(
-                "Nimbra is asking the user something else: try again in a moment".into(),
+                "Mirador is asking the user something else: try again in a moment".into(),
             ));
             return;
         }
@@ -2761,7 +2761,7 @@ impl Nimbra {
             unknown,
             answer: Answer::new(asked.answer),
         })));
-        // Nimbra may be behind the assistant's window.
+        // Mirador may be behind the assistant's window.
         cx.activate(true);
         cx.notify();
     }
@@ -2802,7 +2802,7 @@ impl Nimbra {
             .ok();
         })
         .detach();
-        // Nimbra may be behind the assistant's window, or Settings in front of the sheet's.
+        // Mirador may be behind the assistant's window, or Settings in front of the sheet's.
         cx.activate(true);
         cx.defer(crate::show_main_window);
         cx.notify();
@@ -2812,7 +2812,7 @@ impl Nimbra {
     /// account, and the assistant hears it was not sent (the user sends it, or not).
     pub(super) fn edit_for_assistant(&mut self, send: Arc<AssistantSend>, cx: &mut Context<Self>) {
         send.answer.give(Err(
-            "Not sent: the user opened the message in Nimbra's composer to edit it and send it themselves.".into(),
+            "Not sent: the user opened the message in Mirador's composer to edit it and send it themselves.".into(),
         ));
         let d = &send.draft;
         // `mail::Draft` is not `Clone`: the sheet shares it, so the composer gets a copy.
@@ -2840,7 +2840,7 @@ impl Nimbra {
     pub(super) fn send_for_assistant(&mut self, send: Arc<AssistantSend>, cx: &mut Context<Self>) {
         let answer = |why: String| send.answer.give(Err(why));
         let Some(client) = self.client_for(Some(&send.account)) else {
-            return answer("that account isn't connected in Nimbra right now".into());
+            return answer("that account isn't connected in Mirador right now".into());
         };
         let store = if send.account == self.account_id {
             self.store.clone()
@@ -2873,10 +2873,10 @@ impl Nimbra {
             .detach();
         let hold = crate::outbox::undo_delay(self.settings.undo_send);
         send.answer.give(Ok(if hold.is_zero() {
-            "Sent: the user said yes in Nimbra.".to_string()
+            "Sent: the user said yes in Mirador.".to_string()
         } else {
             format!(
-                "Queued: the user said yes in Nimbra. It goes out in {} seconds unless they press Undo.",
+                "Queued: the user said yes in Mirador. It goes out in {} seconds unless they press Undo.",
                 hold.as_secs()
             )
         }));
@@ -2959,11 +2959,11 @@ mod tests {
     }
 
     #[test]
-    fn the_scheduled_toast_says_to_keep_nimbra_open() {
+    fn the_scheduled_toast_says_to_keep_mirador_open() {
         let text = scheduled_notice("tomorrow at 9:00 AM");
         assert_eq!(
             text,
-            "Scheduled for tomorrow at 9:00 AM. Keep Nimbra open to send it."
+            "Scheduled for tomorrow at 9:00 AM. Keep Mirador open to send it."
         );
         assert!(!text.contains('—'));
     }
@@ -3012,7 +3012,7 @@ mod tests {
     #[test]
     fn send_later_offers_its_times_ahead_in_order() {
         let now = chrono::Utc::now().timestamp_millis();
-        let times = Nimbra::send_later_choices();
+        let times = Mirador::send_later_choices();
         let labels: Vec<_> = times.iter().map(|(label, _, _)| label.as_str()).collect();
         assert!(labels.starts_with(&["In an hour"]), "{labels:?}");
         assert!(

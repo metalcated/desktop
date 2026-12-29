@@ -24,14 +24,14 @@ actions-menu-first-sync-count =
        *[other] 대화 { $n }개
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is Mirador's version number.
+actions-menu-version = Mirador { $version }
 actions-menu-restart = 재시작
 actions-menu-update = 업데이트
-actions-menu-updating = Nimbra { $version }(으)로 업데이트하는 중…
+actions-menu-updating = Mirador { $version }(으)로 업데이트하는 중…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size }MB
-actions-menu-checking = Nimbra { $version } 확인 중…
+actions-menu-checking = Mirador { $version } 확인 중…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = 닫기
@@ -60,7 +60,7 @@ actions-menu-nowhere = 아직 이동할 곳이 없습니다.
 actions-menu-copy = 복사
 actions-menu-open-link = 링크 열기
 actions-menu-copy-link = 링크 복사
-actions-menu-copy-nimbra-link = Nimbra 링크 복사
+actions-menu-copy-mirador-link = Mirador 링크 복사
 actions-link-copied = 링크를 복사했습니다
 actions-address-copied = 주소를 복사했습니다
 

@@ -1,4 +1,4 @@
-//! When a mail service asks Nimbra to slow down before anything has loaded, and the first
+//! When a mail service asks Mirador to slow down before anything has loaded, and the first
 //! time an account's mail comes down.
 //!
 //! A rate limit is not a failure: the first load keeps its loading screen and tries again
@@ -66,7 +66,7 @@ fn slow_too_long(
     })
 }
 
-impl Nimbra {
+impl Mirador {
     /// The first load was refused for now (a rate limit) or took too long: the loading
     /// screen stays, and it is tried again by itself in a while. Returns false when it is
     /// not that case.
@@ -103,7 +103,7 @@ impl Nimbra {
         } else {
             "the mail service asked to slow down"
         };
-        eprintln!("nimbra: {why}; trying again in {} s", wait.as_secs());
+        eprintln!("mirador: {why}; trying again in {} s", wait.as_secs());
         let generation = self.account_gen;
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(wait).await;
@@ -161,7 +161,7 @@ impl Nimbra {
         self.cooldowns
             .insert(account.to_string(), (strikes, now + wait));
         eprintln!(
-            "nimbra: an account hit its mail service's limit ({strikes} in a row); checking it again in {} s",
+            "mirador: an account hit its mail service's limit ({strikes} in a row); checking it again in {} s",
             wait.as_secs()
         );
         if strikes == 1
@@ -234,7 +234,7 @@ impl Nimbra {
             // No limit holds it now: the card would wait on nothing.
             return self.cooled(account, cx);
         }
-        eprintln!("nimbra: checking for new mail failed: {error:#}");
+        eprintln!("mirador: checking for new mail failed: {error:#}");
         if self.limited(account, error) {
             self.cool_down(account, cx);
         }
@@ -243,7 +243,7 @@ impl Nimbra {
     /// `account` answered, or is offline: its cooldown, if any, is over.
     pub(super) fn cooled(&mut self, account: &str, cx: &mut Context<Self>) {
         if self.cooldowns.remove(account).is_some() {
-            eprintln!("nimbra: an account held back by a limit is no longer waited on");
+            eprintln!("mirador: an account held back by a limit is no longer waited on");
             self.tend_fills(cx);
             cx.notify();
         }
@@ -275,7 +275,7 @@ impl Nimbra {
     pub(super) fn start_first_sync(&mut self, account: &str, cx: &mut Context<Self>) {
         if let Some(added) = self.settings.accounts.iter().find(|a| a.id == account) {
             eprintln!(
-                "nimbra: account added ({}); downloading its mail",
+                "mirador: account added ({}); downloading its mail",
                 diagnostics::kind_of(added)
             );
         }
@@ -297,7 +297,7 @@ impl Nimbra {
                             .is_some_and(|fill| fill.progress().listed);
                         if done {
                             this.first_sync = None;
-                            eprintln!("nimbra: the new account's first download is done");
+                            eprintln!("mirador: the new account's first download is done");
                         }
                         cx.notify();
                         !done
@@ -340,7 +340,7 @@ impl Nimbra {
 /// longer each time (`busy_wait`), before it says so ("Not all here yet").
 const UNLISTED_TRIES: u32 = 6;
 
-impl Nimbra {
+impl Mirador {
     /// The open mailbox shows nothing, but more of it is out there that could not be
     /// fetched just now: it keeps loading (the skeleton) while it is asked again. A list
     /// with threads in it is not held: All inboxes with an account's next page still to
@@ -361,7 +361,7 @@ impl Nimbra {
     /// waiting, instead of the skeleton.
     pub(super) fn zero_waiting(&self) -> bool {
         // An inbox or a Split Inbox tab, one account's or every account's.
-        nimbra_core::listing::inbox_like(self.mailbox)
+        mirador_core::listing::inbox_like(self.mailbox)
             && (self.holding_unlisted() || self.next_page_coming() || self.shows_checking())
     }
 
@@ -388,7 +388,7 @@ impl Nimbra {
             Status::Loading if self.waiting_for_keychain() => false,
             Status::Loading => {
                 self.opening_to_zero()
-                    || (nimbra_core::listing::inbox_like(self.mailbox)
+                    || (mirador_core::listing::inbox_like(self.mailbox)
                         && self.store.is_some()
                         && self.first_sync.is_none()
                         && !self.reading_stored()

@@ -12,8 +12,8 @@ alone, for the looks a phone colours by itself (tinted, clear, Android's themed 
 
     scripts/app-icons.py                  # write icon.json and render every picture
     scripts/app-icons.py --alternates     # only the alternates: any system, no Xcode
-    scripts/app-icons.py --ios <repo>     # the choices of Nimbra for iOS, in its checkout
-    scripts/app-icons.py --android <repo> # and of Nimbra for Android: both on any system
+    scripts/app-icons.py --ios <repo>     # the choices of Mirador for iOS, in its checkout
+    scripts/app-icons.py --android <repo> # and of Mirador for Android: both on any system
     scripts/app-icons.py --import <dir>   # first take the default's layers from an export
 
 An export is a folder holding default-light/ and default-dark/, each with every layer as
@@ -21,10 +21,10 @@ An export is a folder holding default-light/ and default-dark/, each with every 
 
 The default needs Xcode's Icon Composer (ictool) and ImageMagick, the alternates only
 librsvg's rsvg-convert (brew install librsvg, apt install librsvg2-bin). It writes:
-  assets/app-icons/<key>.png (nimbra-light, nimbra-dark too)  the Dock pictures (512 px, the
+  assets/app-icons/<key>.png (mirador-light, mirador-dark too)  the Dock pictures (512 px, the
                                                             icon 412 px, the Dock's margin)
   assets/app-icon.png, app-icon-dark.png                    Settings › About (192 px)
-  assets/windows/nimbra.ico                                 Windows (16 to 256 px)
+  assets/windows/mirador.ico                                 Windows (16 to 256 px)
   .github/assets/app-icon-512.png                           listings (512 px, a shadow)
   .github/assets/icon-light.png, icon-dark.png              the README (256 px)
 Linux's are made by scripts/linux-icons.sh, from the same document.
@@ -275,7 +275,7 @@ def ios(repo):
     if not (shutil.which("magick") or shutil.which("convert")):
         sys.exit("ImageMagick not found: brew install imagemagick, or apt install imagemagick")
     side = 192
-    catalog = repo / "Nimbra/Resources/Assets.xcassets"
+    catalog = repo / "Mirador/Resources/Assets.xcassets"
     icons, pictures = catalog / "AlternateAppIcons", catalog / "AppIcons"
     info = {"author": "xcode", "version": 1}
 
@@ -302,11 +302,11 @@ def ios(repo):
         (out / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
 
     light, dark = ROOT / "assets/app-icon.png", ROOT / "assets/app-icon-dark.png"
-    preview("nimbra", picture([(light, 0, .5), (dark, .5, 1)], side))
+    preview("mirador", picture([(light, 0, .5), (dark, .5, 1)], side))
     for look, shown, art in (("light", light, "envelope"), ("dark", dark, "envelope-dark")):
-        icon_set(f"nimbra-{look}", DEFAULT_BG[look],
+        icon_set(f"mirador-{look}", DEFAULT_BG[look],
                  (SOURCE / f"{art}.svg").read_text(), SOURCE / "envelope-mark.svg")
-        preview(f"nimbra-{look}", picture([(shown, 0, 1)], side))
+        preview(f"mirador-{look}", picture([(shown, 0, 1)], side))
     for source in sorted(ALTERNATES.glob("*.svg")):
         ground, art = layers_of(source)
         icon_set(source.stem, ground, art, mark_of(source.stem))
@@ -342,8 +342,8 @@ def android(repo):
             f'    <monochrome android:drawable="{one_colour}" />\n</adaptive-icon>\n')
 
     envelope = "@drawable/ic_launcher_monochrome"
-    layer((SOURCE / "envelope-dark.svg").read_text(), "ic_app_nimbra_dark_foreground")
-    adaptive("nimbra-dark", "@drawable/ic_app_nimbra_dark_background", envelope)
+    layer((SOURCE / "envelope-dark.svg").read_text(), "ic_app_mirador_dark_foreground")
+    adaptive("mirador-dark", "@drawable/ic_app_mirador_dark_background", envelope)
     for family in sorted(set(MARKS.values())):
         layer((SOURCE / f"marks/{family}.svg").read_text(), f"ic_app_{family}_monochrome")
     grounds = []
@@ -376,7 +376,7 @@ def render_extras(scratch):
         subprocess.run(["magick", str(big), "-filter", "Lanczos", "-resize", f"{s}x{s}",
                         f"PNG32:{f}"], check=True)
         frames.append(str(f))
-    subprocess.run(["magick", *frames, str(ROOT / "assets/windows/nimbra.ico")], check=True)
+    subprocess.run(["magick", *frames, str(ROOT / "assets/windows/mirador.ico")], check=True)
     # Listings: the dark icon on a soft shadow.
     listing = scratch / "listing.png"
     ictool(BASE, listing, 432, "Dark")
@@ -393,13 +393,13 @@ def main():
     parser.add_argument("--alternates", action="store_true",
                         help="draw only the alternates, which needs no Xcode")
     parser.add_argument("--ios", type=Path, metavar="REPO",
-                        help="write the choices of Nimbra for iOS into its checkout")
+                        help="write the choices of Mirador for iOS into its checkout")
     parser.add_argument("--android", type=Path, metavar="REPO",
-                        help="write the choices of Nimbra for Android into its checkout")
+                        help="write the choices of Mirador for Android into its checkout")
     args = parser.parse_args()
     if args.ios or args.android:
         need_rsvg()
-        for make, repo, there in ((ios, args.ios, "Nimbra/Resources"),
+        for make, repo, there in ((ios, args.ios, "Mirador/Resources"),
                                   (android, args.android, "app/src/main/res")):
             if repo and not (repo / there).is_dir():
                 sys.exit(f"{repo}: no {there} there")
@@ -417,8 +417,8 @@ def main():
     shutil.copyfile(SOURCE / "envelope-mark.svg", BASE / "Assets/envelope-mark.svg")
     (BASE / "icon.json").write_text(json.dumps(default_document(), indent=2) + "\n")
 
-    render(BASE, OUT / "nimbra-light.png", SIZE, BODY)
-    render(BASE, OUT / "nimbra-dark.png", SIZE, BODY, "Dark")
+    render(BASE, OUT / "mirador-light.png", SIZE, BODY)
+    render(BASE, OUT / "mirador-dark.png", SIZE, BODY, "Dark")
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)
         render_extras(scratch)

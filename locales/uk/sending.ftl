@@ -3,7 +3,7 @@
 
 # The undo pill while a sent message can still be taken back.
 sending-sending = Надсилання…
-sending-recovery-incomplete = Nimbra не вдалося перевірити всі листи, що чекають. Перш ніж надсилати знову, перегляньте Надіслані та Чернетки.
+sending-recovery-incomplete = Mirador не вдалося перевірити всі листи, що чекають. Перш ніж надсилати знову, перегляньте Надіслані та Чернетки.
 sending-sent = Лист надіслано.
 # { $subject } is the message's subject, shortened.
 sending-sent-waiting = Надіслано «{ $subject }», що чекав у черзі.
@@ -70,10 +70,10 @@ sending-called-back =
        *[other] Листи не буде надіслано. Вони потраплять у «Чернетки», коли з’єднання відновиться.
     }
 
-# A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
+# A message found unfinished when Mirador opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Лист
 sending-quoted-subject = «{ $subject }»
-sending-quit-writing = { $what } не було дописано, коли Nimbra закрилася.
-sending-quit-unscheduled = { $what } не було заплановано до закриття Nimbra.
+sending-quit-writing = { $what } не було дописано, коли Mirador закрився.
+sending-quit-unscheduled = { $what } не було заплановано до закриття Mirador.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Його збережено локально, і він потрапить у «Чернетки», щойно сервер відповість.

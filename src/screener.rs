@@ -1,5 +1,5 @@
 //! The Screener's mailbox: mail from senders the user does not know, waiting for a yes or a
-//! no (`nimbra_core::screener` holds it back and says which waits). It is listed, over the
+//! no (`mirador_core::screener` holds it back and says which waits). It is listed, over the
 //! other mailboxes, only while something waits. Off until turned on in Settings › Privacy &
 //! Security, for each account.
 
@@ -11,10 +11,10 @@ use std::time::{Duration, Instant};
 
 use futures::channel::oneshot;
 use gpui::{Context, Div, SharedString, Window, div, prelude::*};
-use nimbra_core::mail::{self, View};
-use nimbra_core::screener::{self, Gate};
+use mirador_core::mail::{self, View};
+use mirador_core::screener::{self, Gate};
 
-use super::{Nimbra, inbox_like, short};
+use super::{Mirador, inbox_like, short};
 use crate::a11y::Accessible as _;
 use crate::data::{Mail, Row};
 use crate::theme::Theme;
@@ -58,7 +58,7 @@ pub(super) fn is_saved_contact(address: &str) -> bool {
         || crate::system_contacts::book().is_some_and(|book| book.name_of(address).is_some())
 }
 
-impl Nimbra {
+impl Mirador {
     pub(super) fn in_screener(&self) -> bool {
         self.mailbox.base() == View::Screener
     }
@@ -409,7 +409,7 @@ impl Nimbra {
                 .background_executor()
                 .spawn(async move {
                     let _working = working;
-                    nimbra_core::filters::sweep(&*client, &store)
+                    mirador_core::filters::sweep(&*client, &store)
                 })
                 .await;
             if changed > 0 {
@@ -499,7 +499,7 @@ impl Nimbra {
                             && (crate::blocking::set(&store, &address, false).is_err()
                                 || screener::ask_again(&store, &address, &waited).is_err())
                         {
-                            eprintln!("nimbra: could not save the blocked senders");
+                            eprintln!("mirador: could not save the blocked senders");
                         }
                         blocked.map(|_| ())
                     };

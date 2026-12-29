@@ -4,7 +4,7 @@
 //! one of the two (`focus`). Every change sorts the mail kept here again at once.
 
 use super::*;
-use nimbra_core::sorting::{Kind, Strength};
+use mirador_core::sorting::{Kind, Strength};
 
 /// The strengths, in the order offered.
 const STRENGTHS: [Strength; 3] = [Strength::Relaxed, Strength::Balanced, Strength::Strict];
@@ -20,7 +20,7 @@ fn does(strength: Strength) -> SharedString {
 
 /// Where the settings search goes for what is only there once an inbox is divided: to it,
 /// or else to the switch that divides them.
-fn or_switch(n: &Nimbra, id: &'static str) -> gpui::ElementId {
+fn or_switch(n: &Mirador, id: &'static str) -> gpui::ElementId {
     if n.sorts_an_inbox() {
         id.into()
     } else {
@@ -352,7 +352,7 @@ impl SettingsWindow {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether an inbox is divided into Focused and Other by the rules set here
     /// (`Settings::inbox_sorting`): Gmail's follow its own categories.
     pub(super) fn sorts_an_inbox(&self) -> bool {

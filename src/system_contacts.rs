@@ -1,5 +1,5 @@
 //! Apple Contacts, read through the Contacts framework and handed to the engine
-//! (`nimbra_core::system_contacts`). Only macOS has them; elsewhere access reads as
+//! (`mirador_core::system_contacts`). Only macOS has them; elsewhere access reads as
 //! restricted and there is nothing to read.
 //!
 //! Opt-in: nothing here runs until the user turns Apple Contacts on in Settings, and access
@@ -13,11 +13,11 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
-use nimbra_core::system_contacts::{
+use mirador_core::system_contacts::{
     Email, MAX_CONTACTS, MAX_EMAILS, MAX_THUMBNAIL, MAX_THUMBNAILS_BYTES,
 };
 
-pub use nimbra_core::system_contacts::{SystemBook, SystemContact};
+pub use mirador_core::system_contacts::{SystemBook, SystemContact};
 
 /// The engine's book of Apple Contacts, once opened (`set_book`): what suggestions, search,
 /// sender pictures and account pictures read from. Opened only while Apple Contacts is on,
@@ -36,7 +36,7 @@ pub fn set_book(book: Arc<SystemBook>) {
 
 /// The cards that match what is typed, best first, at most `limit`, for suggestions and
 /// search: none while the book is not open. Memory only.
-pub fn matches(query: &str, limit: usize) -> Vec<nimbra_core::system_contacts::Match> {
+pub fn matches(query: &str, limit: usize) -> Vec<mirador_core::system_contacts::Match> {
     book().map_or_else(Vec::new, |book| book.matches(query, limit))
 }
 
@@ -75,7 +75,7 @@ mod platform {
     pub(super) fn open_privacy_settings() {}
 }
 
-/// Whether Nimbra may read Contacts.
+/// Whether Mirador may read Contacts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Access {
     /// Never asked: `request_access` shows the system prompt.
@@ -107,7 +107,7 @@ pub const SETTLE: Debounce = Debounce {
     longest: Duration::from_secs(10),
 };
 
-/// Whether Nimbra may read Contacts now. Fast and safe on any thread.
+/// Whether Mirador may read Contacts now. Fast and safe on any thread.
 pub fn status() -> Access {
     platform::status()
 }
@@ -590,8 +590,8 @@ mod tests {
         collector.add(ada);
         collector.add(card("2", &[]));
         collector.add(card("3", &["b@example.com"]));
-        let book = nimbra_core::system_contacts::SystemBook::open(Arc::new(
-            nimbra_core::store::Store::temp(),
+        let book = mirador_core::system_contacts::SystemBook::open(Arc::new(
+            mirador_core::store::Store::temp(),
         ));
         let taken = book.set(collector.finish()).unwrap();
         assert_eq!((taken.contacts, taken.left_out), (3, 0));

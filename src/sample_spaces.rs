@@ -1,6 +1,6 @@
-//! The sample mail with its Spaces (`NIMBRA_DEMO=1 NIMBRA_SPACES=1`), behaving as real
+//! The sample mail with its Spaces (`MIRADOR_DEMO=1 MIRADOR_SPACES=1`), behaving as real
 //! accounts in Spaces do: each account lists its own mail (`data::sample_accounts`), and
-//! new mail arrives over time (`sample_accounts::ARRIVALS`; `NIMBRA_DEMO_ARRIVALS=fast`
+//! new mail arrives over time (`sample_accounts::ARRIVALS`; `MIRADOR_DEMO_ARRIVALS=fast`
 //! every few seconds, `off` never), or at once from the palette's Deliver sample mail. An
 //! arrival takes a real check's path from the point the server has answered: in the
 //! lists, counted (rows, Space dots, the badge), and told about through
@@ -33,7 +33,7 @@ thread_local! {
     pub(super) static TOLD: std::cell::RefCell<Vec<String>> = Default::default();
 }
 
-impl Nimbra {
+impl Mirador {
     /// The sample with its Spaces: shown on the shown Space's account, its All inboxes when
     /// it has several (as switching to it lands), and its mail starting to arrive.
     pub(super) fn start_sample_spaces(&mut self, cx: &mut Context<Self>) {
@@ -50,7 +50,7 @@ impl Nimbra {
     }
 
     /// The sample with its Spaces put in place on a window opened without them, as
-    /// `NIMBRA_DEMO=1 NIMBRA_SPACES=1` opens, but with no arrival scheduled: the tests
+    /// `MIRADOR_DEMO=1 MIRADOR_SPACES=1` opens, but with no arrival scheduled: the tests
     /// deliver them (`deliver_sample_mail`).
     #[cfg(test)]
     pub(super) fn use_sample_spaces(&mut self) {
@@ -148,7 +148,7 @@ impl Nimbra {
             .map(|a| (a.id.clone(), self.sample_inbox_unread(&a.id)))
             .collect();
         let muted = |id: &str| super::system_events::off_badge(&self.settings, id);
-        nimbra_core::notifying::badge(
+        mirador_core::notifying::badge(
             self.settings.badge_count,
             &self.account_id,
             (!muted(&self.account_id)).then(|| self.sample_inbox_unread(&self.account_id)),
@@ -181,12 +181,12 @@ impl Nimbra {
     }
 
     /// Starts the sample's schedule of arrivals (`sample_accounts::ARRIVALS`): only with its
-    /// Spaces, and not with `NIMBRA_DEMO_ARRIVALS=off`; every few seconds with `fast`.
+    /// Spaces, and not with `MIRADOR_DEMO_ARRIVALS=off`; every few seconds with `fast`.
     pub(super) fn start_sample_arrivals(&mut self, cx: &mut Context<Self>) {
         if !self.sample_with_spaces() || self.sample_arrivals.is_some() {
             return;
         }
-        let pace = std::env::var("NIMBRA_DEMO_ARRIVALS").unwrap_or_default();
+        let pace = std::env::var("MIRADOR_DEMO_ARRIVALS").unwrap_or_default();
         if pace == "off" {
             return;
         }
@@ -284,7 +284,7 @@ impl Nimbra {
         // In the lists first, so the notification opens a thread that is there.
         self.mails.push(row);
         self.done.push(false);
-        let news = nimbra_core::notifying::NewMail {
+        let news = mirador_core::notifying::NewMail {
             fresh: vec![summary.id.clone()],
             named: vec![summary],
             more: 0,
@@ -313,7 +313,7 @@ impl Nimbra {
     fn tell_sample_mail(
         &self,
         account: &str,
-        news: &nimbra_core::notifying::NewMail,
+        news: &mirador_core::notifying::NewMail,
         faces: &[Option<Vec<u8>>],
     ) {
         #[cfg(not(test))]

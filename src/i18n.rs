@@ -1,4 +1,4 @@
-//! What Nimbra says, in the language picked in Settings › General › Language, or the
+//! What Mirador says, in the language picked in Settings › General › Language, or the
 //! system's. Every user-visible text is a Fluent message in `locales/<id>/<area>.ftl`
 //! (English, `en-US`, has them all), drawn with `t!("key")` or `t!("key", n = count)`. A
 //! message a language lacks is drawn in English; a key English lacks, as the key itself.
@@ -38,7 +38,7 @@ macro_rules! t {
     }};
 }
 
-/// The languages Nimbra speaks.
+/// The languages Mirador speaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(usize)]
 pub enum Language {
@@ -228,7 +228,7 @@ impl Language {
             .find(|language| language.id() == id)
     }
 
-    /// The first of the system's preferred languages Nimbra speaks, else English.
+    /// The first of the system's preferred languages Mirador speaks, else English.
     pub fn detect() -> Language {
         sys_locale::get_locales()
             .find_map(|locale| closest(&locale))
@@ -379,7 +379,7 @@ fn number_in(language: Language, n: u64) -> String {
     out
 }
 
-/// The system Nimbra runs on, whose `platform/<os>.ftl` is loaded.
+/// The system Mirador runs on, whose `platform/<os>.ftl` is loaded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Os {
     Mac,
@@ -494,7 +494,7 @@ pub fn lookup(key: &str, args: Option<&FluentArgs>) -> SharedString {
     if let Ok(mut unknown) = UNKNOWN.lock()
         && unknown.insert(key.to_string())
     {
-        eprintln!("nimbra: no English for the message {key}");
+        eprintln!("mirador: no English for the message {key}");
     }
     SharedString::from(key.to_string())
 }
@@ -513,7 +513,7 @@ fn format(language: Language, key: &str, args: Option<&FluentArgs>) -> Option<Sh
     let mut errors = Vec::new();
     let text = bundle.format_pattern(pattern, args, &mut errors);
     for error in &errors {
-        eprintln!("nimbra: the message {key} in {}: {error}", language.id());
+        eprintln!("mirador: the message {key} in {}: {error}", language.id());
     }
     // The bundles live as long as the app: a message without arguments is shared as is.
     Some(match text {
@@ -540,14 +540,14 @@ fn bundle(language: Language, os: Os) -> Bundle {
             Ok(resource) => resource,
             Err((resource, errors)) => {
                 for error in errors {
-                    eprintln!("nimbra: {}/{name}.ftl: {error}", language.id());
+                    eprintln!("mirador: {}/{name}.ftl: {error}", language.id());
                 }
                 resource
             }
         };
         if let Err(errors) = bundle.add_resource(resource) {
             for error in errors {
-                eprintln!("nimbra: {}/{name}.ftl: {error}", language.id());
+                eprintln!("mirador: {}/{name}.ftl: {error}", language.id());
             }
         }
     }

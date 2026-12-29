@@ -1,14 +1,14 @@
-// Nimbra's desktop widgets: Unread, Accounts and Inbox.
+// Mirador's desktop widgets: Unread, Accounts and Inbox.
 //
 // macOS starts this program when a widget has to be drawn, and ends it after. It opens none
-// of Nimbra's files: it asks the running app what to show (`Nimbra.ask`, answered by
+// of Mirador's files: it asks the running app what to show (`Mirador.ask`, answered by
 // `src/widgets.rs`) and draws that. macOS keeps the picture until the app has it drawn again.
 
 import SwiftUI
 import WidgetKit
 
 @main
-struct NimbraWidgets: WidgetBundle {
+struct MiradorWidgets: WidgetBundle {
     var body: some Widget {
         UnreadWidget()
         AccountsWidget()
@@ -119,7 +119,7 @@ struct Content: Decodable {
 
 struct Entry: TimelineEntry {
     let date: Date
-    /// Nothing while Nimbra is closed.
+    /// Nothing while Mirador is closed.
     let content: Content?
 }
 
@@ -135,16 +135,16 @@ struct Provider: TimelineProvider {
             return completion(Entry(date: .now, content: .sample(of: kind)))
         }
         DispatchQueue.global(qos: .userInitiated).async {
-            completion(Entry(date: .now, content: Nimbra.ask(kind)))
+            completion(Entry(date: .now, content: Mirador.ask(kind)))
         }
     }
 
     /// Drawn again when the app asks (`Reload.swift`), and past midnight, when "9:41" becomes
-    /// "Yesterday". With Nimbra closed it is asked again now and then: opening it has them
+    /// "Yesterday". With Mirador closed it is asked again now and then: opening it has them
     /// drawn at once.
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
-            let content = Nimbra.ask(kind)
+            let content = Mirador.ask(kind)
             let midnight = Calendar.current.nextDate(
                 after: .now, matching: DateComponents(hour: 0, minute: 1),
                 matchingPolicy: .nextTime)
@@ -157,12 +157,12 @@ struct Provider: TimelineProvider {
     }
 }
 
-enum Nimbra {
+enum Mirador {
     /// Its socket (`SOCKET` in `src/widgets.rs`), under the user's own home folder: this
     /// program's is its sandbox's. The one thing outside it that `widgets.entitlements` lets
     /// it reach.
     private static let socketPath = getpwuid(getuid())?.pointee.pw_dir.map {
-        String(cString: $0) + "/Library/Application Support/Nimbra/widget.sock"
+        String(cString: $0) + "/Library/Application Support/Mirador/widget.sock"
     }
 
     /// Asks the running app what the widget of this kind shows. Nothing when it is closed or
@@ -210,7 +210,7 @@ enum Nimbra {
 
 // MARK: How they look
 
-/// What every widget has: its background, and what it says while Nimbra is closed.
+/// What every widget has: its background, and what it says while Mirador is closed.
 struct Frame<Inside: View>: View {
     let entry: Entry
     @ViewBuilder let inside: (Content) -> Inside
@@ -230,7 +230,7 @@ struct Frame<Inside: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
         }
-        .widgetURL(URL(string: "nimbra://inbox"))
+        .widgetURL(URL(string: "mirador://inbox"))
         .containerBackground(Ink.surface, for: .widget)
     }
 }
@@ -283,7 +283,7 @@ struct AccountsView: View {
         if shown.count > room {
             let left = shown.count - (room - 1)
             shown = shown.prefix(room - 1) + [
-                Content.Account(name: "+\(left)", count: "", unread: false, link: "nimbra://inbox")
+                Content.Account(name: "+\(left)", count: "", unread: false, link: "mirador://inbox")
             ]
         }
         let length = shown.count <= Self.rows ? Self.rows : (shown.count + 1) / 2
@@ -406,7 +406,7 @@ struct InboxView: View {
     }
 }
 
-/// Opens a link in Nimbra where macOS lets part of a widget be clicked: a small one is
+/// Opens a link in Mirador where macOS lets part of a widget be clicked: a small one is
 /// clicked whole (`widgetURL`).
 struct Opens<Label: View>: View {
     let link: String
@@ -455,7 +455,7 @@ struct Dot: View {
     }
 }
 
-/// Nimbra's mark, as in the menu bar.
+/// Mirador's mark, as in the menu bar.
 struct Mark: View {
     var body: some View {
         if let path = Bundle.main.url(forResource: "mark", withExtension: "png"),
@@ -473,7 +473,7 @@ struct Mark: View {
     }
 }
 
-/// Nimbra's own colours (`src/theme.rs`), light and dark.
+/// Mirador's own colours (`src/theme.rs`), light and dark.
 enum Ink {
     static let surface = pair(0xFFFFFF, 0x0E0E14)
     static let first = Shade(color: pair(0x17161C, 0xF5F3EF), strength: 1)

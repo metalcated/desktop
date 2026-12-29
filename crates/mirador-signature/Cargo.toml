@@ -1,8 +1,8 @@
 [package]
-name = "nimbra-signature"
+name = "mirador-signature"
 version = "0.1.0"
 edition = "2024"
-description = "Nimbra's signature designer, without any UI: details, pictures and links laid out as HTML every mail app shows alike."
+description = "Mirador's signature designer, without any UI: details, pictures and links laid out as HTML every mail app shows alike."
 license = "GPL-3.0-or-later"
 publish = false
 

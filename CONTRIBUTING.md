@@ -1,13 +1,13 @@
-# Contributing to Nimbra
+# Contributing to Mirador
 
-Nimbra is a native email client for macOS, written in Rust on [GPUI](https://www.gpui.rs). It's small on purpose:
+Mirador is a native email client for macOS, written in Rust on [GPUI](https://www.gpui.rs). It's small on purpose:
 fast, keyboard-first, private, and nothing in it you didn't ask for. Thanks for wanting to help. This page is the
 rules, and the things review keeps asking for, written down so you don't have to learn them there.
 
 ## What we take
 
 Bug fixes are always welcome. For anything else (a new feature, a setting, a shortcut, a restyle, a new provider),
-open a [discussion](https://github.com/nimbra-mail/desktop/discussions) first and wait for a yes. Reviewing a pull
+open a [discussion](https://github.com/metalcated/mirador-desktop/discussions) first and wait for a yes. Reviewing a pull
 request takes longer than writing one, and a feature that doesn't fit gets declined however good the code is.
 
 A crash, a regression, and something that shipped and behaves wrong are bugs. A new setting, a new shortcut and a
@@ -21,7 +21,7 @@ The best help often isn't a pull request:
 
 ### Out of scope
 
-- **Accounts, servers or sync of our own.** Nimbra talks straight to Gmail, IMAP and SMTP. Nothing goes through a
+- **Accounts, servers or sync of our own.** Mirador talks straight to Gmail, IMAP and SMTP. Nothing goes through a
   server of ours.
 - **AI features in the base app.** Not now; open a discussion if you want to argue for one.
 - **Bloat.** Anything that makes the app slower to open or heavier to use needs a very good reason.
@@ -33,27 +33,27 @@ You need a Mac on macOS 26 or later with Xcode 26 and a Rust toolchain (`rustup`
 ```sh
 scripts/gpui-patch.sh sync      # once, and after patches/gpui.patch changes
 cargo run                       # sample data, no network
-NIMBRA_DEMO=1 cargo run         # the same, even with an account set up
+MIRADOR_DEMO=1 cargo run         # the same, even with an account set up
 ./scripts/run-dev.sh            # signed debug build, for the Keychain and notifications
-./scripts/bundle-macos.sh       # the release Nimbra.app
+./scripts/bundle-macos.sh       # the release Mirador.app
 ```
 
-Without an OAuth client in `~/.config/nimbra/oauth.env`, Nimbra runs on built-in sample data and never touches the
+Without an OAuth client in `~/.config/mirador/oauth.env`, Mirador runs on built-in sample data and never touches the
 network. That's all most changes need. To use a real account, follow [Connecting your mail](docs/accounts.md#gmail)
 with a Google Cloud project of your own. Never commit a client id, a secret or a token.
 
 Test copies of the app should never touch your real mail store. Run them with a throwaway home folder:
 
 ```sh
-HOME=/tmp/nimbra-test NIMBRA_DEMO=1 cargo run
+HOME=/tmp/mirador-test MIRADOR_DEMO=1 cargo run
 ```
 
-`NIMBRA_SCREEN`, `NIMBRA_THEME` and the other variables in [Screenshot states](docs/development.md#screenshot-states) open a
+`MIRADOR_SCREEN`, `MIRADOR_THEME` and the other variables in [Screenshot states](docs/development.md#screenshot-states) open a
 given screen directly, which is how screenshots for issues and pull requests are made.
 
 Where things live is in [Layout](docs/development.md#layout).
 
-The mail engine is its own repo, [nimbra-core](https://github.com/nimbra-mail/core), shared with the iOS app. Cargo
+The mail engine is its own repo, [mirador-core](https://github.com/metalcated/mirador-core), shared with the iOS app. Cargo
 fetches it from GitHub at the release tag in `Cargo.toml`, so you don't need a copy of it to work on the app. A change
 to the engine is made, tested and reviewed there first (it has its own CONTRIBUTING.md), then this app takes it up
 with a new tag. To try an engine change in the app before it is released, clone the engine next to this repo
@@ -81,7 +81,7 @@ Things review checks on every UI change:
 
 ### It's accessible
 
-Nimbra is used with VoiceOver, Narrator, NVDA and Orca, and by people who never touch a mouse. Every new screen,
+Mirador is used with VoiceOver, Narrator, NVDA and Orca, and by people who never touch a mouse. Every new screen,
 control and feature stays usable for them, in the same pull request:
 
 - **Screen readers see it.** An element a person can read or use gets an `.id(..)`, a `.role(..)` and a name from
@@ -130,7 +130,7 @@ with a `settings-…` message that no `setting!` declares.
 Settings › General › Backup exports and imports everything someone set up, so a new computer can pick up where
 the old one left off. A new setting goes in that file in the same change:
 
-- In nimbra-core's `Settings`, it's carried already.
+- In mirador-core's `Settings`, it's carried already.
 - Kept by the desktop app in its own file (`list.json`, `tray.json` and the like), add it to `AppPart` in
   `src/settings_backup.rs`, apply it on import through the setting's own setter, and extend its tests.
 - Left out on purpose, say why in `settings_backup.rs`'s module comment. Today that's what assistants may do (a file
@@ -139,14 +139,14 @@ the old one left off. A new setting goes in that file in the same change:
 
 ### It's fast
 
-Nimbra opens into your mail from its local store and refreshes in the background. Don't add work to launch, to the
-main thread, or to every frame. Anything cached has to stay correct: change it on the server and Nimbra shows the
+Mirador opens into your mail from its local store and refreshes in the background. Don't add work to launch, to the
+main thread, or to every frame. Anything cached has to stay correct: change it on the server and Mirador shows the
 change; delete it and it's gone.
 
 ### It's private and safe
 
 - Secrets (sign-ins, tokens, passwords) live in the Keychain only. Mail on disk goes through the encrypted store
-  (nimbra-core's `store.rs`), never a plain file.
+  (mirador-core's `store.rs`), never a plain file.
 - Email HTML is untrusted. Don't loosen the reader's sanitising or the original view's content security policy
   (`src/webview/`) without a strong reason in the pull request.
 - TLS certificates are always checked.
@@ -168,7 +168,7 @@ Found a security problem? Don't open an issue: see [SECURITY.md](SECURITY.md).
 
 ## Translations
 
-Nimbra speaks English, German, French, Spanish, Italian, Portuguese (Brazil and Portugal), Albanian, Dutch, Danish, Swedish, Norwegian, Finnish, Polish, Czech, Hungarian, Romanian, Greek, Turkish, Russian, Ukrainian, Japanese, Korean and Chinese (Simplified and Traditional). Each language is a
+Mirador speaks English, German, French, Spanish, Italian, Portuguese (Brazil and Portugal), Albanian, Dutch, Danish, Swedish, Norwegian, Finnish, Polish, Czech, Hungarian, Romanian, Greek, Turkish, Russian, Ukrainian, Japanese, Korean and Chinese (Simplified and Traditional). Each language is a
 folder in [`locales/`](locales/), with one [Fluent](https://projectfluent.org) file per part of the app; English
 (`en-US`) has every message, and a message a language lacks is shown in English.
 
@@ -210,7 +210,7 @@ folder in [`locales/`](locales/), with one [Fluent](https://projectfluent.org) f
   by `{ $os -> [macos] … [windows] … *[linux] … }`.
 - **Translating?** Copy the English file you are translating into your language's folder and translate the text
   after each `=`, keeping the keys, the `{ $variables }`, the `{ -terms }` and the selectors' structure. Machine
-  translation is a fine first draft; a native speaker's read is what makes it ready. Keep Nimbra's tone: calm, plain,
+  translation is a fine first draft; a native speaker's read is what makes it ready. Keep Mirador's tone: calm, plain,
   short. No em dashes.
 - **What is missing?** `scripts/i18n-coverage.py de` lists the messages a language lacks and the ones English no
   longer has; `scripts/i18n-coverage.py` writes the table above.
@@ -238,7 +238,7 @@ cargo test
 run's page (`scripts/coverage-summary.py`).
 
 The IMAP and SMTP code, with its live tests against local Dovecot and Mailpit servers, is in
-[nimbra-core](https://github.com/nimbra-mail/core); run them there when you change it (its `docs/testing.md` has the
+[mirador-core](https://github.com/metalcated/mirador-core); run them there when you change it (its `docs/testing.md` has the
 setup).
 
 Never use a real mailbox in a test. Build fixtures with `example.com` addresses. Screenshots for issues, pull requests
@@ -272,17 +272,17 @@ Conventional Commit too. CI checks it.
 ## Reporting a bug
 
 Use the bug report form; blank issues are off, and feature ideas go to
-[Discussions](https://github.com/nimbra-mail/desktop/discussions). The fastest bug to fix is one with a screen
+[Discussions](https://github.com/metalcated/mirador-desktop/discussions). The fastest bug to fix is one with a screen
 recording. Include:
 
 - the commit or version (Settings › About shows the version),
 - your system (macOS, Windows or Linux) and its version; on Linux also the distribution, the desktop, Wayland or X11,
-  and how you installed Nimbra,
+  and how you installed Mirador,
 - the account type (Gmail, Microsoft, IMAP with the provider, JMAP) and whether you use All inboxes,
 - the steps, and how often it happens if it's only sometimes,
-- the diagnostics report (Settings › Diagnostics › Copy), which holds a crash too. If Nimbra won't open, its log file
-  `nimbra.log` instead: in `~/Library/Logs/Nimbra` on a Mac, `%LOCALAPPDATA%\Nimbra\Cache` on Windows, or
-  `~/.cache/nimbra` on Linux.
+- the diagnostics report (Settings › Diagnostics › Copy), which holds a crash too. If Mirador won't open, its log file
+  `mirador.log` instead: in `~/Library/Logs/Mirador` on a Mac, `%LOCALAPPDATA%\Mirador\Cache` on Windows, or
+  `~/.cache/mirador` on Linux.
 
 Leave out real addresses, subjects and message text. Redact screenshots.
 
@@ -311,7 +311,7 @@ Releases, version bumps and anything posted publicly are the maintainer's job. D
 
 ## Releases
 
-Only the maintainer releases, with `./scripts/release <version>`: it builds, signs and notarizes Nimbra and
+Only the maintainer releases, with `./scripts/release <version>`: it builds, signs and notarizes Mirador and
 publishes the disk image as a GitHub Release. Pushing to `main` never releases anything.
 [docs/releasing.md](docs/releasing.md) has the whole process.
 

@@ -1,4 +1,4 @@
-//! Dates and times in the language Nimbra speaks (`i18n`), as the Mac is set to show them:
+//! Dates and times in the language Mirador speaks (`i18n`), as the Mac is set to show them:
 //! its time zone, its 12- or 24-hour clock and its region (System Settings › General ›
 //! Language & Region, Date & Time). Each pattern is a template, such as "jmm" (hour and
 //! minute, in the hour cycle the Mac uses); macOS orders and spells it for the language and
@@ -113,13 +113,13 @@ pub fn local(when: DateTime<Local>, pattern: Pattern) -> String {
 /// How search dates are read in the language shown (`query::DateWords`): its month names,
 /// full and short, beside English's, and whether a day comes before its month
 /// (`month_first`).
-pub fn date_words() -> nimbra_core::query::DateWords {
+pub fn date_words() -> mirador_core::query::DateWords {
     let locale = chrono_locale();
     let names = (1..=12).flat_map(|month| {
         let day = NaiveDate::from_ymd_opt(2026, month, 1).unwrap_or_default();
         ["%B", "%b"].map(|f| (day.format_localized(f, locale).to_string(), month))
     });
-    nimbra_core::query::DateWords::new(names, !month_first(crate::i18n::language()))
+    mirador_core::query::DateWords::new(names, !month_first(crate::i18n::language()))
 }
 
 /// Whether a date written with slashes puts its month first in `language`: 3/4 is the 4th
@@ -354,7 +354,7 @@ mod mac {
     struct Kept {
         formatter: *mut AnyObject,
         made: Instant,
-        /// The language it spells in: Nimbra's, made again when that changes.
+        /// The language it spells in: Mirador's, made again when that changes.
         language: crate::i18n::Language,
     }
 
@@ -417,7 +417,7 @@ mod mac {
         chrono::Weekday::try_from(((first + 5) % 7) as u8).unwrap_or(chrono::Weekday::Mon)
     }
 
-    /// A formatter for `template` in Nimbra's language with the Mac's region (German on a
+    /// A formatter for `template` in Mirador's language with the Mac's region (German on a
     /// Mac set to Austria: "de_AT"), clock and time zone.
     unsafe fn make(template: &str, language: crate::i18n::Language) -> Option<*mut AnyObject> {
         // SAFETY: Foundation objects made and used on this thread, inside the pool made

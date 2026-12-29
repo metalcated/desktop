@@ -9,13 +9,13 @@ use crate::display_prefs::{Contrast, DisplayPrefs};
 use gpui::{VisualTestContext, WindowHandle};
 
 fn open_appearance(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
 ) -> (WindowHandle<SettingsWindow>, VisualTestContext) {
     cx.simulate_keystrokes("secondary-,");
     cx.run_until_parked();
-    let settings = nimbra
-        .read_with(cx, |nimbra, _| nimbra.settings_window)
+    let settings = mirador
+        .read_with(cx, |mirador, _| mirador.settings_window)
         .expect("the Settings window opens");
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     screen_reader_on(&mut scx);
@@ -29,8 +29,8 @@ fn open_appearance(
 #[test]
 fn every_interface_size_up_to_200_is_offered_and_picked_as_saved() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (_settings, mut scx) = open_appearance(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_settings, mut scx) = open_appearance(&mirador, cx);
     let tree = A11yTree::of(&mut scx);
     let group = tree.expect("RadioGroup", &t!("settings-interface-size"));
     let options = tree.children(&group);
@@ -45,21 +45,21 @@ fn every_interface_size_up_to_200_is_offered_and_picked_as_saved() {
     let biggest = options.last().unwrap().clone();
     press(&mut scx, &biggest);
     redraw(&mut scx);
-    assert_eq!(nimbra.read_with(cx, |n, _| n.settings.interface_zoom), 200);
+    assert_eq!(mirador.read_with(cx, |n, _| n.settings.interface_zoom), 200);
     // At 200% the sizes no longer fit side by side: a pop-up list, the size its value.
     let tree = A11yTree::of(&mut scx);
     let list = tree.expect("ComboBox", &t!("settings-interface-size"));
     assert_eq!(list.value(), Some("200%"), "{}", tree.dump());
     // Back to its own size, so the other tests' windows are drawn as theirs.
-    nimbra.update(cx, |n, cx| n.set_interface_zoom(100, cx));
+    mirador.update(cx, |n, cx| n.set_interface_zoom(100, cx));
     assert_eq!(crate::ui::zoom(), 1.);
 }
 
 #[test]
 fn the_systems_text_size_and_contrast_are_followed_unless_chosen_otherwise() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (_settings, mut scx) = open_appearance(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_settings, mut scx) = open_appearance(&mirador, cx);
     assert_eq!(crate::display_prefs::current(), DisplayPrefs::default());
     let tree = A11yTree::of(&mut scx);
 
@@ -117,9 +117,9 @@ fn the_systems_text_size_and_contrast_are_followed_unless_chosen_otherwise() {
 fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again() {
     use crate::theme::{Colors, Theme, c, preset_hexes};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let sidebar = || Theme::of_colors(Colors::Nimbra, true).sidebar;
-    let (_settings, mut scx) = open_appearance(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let sidebar = || Theme::of_colors(Colors::Mirador, true).sidebar;
+    let (_settings, mut scx) = open_appearance(&mirador, cx);
 
     // On unless turned off: the desktop shows through, as before there was the switch.
     let tree = A11yTree::of(&mut scx);
@@ -149,7 +149,7 @@ fn sidebar_transparency_off_shows_the_themes_own_colour_and_on_the_desktop_again
     assert!(!crate::display_prefs::current().sidebar_transparency);
     assert!(crate::display_prefs::opaque_sidebar());
     assert!(!crate::display_prefs::increased_contrast());
-    assert_eq!(sidebar(), c(preset_hexes(Colors::Nimbra, true)[2], 1.));
+    assert_eq!(sidebar(), c(preset_hexes(Colors::Mirador, true)[2], 1.));
     // With nothing to show, there is no opacity to choose.
     assert!(A11yTree::of(&mut scx).find("Slider", &opacity).is_none());
     if cfg!(target_os = "linux") {
@@ -188,8 +188,8 @@ fn the_sidebars_opacity_is_dragged_stepped_with_the_keys_and_told_to_a_screen_re
     use crate::theme::{Colors, Theme, c, preset_hexes};
     use gpui::{AccessibleAction, Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_appearance(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_appearance(&mirador, cx);
     let opacity = || crate::display_prefs::current().sidebar_opacity;
     let slider = |scx: &mut VisualTestContext| {
         redraw(scx);
@@ -232,8 +232,8 @@ fn the_sidebars_opacity_is_dragged_stepped_with_the_keys_and_told_to_a_screen_re
     scx.simulate_mouse_move(at(0.3), left, none);
     assert_eq!(opacity(), 37);
     // The sidebar follows while it is dragged, in the theme's own colour.
-    let sidebar = Theme::of_colors(Colors::Nimbra, true).sidebar;
-    let own = preset_hexes(Colors::Nimbra, true)[2];
+    let sidebar = Theme::of_colors(Colors::Mirador, true).sidebar;
+    let own = preset_hexes(Colors::Mirador, true)[2];
     if cfg!(target_os = "windows") {
         assert_eq!(sidebar, c(own, 1.));
     } else {
@@ -248,7 +248,7 @@ fn the_sidebars_opacity_is_dragged_stepped_with_the_keys_and_told_to_a_screen_re
     assert_eq!(opacity(), 100);
     // Whole, the sidebar is as with transparency off.
     assert!(crate::display_prefs::opaque_sidebar());
-    let solid = Theme::of_colors(Colors::Nimbra, true).sidebar;
+    let solid = Theme::of_colors(Colors::Mirador, true).sidebar;
     assert_eq!(solid, c(own, 1.));
     // Let go, it no longer follows.
     scx.simulate_mouse_up(at(3.), left, none);
@@ -263,10 +263,10 @@ fn sidebar_icons_are_a_choice_in_every_theme_and_customs_stay_its_own() {
     use crate::display_prefs::SidebarIcons;
     use crate::theme::Colors;
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (_settings, mut scx) = open_appearance(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_settings, mut scx) = open_appearance(&mirador, cx);
     let show = |scx: &mut VisualTestContext, colors| {
-        nimbra.update(scx, |n, cx| n.set_theme_colors(colors, cx));
+        mirador.update(scx, |n, cx| n.set_theme_colors(colors, cx));
         redraw(scx);
     };
     // The row's two options, and whether One color is the one picked.
@@ -330,11 +330,11 @@ fn sidebar_icons_are_a_choice_in_every_theme_and_customs_stay_its_own() {
     // Custom, the first time, starts from what was shown, then keeps its own for each side.
     show(&mut scx, Colors::Nord);
     pick(&mut scx, 1);
-    assert!(nimbra.read_with(&scx, |n, _| n.settings.custom_colors.is_none()));
+    assert!(mirador.read_with(&scx, |n, _| n.settings.custom_colors.is_none()));
     show(&mut scx, Colors::Custom);
     assert!(row(&mut scx).1);
     let sides = |scx: &mut VisualTestContext| {
-        nimbra.read_with(scx, |n, _| {
+        mirador.read_with(scx, |n, _| {
             let custom = n.settings.custom_colors.as_ref().unwrap();
             let sides = [&custom.light, &custom.dark].map(|side| side.sidebar_icons_plain);
             (sides[0], sides[1])
@@ -357,39 +357,39 @@ fn sidebar_icons_are_a_choice_in_every_theme_and_customs_stay_its_own() {
     assert_eq!(sides(&mut scx), (false, true));
     // The presets' choice was not touched by Custom's, nor Custom's by theirs.
     assert_eq!(chosen(), SidebarIcons::OneColor);
-    show(&mut scx, Colors::Nimbra);
+    show(&mut scx, Colors::Mirador);
     assert!(row(&mut scx).1);
     pick(&mut scx, 0);
     show(&mut scx, Colors::Custom);
     assert_eq!(sides(&mut scx), (false, true));
 
-    show(&mut scx, Colors::Nimbra);
+    show(&mut scx, Colors::Mirador);
     crate::display_prefs::set(DisplayPrefs::default());
 }
 
 #[test]
 fn the_systems_text_size_scales_every_window_while_it_is_followed() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     // Windows' Text size at 150%, or GNOME's Large Text and more: told by the system.
     crate::integration::set_display_options_for_tests(crate::integration::DisplayOptions {
         text_scale: 150,
         ..Default::default()
     });
-    nimbra.update(cx, |n, cx| n.display_options_changed(cx));
+    mirador.update(cx, |n, cx| n.display_options_changed(cx));
     // Not followed out of the box: the interface size alone.
     assert_eq!(crate::ui::zoom(), 1.);
     let followed = DisplayPrefs {
         follow_text_size: true,
         ..DisplayPrefs::default()
     };
-    nimbra.update(cx, |n, cx| n.set_display_prefs(followed, cx));
+    mirador.update(cx, |n, cx| n.set_display_prefs(followed, cx));
     assert_eq!(crate::ui::zoom(), 1.5);
-    nimbra.update(cx, |n, cx| n.set_display_prefs(DisplayPrefs::default(), cx));
+    mirador.update(cx, |n, cx| n.set_display_prefs(DisplayPrefs::default(), cx));
     assert_eq!(crate::ui::zoom(), 1.);
-    nimbra.update(cx, |n, cx| n.set_display_prefs(followed, cx));
+    mirador.update(cx, |n, cx| n.set_display_prefs(followed, cx));
     crate::integration::set_display_options_for_tests(Default::default());
-    nimbra.update(cx, |n, cx| n.display_options_changed(cx));
+    mirador.update(cx, |n, cx| n.display_options_changed(cx));
     assert_eq!(crate::ui::zoom(), 1.);
 }
 
@@ -400,7 +400,7 @@ fn the_systems_text_size_scales_every_window_while_it_is_followed() {
 #[test]
 fn a_change_in_the_systems_display_settings_reaches_the_running_app() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     // As the app runs: its window is the main window, which a change updates.
     let handle = cx.update(|window, _| window.window_handle());
     crate::MAIN_WINDOW.with(|main| main.set(Some(handle)));
@@ -416,14 +416,14 @@ fn a_change_in_the_systems_display_settings_reaches_the_running_app() {
     });
     // The event as the system's watcher hands it to the app (`watch_system`), from inside
     // the app's own update.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.on_system_event(crate::integration::Event::DisplayOptions, cx)
     });
     cx.run_until_parked();
     assert_eq!(crate::ui::zoom(), 1.25);
     assert!(crate::display_prefs::opaque_sidebar());
     // Through Settings too (Follow the system's text size off), the same way.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.set_display_prefs(
             DisplayPrefs {
                 follow_text_size: false,
@@ -459,9 +459,9 @@ fn cut_at_the_sides(cx: &mut VisualTestContext) -> Vec<String> {
 fn probe_200_percent_on_small_screens() {
     for (width, height) in [(1366., 728.), (1920., 1032.)] {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        nimbra.update(cx, |n, cx| n.set_interface_zoom(200, cx));
+        mirador.update(cx, |n, cx| n.set_interface_zoom(200, cx));
         cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
         screen_reader_on(cx);
         let cut = cut_at_the_sides(cx);
@@ -469,7 +469,7 @@ fn probe_200_percent_on_small_screens() {
             "main window {width}x{height} at 200%: {} cut: {cut:#?}",
             cut.len()
         );
-        let (_settings, mut scx) = open_appearance(&nimbra, cx);
+        let (_settings, mut scx) = open_appearance(&mirador, cx);
         scx.simulate_resize(gpui::size(gpui::px(width.min(1440.)), gpui::px(height)));
         redraw(&mut scx);
         let cut = cut_at_the_sides(&mut scx);
@@ -477,6 +477,6 @@ fn probe_200_percent_on_small_screens() {
             "settings {width}x{height} at 200%: {} cut: {cut:#?}",
             cut.len()
         );
-        nimbra.update(cx, |n, cx| n.set_interface_zoom(100, cx));
+        mirador.update(cx, |n, cx| n.set_interface_zoom(100, cx));
     }
 }

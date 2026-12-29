@@ -5,7 +5,7 @@
 use super::a11y_tests::{A11yNode, A11yTree, press, redraw, screen_reader_on};
 use super::app_tests::{asked_of, launched_with, rows};
 use super::*;
-use nimbra_core::testing::Fake;
+use mirador_core::testing::Fake;
 
 /// An inbox of two: t1 unread, starred, with files and three messages, newer than t2.
 fn two_threads() -> Arc<Fake> {
@@ -32,10 +32,10 @@ fn options(tree: &A11yTree) -> Vec<A11yNode> {
 #[test]
 fn the_list_is_a_list_of_its_conversations_named_after_the_mailbox() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[two_threads()]);
     screen_reader_on(cx);
     let tree = A11yTree::of(cx);
-    let inbox = nimbra.read_with(cx, |nimbra, _| nimbra.inbox_name());
+    let inbox = mirador.read_with(cx, |mirador, _| mirador.inbox_name());
 
     // In the list's landmark, named after the mailbox.
     let list = tree.by_element_id("rows").expect("the rows");
@@ -98,7 +98,7 @@ fn a_row_says_its_conversation_has_a_draft_but_not_in_drafts() {
     fake.add_message("t3", "m5", &["DRAFT"], now - 7_000);
     fake.add_message("t3", "m6", &["INBOX"], now - 3_000);
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[fake]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[fake]);
     screen_reader_on(cx);
     let draft = t!("list-row-draft").to_string();
     let says = |cx: &mut gpui::VisualTestContext| -> Vec<bool> {
@@ -112,7 +112,7 @@ fn a_row_says_its_conversation_has_a_draft_but_not_in_drafts() {
     };
     assert_eq!(says(cx), [true, false, true]);
     // Every row there is one.
-    nimbra.update(cx, |nimbra, cx| nimbra.go_to(View::Drafts, cx));
+    mirador.update(cx, |mirador, cx| mirador.go_to(View::Drafts, cx));
     cx.run_until_parked();
     redraw(cx);
     assert_eq!(says(cx), [false, false]);
@@ -121,17 +121,17 @@ fn a_row_says_its_conversation_has_a_draft_but_not_in_drafts() {
 #[test]
 fn the_row_the_keyboard_is_on_is_selected_and_announced_as_focused() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[two_threads()]);
     screen_reader_on(cx);
     // The keys move in the list, which has the window's focus; the second row is open.
-    nimbra.update_in(cx, |nimbra, window, cx| {
-        nimbra.pane = Pane::List;
-        let second = nimbra.visible()[1];
-        nimbra.selected = second;
+    mirador.update_in(cx, |mirador, window, cx| {
+        mirador.pane = Pane::List;
+        let second = mirador.visible()[1];
+        mirador.selected = second;
         // Opened, as a click or Return does: the list aims at it.
-        nimbra.reader_idle = false;
-        nimbra.list_cursor = true;
-        window.focus(&nimbra.focus, cx);
+        mirador.reader_idle = false;
+        mirador.list_cursor = true;
+        window.focus(&mirador.focus, cx);
         cx.notify();
     });
     redraw(cx);
@@ -151,8 +151,8 @@ fn the_row_the_keyboard_is_on_is_selected_and_announced_as_focused() {
     );
 
     // Down to the first: it is the one announced now.
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.selected = nimbra.visible()[0];
+    mirador.update(cx, |mirador, cx| {
+        mirador.selected = mirador.visible()[0];
         cx.notify();
     });
     redraw(cx);
@@ -162,8 +162,8 @@ fn the_row_the_keyboard_is_on_is_selected_and_announced_as_focused() {
     assert_eq!(tree.focused().map(|n| n.key), Some(rows[0].key.clone()));
 
     // The sidebar has the keys: the list claims nothing.
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.pane = Pane::Sidebar;
+    mirador.update(cx, |mirador, cx| {
+        mirador.pane = Pane::Sidebar;
         cx.notify();
     });
     redraw(cx);
@@ -183,7 +183,7 @@ fn the_row_the_keyboard_is_on_is_selected_and_announced_as_focused() {
 fn a_screen_reader_presses_a_row_s_mark_done_without_opening_the_row() {
     let fake = two_threads();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     screen_reader_on(cx);
     let tree = A11yTree::of(cx);
     let second = options(&tree).into_iter().nth(1).expect("t2's row");
@@ -194,15 +194,15 @@ fn a_screen_reader_presses_a_row_s_mark_done_without_opening_the_row() {
         .unwrap_or_else(|| panic!("t2's Mark done:\n{}", tree.dump()));
     assert!(done.actions().contains(&"Click"), "{:?}", done.actions());
     assert!(
-        nimbra.read_with(cx, |n, _| n.reader_idle),
+        mirador.read_with(cx, |n, _| n.reader_idle),
         "nothing is open yet"
     );
 
     press(cx, &done);
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx), ["t1*+"], "t2 is done");
+    assert_eq!(rows(&mirador, cx), ["t1*+"], "t2 is done");
     assert!(
-        nimbra.read_with(cx, |n, _| n.reader_idle),
+        mirador.read_with(cx, |n, _| n.reader_idle),
         "pressing the button did not open a row"
     );
     assert!(asked_of(&fake, "t1").is_empty(), "t1 untouched");
@@ -211,10 +211,10 @@ fn a_screen_reader_presses_a_row_s_mark_done_without_opening_the_row() {
 #[test]
 fn the_header_is_a_toolbar_with_its_filters_and_compose() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[two_threads()]);
     screen_reader_on(cx);
     let tree = A11yTree::of(cx);
-    let inbox = nimbra.read_with(cx, |nimbra, _| nimbra.inbox_name());
+    let inbox = mirador.read_with(cx, |mirador, _| mirador.inbox_name());
     let header = tree.expect("Toolbar", &inbox);
     let inside = tree.descendants(&header);
     let filters = tree.expect("TabList", &t!("list-filters-a11y"));
@@ -229,7 +229,7 @@ fn the_header_is_a_toolbar_with_its_filters_and_compose() {
     assert!(inside.iter().any(|n| n.key == compose.key));
 
     // Unread picked: its tab is the selected one.
-    nimbra.update(cx, |nimbra, cx| nimbra.set_unread_only(true, cx));
+    mirador.update(cx, |mirador, cx| mirador.set_unread_only(true, cx));
     redraw(cx);
     let tree = A11yTree::of(cx);
     assert_eq!(
@@ -282,13 +282,13 @@ fn an_empty_inbox_says_inbox_zero_and_an_empty_mailbox_says_so() {
     let fake = Fake::new("me@example.com");
     fake.add(Fake::thread("s1", &["SENT"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[fake]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[fake]);
     screen_reader_on(cx);
     let tree = A11yTree::of(cx);
     tree.expect("Status", &t!("list-inbox-zero"));
 
     // Starred, with nothing starred: its empty mailbox, said as it comes.
-    nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(View::Starred, cx));
+    mirador.update(cx, |mirador, cx| mirador.select_mailbox(View::Starred, cx));
     cx.run_until_parked();
     redraw(cx);
     let tree = A11yTree::of(cx);
@@ -298,13 +298,13 @@ fn an_empty_inbox_says_inbox_zero_and_an_empty_mailbox_says_so() {
 }
 
 /// The open row, aimed at by the keys in the list, which has the window's focus.
-fn aim_at_first(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-    nimbra.update_in(cx, |nimbra, window, cx| {
-        nimbra.pane = Pane::List;
-        nimbra.selected = nimbra.visible()[0];
-        nimbra.reader_idle = false;
-        nimbra.list_cursor = true;
-        window.focus(&nimbra.focus, cx);
+fn aim_at_first(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) {
+    mirador.update_in(cx, |mirador, window, cx| {
+        mirador.pane = Pane::List;
+        mirador.selected = mirador.visible()[0];
+        mirador.reader_idle = false;
+        mirador.list_cursor = true;
+        window.focus(&mirador.focus, cx);
         cx.notify();
     });
     redraw(cx);
@@ -323,18 +323,18 @@ fn row_focused(cx: &mut gpui::VisualTestContext) -> bool {
 #[test]
 fn a_row_menu_over_the_list_takes_the_announced_focus_from_the_row() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[two_threads()]);
     screen_reader_on(cx);
-    aim_at_first(&nimbra, cx);
+    aim_at_first(&mirador, cx);
     assert!(row_focused(cx), "{}", A11yTree::of(cx).dump());
-    nimbra.update_in(cx, |nimbra, window, cx| {
-        let first = nimbra.visible()[0];
-        nimbra.open_row_menu(first, gpui::point(px(40.), px(120.)), window, cx)
+    mirador.update_in(cx, |mirador, window, cx| {
+        let first = mirador.visible()[0];
+        mirador.open_row_menu(first, gpui::point(px(40.), px(120.)), window, cx)
     });
     cx.run_until_parked();
     // Drawn in the window here (`menu_inline`), an item lit by the keys: it claims the
     // announced focus, the row does not, and the tree builds without a second claim.
-    let shown = nimbra.read_with(cx, |n, _| {
+    let shown = mirador.read_with(cx, |n, _| {
         (n.menu_window.map(Into::into)).or(n.menu_inline.as_ref().map(|m| m.2))
     });
     let menu: gpui::AnyWindowHandle = shown.expect("the row's menu opens");
@@ -342,7 +342,7 @@ fn a_row_menu_over_the_list_takes_the_announced_focus_from_the_row() {
     cx.run_until_parked();
     redraw(cx);
     assert!(!row_focused(cx), "{}", A11yTree::of(cx).dump());
-    let inline = nimbra.read_with(cx, |n, _| n.menu_inline.is_some());
+    let inline = mirador.read_with(cx, |n, _| n.menu_inline.is_some());
     assert!(inline, "tests draw pop-up menus in the window");
     {
         let tree = A11yTree::of(cx);
@@ -355,12 +355,12 @@ fn a_row_menu_over_the_list_takes_the_announced_focus_from_the_row() {
 #[test]
 fn the_palette_over_the_list_takes_the_announced_focus_from_the_row() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[two_threads()]);
     screen_reader_on(cx);
-    aim_at_first(&nimbra, cx);
+    aim_at_first(&mirador, cx);
     assert!(row_focused(cx), "{}", A11yTree::of(cx).dump());
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.open_palette(super::palette::PaletteMode::Commands, cx)
+    mirador.update(cx, |mirador, cx| {
+        mirador.open_palette(super::palette::PaletteMode::Commands, cx)
     });
     cx.run_until_parked();
     redraw(cx);
@@ -372,8 +372,8 @@ fn the_palette_over_the_list_takes_the_announced_focus_from_the_row() {
 #[test]
 fn a_combined_row_and_its_email_say_which_other_accounts_have_a_copy() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
-    nimbra.update(cx, |n, cx| {
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[two_threads()]);
+    mirador.update(cx, |n, cx| {
         let mut copy = n.mails[0].raw_primary();
         copy.id = Some("elsewhere".into());
         copy.account = Some("other@home.example".into());

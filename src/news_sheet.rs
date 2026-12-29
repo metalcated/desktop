@@ -22,7 +22,7 @@ enum NewsState {
     Done,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Counts this launch and, when it is the one to ask on, asks a minute in: as soon as
     /// it can be shown, looking again every few seconds until then. Quit before that, and
     /// the next launch asks instead.

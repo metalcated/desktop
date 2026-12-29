@@ -72,12 +72,12 @@ sidebar-demo-accounts = 仕事 · 3アカウント
 sidebar-update-restart = 再起動
 sidebar-update-install = アップデート
 # $version is the new version's number, such as 1.4.0.
-sidebar-update-ready = Nimbra { $version }の準備ができました
-sidebar-update-available = Nimbra { $version }が利用可能です
+sidebar-update-ready = Mirador { $version }の準備ができました
+sidebar-update-available = Mirador { $version }が利用可能です
 sidebar-update-restart-detail = 再起動してアップデート
 sidebar-update-install-detail = アップデートをインストール
 # $version is the version just installed.
-sidebar-just-updated = Nimbra { $version }にアップデートしました
+sidebar-just-updated = Mirador { $version }にアップデートしました
 sidebar-read-changelog = 変更履歴を読む
 sidebar-open-release-notes = リリースノートを開く
 sidebar-dismiss = 閉じる

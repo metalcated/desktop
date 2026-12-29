@@ -5,7 +5,7 @@ use super::finder::{found_preview, lit};
 use super::*;
 use crate::list_look::{Density, Separation, ZeroLook};
 use crate::when::Age;
-use nimbra_core::settings::RowButton;
+use mirador_core::settings::RowButton;
 use std::rc::Rc;
 
 /// Pull-to-refresh distances, in points: where a release triggers a refresh, where the
@@ -89,7 +89,7 @@ impl Narrow {
 /// takes too long to be what was meant.
 pub(super) const SELECT_ALL_MOST: usize = 2000;
 
-impl Nimbra {
+impl Mirador {
     /// Whether nothing on screen means Inbox Zero, rather than nothing in this mailbox.
     pub(super) fn is_zero(&self) -> bool {
         // A tab of All inboxes (`focus`) as All inboxes itself.
@@ -3346,7 +3346,7 @@ pub(super) fn next_day_start<Tz: chrono::TimeZone>(
 /// one of its Split Inbox tabs, or All inboxes. Never while mail is filtered away (Unread:
 /// not everything listed was `cleared`), while a page of it is still unchecked
 /// (`unchecked_page`), or, for All inboxes, until every account's was listed whole. The
-/// sample's rows are all there is, in its Inbox and in its All inboxes (`NIMBRA_SPACES`).
+/// sample's rows are all there is, in its Inbox and in its All inboxes (`MIRADOR_SPACES`).
 pub(super) fn shows_zero(
     view: View,
     demo: bool,
@@ -3362,7 +3362,7 @@ pub(super) fn shows_zero(
     }
 }
 
-/// See `Nimbra::zero_inputs`. The rows are told apart by where they are kept, which changes
+/// See `Mirador::zero_inputs`. The rows are told apart by where they are kept, which changes
 /// whenever a listing replaces them; marking done in place changes `left`.
 #[derive(Clone, PartialEq)]
 pub(super) struct ZeroInputs {
@@ -4368,7 +4368,7 @@ pub(super) const ROW_RADIUS: f32 = 12.;
 /// How far the row's colour fades in to the left of its quick actions.
 const QUICK_FADE: f32 = 24.;
 
-impl Nimbra {
+impl Mirador {
     /// Whether the list has the keyboard for a screen reader: its pane is the one the keys
     /// move in, and nothing over the window (a menu, search, the palette, a sheet) claims
     /// the focus a screen reader announces instead (`panes_claim_a11y_focus`). Its row then
@@ -4620,7 +4620,7 @@ impl Nimbra {
 
 /// The keyboard's cursor in the sidebar, laid over what it is on (with `relative`): two
 /// points of the focus colour on its own shape (`ui::focus_edge`), `radius` round. Its rows
-/// (`Nimbra::cursor_on`) and the Space switcher's items wear the same.
+/// (`Mirador::cursor_on`) and the Space switcher's items wear the same.
 pub(super) fn cursor_ring(t: &Theme, radius: f32) -> Div {
     crate::ui::focus_edge(t, radius).debug_selector(|| "sidebar-cursor".into())
 }
@@ -5220,7 +5220,7 @@ mod tests {
             hexes.sort_unstable();
             hexes
         };
-        let palette = nimbra_core::label_colors::PALETTE.iter();
+        let palette = mirador_core::label_colors::PALETTE.iter();
         assert_eq!(
             sorted(AUTOMATIC.to_vec()),
             sorted(palette.map(|(_, hex)| *hex).collect())

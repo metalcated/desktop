@@ -1,11 +1,11 @@
-//! The calendar engine's way to the network (`nimbra_calendar::dav::Transport`), and the
+//! The calendar engine's way to the network (`mirador_calendar::dav::Transport`), and the
 //! search for an account's calendar server. Blocking: off the main thread.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use nimbra_calendar::Url;
-use nimbra_calendar::dav::{self, Auth, Failure, Place, Request, Response, Transport};
+use mirador_calendar::Url;
+use mirador_calendar::dav::{self, Auth, Failure, Place, Request, Response, Transport};
 
 /// The most an answer may be: a first sync brings every event of a calendar at once.
 const MOST_BYTES: u64 = 200 * 1024 * 1024;
@@ -20,7 +20,7 @@ impl Net {
             .http_status_as_error(false)
             // PROPFIND, REPORT and MKCALENDAR.
             .allow_non_standard_methods(true)
-            .user_agent(concat!("Nimbra/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Mirador/", env!("CARGO_PKG_VERSION")))
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_global(Some(Duration::from_secs(180)))
             .build();
@@ -92,13 +92,13 @@ pub fn find(
     let mut addresses = Vec::new();
     if let Some(domain) = domain.filter(|d| !d.is_empty() && !at_google && !cfg!(test)) {
         let name = format!("_caldavs._tcp.{domain}");
-        let path = nimbra_core::dns::txt(&name)
+        let path = mirador_core::dns::txt(&name)
             .unwrap_or_default()
             .iter()
             .find_map(|text| text.strip_prefix("path=").map(str::to_string))
             .filter(|path| path.starts_with('/'))
             .unwrap_or_else(|| "/.well-known/caldav".into());
-        for service in nimbra_core::dns::srv(&name).unwrap_or_default() {
+        for service in mirador_core::dns::srv(&name).unwrap_or_default() {
             let url = format!("https://{}:{}{path}", service.host, service.port);
             addresses.extend(Url::parse(&url));
         }

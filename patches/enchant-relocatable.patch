@@ -15,7 +15,7 @@
  {
  	char *module_dir = enchant_relocate (PKGLIBDIR "-" ENCHANT_MAJOR_VERSION);
 +#ifndef _WIN32
-+	/* Nimbra: the modules beside this library, wherever it was moved
++	/* Mirador: the modules beside this library, wherever it was moved
 +	   (<libdir>/enchant-2), before the folder it was built for. */
 +	Dl_info info;
 +	if (dladdr ((void *) enchant_broker_init, &info) && info.dli_fname)

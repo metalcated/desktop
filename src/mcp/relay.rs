@@ -1,4 +1,4 @@
-//! The helper's relay (`nimbra-mcp`, or `nimbra --mcp` where only one program can be
+//! The helper's relay (`mirador-mcp`, or `mirador --mcp` where only one program can be
 //! started, as in an AppImage): std only (and on Windows the `windows` crate's pipe I/O),
 //! shared by both.
 
@@ -8,21 +8,21 @@ use std::io::{Read, Write};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
-/// How long to wait for Nimbra to start and listen.
+/// How long to wait for Mirador to start and listen.
 const STARTING: Duration = Duration::from_secs(20);
 
 /// Relays until either side ends; what it says on failure goes to stderr.
 pub fn run() -> ExitCode {
     if std::env::args().any(|arg| arg == "--version") {
         println!(
-            "nimbra-mcp {} (protocol {})",
+            "mirador-mcp {} (protocol {})",
             env!("CARGO_PKG_VERSION"),
             place::VERSION
         );
         return ExitCode::SUCCESS;
     }
     let Some(path) = place::socket() else {
-        return fail("can't tell where Nimbra listens (no home or runtime folder)");
+        return fail("can't tell where Mirador listens (no home or runtime folder)");
     };
     let mut stream = match connect(&path) {
         Ok(stream) => stream,
@@ -33,7 +33,7 @@ pub fn run() -> ExitCode {
     hello.push(place::VERSION);
     let mut answer = [0u8; 1];
     if stream.write_all(&hello).is_err() || stream.read_exact(&mut answer).is_err() {
-        return fail("Nimbra closed the connection");
+        return fail("Mirador closed the connection");
     }
     if answer[0] != place::ACCEPTED {
         return fail(place::refusal(answer[0]));
@@ -43,11 +43,11 @@ pub fn run() -> ExitCode {
 }
 
 fn fail(why: &str) -> ExitCode {
-    eprintln!("nimbra-mcp: {why}");
+    eprintln!("mirador-mcp: {why}");
     ExitCode::FAILURE
 }
 
-/// Copies stdin to Nimbra and Nimbra to stdout until either side ends.
+/// Copies stdin to Mirador and Mirador to stdout until either side ends.
 fn relay(stream: Stream) {
     let Ok(mut to_app) = stream.try_clone() else {
         return;
@@ -55,7 +55,7 @@ fn relay(stream: Stream) {
     let mut from_app = stream;
     std::thread::spawn(move || {
         let _ = std::io::copy(&mut std::io::stdin().lock(), &mut to_app);
-        // The assistant hung up: let Nimbra know, so the session ends there too.
+        // The assistant hung up: let Mirador know, so the session ends there too.
         shut_writing(&to_app);
     });
     let mut out = std::io::stdout().lock();
@@ -83,12 +83,12 @@ fn shut_writing(stream: &Stream) {
     let _ = stream.shutdown(std::net::Shutdown::Write);
 }
 
-/// Connects, starting Nimbra first if it isn't running.
+/// Connects, starting Mirador first if it isn't running.
 fn connect(path: &std::path::Path) -> Result<Stream, String> {
-    connect_or_start(path, is_running, start_nimbra, STARTING)
+    connect_or_start(path, is_running, start_mirador, STARTING)
 }
 
-/// `connect`, with how to tell whether Nimbra runs, how to start it and how long to wait.
+/// `connect`, with how to tell whether Mirador runs, how to start it and how long to wait.
 /// One that runs without listening (assistants are off, or it is only starting up) is
 /// waited for, never started again: that would bring its window forward.
 pub(super) fn connect_or_start(
@@ -111,28 +111,28 @@ pub(super) fn connect_or_start(
         }
         if started.elapsed() > wait {
             return Err(
-                "Nimbra isn't listening: open Nimbra and turn assistants on in Settings › Assistants MCP"
+                "Mirador isn't listening: open Mirador and turn assistants on in Settings › Assistants MCP"
                     .into(),
             );
         }
     }
 }
 
-/// Whether Nimbra is running, as Launch Services knows it. Asked because `open -g` on a
-/// running app counts as a click on its Dock icon: with its window closed, Nimbra would show
+/// Whether Mirador is running, as Launch Services knows it. Asked because `open -g` on a
+/// running app counts as a click on its Dock icon: with its window closed, Mirador would show
 /// it and come to the front. If it can't be told, no.
 #[cfg(target_os = "macos")]
 fn is_running() -> bool {
     std::process::Command::new("/usr/bin/lsappinfo")
-        .args(["find", "bundleid=com.riangle.nimbra"])
+        .args(["find", "bundleid=dev.metalcated.mirador"])
         .stdin(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .output()
-        // It prints the app's serial number ("ASN:0x0-0x1234-"Nimbra":"), or an empty line.
+        // It prints the app's serial number ("ASN:0x0-0x1234-"Mirador":"), or an empty line.
         .is_ok_and(|found| String::from_utf8_lossy(&found.stdout).contains("ASN:"))
 }
 
-/// Not told apart here: Nimbra is started, and one already running takes it from there
+/// Not told apart here: Mirador is started, and one already running takes it from there
 /// (`one_instance`).
 #[cfg(not(target_os = "macos"))]
 fn is_running() -> bool {
@@ -144,17 +144,17 @@ fn open(path: &std::path::Path) -> std::io::Result<Stream> {
     Stream::connect(path)
 }
 
-/// What Nimbra is started with: `tray::AT_LOGIN`, so it starts as it does at login, with no
+/// What Mirador is started with: `tray::AT_LOGIN`, so it starts as it does at login, with no
 /// window (on Linux and Windows, when it keeps to the tray). Not shared with `tray`, which
 /// this helper doesn't build; `tray`'s tests hold the two together.
 pub(crate) const IN_BACKGROUND: &str = "--background";
 
-/// Starts Nimbra without bringing it forward or showing its window. `open -g` alone keeps the
+/// Starts Mirador without bringing it forward or showing its window. `open -g` alone keeps the
 /// focus where it is but still shows the window.
 #[cfg(target_os = "macos")]
-fn start_nimbra() -> Result<(), String> {
-    // The app this helper is inside, if it is (Nimbra.app/Contents/MacOS/nimbra-mcp), else
-    // whichever Nimbra Launch Services knows.
+fn start_mirador() -> Result<(), String> {
+    // The app this helper is inside, if it is (Mirador.app/Contents/MacOS/mirador-mcp), else
+    // whichever Mirador Launch Services knows.
     let bundle = std::env::current_exe()
         .ok()
         .and_then(|exe| Some(exe.parent()?.parent()?.parent()?.to_path_buf()))
@@ -163,36 +163,36 @@ fn start_nimbra() -> Result<(), String> {
     open.arg("-g");
     match bundle {
         Some(app) => open.arg(app),
-        None => open.args(["-b", "com.riangle.nimbra"]),
+        None => open.args(["-b", "dev.metalcated.mirador"]),
     };
     let status = open
         .args(["--args", IN_BACKGROUND])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .status()
-        .map_err(|error| format!("couldn't start Nimbra: {error}"))?;
+        .map_err(|error| format!("couldn't start Mirador: {error}"))?;
     if status.success() {
         Ok(())
     } else {
-        Err("couldn't start Nimbra: is it installed?".into())
+        Err("couldn't start Mirador: is it installed?".into())
     }
 }
 
-/// Starts the `nimbra` beside this helper (both are installed together), in the background.
+/// Starts the `mirador` beside this helper (both are installed together), in the background.
 #[cfg(not(target_os = "macos"))]
-fn start_nimbra() -> Result<(), String> {
-    // In an AppImage, the image itself (`nimbra --mcp` runs from inside it).
+fn start_mirador() -> Result<(), String> {
+    // In an AppImage, the image itself (`mirador --mcp` runs from inside it).
     let image = crate::program::appimage();
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let name = if cfg!(windows) {
-        "nimbra.exe"
+        "mirador.exe"
     } else {
-        "nimbra"
+        "mirador"
     };
     let app = image
         .or_else(|| exe.parent().map(|dir| dir.join(name)))
         .filter(|app| app.exists())
-        .ok_or("couldn't find Nimbra beside nimbra-mcp: open Nimbra yourself")?;
+        .ok_or("couldn't find Mirador beside mirador-mcp: open Mirador yourself")?;
     std::process::Command::new(app)
         .arg(IN_BACKGROUND)
         .stdin(std::process::Stdio::null())
@@ -200,7 +200,7 @@ fn start_nimbra() -> Result<(), String> {
         .stderr(std::process::Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|error| format!("couldn't start Nimbra: {error}"))
+        .map_err(|error| format!("couldn't start Mirador: {error}"))
 }
 
 /// A named pipe, opened for overlapped I/O. One thread reads while another writes, and on a
@@ -301,7 +301,7 @@ mod tests {
     #[test]
     fn a_waiting_read_does_not_hold_back_a_write() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let name = format!(r"\\.\pipe\nimbra-relay-test-{}", std::process::id());
+        let name = format!(r"\\.\pipe\mirador-relay-test-{}", std::process::id());
         let runtime = tokio::runtime::Runtime::new().unwrap();
         let mut server = runtime
             .block_on(async { tokio::net::windows::named_pipe::ServerOptions::new().create(&name) })

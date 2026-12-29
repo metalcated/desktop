@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::widgets::{Account, Content, Conversation, Kind};
-use nimbra_core::mailstore::MailStore;
-use nimbra_core::settings::BadgeCount;
+use mirador_core::mailstore::MailStore;
+use mirador_core::settings::BadgeCount;
 use std::sync::mpsc::SyncSender;
 
 /// The most conversations a widget has room for: a large one's.
@@ -17,13 +17,13 @@ const SETTLE: Duration = Duration::from_secs(1);
 
 /// The link to every account's mail, to one account's inbox with its id after it, and to a
 /// conversation there with `?thread=` and the conversation's.
-const INBOX_LINK: &str = "nimbra://inbox";
+const INBOX_LINK: &str = "mirador://inbox";
 
-/// How many times (`accounts::OPENING_LOOK`) a widget that asks as Nimbra opens waits for the
+/// How many times (`accounts::OPENING_LOOK`) a widget that asks as Mirador opens waits for the
 /// accounts: 3 seconds, within its own patience.
 const LOOKS: usize = 30;
 
-/// The widgets on the desktop: those that asked since Nimbra opened, until macOS says none of
+/// The widgets on the desktop: those that asked since Mirador opened, until macOS says none of
 /// the kind is left (`widget_gone`).
 #[derive(Default)]
 pub(super) struct Widgets {
@@ -81,9 +81,9 @@ struct KeptInbox {
     messages: bool,
 }
 
-impl Nimbra {
+impl Mirador {
     /// A widget asks what to show: it is on the desktop, so it is followed from now on.
-    /// Asked as Nimbra opens, it is answered once the accounts are open, not with no mail.
+    /// Asked as Mirador opens, it is answered once the accounts are open, not with no mail.
     pub(super) fn widget_asked(
         &mut self,
         kind: Kind,
@@ -186,7 +186,7 @@ impl Nimbra {
         }
     }
 
-    /// A widget's link: Nimbra in front, on the inbox of the account it names, and with the
+    /// A widget's link: Mirador in front, on the inbox of the account it names, and with the
     /// conversation it names open, as by a click on its notification. False for any other.
     pub(super) fn open_inbox_link(&mut self, link: &str, cx: &mut Context<Self>) -> bool {
         let Some(rest) = link.strip_prefix(INBOX_LINK) else {

@@ -576,6 +576,37 @@ mod tests {
     }
 
     #[test]
+    fn every_alternate_is_cut_to_the_icons_shape() {
+        for choice in &CHOICES[3..] {
+            let picture = image::load_from_memory(choice.png.unwrap())
+                .unwrap()
+                .to_rgba8();
+            assert_eq!(picture.dimensions(), (512, 512), "{}", choice.key);
+            // The Dock's margin on every side: the icon is 412 px, centred.
+            let alpha = |x: u32, y: u32| i32::from(picture.get_pixel(x, y)[3]);
+            for (out, inside) in [(48, 52), (463, 459)] {
+                assert_eq!((alpha(out, 256), alpha(256, out)), (0, 0), "{}", choice.key);
+                assert_eq!(
+                    (alpha(inside, 256), alpha(256, inside)),
+                    (255, 255),
+                    "{}",
+                    choice.key
+                );
+            }
+            // Four corners alike, each cut round.
+            assert_eq!(alpha(60, 60), 0, "{}", choice.key);
+            for (x, y, pixel) in picture.enumerate_pixels() {
+                let here = i32::from(pixel[3]);
+                assert!(
+                    (here - alpha(511 - x, y)).abs() < 32 && (here - alpha(x, 511 - y)).abs() < 32,
+                    "{} is lopsided at {x}, {y}",
+                    choice.key
+                );
+            }
+        }
+    }
+
+    #[test]
     fn every_alternate_is_drawn_flat_from_a_source_of_its_own() {
         let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("assets/app-icon-source/alternates");

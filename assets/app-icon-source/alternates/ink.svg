@@ -2,6 +2,6 @@
 <defs><clipPath id="e"><rect x="164" y="268" width="696" height="488" rx="72"/></clipPath></defs>
 <rect width="1024" height="1024" fill="#17181C"/>
 <g clip-path="url(#e)"><rect x="164" y="268" width="696" height="488" fill="#FFFFFF"/>
-<path d="M164 756 L430 515 M860 756 L594 515" stroke="#C9CBD1" stroke-width="16" stroke-linecap="round" fill="none"/>
+<path d="M164 756 L415 528.5 M860 756 L609 528.5" stroke="#C9CBD1" stroke-width="16" stroke-linecap="round" fill="none"/>
 <path d="M144 306 L462 567 Q512 606 562 567 L880 306" fill="none" stroke="#17181C" stroke-width="44" stroke-linejoin="round"/></g>
 </svg>

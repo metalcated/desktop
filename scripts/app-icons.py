@@ -158,17 +158,18 @@ def render(doc, out, size, body, rendition="Default"):
 def tile(side, radius):
     """The outline of an app icon: a square whose corners ease into its sides, as the
     system's do. `radius` is the corner's; the curve starts 1.53 times as far out."""
-    corner = [(1.52866, 0), (1.08849, 0), (0.86841, 0), (0.66993, 0.06550), (0.63149, 0.07491),
-              (0.37282, 0.16906), (0.16906, 0.37282), (0.07491, 0.63149), (0, 0.86841),
-              (0, 1.08849), (0, 1.52866)]
+    half = [(1.52866, 0), (1.08849, 0), (0.86841, 0), (0.66993, 0.06550), (0.63149, 0.07491),
+            (0.37282, 0.16906)]
+    corner = half + [(b, a) for a, b in half[::-1]]
     near = [(a * radius, b * radius) for a, b in corner]
-    corners = [[(side - x, y) for x, y in near], [(side - x, side - y) for x, y in near[::-1]],
-               [(x, side - y) for x, y in near], [(x, y) for x, y in near[::-1]]]
+    # Clockwise from the top right: each corner starts on the side the outline comes along.
+    corners = [[(side - x, y) for x, y in near], [(side - y, side - x) for x, y in near],
+               [(x, side - y) for x, y in near], [(y, x) for x, y in near]]
     path = []
     for points in corners:
         p = [f"{x:.2f} {y:.2f}" for x, y in points]
         path.append(f"{'L' if path else 'M'}{p[0]} C{p[1]} {p[2]} {p[3]} L{p[4]} "
-                    f"C{p[5]} {p[6]} {p[7]} C{p[8]} {p[9]} {p[10]}")
+                    f"C{p[5]} {p[6]} {p[7]} L{p[8]} C{p[9]} {p[10]} {p[11]}")
     return "".join(path) + "Z"
 
 
@@ -180,11 +181,14 @@ def render_alternate(source, out):
     if art.count(size) < 1 or not art.startswith("<svg "):
         sys.exit(f"{source}: not a 1024 px drawing")
     art = art.replace(size, f'width="{BODY}" height="{BODY}"', 1)
-    # The corner that fits the pictures Icon Composer makes at this size.
+    # The corner that fits the pictures Icon Composer makes at this size. A mask, not a clip:
+    # it cuts the finished drawing, so no colour under another shows along the edge.
     shape = tile(BODY, BODY * 92 / 412)
     drawing = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}">'
-               f'<clipPath id="tile"><path d="{shape}"/></clipPath>'
-               f'<g transform="translate({edge} {edge})" clip-path="url(#tile)">{art}</g></svg>')
+               f'<mask id="tile" maskUnits="userSpaceOnUse" x="0" y="0" '
+               f'width="{BODY}" height="{BODY}">'
+               f'<path d="{shape}" fill="#FFF"/></mask>'
+               f'<g transform="translate({edge} {edge})" mask="url(#tile)">{art}</g></svg>')
     subprocess.run(["rsvg-convert", "--output", str(out)], input=drawing.encode(), check=True)
 
 

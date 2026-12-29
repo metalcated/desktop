@@ -45,7 +45,7 @@ pub fn no_window_shadow(window: &gpui::Window) {
 #[cfg(not(target_os = "macos"))]
 pub fn no_window_shadow(_window: &gpui::Window) {}
 
-/// Lets the window follow the pointer when Nimbra is not the app in front: hovers and the
+/// Lets the window follow the pointer when Mirador is not the app in front: hovers and the
 /// pointer's shape change at once, as in other apps, rather than after a first click.
 /// macOS sends a window's pointer moves only while it is the key window of the active app;
 /// a tracking area that is active always sends them whatever is in front (as GPUI does for
@@ -189,7 +189,7 @@ pub fn mouse_down() -> bool {
 }
 
 /// Hides or shows a window without closing it (macOS `orderOut:` / `makeKeyAndOrderFront:`).
-/// Closing the main window with ⌘W or the red button hides it, so Nimbra keeps checking for
+/// Closing the main window with ⌘W or the red button hides it, so Mirador keeps checking for
 /// mail in the background, as Mail and other macOS mail apps do.
 #[cfg(target_os = "macos")]
 pub fn set_visible(window: &gpui::Window, visible: bool) {
@@ -248,7 +248,7 @@ pub fn set_visible(window: &gpui::Window, visible: bool) {
         }
     }
     // To the front through GPUI, not `SetForegroundWindow` alone: Windows refuses that to a
-    // process nobody just clicked or typed in (a click on a toast starts a second Nimbra,
+    // process nobody just clicked or typed in (a click on a toast starts a second Mirador,
     // not this one), and only flashes the taskbar button. GPUI first presses and lets go
     // of Alt for it, which Windows takes as this process's input.
     window.activate_window();

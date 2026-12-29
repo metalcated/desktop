@@ -1,14 +1,14 @@
 //! Connecting an assistant: the command that starts the helper, as each app's settings
 //! want it, and writing it into the settings files of the apps that keep one (Claude
-//! Desktop, Cursor). A settings file is changed only by adding Nimbra's entry: every other
-//! server and setting stays, and a file Nimbra can't read is left alone.
+//! Desktop, Cursor). A settings file is changed only by adding Mirador's entry: every other
+//! server and setting stays, and a file Mirador can't read is left alone.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-/// The name assistants know Nimbra's server by (`mcp__nimbra__search_threads`).
-pub const NAME: &str = "nimbra";
+/// The name assistants know Mirador's server by (`mcp__mirador__search_threads`).
+pub const NAME: &str = "mirador";
 
 /// The program and its arguments that start the helper on this installation.
 pub fn command() -> Option<(String, Vec<String>)> {
@@ -19,9 +19,9 @@ pub fn command() -> Option<(String, Vec<String>)> {
     }
     let exe = std::env::current_exe().ok()?;
     let name = if cfg!(windows) {
-        "nimbra-mcp.exe"
+        "mirador-mcp.exe"
     } else {
-        "nimbra-mcp"
+        "mirador-mcp"
     };
     let helper = exe.parent()?.join(name);
     Some((helper.to_string_lossy().into_owned(), Vec::new()))
@@ -39,7 +39,7 @@ pub fn command_line() -> Option<String> {
     )
 }
 
-/// Claude Code's command to add Nimbra for every project of the user's.
+/// Claude Code's command to add Mirador for every project of the user's.
 pub fn claude_code() -> Option<String> {
     Some(format!(
         "claude mcp add --scope user {NAME} -- {}",
@@ -104,7 +104,7 @@ impl App {
             .is_some_and(|folder| folder.is_dir())
     }
 
-    /// Whether Nimbra is in its settings now.
+    /// Whether Mirador is in its settings now.
     pub fn connected(self) -> bool {
         self.settings_file()
             .and_then(|file| std::fs::read(file).ok())
@@ -112,21 +112,21 @@ impl App {
             .is_some_and(|settings| settings["mcpServers"].get(NAME).is_some())
     }
 
-    /// Adds Nimbra to its settings (or brings its entry up to date). Blocking.
+    /// Adds Mirador to its settings (or brings its entry up to date). Blocking.
     pub fn connect(self) -> Result<(), String> {
         let file = self.settings_file().ok_or("no home folder")?;
-        let (program, args) = command().ok_or("can't tell where Nimbra is installed")?;
+        let (program, args) = command().ok_or("can't tell where Mirador is installed")?;
         add_server(&file, &program, &args)
     }
 
-    /// Takes Nimbra out of its settings. Blocking.
+    /// Takes Mirador out of its settings. Blocking.
     pub fn disconnect(self) -> Result<(), String> {
         let file = self.settings_file().ok_or("no home folder")?;
         remove_server(&file)
     }
 }
 
-/// Writes `mcpServers.nimbra` into the JSON settings at `file`, keeping the rest.
+/// Writes `mcpServers.mirador` into the JSON settings at `file`, keeping the rest.
 fn add_server(file: &Path, program: &str, args: &[String]) -> Result<(), String> {
     let mut settings = read(file)?;
     let servers = settings
@@ -163,7 +163,7 @@ fn read(file: &Path) -> Result<Map<String, Value>, String> {
         Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
             Ok(Value::Object(map)) => Ok(map),
             _ => Err(format!(
-                "{} isn't settings Nimbra can read, so it was left as it is",
+                "{} isn't settings Mirador can read, so it was left as it is",
                 file.display()
             )),
         },
@@ -177,7 +177,7 @@ fn write(file: &Path, settings: &Value) -> Result<(), String> {
     let folder = file.parent().ok_or("no folder")?;
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let text = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
-    let partial = file.with_extension("json.nimbra-partial");
+    let partial = file.with_extension("json.mirador-partial");
     std::fs::write(&partial, text + "\n").map_err(|e| e.to_string())?;
     std::fs::rename(&partial, file).map_err(|e| {
         let _ = std::fs::remove_file(&partial);
@@ -191,7 +191,7 @@ mod tests {
 
     fn temp(name: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("nimbra-connect-{}-{name}", std::process::id()));
+            std::env::temp_dir().join(format!("mirador-connect-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir.join("settings.json")
@@ -215,7 +215,7 @@ mod tests {
         .unwrap();
         add_server(
             &file,
-            "/Applications/Nimbra.app/Contents/MacOS/nimbra-mcp",
+            "/Applications/Mirador.app/Contents/MacOS/mirador-mcp",
             &[],
         )
         .unwrap();
@@ -223,12 +223,12 @@ mod tests {
         assert_eq!(settings["theme"], "dark");
         assert_eq!(settings["mcpServers"]["github"]["command"], "gh");
         assert_eq!(
-            settings["mcpServers"]["nimbra"]["command"],
-            "/Applications/Nimbra.app/Contents/MacOS/nimbra-mcp"
+            settings["mcpServers"]["mirador"]["command"],
+            "/Applications/Mirador.app/Contents/MacOS/mirador-mcp"
         );
         remove_server(&file).unwrap();
         let settings: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
-        assert!(settings["mcpServers"].get("nimbra").is_none());
+        assert!(settings["mcpServers"].get("mirador").is_none());
         assert_eq!(settings["mcpServers"]["github"]["command"], "gh");
     }
 
@@ -245,13 +245,13 @@ mod tests {
         let file = temp("missing");
         add_server(&file, "x", &["--mcp".into()]).unwrap();
         let settings: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
-        assert_eq!(settings["mcpServers"]["nimbra"]["args"][0], "--mcp");
+        assert_eq!(settings["mcpServers"]["mirador"]["args"][0], "--mcp");
     }
 
     #[test]
     fn a_path_with_spaces_is_quoted_for_the_terminal() {
         assert_eq!(quoted("/a/b"), "/a/b");
-        assert_eq!(quoted("/My Apps/Nimbra"), "'/My Apps/Nimbra'");
+        assert_eq!(quoted("/My Apps/Mirador"), "'/My Apps/Mirador'");
         assert_eq!(quoted("it's"), r"'it'\''s'");
     }
 }

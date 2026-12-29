@@ -2,8 +2,8 @@
 //! to the window's blurred background. The floating sidebar needs one, with round corners:
 //! GPUI clips to rectangles only, and the content under the panel has to follow its curve.
 //!
-//! GPUI has no such blend mode. On Linux, Nimbra's patch gives it one (`Window::erase_path`).
-//! On macOS, neither it nor Nimbra draws paths, so the Metal pipeline
+//! GPUI has no such blend mode. On Linux, Mirador's patch gives it one (`Window::erase_path`).
+//! On macOS, neither it nor Mirador draws paths, so the Metal pipeline
 //! that draws paths to the window (labelled "path_tiles") is built with an erasing blend.
 //! **A path therefore erases: do not draw anything else with `paint_path`.** Where the
 //! pipeline is not the one expected (another GPUI, not macOS) a path is painted as usual,

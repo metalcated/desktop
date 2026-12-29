@@ -225,7 +225,7 @@ impl RowAction {
             RowAction::Note(false) => ("sticky-note", t!("notes-add")),
             RowAction::Note(true) => ("sticky-note", t!("notes-edit")),
             RowAction::OpenInGmail => ("link", t!("actions-menu-open-in-gmail")),
-            RowAction::CopyLink => ("link", t!("actions-menu-copy-nimbra-link")),
+            RowAction::CopyLink => ("link", t!("actions-menu-copy-mirador-link")),
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
             RowAction::Filter => ("funnel", t!("actions-menu-filter-like-this")),
             RowAction::AlwaysFocused => (
@@ -388,7 +388,7 @@ pub(super) const MENU_WIDTH: f32 = 220.;
 /// (Hyprland by default, picom often), and an X11 window cannot opt out: a pop-up's
 /// see-through round corners showed as dark squares. In the main window they are drawn over
 /// the app like the floating sidebar, and the emails, native views above the app, leave a
-/// hole for them (`Nimbra::notice_holes`). Tests choose either way (`drawn_in_window`).
+/// hole for them (`Mirador::notice_holes`). Tests choose either way (`drawn_in_window`).
 #[cfg_attr(test, allow(dead_code))]
 pub(super) const NOTICES_IN_WINDOW: bool = !POPUP_OWN_SHADOW;
 
@@ -397,7 +397,7 @@ pub(super) const NOTICES_IN_WINDOW: bool = !POPUP_OWN_SHADOW;
 pub(super) enum Floating<V: 'static> {
     Window(gpui::WindowHandle<V>),
     /// Drawn `size` (design points) at the bottom centre of the window's mail area, `above`
-    /// its bottom edge (`Nimbra::inline_notices`).
+    /// its bottom edge (`Mirador::inline_notices`).
     Inline {
         view: gpui::Entity<V>,
         size: (f32, f32),
@@ -688,7 +688,7 @@ pub(super) fn account_face(
 }
 
 /// An account's face as `account_face`, in the same room, inside a ring of the account's
-/// `color` when it has one to show (`Nimbra::account_ring`).
+/// `color` when it has one to show (`Mirador::account_ring`).
 pub(super) fn ringed_face(
     initials: &str,
     email: &str,
@@ -760,7 +760,7 @@ pub(super) fn account_pill(
         })
 }
 
-impl Nimbra {
+impl Mirador {
     /// A row of account pills on one line, scrolled sideways (a trackpad's swipe, or click
     /// and drag, as a mouse has no sideways wheel); the pills fade out under an edge that
     /// has more past it, rather than being cut off there. `inset` is the room before the
@@ -955,7 +955,7 @@ pub(super) fn account_list(
         )
 }
 
-/// A toolbar menu, shown in a small window of its own (see `Nimbra::toggle_menu`).
+/// A toolbar menu, shown in a small window of its own (see `Mirador::toggle_menu`).
 pub(super) struct MenuPopup {
     /// Drawn in the main window (`NOTICES_IN_WINDOW`), not in a window of its own.
     pub(super) inline: bool,
@@ -963,7 +963,7 @@ pub(super) struct MenuPopup {
     /// (keys still reach it through `_keys`): the node its lit item is said as focused
     /// under. Drawn in the main window, the window's own focus is that node.
     pub(super) focus: gpui::FocusHandle,
-    pub(super) owner: gpui::WeakEntity<Nimbra>,
+    pub(super) owner: gpui::WeakEntity<Mirador>,
     pub(super) menu: Menu,
     pub(super) items: Vec<(&'static str, SharedString, Hsla)>,
     /// The composer's From: the accounts and their aliases, drawn in place of `items`.
@@ -993,7 +993,7 @@ pub(super) struct MenuPopup {
     /// (`set_account_color`): its place, the one picked (None: the automatic one), and the
     /// swatches' sideways scroll.
     pub(super) colors: Option<(usize, Option<String>, crate::side_scroll::SideScroll)>,
-    /// Opened beside a row's menu, as its submenu (`Nimbra::row_sub`).
+    /// Opened beside a row's menu, as its submenu (`Mirador::row_sub`).
     pub(super) sub: bool,
     /// A row's menu: each item's key, as a screen reader says it (empty for none).
     pub(super) keys: Vec<SharedString>,
@@ -1007,10 +1007,10 @@ pub(super) struct MenuPopup {
     pub(super) pending: Option<usize>,
     /// Labels and Move to, with labels: a search over them, as a tree.
     pub(super) picker: Option<Picker>,
-    /// Label: each label's tick, by item (`Nimbra::label_ticks`). A label picked here goes
+    /// Label: each label's tick, by item (`Mirador::label_ticks`). A label picked here goes
     /// on, or off when all have it, and the menu stays open for the next.
     pub(super) ticks: Vec<Tick>,
-    /// Actions: the queue as it was last told (`Nimbra::queue_rows`). Kept here, not read
+    /// Actions: the queue as it was last told (`Mirador::queue_rows`). Kept here, not read
     /// from the owner as it is drawn: a window of its own draws as it opens, while the
     /// owner is still being changed.
     pub(super) queue: Option<super::queue::Rows>,
@@ -1197,9 +1197,9 @@ impl Pill {
 }
 
 /// A new version on its way in, or a first sync: what is happening and a bar, at the
-/// bottom of the window until it is done (see `Nimbra::sync_update_window`).
+/// bottom of the window until it is done (see `Mirador::sync_update_window`).
 pub(super) struct UpdatePill {
-    pub(super) owner: gpui::WeakEntity<Nimbra>,
+    pub(super) owner: gpui::WeakEntity<Mirador>,
     pub(super) progress: Pill,
     pub(super) dark: bool,
     /// What it said before it moved on to another stage, fading out over it (`show`).
@@ -1218,7 +1218,7 @@ const UPDATE_FADE: Duration = Duration::from_millis(240);
 
 impl UpdatePill {
     pub(super) fn new(
-        owner: gpui::WeakEntity<Nimbra>,
+        owner: gpui::WeakEntity<Mirador>,
         progress: Pill,
         dark: bool,
         inline: bool,
@@ -1334,7 +1334,7 @@ impl UpdatePill {
             .border_color(t.border_strong)
             .shadow(popup_shadows(&t));
         // Asked for, and there is nothing newer: the same card says so, with the check
-        // Settings shows beside Nimbra as the default mail app, and goes by itself.
+        // Settings shows beside Mirador as the default mail app, and goes by itself.
         if progress.stage == Stage::Current {
             return frame
                 .child(
@@ -1543,20 +1543,20 @@ impl UpdatePill {
     }
 }
 
-/// A short message at the bottom of the window (see `Nimbra::sync_notice_window`).
+/// A short message at the bottom of the window (see `Mirador::sync_notice_window`).
 pub(super) struct NoticeToast {
-    pub(super) owner: gpui::WeakEntity<Nimbra>,
+    pub(super) owner: gpui::WeakEntity<Mirador>,
     pub(super) toast: Toast,
     pub(super) dark: bool,
-    /// Over a message window (`Nimbra::window_notice`), not the main one.
+    /// Over a message window (`Mirador::window_notice`), not the main one.
     pub(super) over: bool,
     /// Its whole text for a screen reader (`toast.text` may end in an ellipsis).
     pub(super) said: SharedString,
-    /// It reports a failure (`Nimbra::say_failure`): an alert, said at once.
+    /// It reports a failure (`Mirador::say_failure`): an alert, said at once.
     pub(super) failed: bool,
     /// Drawn in the main window (`NOTICES_IN_WINDOW`), so it is said from there as it
     /// comes. A pop-up never has the focus: its window's words are said from the window that
-    /// has it (`Nimbra::notice_echo`), and only read here.
+    /// has it (`Mirador::notice_echo`), and only read here.
     pub(super) live: bool,
 }
 
@@ -1684,9 +1684,9 @@ fn undo_width(says: &str, undo: &str, cancel: Option<&str>, sending: bool, cx: &
         .ceil()
 }
 
-/// The "Undo" pill shown after a thread is removed (see `Nimbra::offer_undo`).
+/// The "Undo" pill shown after a thread is removed (see `Mirador::offer_undo`).
 pub(super) struct UndoToast {
-    pub(super) owner: gpui::WeakEntity<Nimbra>,
+    pub(super) owner: gpui::WeakEntity<Mirador>,
     pub(super) label: SharedString,
     pub(super) dark: bool,
     /// How long it can still be undone, shown as a bar filling up (`offer_undo_for`).
@@ -2384,7 +2384,7 @@ impl MenuPopup {
             super::space_menu::swatch_look(super::space_menu::SWATCH_GAP, edge, t.raised),
             std::iter::once((None, t!("spaces-color-none")))
                 .chain(
-                    nimbra_core::label_colors::PALETTE
+                    mirador_core::label_colors::PALETTE
                         .iter()
                         .map(|(name, hex)| (Some(*hex), color_name(name))),
                 )
@@ -2443,12 +2443,12 @@ impl MenuPopup {
         let Some((_, picked, _)) = &self.colors else {
             return;
         };
-        let last = nimbra_core::label_colors::PALETTE.len() as isize;
+        let last = mirador_core::label_colors::PALETTE.len() as isize;
         let at = super::space_menu::swatch_index(picked.as_deref()) as isize;
         let next = (at + by).rem_euclid(last + 1) as usize;
         let hex = next
             .checked_sub(1)
-            .map(|i| nimbra_core::label_colors::PALETTE[i].1.to_string());
+            .map(|i| mirador_core::label_colors::PALETTE[i].1.to_string());
         self.pick_color(hex, cx);
     }
 
@@ -3136,7 +3136,7 @@ impl MenuPopup {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Where Move to can send the open or picked conversations: each of `labels` (their
     /// account's), the inbox from a mailbox they are out of it in, and Spam.
     pub(super) fn move_choices(&self, labels: &[mail::Label]) -> Vec<MoveTarget> {
@@ -3369,8 +3369,8 @@ impl Nimbra {
                 let sender = self.category_sender(at);
                 let chosen = sender
                     .as_ref()
-                    .and_then(|(address, client)| client.chosen_category(address));
-                let item = |choice: Option<(nimbra_core::sorting::Category, View)>| {
+                    .and_then(|(address, client, _)| client.chosen_category(address));
+                let item = |choice: Option<(mirador_core::sorting::Category, View)>| {
                     let (icon, label, picked) = match choice {
                         None => (
                             "sparkles",
@@ -4270,7 +4270,7 @@ impl Nimbra {
     /// deleted in Settings leaves its menu set, with nothing drawn (`space_menu_view`).
     #[cfg(target_os = "linux")]
     pub(super) fn menu_has_keys(&self, window: &Window, cx: &App) -> bool {
-        let main = matches!(window.root::<Nimbra>(), Some(Some(_)));
+        let main = matches!(window.root::<Mirador>(), Some(Some(_)));
         let space = self
             .space_menu
             .as_ref()
@@ -4589,11 +4589,11 @@ impl Nimbra {
         }
         items.push((MessageAction::Print, "printer", t!("actions-menu-print")));
         if !draft {
-            if nimbra_core::links::message_link(&header.message_id).is_some() {
+            if mirador_core::links::message_link(&header.message_id).is_some() {
                 items.push((
                     MessageAction::CopyLink,
                     "link",
-                    t!("actions-menu-copy-nimbra-link"),
+                    t!("actions-menu-copy-mirador-link"),
                 ));
             }
             if !demo && !header.key.is_empty() {
@@ -4671,19 +4671,19 @@ impl Nimbra {
     }
 
     /// The inbox categories of the open conversation's account (`menu_categories`).
-    fn category_style(&self) -> nimbra_core::settings::CategoryStyle {
+    fn category_style(&self) -> mirador_core::settings::CategoryStyle {
         self.mails
             .get(self.selected)
             .and_then(|mail| self.account_ref(self.account_of(mail)))
-            .map_or(nimbra_core::settings::CategoryStyle::Off, |a| {
+            .map_or(mirador_core::settings::CategoryStyle::Off, |a| {
                 self.settings.categories(a)
             })
     }
 
-    /// The sender of the message at `at`, whose inbox category can be picked, and the
-    /// connection that keeps it: someone else, on an account whose inbox Nimbra sorts
+    /// The sender of the message at `at`, whose inbox category can be picked, the
+    /// connection that keeps it, and its account: someone else, on an account whose inbox Mirador sorts
     /// (`gmail_sorting::sorts`; on Gmail, the choice moves their mail there on Gmail too).
-    fn category_sender(&self, at: usize) -> Option<(String, Arc<mail::Client>)> {
+    fn category_sender(&self, at: usize) -> Option<(String, Arc<mail::Client>, String)> {
         let account = self.account_of(self.mails.get(self.selected)?);
         let sorted = self
             .account_ref(account)
@@ -4697,7 +4697,11 @@ impl Nimbra {
         if self.is_demo() || !sorted || !mail::is_address(&address) || self.shown_owns(&address) {
             return None;
         }
-        Some((address, self.client_for(Some(account))?))
+        Some((
+            address,
+            self.client_for(Some(account))?,
+            account.to_string(),
+        ))
     }
 
     /// Opens the categories for the sender of the message at `at`, under its ⋯.
@@ -4716,20 +4720,21 @@ impl Nimbra {
     }
 
     /// Puts the sender of the message at `at` in a category (`None`: back to Automatic).
-    /// Their threads are sorted again, and the open mailbox and the counts checked.
+    /// Their threads are sorted again at once, and the open mailbox and the counts checked.
     fn choose_category(
         &mut self,
         at: usize,
-        category: Option<nimbra_core::sorting::Category>,
+        category: Option<mirador_core::sorting::Category>,
         cx: &mut Context<Self>,
     ) {
-        let Some((address, client)) = self.category_sender(at) else {
+        let Some((address, client, account)) = self.category_sender(at) else {
             return;
         };
         cx.spawn(async move |this, cx| {
             cx.background_spawn(async move { client.choose_category(&address, category) })
                 .await;
-            this.update(cx, |this, cx| this.reload(cx)).ok();
+            this.update(cx, |this, cx| this.sort_kept_again(vec![account], cx))
+                .ok();
         })
         .detach();
     }
@@ -5752,7 +5757,7 @@ impl Nimbra {
 
     /// Shows the notice of a message window (`window_notice`) as that window draws, in a
     /// pop-up at its bottom centre: the main window may be behind it, and a window that
-    /// is covered does not draw. Only while Nimbra is the app in use, as the main window's.
+    /// is covered does not draw. Only while Mirador is the app in use, as the main window's.
     pub(super) fn sync_window_notice(&mut self, window: &Window, cx: &mut Context<Self>) {
         let here = window.window_handle();
         let wanted = self
@@ -6287,11 +6292,11 @@ pub(super) fn signature_name(name: &str) -> SharedString {
 /// with its mailbox: People, Notifications (a list's mail) and Newsletters; or Focused
 /// (one-off system mail) and Other.
 fn menu_categories(
-    style: nimbra_core::settings::CategoryStyle,
-) -> &'static [(nimbra_core::sorting::Category, View)] {
-    use nimbra_core::sorting::Category;
+    style: mirador_core::settings::CategoryStyle,
+) -> &'static [(mirador_core::sorting::Category, View)] {
+    use mirador_core::sorting::Category;
     match style {
-        nimbra_core::settings::CategoryStyle::ImportantOther => &[
+        mirador_core::settings::CategoryStyle::ImportantOther => &[
             (Category::Updates, View::Priority),
             (Category::Forums, View::Other),
         ],

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Signs a release's .rpm packages and builds Nimbra's DNF repository index from them.
+# Signs a release's .rpm packages and builds Mirador's DNF repository index from them.
 #
-#   scripts/rpm-repo.sh <folder with nimbra-<version>-1.{x86_64,aarch64}.rpm> <output folder>
+#   scripts/rpm-repo.sh <folder with mirador-<version>-1.{x86_64,aarch64}.rpm> <output folder>
 #
 # Run on Fedora (rpmsign, createrepo_c, gpg); the publish job runs it in a fedora container.
 # The packages are signed in place, before they are uploaded, so dnf and zypper check them
@@ -12,7 +12,7 @@
 #
 #   rpm-<arch>-repomd.xml, rpm-<arch>-repomd.xml.asc, rpm-<arch>-<checksum>-<kind>.xml.gz
 #
-# The signing key is the APT repository's, from NIMBRA_APT_SIGNING_KEY (an armored secret
+# The signing key is the APT repository's, from MIRADOR_APT_SIGNING_KEY (an armored secret
 # key), imported into a GnuPG folder of its own that is deleted after.
 set -euo pipefail
 
@@ -23,7 +23,7 @@ fi
 packages="$(cd "$1" && pwd)"
 mkdir -p "$2"
 out="$(cd "$2" && pwd)"
-: "${NIMBRA_APT_SIGNING_KEY:?NIMBRA_APT_SIGNING_KEY is not set}"
+: "${MIRADOR_APT_SIGNING_KEY:?MIRADOR_APT_SIGNING_KEY is not set}"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -31,10 +31,10 @@ trap 'rm -rf "$work"' EXIT
 # The release key only, from a GnuPG folder of its own.
 export GNUPGHOME="$work/gnupg"
 mkdir -m 700 "$GNUPGHOME"
-printf '%s\n' "$NIMBRA_APT_SIGNING_KEY" | gpg --batch --quiet --import 2>/dev/null
+printf '%s\n' "$MIRADOR_APT_SIGNING_KEY" | gpg --batch --quiet --import 2>/dev/null
 key="$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr/ {print $10; exit}')"
 if [ -z "$key" ]; then
-  echo "NIMBRA_APT_SIGNING_KEY holds no secret key" >&2
+  echo "MIRADOR_APT_SIGNING_KEY holds no secret key" >&2
   exit 1
 fi
 gpg --batch --armor --export "$key" >"$work/key.asc"
@@ -42,9 +42,9 @@ rpm --dbpath "$work/rpmdb" --initdb
 rpmkeys --dbpath "$work/rpmdb" --import "$work/key.asc"
 
 for arch in x86_64 aarch64; do
-  found=("$packages"/nimbra-*-1."$arch".rpm)
+  found=("$packages"/mirador-*-1."$arch".rpm)
   if [ ! -f "${found[0]}" ] || [ "${#found[@]}" -ne 1 ]; then
-    echo "need exactly one nimbra-<version>-1.$arch.rpm in $packages" >&2
+    echo "need exactly one mirador-<version>-1.$arch.rpm in $packages" >&2
     exit 1
   fi
   rpm="${found[0]}"

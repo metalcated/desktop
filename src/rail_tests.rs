@@ -10,11 +10,11 @@ use crate::sidebar_prefs::SidebarPrefs;
 
 /// Picks what the sidebars have, as Settings does.
 fn prefer(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut gpui::VisualTestContext,
     change: impl FnOnce(&mut SidebarPrefs),
 ) {
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let mut prefs = n.sidebar_prefs;
         change(&mut prefs);
         n.set_sidebar_prefs(prefs, cx);
@@ -69,7 +69,7 @@ fn click(cx: &mut gpui::VisualTestContext, what: &'static str) {
 #[test]
 fn it_has_the_spaces_accounts_then_mail_and_the_calendar() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, _work, home) = launched_in_spaces(&mut app);
+    let (_one, _ids, mirador, cx, _work, home) = launched_in_spaces(&mut app);
     screen_reader_on(cx);
     let (all, add) = (t!("sidebar-all-inboxes"), t!("sidebar-add-account"));
     let (mail, calendar) = (t!("sidebar-mail"), t!("calendar-name"));
@@ -86,7 +86,7 @@ fn it_has_the_spaces_accounts_then_mail_and_the_calendar() {
     );
     assert_eq!(lit(cx), [&*all, &*mail]);
     // The Space with one account: no All inboxes, as in the sidebar, and the account is lit.
-    switch(&nimbra, cx, &home);
+    switch(&mirador, cx, &home);
     past_the_slide(cx);
     assert_eq!(names(cx), ["me@home.example", &*add, &*mail, &*calendar]);
     assert_eq!(lit(cx), ["me@home.example", &*mail]);
@@ -95,13 +95,13 @@ fn it_has_the_spaces_accounts_then_mail_and_the_calendar() {
 #[test]
 fn an_account_with_unread_mail_says_how_much() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    let (_one, _ids, mirador, cx, _work, _home) = launched_in_spaces(&mut app);
     screen_reader_on(cx);
-    let team = nimbra.read_with(cx, |n, _| n.settings.accounts[1].id.clone());
-    let others = nimbra.read_with(cx, |n, _| n.account_id != team);
+    let team = mirador.read_with(cx, |n, _| n.settings.accounts[1].id.clone());
+    let others = mirador.read_with(cx, |n, _| n.account_id != team);
     assert!(others, "the team's account is not the one shown");
     for (unread, said) in [(0, None), (3, Some(t!("system-taskbar-unread", n = 3_u64)))] {
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.account_unread.insert(team.clone(), unread);
             cx.notify();
         });
@@ -114,10 +114,10 @@ fn an_account_with_unread_mail_says_how_much() {
 #[test]
 fn each_icon_does_what_its_row_in_the_sidebar_does() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    let (_one, ids, mirador, cx, _work, _home) = launched_in_spaces(&mut app);
     screen_reader_on(cx);
     let shown = |cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             (n.account_id.clone(), n.mailbox, n.calendar.shown)
         })
     };
@@ -129,7 +129,7 @@ fn each_icon_does_what_its_row_in_the_sidebar_does() {
     click(cx, "rail-account-0");
     assert_eq!(shown(cx), (ids[0].clone(), View::Inbox, false));
     click(cx, "rail-all");
-    assert!(nimbra.read_with(cx, |n, _| n.mailbox.is_every()));
+    assert!(mirador.read_with(cx, |n, _| n.mailbox.is_every()));
 
     // The calendar and back: the mail is as it was left.
     click(cx, "rail-account-1");
@@ -160,13 +160,13 @@ fn each_icon_does_what_its_row_in_the_sidebar_does() {
 
     // + is Add account, over the window.
     click(cx, "rail-add");
-    assert!(nimbra.read_with(cx, |n, _| n.account_sheet_over_main()));
+    assert!(mirador.read_with(cx, |n, _| n.account_sheet_over_main()));
 }
 
 #[test]
 fn the_accounts_can_be_left_to_it_and_come_back_without_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    let (_one, ids, mirador, cx, _work, _home) = launched_in_spaces(&mut app);
     screen_reader_on(cx);
     let accounts = |cx: &mut gpui::VisualTestContext| {
         let tree = A11yTree::of(cx);
@@ -178,13 +178,13 @@ fn the_accounts_can_be_left_to_it_and_come_back_without_it() {
         .map(|name| tree.find("TreeItem", name).is_some())
     };
     assert_eq!(accounts(cx), [true; 3]);
-    prefer(&nimbra, cx, |prefs| prefs.accounts = false);
+    prefer(&mirador, cx, |prefs| prefs.accounts = false);
     assert_eq!(accounts(cx), [false; 3]);
     // All inboxes stays in the sidebar, and the accounts in the slim one.
     A11yTree::of(cx).expect("TreeItem", &t!("sidebar-all-inboxes"));
     button(cx, "me@work.example");
     // The keyboard goes over the rows drawn, no more.
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         let rows = n.sidebar_now().rows();
         assert!(
             !rows.iter().any(|row| matches!(
@@ -198,17 +198,17 @@ fn the_accounts_can_be_left_to_it_and_come_back_without_it() {
     for (keys, id) in [("secondary-3", &ids[1]), ("secondary-2", &ids[0])] {
         cx.simulate_keystrokes(keys);
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             assert_eq!((&n.account_id, n.mailbox), (id, View::Inbox), "{keys}");
         });
     }
 
     // Without the slim sidebar nothing else leads to an account: they are back, and leave
     // again with it.
-    prefer(&nimbra, cx, |prefs| prefs.slim = false);
+    prefer(&mirador, cx, |prefs| prefs.slim = false);
     assert_eq!(accounts(cx), [true; 3]);
     assert!(names(cx).is_empty());
-    prefer(&nimbra, cx, |prefs| prefs.slim = true);
+    prefer(&mirador, cx, |prefs| prefs.slim = true);
     assert_eq!(accounts(cx), [false; 3]);
     assert!(!names(cx).is_empty());
 }
@@ -216,7 +216,7 @@ fn the_accounts_can_be_left_to_it_and_come_back_without_it() {
 #[test]
 fn the_calendar_is_above_settings_only_without_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    let (_one, _ids, mirador, cx, _work, _home) = launched_in_spaces(&mut app);
     screen_reader_on(cx);
     let name = t!("calendar-name");
     // Its row in the sidebar, and the keyboard's stop on it.
@@ -228,12 +228,12 @@ fn the_calendar_is_above_settings_only_without_it() {
             .filter(|n| n.role() == "Button" && n.label() == Some(&*name))
             .count();
         let slim = names(cx).iter().filter(|n| **n == *name).count();
-        let stop = nimbra.read_with(cx, |n, _| {
+        let stop = mirador.read_with(cx, |n, _| {
             n.sidebar_now().rows().contains(&SidebarRow::Calendar)
         });
         (all - slim, stop)
     };
-    let shown = |cx: &mut gpui::VisualTestContext| nimbra.read_with(cx, |n, _| n.calendar.shown);
+    let shown = |cx: &mut gpui::VisualTestContext| mirador.read_with(cx, |n, _| n.calendar.shown);
     assert_eq!(in_sidebar(cx), (0, false));
 
     // G then C still opens it, and the keyboard then starts on the mail under it.
@@ -241,7 +241,7 @@ fn the_calendar_is_above_settings_only_without_it() {
     past_the_slide(cx);
     assert!(shown(cx));
     assert_eq!(in_sidebar(cx), (0, false));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.focus_sidebar(cx);
         assert_eq!(
             n.sidebar_now().rows()[n.sidebar_cursor],
@@ -253,8 +253,8 @@ fn the_calendar_is_above_settings_only_without_it() {
     assert!(!shown(cx), "Return on it goes back to the mail");
 
     // The command palette leads there, as to the accounts left to the slim sidebar.
-    prefer(&nimbra, cx, |prefs| prefs.accounts = false);
-    nimbra.update(cx, |n, cx| {
+    prefer(&mirador, cx, |prefs| prefs.accounts = false);
+    mirador.update(cx, |n, cx| {
         n.open_palette(palette::PaletteMode::Commands, cx);
         let goes = |to: fn(&SidebarRow) -> bool| {
             n.palette_rows
@@ -267,12 +267,12 @@ fn the_calendar_is_above_settings_only_without_it() {
     });
 
     // Without the slim sidebar it is back, and opens the calendar.
-    prefer(&nimbra, cx, |prefs| prefs.slim = false);
+    prefer(&mirador, cx, |prefs| prefs.slim = false);
     assert_eq!(in_sidebar(cx), (1, true));
     let row = A11yTree::of(cx).expect("Button", &name);
     press(cx, &row);
     assert!(shown(cx));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.focus_sidebar(cx);
         assert_eq!(
             n.sidebar_now().rows()[n.sidebar_cursor],
@@ -281,7 +281,7 @@ fn the_calendar_is_above_settings_only_without_it() {
         n.leave_sidebar(cx);
     });
     // And goes with it on again, the calendar still open.
-    prefer(&nimbra, cx, |prefs| prefs.slim = true);
+    prefer(&mirador, cx, |prefs| prefs.slim = true);
     assert_eq!(in_sidebar(cx), (0, false));
     assert!(shown(cx));
     assert_eq!(lit(cx), [&*name]);
@@ -291,7 +291,7 @@ fn the_calendar_is_above_settings_only_without_it() {
 fn the_sidebar_and_the_panes_start_right_of_it() {
     use gpui::{Pixels, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     screen_reader_on(cx);
     let near = |a: Pixels, b: f32| (f32::from(a) - f32::from(crate::ui::to_screen(b))).abs() < 0.6;
     // Where the slim sidebar's icons and the sidebar's search field start, and the panes.
@@ -299,10 +299,10 @@ fn the_sidebar_and_the_panes_start_right_of_it() {
         (
             cx.debug_bounds("rail-mail").map(|b| b.center().x),
             cx.debug_bounds("sidebar-search").map(|b| b.left()),
-            nimbra.read_with(cx, |n, _| (n.pane_layout(), n.sidebar_width(0.))),
+            mirador.read_with(cx, |n, _| (n.pane_layout(), n.sidebar_width(0.))),
         )
     };
-    let (side, list) = nimbra.read_with(cx, |n, _| (n.side_w(), n.list_shown()));
+    let (side, list) = mirador.read_with(cx, |n, _| (n.side_w(), n.list_shown()));
     let (mail, search, ((left, end), panes)) = at(cx);
     assert!(near(mail.expect("Mail"), RAIL / 2.), "{mail:?}");
     assert!(near(
@@ -312,15 +312,15 @@ fn the_sidebar_and_the_panes_start_right_of_it() {
     assert_eq!((left, end, panes), (RAIL + side + list, left, RAIL + side));
 
     // The sidebar hidden, the slim one stays and the list starts at its edge.
-    nimbra.update(cx, |n, cx| n.toggle_sidebar(cx));
+    mirador.update(cx, |n, cx| n.toggle_sidebar(cx));
     past_the_slide(cx);
     let (mail, _, ((left, _), panes)) = at(cx);
     assert!(near(mail.expect("Mail"), RAIL / 2.));
     assert_eq!(panes, RAIL);
-    assert_eq!(left, RAIL + nimbra.read_with(cx, |n, _| n.list_shown()));
+    assert_eq!(left, RAIL + mirador.read_with(cx, |n, _| n.list_shown()));
 
     // Floating in, the sidebar is right of it too, and takes no room from the panes.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.peek.show_now();
         cx.notify();
     });
@@ -332,38 +332,38 @@ fn the_sidebar_and_the_panes_start_right_of_it() {
         "{search:?}"
     );
     assert_eq!(panes, RAIL);
-    nimbra.update(cx, |n, cx| n.toggle_sidebar(cx));
+    mirador.update(cx, |n, cx| n.toggle_sidebar(cx));
     past_the_slide(cx);
 
     // Full view hides both, and both come back after it.
-    nimbra.update(cx, |n, cx| n.toggle_full_view(cx));
+    mirador.update(cx, |n, cx| n.toggle_full_view(cx));
     past_the_slide(cx);
     let (mail, _, ((left, end), panes)) = at(cx);
     assert_eq!((mail, left, end, panes), (None, 0., 0., 0.));
-    nimbra.update(cx, |n, cx| n.toggle_full_view(cx));
+    mirador.update(cx, |n, cx| n.toggle_full_view(cx));
     past_the_slide(cx);
     assert_eq!(at(cx).2.1, RAIL + side);
 
     // Turned off, everything is where it was before there was one.
-    prefer(&nimbra, cx, |prefs| prefs.slim = false);
+    prefer(&mirador, cx, |prefs| prefs.slim = false);
     let (mail, search, (_, panes)) = at(cx);
     assert_eq!((mail, panes), (None, side));
     assert!(near(search.expect("the search field"), SIDEBAR_INSET));
 
     // The smallest window macOS and Windows allow has room for them all.
-    prefer(&nimbra, cx, |prefs| prefs.slim = true);
+    prefer(&mirador, cx, |prefs| prefs.slim = true);
     let least = crate::ui::to_screen(crate::ui::MIN_WINDOW.0);
     cx.simulate_resize(gpui::size(least, px(800.)));
     past_the_slide(cx);
-    nimbra.read_with(cx, |n, _| assert!(n.sidebar_open && !n.no_split()));
+    mirador.read_with(cx, |n, _| assert!(n.sidebar_open && !n.no_split()));
 }
 
 #[test]
 fn many_accounts_scroll_and_leave_mail_and_the_calendar_in_the_window() {
     use gpui::px;
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
-    nimbra.update(cx, |n, cx| {
+    let (_one, _ids, mirador, cx, _work, _home) = launched_in_spaces(&mut app);
+    mirador.update(cx, |n, cx| {
         let first = n.settings.accounts[0].clone();
         for i in 0..20 {
             let mut account = first.clone();

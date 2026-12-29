@@ -239,7 +239,7 @@ impl SettingsWindow {
         };
         cx.notify();
         match action {
-            // Coming back to Nimbra reads the permission again (Settings' activation).
+            // Coming back to Mirador reads the permission again (Settings' activation).
             Settings => {
                 if !crate::notify::open_notification_settings() {
                     self.guide.finish(revision, Step::Unavailable);

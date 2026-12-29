@@ -1,9 +1,9 @@
-//! The file that starts this Nimbra again: at login, from an assistant's helper, after an
-//! update. Std only: the `nimbra-mcp` helper includes this file too.
+//! The file that starts this Mirador again: at login, from an assistant's helper, after an
+//! update. Std only: the `mirador-mcp` helper includes this file too.
 
 use std::path::{Path, PathBuf};
 
-/// The program to start this Nimbra with later: the AppImage it runs from, since an
+/// The program to start this Mirador with later: the AppImage it runs from, since an
 /// AppImage mounts itself at a new folder each launch, or else the program itself.
 pub fn path() -> std::io::Result<PathBuf> {
     match appimage() {
@@ -25,7 +25,7 @@ pub fn appimage() -> Option<PathBuf> {
 }
 
 /// The file this process was started from. Once an update has replaced it, Linux names the
-/// old one "/usr/bin/nimbra (deleted)": it is still the installed Nimbra.
+/// old one "/usr/bin/mirador (deleted)": it is still the installed Mirador.
 fn running_from(exe: &Path) -> PathBuf {
     let text = exe.to_string_lossy();
     PathBuf::from(text.strip_suffix(" (deleted)").unwrap_or(&text))
@@ -39,9 +39,9 @@ mod tests {
     fn a_replaced_binary_is_still_the_installed_one() {
         let path = |p: &str| running_from(Path::new(p));
         assert_eq!(
-            path("/usr/bin/nimbra (deleted)"),
-            PathBuf::from("/usr/bin/nimbra")
+            path("/usr/bin/mirador (deleted)"),
+            PathBuf::from("/usr/bin/mirador")
         );
-        assert_eq!(path("/usr/bin/nimbra"), PathBuf::from("/usr/bin/nimbra"));
+        assert_eq!(path("/usr/bin/mirador"), PathBuf::from("/usr/bin/mirador"));
     }
 }

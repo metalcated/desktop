@@ -1,10 +1,10 @@
 {
-  "name": "nimbra",
+  "name": "mirador",
   "version": "1.0.0",
-  "description": "Search, read and draft email in Nimbra from Claude Code. Nimbra must be installed; it asks before anything is sent.",
-  "author": { "name": "Nimbra", "url": "https://nimbra.me" },
-  "homepage": "https://nimbra.me",
-  "repository": "https://github.com/nimbra-mail/desktop",
+  "description": "Search, read and draft email in Mirador from Claude Code. Mirador must be installed; it asks before anything is sent.",
+  "author": { "name": "Mirador", "url": "https://github.com/metalcated/mirador-desktop" },
+  "homepage": "https://github.com/metalcated/mirador-desktop",
+  "repository": "https://github.com/metalcated/mirador-desktop",
   "license": "GPL-3.0-or-later",
   "keywords": ["email", "mail", "gmail", "outlook", "imap"]
 }

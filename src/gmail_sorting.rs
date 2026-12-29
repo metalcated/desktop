@@ -1,4 +1,4 @@
-//! Whether Nimbra also sorts a Gmail account's inbox on Gmail itself: automated mail leaves
+//! Whether Mirador also sorts a Gmail account's inbox on Gmail itself: automated mail leaves
 //! Primary there, on every device. Off until it is turned on (Settings › Accounts › an
 //! account), as it changes the user's own Gmail; without it Gmail's categories only show.
 //! Only the desktop app's: the account ids are kept in `gmail-sorting.json` in the data
@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use nimbra_core::settings::{AccountRef, Settings};
+use mirador_core::settings::{AccountRef, Settings};
 
 fn file() -> Option<std::path::PathBuf> {
     crate::window_frame::kept()
@@ -56,7 +56,7 @@ pub fn set(account: &str, on: bool) {
             .map_err(std::io::Error::other)
             .and_then(|json| crate::folders::write_whole(&path, &json));
         if written.is_err() {
-            eprintln!("nimbra: could not save which Gmail accounts are sorted on Gmail");
+            eprintln!("mirador: could not save which Gmail accounts are sorted on Gmail");
         }
     });
 }
@@ -65,13 +65,36 @@ pub fn set(account: &str, on: bool) {
 /// (`mail::Provider::sort_inbox`): with its categories on and, on Gmail, only when asked to.
 pub fn sorts(settings: &Settings, account: &AccountRef) -> bool {
     settings.has_split(account)
-        && (account.kind() != nimbra_core::accounts::Kind::Gmail || is_on(&account.id))
+        && (account.kind() != mirador_core::accounts::Kind::Gmail || is_on(&account.id))
+}
+
+/// How an account's connection sorts its inbox (`mail::Provider::sort_inbox`), as the
+/// settings are now: whether it does (`sorts`), and what goes to Other
+/// (`Settings::sorting_rules`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sorting {
+    on: bool,
+    rules: mirador_core::sorting::Rules,
+}
+
+impl Sorting {
+    pub fn of(settings: &Settings, account: &AccountRef) -> Self {
+        Self {
+            on: sorts(settings, account),
+            rules: settings.sorting_rules(account),
+        }
+    }
+
+    /// Tells the connection: before anything is listed over it, and at each change.
+    pub fn tell(self, client: &mirador_core::mail::Client) {
+        client.sort_inbox(self.on, self.rules);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nimbra_core::settings::CategoryStyle;
+    use mirador_core::settings::CategoryStyle;
 
     #[test]
     fn gmail_is_sorted_only_once_asked_to() {

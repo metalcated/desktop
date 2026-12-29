@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the AppImage on a clean distribution with no WPE WebKit, as a desktop has it: only what the AppImage takes from the system (X11, Mesa's GL, EGL, GLES and
 # Vulkan, fontconfig, GnuTLS, D-Bus, and bubblewrap and xdg-dbus-proxy for WPE WebKit's
-# sandbox). Every library inside must resolve, and Nimbra must start with its web engine's
+# sandbox). Every library inside must resolve, and Mirador must start with its web engine's
 # processes from inside. Run as root in the distribution's container:
 #
 #   scripts/check-appimage.sh <fedora|debian|opensuse|arch> <the AppImage>

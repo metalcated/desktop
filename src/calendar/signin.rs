@@ -14,11 +14,11 @@ use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use nimbra_calendar::Url;
-use nimbra_calendar::book::Kind;
-use nimbra_calendar::dav::{Failure, Request, Transport};
-use nimbra_calendar::jiff::{SignedDuration, Timestamp};
-use nimbra_core::signin_page::{self, Outcome};
+use mirador_calendar::Url;
+use mirador_calendar::book::Kind;
+use mirador_calendar::dav::{Failure, Request, Transport};
+use mirador_calendar::jiff::{SignedDuration, Timestamp};
+use mirador_core::signin_page::{self, Outcome};
 use sha2::{Digest as _, Sha256};
 
 /// How long the browser is waited for.
@@ -61,24 +61,24 @@ impl Provider {
     }
 
     /// The registration this copy of the app has, from the same settings as the mail's:
-    /// the environment, then `~/.config/nimbra/oauth.env`, then the build's own.
+    /// the environment, then `~/.config/mirador/oauth.env`, then the build's own.
     pub fn client(self) -> Option<Client> {
         match self {
             Provider::Microsoft => Some(Client {
                 id: setting(
-                    "NIMBRA_MICROSOFT_CLIENT_ID",
-                    option_env!("NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID"),
+                    "MIRADOR_MICROSOFT_CLIENT_ID",
+                    option_env!("MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID"),
                 )?,
                 secret: None,
             }),
             Provider::Google => Some(Client {
                 id: setting(
-                    "NIMBRA_GOOGLE_CLIENT_ID",
-                    option_env!("NIMBRA_BUILTIN_GOOGLE_CLIENT_ID"),
+                    "MIRADOR_GOOGLE_CLIENT_ID",
+                    option_env!("MIRADOR_BUILTIN_GOOGLE_CLIENT_ID"),
                 )?,
                 secret: setting(
-                    "NIMBRA_GOOGLE_CLIENT_SECRET",
-                    option_env!("NIMBRA_BUILTIN_GOOGLE_CLIENT_SECRET"),
+                    "MIRADOR_GOOGLE_CLIENT_SECRET",
+                    option_env!("MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET"),
                 ),
             }),
         }
@@ -114,7 +114,7 @@ fn setting(key: &str, built_in: Option<&str>) -> Option<String> {
     let set = |value: String| Some(value.trim().to_string()).filter(|v| !v.is_empty());
     let from_file = || {
         let home = std::env::var_os("HOME")?;
-        let path = std::path::Path::new(&home).join(".config/nimbra/oauth.env");
+        let path = std::path::Path::new(&home).join(".config/mirador/oauth.env");
         let file = std::fs::read_to_string(path).ok()?;
         file.lines().find_map(|line| {
             let (name, value) = line.split_once('=')?;
@@ -470,9 +470,9 @@ mod tests {
 
     #[test]
     fn a_mail_accounts_page_asks_for_its_calendars_too() {
-        let config = nimbra_core::microsoft::Config::new("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
+        let config = mirador_core::microsoft::Config::new("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
         let hint = Some("ann+x@example.com");
-        let sign_in = nimbra_core::microsoft::SignIn::start(&config.unwrap(), hint);
+        let sign_in = mirador_core::microsoft::SignIn::start(&config.unwrap(), hint);
         let (_, page) = sign_in.unwrap();
         let both = with_calendars(&page);
         let asked = |page: &str| -> Vec<(String, String)> {

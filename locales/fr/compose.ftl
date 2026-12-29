@@ -60,7 +60,7 @@ compose-status-sample = Mode exemple : rien n’est envoyé.
 compose-status-drop = Déposez des fichiers ici pour les joindre.
 compose-discard-draft = Supprimer le brouillon
 compose-send-later = Envoyer plus tard
-compose-send-later-tip = Envoyé depuis votre { -device } tant que Nimbra est ouvert
+compose-send-later-tip = Envoyé depuis votre { -device } tant que Mirador est ouvert
 compose-send = Envoyer
 
 # Asked when a composer with something written is closed.

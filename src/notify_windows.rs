@@ -1,23 +1,23 @@
 //! New-mail notifications on Windows: toasts, as the Mac's banners are.
 //!
 //! - **Who they are from.** Windows shows a toast under the app it names (its AppUserModelID,
-//!   the same id as the Mac app's bundle). An installed app has none of its own, so Nimbra
+//!   the same id as the Mac app's bundle). An installed app has none of its own, so Mirador
 //!   names itself in the registry (this user's, `HKCU`) at start: its name and icon.
 //! - **What a toast shows.** The sender and subject, the sender's picture in a circle where
 //!   the app's icon would be, and the buttons picked in Settings, like the Mac's.
-//! - **Clicks.** A toast and its buttons carry a `nimbra:` link. Windows hands it to Nimbra's
+//! - **Clicks.** A toast and its buttons carry a `mirador:` link. Windows hands it to Mirador's
 //!   own COM class (`activator`), registered for this user beside the app's name: it calls
-//!   the running Nimbra, starting one if none runs, and lets it come to the front, which
+//!   the running Mirador, starting one if none runs, and lets it come to the front, which
 //!   Windows refuses to a program nobody just clicked. Where that class cannot be set up
 //!   (Windows 10 before 1809, or registering failed), a toast opens the link instead:
-//!   Windows starts a second Nimbra with it, which hands it to the one running through a
+//!   Windows starts a second Mirador with it, which hands it to the one running through a
 //!   message-only window (`forward`). Either way the running one acts on it
 //!   (`integration::Event::Notification`). The link carries a key kept in the app's folder,
-//!   so a web page that opens a `nimbra:` link can do nothing with it. The same window takes
-//!   the `mailto:` link a second Nimbra was started with as the mail app (`one_instance`),
+//!   so a web page that opens a `mirador:` link can do nothing with it. The same window takes
+//!   the `mailto:` link a second Mirador was started with as the mail app (`one_instance`),
 //!   which only opens a composer.
 //! - **Sound.** Windows plays an unpackaged app's toast only with its own sounds, so the
-//!   toast is silent and Nimbra plays its chime itself, unless Windows says not to disturb.
+//!   toast is silent and Mirador plays its chime itself, unless Windows says not to disturb.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,23 +48,23 @@ use windows::core::{GUID, HSTRING, PCWSTR, w};
 
 use super::{ALERTS, Sender, about, action_of, buttons, code_line, code_of, copy_action, event_of};
 
-/// The id Windows knows Nimbra's toasts and taskbar button by: the Mac app's bundle id.
+/// The id Windows knows Mirador's toasts and taskbar button by: the Mac app's bundle id.
 /// The installer's Start menu shortcut carries the same one (`windows/installer.iss`).
-const APP_ID: &str = "com.riangle.nimbra";
+const APP_ID: &str = "dev.metalcated.mirador";
 
-/// The links a toast opens: `nimbra:notification?...`.
-const SCHEME: &str = "nimbra";
+/// The links a toast opens: `mirador:notification?...`.
+const SCHEME: &str = "mirador";
 
-/// The message-only window a second Nimbra hands its link to.
-const LISTENER: PCWSTR = w!("Nimbra.Notifications");
+/// The message-only window a second Mirador hands its link to.
+const LISTENER: PCWSTR = w!("Mirador.Notifications");
 
-/// Marks a `WM_COPYDATA` as a Nimbra link ("NIMB").
+/// Marks a `WM_COPYDATA` as a Mirador link ("NIMB").
 const LINK_MESSAGE: usize = 0x4e49_4d42;
 
 /// The longest link taken: a key, an action and two ids.
 const LINK_MAX: usize = 4096;
 
-/// Nimbra's COM class for toast clicks (`activator`). Never changed: toasts already in the
+/// Mirador's COM class for toast clicks (`activator`). Never changed: toasts already in the
 /// notification center name it.
 const ACTIVATOR: GUID = GUID::from_u128(0x4f72e309_55fe_42f5_8c60_0ca184233428);
 const ACTIVATOR_KEY: &str = "{4F72E309-55FE-42F5-8C60-0CA184233428}";
@@ -81,10 +81,10 @@ const MAIL_SOUND: &[u8] = include_bytes!("../assets/sounds/mail.wav");
 const WELCOME_SOUND: &[u8] = include_bytes!("../assets/sounds/welcome.wav");
 const ICON: &[u8] = include_bytes!("../assets/app-icon.png");
 
-/// Sets Windows up for Nimbra's toasts, once: its name in the registry, the link that brings
-/// a click back, and the window that takes one from a second Nimbra. A link Nimbra was
+/// Sets Windows up for Mirador's toasts, once: its name in the registry, the link that brings
+/// a click back, and the window that takes one from a second Mirador. A link Mirador was
 /// started with is acted on too. Not in tests: this user's clicks would go to the test program,
-/// not to the Nimbra they have installed, until that one starts again.
+/// not to the Mirador they have installed, until that one starts again.
 pub fn show_while_active() {
     if cfg!(test) {
         return;
@@ -95,7 +95,7 @@ pub fn show_while_active() {
         if let Err(error) =
             unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(APP_ID)) }
         {
-            eprintln!("nimbra: app id not set ({error})");
+            eprintln!("mirador: app id not set ({error})");
         }
         register();
         listen();
@@ -112,11 +112,11 @@ pub fn show_while_active() {
 /// Settings › System › Notifications.
 pub fn request_permission() {}
 
-/// Reads whether Windows lets Nimbra show toasts (Settings › System › Notifications).
+/// Reads whether Windows lets Mirador show toasts (Settings › System › Notifications).
 pub fn read_settings(log: bool) {
     let allowed = notifier().as_ref().and_then(permission);
     if log {
-        eprintln!("nimbra: notifications allowed={allowed:?}");
+        eprintln!("mirador: notifications allowed={allowed:?}");
     }
 }
 
@@ -124,7 +124,7 @@ fn permission(notifier: &ToastNotifier) -> Option<bool> {
     let allowed = allowed(notifier.Setting())
         .map_err(|error| {
             eprintln!(
-                "nimbra: cannot check notification permission ({:?})",
+                "mirador: cannot check notification permission ({:?})",
                 error.code()
             );
         })
@@ -135,7 +135,7 @@ fn permission(notifier: &ToastNotifier) -> Option<bool> {
     Some(allowed)
 }
 
-/// Whether what Windows answered lets Nimbra show toasts. Until an app's first toast Windows
+/// Whether what Windows answered lets Mirador show toasts. Until an app's first toast Windows
 /// has no setting for it and answers "not found": nobody has turned it off.
 fn allowed(setting: windows::core::Result<NotificationSetting>) -> windows::core::Result<bool> {
     match setting {
@@ -218,7 +218,7 @@ pub fn show_from(
             }
         }
         // Never the content: only that it failed.
-        Err(error) => eprintln!("nimbra: notification not shown ({error})"),
+        Err(error) => eprintln!("mirador: notification not shown ({error})"),
     }
 }
 
@@ -235,14 +235,14 @@ pub fn withdraw(account: &str, thread: &str) {
     let _ = removed;
 }
 
-/// What shows Nimbra's toasts. None in tests: a mail they make up would show on the screen of
-/// whoever runs them, as if from their own Nimbra.
+/// What shows Mirador's toasts. None in tests: a mail they make up would show on the screen of
+/// whoever runs them, as if from their own Mirador.
 fn notifier() -> Option<ToastNotifier> {
     if cfg!(test) {
         return None;
     }
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))
-        .map_err(|error| eprintln!("nimbra: cannot create toast notifier ({:?})", error.code()))
+        .map_err(|error| eprintln!("mirador: cannot create toast notifier ({:?})", error.code()))
         .ok()
 }
 
@@ -254,7 +254,7 @@ fn accepts_notifications() -> bool {
 }
 
 /// The toast: sender and subject, the sender's picture, and on a thread's its buttons,
-/// each a `nimbra:` link (see the module). With `called`, Windows hands a click to the
+/// each a `mirador:` link (see the module). With `called`, Windows hands a click to the
 /// `activator`, the toast itself in front and its buttons in the background; without, it
 /// opens the link. Silent: the chime is played by `show_from`.
 fn toast_xml(
@@ -377,8 +377,8 @@ fn key() -> Option<String> {
     .clone()
 }
 
-/// The `nimbra:` link this Nimbra was started with, if it was (a click on a toast while
-/// Nimbra was not running, or the one a second Nimbra was started with).
+/// The `mirador:` link this Mirador was started with, if it was (a click on a toast while
+/// Mirador was not running, or the one a second Mirador was started with).
 pub fn launch_link() -> Option<String> {
     std::env::args()
         .skip(1)
@@ -390,11 +390,11 @@ fn is_link(text: &str) -> bool {
         .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case(SCHEME))
 }
 
-/// Acts on a link: a link to an email (`nimbra://message/…`) opens it, as one from any other
+/// Acts on a link: a link to an email (`mirador://message/…`) opens it, as one from any other
 /// app does; a notification's does what it asks, if its key is this user's. Anything else
-/// only brings Nimbra forward.
+/// only brings Mirador forward.
 fn take(link: &str) {
-    if nimbra_core::links::parse(link).is_some() {
+    if mirador_core::links::parse(link).is_some() {
         crate::integration::post(crate::integration::Event::OpenUrls(vec![link.to_string()]));
         return;
     }
@@ -425,9 +425,9 @@ fn parse(link: &str, key: Option<&str>) -> Option<crate::integration::Event> {
     Some(event_of(about, action.as_deref().unwrap_or_default()))
 }
 
-/// Whether the running Nimbra comes forward for `link`: for all but a notification's
+/// Whether the running Mirador comes forward for `link`: for all but a notification's
 /// buttons (Archive, Mark as Read, Trash, Copy code), which act in the background. Asked by the second
-/// Nimbra that hands it over (`one_instance`), which has no key: the running one still
+/// Mirador that hands it over (`one_instance`), which has no key: the running one still
 /// checks it before acting.
 pub fn brings_forward(link: &str) -> bool {
     let Ok(url) = url::Url::parse(link) else {
@@ -444,13 +444,13 @@ pub fn brings_forward(link: &str) -> bool {
     code_of(&action).is_none() && action_of(&action).brings_forward()
 }
 
-/// Nimbra's main window (GPUI's window class, titled Nimbra), shown if hidden in the tray,
+/// Mirador's main window (GPUI's window class, titled Mirador), shown if hidden in the tray,
 /// restored if minimized, and put in front. Only a process Windows lets come to the front
 /// can: the one a click started, or this one while the `activator` is called.
 pub fn bring_forward() {
     // SAFETY: plain Win32 calls on a window handle Windows just gave.
     unsafe {
-        let Ok(window) = FindWindowW(w!("Zed::Window"), w!("Nimbra")) else {
+        let Ok(window) = FindWindowW(w!("Zed::Window"), w!("Mirador")) else {
             return;
         };
         if !IsWindowVisible(window).as_bool() {
@@ -465,7 +465,7 @@ pub fn bring_forward() {
     }
 }
 
-/// A click Windows handed to the `activator`: its link, acted on as one a second Nimbra
+/// A click Windows handed to the `activator`: its link, acted on as one a second Mirador
 /// hands over. Brought to the front from here, while Windows allows it; a notification's
 /// buttons act in the background.
 fn clicked(link: &str) {
@@ -483,7 +483,7 @@ fn same(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |diff, (x, y)| diff | (x ^ y)) == 0
 }
 
-/// Hands `link` (a `nimbra:` or `mailto:` one) to the Nimbra already running, letting it
+/// Hands `link` (a `mirador:` or `mailto:` one) to the Mirador already running, letting it
 /// come to the front. False when there is none to take it.
 pub fn forward(link: &str) -> bool {
     let text: Vec<u16> = link.encode_utf16().collect();
@@ -517,7 +517,7 @@ pub fn forward(link: &str) -> bool {
     }
 }
 
-/// The message-only window, on a thread of its own, that takes links from a second Nimbra.
+/// The message-only window, on a thread of its own, that takes links from a second Mirador.
 fn listen() {
     std::thread::spawn(|| {
         // SAFETY: a window class and a message-only window of this thread's own, and its
@@ -588,7 +588,7 @@ unsafe extern "system" fn listener_proc(
             take(&link);
             return LRESULT(1);
         }
-        // An email link a second Nimbra was started with (a composer for it, nothing more),
+        // An email link a second Mirador was started with (a composer for it, nothing more),
         // or an `.eml` file's path (a window of its own).
         let links = crate::one_instance::links_in(std::iter::once(link));
         if links.is_empty() {
@@ -601,20 +601,20 @@ unsafe extern "system" fn listener_proc(
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
 }
 
-/// Names Nimbra to Windows for this user: its toasts' name and icon, and the `nimbra:` link
-/// that brings a click back to this copy of Nimbra.
+/// Names Mirador to Windows for this user: its toasts' name and icon, and the `mirador:` link
+/// that brings a click back to this copy of Mirador.
 fn register() {
     let Ok(exe) = std::env::current_exe() else {
         return;
     };
     let exe = exe.to_string_lossy();
     let app = format!("Software\\Classes\\AppUserModelId\\{APP_ID}");
-    set(&app, "DisplayName", "Nimbra");
+    set(&app, "DisplayName", "Mirador");
     if let Some(icon) = icon_file() {
         set(&app, "IconUri", &icon.to_string_lossy());
     }
-    // The `activator`, started as this copy of Nimbra when none runs (COM adds
-    // `-Embedding`, which Nimbra takes as no link).
+    // The `activator`, started as this copy of Mirador when none runs (COM adds
+    // `-Embedding`, which Mirador takes as no link).
     set(&app, "CustomActivator", ACTIVATOR_KEY);
     set(
         &format!("Software\\Classes\\CLSID\\{ACTIVATOR_KEY}\\LocalServer32"),
@@ -622,7 +622,7 @@ fn register() {
         &format!("\"{exe}\""),
     );
     let scheme = format!("Software\\Classes\\{SCHEME}");
-    set(&scheme, "", "URL:Nimbra");
+    set(&scheme, "", "URL:Mirador");
     set(&scheme, "URL Protocol", "");
     set(
         &format!("{scheme}\\DefaultIcon"),
@@ -683,13 +683,13 @@ fn set(key: &str, name: &str, value: &str) {
         )
     };
     if written.is_err() {
-        eprintln!("nimbra: could not register notifications ({})", written.0);
+        eprintln!("mirador: could not register notifications ({})", written.0);
     }
 }
 
 /// The app's icon as a file, for the toasts' header (written again when it changes).
 fn icon_file() -> Option<PathBuf> {
-    let path = crate::folders::cache()?.join("nimbra-icon.png");
+    let path = crate::folders::cache()?.join("mirador-icon.png");
     if std::fs::read(&path).ok().as_deref() != Some(ICON) {
         std::fs::create_dir_all(path.parent()?).ok()?;
         std::fs::write(&path, ICON).ok()?;
@@ -742,8 +742,8 @@ fn clear_old_pictures() {
     }
 }
 
-/// Nimbra's COM class for toast clicks (`ACTIVATOR`): Windows calls it with a toast's or a
-/// button's link, in this Nimbra if it runs (registered here) or in one it starts.
+/// Mirador's COM class for toast clicks (`ACTIVATOR`): Windows calls it with a toast's or a
+/// button's link, in this Mirador if it runs (registered here) or in one it starts.
 mod activator {
     use std::ffi::c_void;
     use std::sync::atomic::Ordering;
@@ -761,7 +761,7 @@ mod activator {
 
     use super::{ACTIVATOR, ACTIVATOR_READY, LINK_MAX, calls_activators, clicked, windows_build};
 
-    /// Registers the class for as long as Nimbra runs, on a thread of its own in COM's
+    /// Registers the class for as long as Mirador runs, on a thread of its own in COM's
     /// multithreaded apartment: Windows' calls come on COM's own threads, never the UI's.
     /// Toasts ask for it only once it is registered and Windows calls such classes.
     pub(super) fn serve() {
@@ -784,7 +784,7 @@ mod activator {
                             ACTIVATOR_READY.store(true, Ordering::Release);
                         }
                     }
-                    Err(error) => eprintln!("nimbra: toast clicks open links ({error})"),
+                    Err(error) => eprintln!("mirador: toast clicks open links ({error})"),
                 }
             }
             // The apartment lasts while a thread is in it.
@@ -865,7 +865,7 @@ mod tests {
     }
 
     #[test]
-    fn tests_leave_the_notifications_of_the_installed_nimbra_alone() {
+    fn tests_leave_the_notifications_of_the_installed_mirador_alone() {
         use windows::Win32::UI::Shell::GetCurrentProcessExplicitAppUserModelID;
         show_while_active();
         // The first thing set up, and seen by this process only.
@@ -898,7 +898,7 @@ mod tests {
     #[test]
     fn a_link_with_the_key_names_the_thread_and_the_action() {
         let link = format!(
-            "nimbra:notification?{}",
+            "mirador:notification?{}",
             url::form_urlencoded::Serializer::new(String::new())
                 .append_pair("action", "archive")
                 .append_pair("id", "acct:me@example.com:18c2f")
@@ -919,37 +919,39 @@ mod tests {
     }
 
     #[test]
-    fn only_a_click_on_the_toast_brings_nimbra_forward() {
-        assert!(brings_forward("nimbra:notification?action=open&id=t&key=k"));
-        assert!(brings_forward("nimbra:notification?id=t&key=k"));
+    fn only_a_click_on_the_toast_brings_mirador_forward() {
+        assert!(brings_forward(
+            "mirador:notification?action=open&id=t&key=k"
+        ));
+        assert!(brings_forward("mirador:notification?id=t&key=k"));
         assert!(!brings_forward(
-            "nimbra:notification?action=archive&id=t&key=k"
+            "mirador:notification?action=archive&id=t&key=k"
         ));
         assert!(!brings_forward(
-            "nimbra:notification?action=read&id=t&key=k"
+            "mirador:notification?action=read&id=t&key=k"
         ));
         assert!(!brings_forward(
-            "nimbra:notification?action=trash&id=t&key=k"
+            "mirador:notification?action=trash&id=t&key=k"
         ));
         assert!(!brings_forward(
-            "nimbra:notification?action=copy-code%3A482913&id=t&key=k"
+            "mirador:notification?action=copy-code%3A482913&id=t&key=k"
         ));
         assert!(brings_forward("mailto:ann@example.com"));
-        assert!(brings_forward("nimbra://message/abc"));
+        assert!(brings_forward("mirador://message/abc"));
     }
 
     #[test]
     fn a_link_without_the_right_key_does_nothing() {
-        let link = "nimbra:notification?action=archive&id=acct%3Aa%3At&key=wrong";
+        let link = "mirador:notification?action=archive&id=acct%3Aa%3At&key=wrong";
         assert!(parse(link, Some("k1")).is_none());
         assert!(
             parse(
-                "nimbra:notification?action=archive&id=acct%3Aa%3At",
+                "mirador:notification?action=archive&id=acct%3Aa%3At",
                 Some("k1")
             )
             .is_none()
         );
-        assert!(parse("nimbra:notification?action=open&id=t&key=", None).is_none());
+        assert!(parse("mirador:notification?action=open&id=t&key=", None).is_none());
         assert!(parse("https://example.com/notification?key=k1", Some("k1")).is_none());
     }
 
@@ -967,7 +969,7 @@ mod tests {
         assert!(xml.contains("Ann &lt;ann@x&gt;"));
         assert!(xml.contains("Q&amp;A &quot;today&quot;"));
         assert!(xml.contains("content=\"Archive\""));
-        let more = toast_xml("acct:a:more", "Nimbra", "2 more", None, false, None, false);
+        let more = toast_xml("acct:a:more", "Mirador", "2 more", None, false, None, false);
         assert!(!more.contains("<actions>"));
     }
 
@@ -977,7 +979,7 @@ mod tests {
         assert!(xml.contains("<text>482913</text>"));
         assert!(xml.contains("action=copy-code%3A482913&amp;id="));
         assert!(xml.contains("content=\"Archive\""));
-        let link = "nimbra:notification?action=copy-code%3A482913&id=acct%3Aa%3At&key=k1";
+        let link = "mirador:notification?action=copy-code%3A482913&id=acct%3Aa%3At&key=k1";
         let Some(Event::CopyCode { thread, code, .. }) = parse(link, Some("k1")) else {
             panic!("the link was not taken");
         };
@@ -988,7 +990,7 @@ mod tests {
     #[test]
     fn a_click_goes_to_the_activator_once_windows_calls_it_and_else_opens_the_link() {
         let called = toast_xml("acct:a:t", "Ann", "Hi", None, true, None, true);
-        assert!(called.starts_with("<toast launch=\"nimbra:notification?"));
+        assert!(called.starts_with("<toast launch=\"mirador:notification?"));
         assert!(called.contains("activationType=\"foreground\""));
         assert!(called.contains("<action content=\"Archive\" activationType=\"background\""));
         assert!(!called.contains("protocol"));

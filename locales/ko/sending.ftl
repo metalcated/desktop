@@ -3,7 +3,7 @@
 
 # The undo pill while a sent message can still be taken back.
 sending-sending = 보내는 중…
-sending-recovery-incomplete = Nimbra가 대기 중인 메시지를 모두 확인하지 못했습니다. 다시 보내기 전에 보낸 편지함과 임시 보관함을 확인하세요.
+sending-recovery-incomplete = Mirador가 대기 중인 메시지를 모두 확인하지 못했습니다. 다시 보내기 전에 보낸 편지함과 임시 보관함을 확인하세요.
 sending-sent = 메시지를 보냈습니다.
 # { $subject } is the message's subject, shortened.
 sending-sent-waiting = 대기 중이던 “{ $subject }” 메시지를 보냈습니다.
@@ -63,10 +63,10 @@ sending-called-back =
        *[other] 메시지를 보내지 않습니다. 연결되면 임시 보관함에 저장됩니다.
     }
 
-# A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
+# A message found unfinished when Mirador opens. { $what } is "A message" or the quoted subject.
 sending-a-message = 메시지
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = { $what }을(를) 작성하던 중에 Nimbra가 종료되었습니다.
-sending-quit-unscheduled = Nimbra가 종료되기 전에 { $what }을(를) 예약하지 못했습니다.
+sending-quit-writing = { $what }을(를) 작성하던 중에 Mirador가 종료되었습니다.
+sending-quit-unscheduled = Mirador가 종료되기 전에 { $what }을(를) 예약하지 못했습니다.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } 로컬에 저장되어 있으며 서버가 응답하면 임시 보관함으로 이동합니다.

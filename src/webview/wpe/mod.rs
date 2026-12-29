@@ -3,7 +3,7 @@
 //!
 //! - The glue (`glue.c`) is C, built by `build.rs` and linked with WPE WebKit; the app opens
 //!   both at the first web view (`loader.rs`).
-//! - WebKit runs on a thread of its own ("nimbra-wpe"), with its own GLib main context. The
+//! - WebKit runs on a thread of its own ("mirador-wpe"), with its own GLib main context. The
 //!   app hands it work with `run`; what WebKit says comes back to the main thread as
 //!   `Event`s, handled by the task `install` starts.
 //! - Without WPE WebKit, or where its sandbox can't run (`chosen`), the app keeps its own
@@ -34,7 +34,7 @@ pub use view::{EmailMenu, EmailMenuItem, WpeView};
 /// Whether the app's web views are WPE's: in a build with WPE WebKit whose glue is there
 /// (`loader::file`), where its sandbox can run (`sandbox::check`). Decided once, at the
 /// first ask, without loading WebKit: `main` asks first, on a thread (another ask waits for
-/// its answer). Otherwise emails show in Nimbra's own reader and messages are written in the
+/// its answer). Otherwise emails show in Mirador's own reader and messages are written in the
 /// plain editor, and the log says why. The same when WebKit then can't be loaded (`run` says
 /// so).
 pub fn chosen() -> bool {
@@ -42,8 +42,8 @@ pub fn chosen() -> bool {
     *CHOSEN.get_or_init(|| {
         if loader::file().is_none() {
             eprintln!(
-                "nimbra: no WPE WebKit (built without it, or its files are missing): emails \
-                 show in Nimbra's own reader"
+                "mirador: no WPE WebKit (built without it, or its files are missing): emails \
+                 show in Mirador's own reader"
             );
             return false;
         }
@@ -51,8 +51,8 @@ pub fn chosen() -> bool {
             Ok(()) => true,
             Err(why) => {
                 eprintln!(
-                    "nimbra: not using WPE WebKit, as its sandbox can't run: {why}. Emails \
-                     show in Nimbra's own reader and messages use the plain editor"
+                    "mirador: not using WPE WebKit, as its sandbox can't run: {why}. Emails \
+                     show in Mirador's own reader and messages use the plain editor"
                 );
                 false
             }
@@ -104,7 +104,7 @@ fn context() -> Option<&'static glib::MainContext> {
             let (started, start) = std::sync::mpsc::channel();
             let own = context.clone();
             std::thread::Builder::new()
-                .name("nimbra-wpe".into())
+                .name("mirador-wpe".into())
                 .spawn(move || {
                     // Its own context, the thread's default before WebKit's first call: WebKit
                     // runs its loop on the context it finds there.
@@ -116,7 +116,7 @@ fn context() -> Option<&'static glib::MainContext> {
                         // SAFETY: `HOST` lives for the program, the paths for the call (the
                         // glue copies them); WebKit's thread, as the glue asks.
                         let ok = unsafe {
-                            (fns.nimbra_wpe_init)(&HOST, pointer(&primary), pointer(&render))
+                            (fns.mirador_wpe_init)(&HOST, pointer(&primary), pointer(&render))
                         } != 0;
                         let _ = started.send(ok);
                         if ok {
@@ -601,7 +601,7 @@ extern "C" fn on_accessible(ctx: *mut c_void, plug: *const c_char) {
 /// the adapter finds it), and keeps its copy until the page has answered the adapter's
 /// `Embedded` call (`accesskit_unix::embedded_child_answered`): that call goes out only
 /// while AT-SPI is on, a screen reader listening, so an answer means the page is on the bus
-/// under the node and something reads it. A screen reader started after Nimbra turns AT-SPI
+/// under the node and something reads it. A screen reader started after Mirador turns AT-SPI
 /// on, the call goes out then, and the copy goes once the page answers. Where no answer
 /// comes (a web process that hangs, AT-SPI off again, the node gone) the copy stays or
 /// comes back.
@@ -613,7 +613,7 @@ pub mod a11y {
 
     /// The `accessibility_id` of the node view `id`'s page goes under.
     pub fn a11y_id(id: u64) -> gpui::SharedString {
-        format!("nimbra-web-{id}").into()
+        format!("mirador-web-{id}").into()
     }
 
     /// Whether WebKit has bound view `id`'s page: it is put under the view's node.
@@ -643,7 +643,7 @@ pub mod a11y {
 
     /// The view an author id is (`a11y_id`'s inverse).
     fn view_of(author: &str) -> Option<u64> {
-        author.strip_prefix("nimbra-web-")?.parse().ok()
+        author.strip_prefix("mirador-web-")?.parse().ok()
     }
 
     /// Puts view `id`'s page, `<bus name>:<object path>` as WebKit says it, under its node;
@@ -738,15 +738,17 @@ pub mod a11y {
             // An author id back to its view, and nothing else.
             assert_eq!(view_of(&a11y_id(42)), Some(42));
             assert_eq!(view_of("compose-body"), None);
-            assert_eq!(view_of("nimbra-web-x"), None);
+            assert_eq!(view_of("mirador-web-x"), None);
         }
 
         #[test]
         fn splits_webkits_plug_id() {
             assert_eq!(
-                split("com.riangle.nimbra.Sandboxed.WebProcess-1a2b:/org/a11y/webkit/accessible/7"),
+                split(
+                    "dev.metalcated.mirador.Sandboxed.WebProcess-1a2b:/org/a11y/webkit/accessible/7"
+                ),
                 Some((
-                    "com.riangle.nimbra.Sandboxed.WebProcess-1a2b",
+                    "dev.metalcated.mirador.Sandboxed.WebProcess-1a2b",
                     "/org/a11y/webkit/accessible/7"
                 ))
             );
@@ -767,10 +769,10 @@ pub mod a11y {
                 "org.a11y.atspi.Registry",
                 "org.gnome.Shell",
                 "org.other.app.Sandboxed.WebProcess-1",
-                "com.riangle.nimbra",
-                "com.riangle.nimbra.Sandboxed.WebProcess-",
-                "com.riangle.nimbra.Sandboxed.WebProcess-1.2",
-                "xcom.riangle.nimbra.Sandboxed.WebProcess-1",
+                "dev.metalcated.mirador",
+                "dev.metalcated.mirador.Sandboxed.WebProcess-",
+                "dev.metalcated.mirador.Sandboxed.WebProcess-1.2",
+                "xdev.metalcated.mirador.Sandboxed.WebProcess-1",
                 ":1",
                 ":1.",
                 ":a.b",

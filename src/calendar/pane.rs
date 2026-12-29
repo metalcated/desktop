@@ -9,12 +9,12 @@ use gpui::{
     MouseButton, Pixels, Point, ScrollHandle, SharedString, Stateful, Task, Window, actions, div,
     point, px, relative,
 };
-use nimbra_calendar::book::{Key, Seen};
-use nimbra_calendar::dav::of_google;
-use nimbra_calendar::event::{Answer, Draft};
-use nimbra_calendar::jiff::civil::{Date, DateTime};
-use nimbra_calendar::jiff::{SignedDuration, Timestamp, Zoned, tz::TimeZone};
-use nimbra_calendar::object::{Change, Scope};
+use mirador_calendar::book::{Key, Seen};
+use mirador_calendar::dav::of_google;
+use mirador_calendar::event::{Answer, Draft};
+use mirador_calendar::jiff::civil::{Date, DateTime};
+use mirador_calendar::jiff::{SignedDuration, Timestamp, Zoned, tz::TimeZone};
+use mirador_calendar::object::{Change, Scope};
 
 use super::desk::{Desk, Look, State, With, here};
 use super::form;
@@ -172,7 +172,7 @@ pub enum PaneEvent {
     /// The user answered an invitation: `id` is the occurrence it was for alone.
     Answered {
         key: Key,
-        id: Option<nimbra_calendar::time::When>,
+        id: Option<mirador_calendar::time::When>,
         answer: Answer,
     },
     /// Back to the mail.
@@ -410,7 +410,7 @@ impl Pane {
     /// The days the columns of the view are.
     pub(super) fn columns(&self) -> Vec<Date> {
         let first = layout::week_start(self.day, words::first_weekday());
-        let monday = layout::week_start(self.day, nimbra_calendar::jiff::civil::Weekday::Monday);
+        let monday = layout::week_start(self.day, mirador_calendar::jiff::civil::Weekday::Monday);
         let (from, days) = match self.view {
             View::Day => (self.day, 1),
             View::ThreeDays => (self.day, 3),
@@ -423,7 +423,7 @@ impl Pane {
     /// The events on the days from `first` to `last`, as they are dragged.
     pub(super) fn events(&self, first: Date, last: Date, cx: &gpui::App) -> Vec<Seen> {
         let here = here();
-        let at = |day: Date| nimbra_calendar::time::moment(day.at(0, 0, 0, 0), &here);
+        let at = |day: Date| mirador_calendar::time::moment(day.at(0, 0, 0, 0), &here);
         let (from, to) = (at(first), at(plus(last, 1)));
         let mut all = self.desk.read(cx).book().between(from, to, &here);
         if let Some(moved) = self.dragged_event()
@@ -456,7 +456,7 @@ impl Pane {
         let here = here();
         let shift = |at: Timestamp| {
             let civil = at.to_zoned(here.clone()).datetime();
-            nimbra_calendar::time::moment(shifted(civil, days, minutes), &here)
+            mirador_calendar::time::moment(shifted(civil, days, minutes), &here)
         };
         if !ends {
             seen.at.start = shift(seen.at.start);
@@ -497,7 +497,7 @@ impl Pane {
         self.show_day(now().date(), cx);
     }
 
-    /// The state `NIMBRA_SCREEN=calendar-…` asks for, on the sample data: a view by its
+    /// The state `MIRADOR_SCREEN=calendar-…` asks for, on the sample data: a view by its
     /// name, an event's card, the editor, or adding a calendar.
     pub fn screen(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let view = match name {
@@ -762,7 +762,7 @@ impl Pane {
     ) {
         let mine = self.desk.read(cx).mine(&seen.key.calendar);
         let key = seen.key.clone();
-        let run = move |id: Option<nimbra_calendar::time::When>| {
+        let run = move |id: Option<mirador_calendar::time::When>| {
             let (key, mine) = (key.clone(), mine.clone());
             move |this: &mut Pane, _: &mut Window, cx: &mut Context<Pane>| {
                 let change = Change::Answer {
@@ -835,7 +835,7 @@ impl Pane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use nimbra_calendar::time::When;
+        use mirador_calendar::time::When;
         let mut draft = if all_day {
             Draft::new(When::Day(start.date()), When::Day(plus(end.date(), 1)))
         } else {
@@ -847,7 +847,7 @@ impl Pane {
         draft.guests = new
             .guests
             .into_iter()
-            .map(|email| nimbra_calendar::event::Person { name: None, email })
+            .map(|email| mirador_calendar::event::Person { name: None, email })
             .collect();
         if !all_day {
             draft.alarms = prefs::current().alarm.into_iter().collect();
@@ -1143,7 +1143,7 @@ impl Pane {
             .book()
             .sources()
             .iter()
-            .any(|s| s.kind != nimbra_calendar::book::Kind::Here);
+            .any(|s| s.kind != mirador_calendar::book::Kind::Here);
         if !remote {
             return div().into_any_element();
         }

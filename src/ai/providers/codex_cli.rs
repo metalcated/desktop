@@ -1,5 +1,5 @@
 //! The user's own installed Codex CLI (`codex exec`), signed in by them (ChatGPT or an API
-//! key). Nimbra never reads its sign-in.
+//! key). Mirador never reads its sign-in.
 //!
 //! Codex is an agent with a shell, and its feature names change from release to release,
 //! so disabling them by name would fail open. Instead it fails closed: the user's config,
@@ -27,7 +27,7 @@ pub struct CodexCli {
     pub model: String,
 }
 
-/// The arguments, all Nimbra's own; the prompt goes in on stdin (`-`).
+/// The arguments, all Mirador's own; the prompt goes in on stdin (`-`).
 pub fn args(model: &str) -> Vec<String> {
     let mut args: Vec<String> = [
         "exec",
@@ -146,7 +146,7 @@ fn event(line: &str) -> Result<Event, AiError> {
     }
 }
 
-/// The CLI where Nimbra finds it, if it's there.
+/// The CLI where Mirador finds it, if it's there.
 pub fn find(set_by_user: Option<&Path>) -> Option<PathBuf> {
     super::super::locate::find("codex", set_by_user)
 }

@@ -6,8 +6,8 @@
 //! account's store. IMAP and JMAP rows say it as they are listed: nothing to ask.
 
 use super::*;
-use nimbra_core::mail::Attached as Found;
-use nimbra_core::mailstore;
+use mirador_core::mail::Attached as Found;
+use mirador_core::mailstore;
 
 /// Rows asked about at once: a run of the list as shown, as Gmail's own list reads it.
 const RUN: usize = 50;
@@ -31,7 +31,7 @@ fn next_run<'a, 'b>(
     })
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether an account's rows need asking: Gmail's (IMAP's and JMAP's rows say).
     fn asks_files(&self, account: &str) -> bool {
         self.settings
@@ -134,7 +134,7 @@ impl Nimbra {
             let answer = cx
                 .background_executor()
                 .spawn(async move {
-                    nimbra_core::quota::background(|| {
+                    mirador_core::quota::background(|| {
                         mailstore::attachment_flags(
                             &*client,
                             db.as_deref(),
@@ -188,7 +188,7 @@ impl Nimbra {
 /// Sets on a row what was found of it, as the store keeps it: what was found replaces what
 /// the row said (a row kept before invitations were told apart counted one as a file), and
 /// what was not found leaves it.
-pub(super) fn take_found(row: &mut nimbra_core::listing::Row, found: &Found) {
+pub(super) fn take_found(row: &mut mirador_core::listing::Row, found: &Found) {
     row.has_attachments = found.files.or(row.has_attachments);
     row.has_invite = found.invite.or(row.has_invite);
 }
@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn what_was_found_replaces_what_a_row_said_and_the_rest_stays() {
-        let mut row = nimbra_core::listing::Row {
+        let mut row = mirador_core::listing::Row {
             // Kept before invitations were told apart: the invitation counted as a file.
             has_attachments: Some(true),
             ..Default::default()

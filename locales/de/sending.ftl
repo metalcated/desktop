@@ -3,13 +3,13 @@
 
 # The undo pill while a sent message can still be taken back.
 sending-sending = Wird gesendet …
-sending-recovery-incomplete = Nimbra konnte nicht alle wartenden Nachrichten prüfen. Sieh in Gesendet und Entwürfe nach, bevor du erneut sendest.
+sending-recovery-incomplete = Mirador konnte nicht alle wartenden Nachrichten prüfen. Sieh in Gesendet und Entwürfe nach, bevor du erneut sendest.
 sending-sent = Nachricht gesendet.
 # { $subject } is the message's subject, shortened.
 sending-sent-waiting = Wartende Nachricht „{ $subject }“ gesendet.
-sending-copy-later = Nimbra behält eine Kopie und legt sie unter „Gesendet“ ab, sobald der Server es zulässt.
-sending-copy-unconfirmed = Nimbra konnte nicht prüfen, ob „Gesendet“ eine Kopie hat.
-sending-copy-no-sent = Dieses Konto hat keinen Ordner „Gesendet“, daher behält Nimbra eine Kopie. Wähle einen in Einstellungen › Konten, dann legt Nimbra sie dort ab.
+sending-copy-later = Mirador behält eine Kopie und legt sie unter „Gesendet“ ab, sobald der Server es zulässt.
+sending-copy-unconfirmed = Mirador konnte nicht prüfen, ob „Gesendet“ eine Kopie hat.
+sending-copy-no-sent = Dieses Konto hat keinen Ordner „Gesendet“, daher behält Mirador eine Kopie. Wähle einen in Einstellungen › Konten, dann legt Mirador sie dort ab.
 sending-choose-sent = Ordner für „Gesendet“ wählen
 
 # Send, while the From address is changing and the files are still being moved.
@@ -23,7 +23,7 @@ sending-not-sent-error = Nicht gesendet: { $error }
 
 # Offline
 sending-offline-queued = Du bist offline. Die Nachricht wird gesendet, sobald die Verbindung wieder da ist.
-sending-offline-not-kept = Du bist offline, und die Nachricht kann nicht auf diesem { -device } behalten werden. Beende Nimbra nicht, bevor sie gesendet wurde.
+sending-offline-not-kept = Du bist offline, und die Nachricht kann nicht auf diesem { -device } behalten werden. Beende Mirador nicht, bevor sie gesendet wurde.
 sending-busy-queued = Der Mailserver ist gerade ausgelastet. Die Nachricht wird gleich gesendet.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
@@ -65,10 +65,10 @@ sending-called-back =
        *[other] Die Nachrichten werden nicht gesendet. Sie kommen in die Entwürfe, sobald die Verbindung wieder da ist.
     }
 
-# A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
+# A message found unfinished when Mirador opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Eine Nachricht
 sending-quoted-subject = „{ $subject }“
-sending-quit-writing = { $what } wurde gerade geschrieben, als Nimbra beendet wurde.
-sending-quit-unscheduled = { $what } wurde nicht geplant, bevor Nimbra beendet wurde.
+sending-quit-writing = { $what } wurde gerade geschrieben, als Mirador beendet wurde.
+sending-quit-unscheduled = { $what } wurde nicht geplant, bevor Mirador beendet wurde.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Sie ist lokal gespeichert und kommt in die Entwürfe, sobald der Server antwortet.

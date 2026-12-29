@@ -1,5 +1,5 @@
-//! Settings › General › Backup: everything set up in Nimbra, exported to one file and
-//! imported from it (`nimbra_core::backup`). The engine keeps the settings and checks a
+//! Settings › General › Backup: everything set up in Mirador, exported to one file and
+//! imported from it (`mirador_core::backup`). The engine keeps the settings and checks a
 //! file to import; the desktop app adds what only it keeps under `app` (`AppPart`), and
 //! checks those itself.
 //!
@@ -13,9 +13,9 @@
 use super::*;
 use crate::store::Store;
 use gpui::Role;
-use nimbra_core::backup::{self, Backup, FilterPlan, Plan};
-use nimbra_core::filters::{self, Filter};
-use nimbra_core::phone_setup::SignIns;
+use mirador_core::backup::{self, Backup, FilterPlan, Plan};
+use mirador_core::filters::{self, Filter};
+use mirador_core::phone_setup::SignIns;
 
 /// A file picked to import, read and checked, waiting for the dialog's answer.
 pub(super) struct Import {
@@ -26,7 +26,7 @@ pub(super) struct Import {
 }
 
 /// A phone's settings, as a backup's bytes, the sign-ins that go after them, and what stays
-/// behind (`Nimbra::for_phone`).
+/// behind (`Mirador::for_phone`).
 pub(in crate::app) type ForPhone = (Vec<u8>, SignIns, settings_phone::Went);
 
 const SHORTCUTS: &str = "shortcuts";
@@ -45,7 +45,7 @@ const DESIGNS: &str = "signature_designs";
 const IMAGES: &str = "images";
 const CALENDAR: &str = "calendar";
 
-/// The stores the accounts' filters are kept in (`Nimbra::filter_stores`).
+/// The stores the accounts' filters are kept in (`Mirador::filter_stores`).
 struct FilterStores {
     open: HashMap<String, Arc<Store>>,
     /// The sample mail: no store of a real account is opened.
@@ -81,7 +81,7 @@ impl FilterStores {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// The accounts' stores, for their filters: those open, and the way to the others.
     fn filter_stores(&self) -> FilterStores {
         FilterStores {
@@ -173,7 +173,7 @@ impl Nimbra {
             })?;
             let microsoft = crate::microsoft::Config::load();
             let signed_in =
-                nimbra_core::phone_setup::stored_sign_ins(&settings.accounts, microsoft.as_ref());
+                mirador_core::phone_setup::stored_sign_ins(&settings.accounts, microsoft.as_ref());
             let (calendars, looks) = calendars.read(
                 |id| going.contains(id),
                 |id| {
@@ -246,6 +246,7 @@ impl Nimbra {
             .filter(|a| self.settings.categories(a) != next.categories(a))
             .map(|a| a.id.clone())
             .collect();
+        let rules = self.settings.inbox_sorting != next.inbox_sorting;
         self.settings = next;
         self.save_settings(cx);
         // Each account's window, the backup's for those without one of their own.
@@ -261,6 +262,9 @@ impl Nimbra {
         }
         if !sorted.is_empty() {
             self.inbox_categories_changed(&sorted, cx);
+        }
+        if rules {
+            self.rules_changed(cx);
         }
         // The file's Spaces, when it had some: the switcher, sidebar and keys at once.
         self.spaces_imported(away, cx);
@@ -810,7 +814,7 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
 
 /// Each account's id and address, which a backup's notes and image switches go by.
 fn account_addresses(
-    settings: &nimbra_core::settings::Settings,
+    settings: &mirador_core::settings::Settings,
 ) -> impl Iterator<Item = (&str, &str)> {
     let accounts = settings.accounts.iter();
     accounts.map(|a| (a.id.as_str(), a.email.as_str()))
@@ -819,7 +823,7 @@ fn account_addresses(
 /// The account to open once a backup is in place: none while the one `shown` is still
 /// there, otherwise the default one (on a new computer, the first the file added).
 fn account_to_open<'a>(
-    settings: &'a nimbra_core::settings::Settings,
+    settings: &'a mirador_core::settings::Settings,
     shown: &str,
 ) -> Option<&'a str> {
     if settings.accounts.iter().any(|a| a.id == shown) {
@@ -1016,8 +1020,8 @@ mod tests {
         }
     }
 
-    fn with_accounts(ids: &[&str]) -> nimbra_core::settings::Settings {
-        nimbra_core::settings::Settings {
+    fn with_accounts(ids: &[&str]) -> mirador_core::settings::Settings {
+        mirador_core::settings::Settings {
             accounts: ids
                 .iter()
                 .map(|id| {
@@ -1377,7 +1381,7 @@ mod tests {
 
     #[test]
     fn an_exported_file_reads_back() {
-        let settings = nimbra_core::settings::Settings::default();
+        let settings = mirador_core::settings::Settings::default();
         let bytes = backup::export(&settings, Default::default()).unwrap();
         let file = TempFile::with("exported.json", &bytes);
         let read = read_backup(&file.0).expect("a backup");
@@ -1452,7 +1456,7 @@ mod a11y_tests {
         );
 
         // What the last export did: said as a status, and the group's description.
-        let saved = t!("settings-backup-saved", name = "nimbra.json");
+        let saved = t!("settings-backup-saved", name = "mirador.json");
         settings
             .update(&mut scx, |s, _, cx| s.note(saved.clone(), cx))
             .expect("the Settings window is open");

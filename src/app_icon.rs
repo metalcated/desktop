@@ -1,6 +1,6 @@
 //! The app's icon in the Dock: the default (the bundle's own, from `assets/AppIcon.icon`)
 //! or one of the alternates picked in Settings › Appearance. An alternate is the Dock icon
-//! while Nimbra runs, and the Dock tile plug-in (macos/DockTile) keeps it there while it is
+//! while Mirador runs, and the Dock tile plug-in (macos/DockTile) keeps it there while it is
 //! closed, and Finder shows it as the app's custom icon (as it shows one set in Get Info).
 //! The choice is kept next to the window's frame and put back at launch.
 //!
@@ -41,11 +41,11 @@ pub const CHOICES: [Choice; 16] = [
         png: None,
     },
     Choice {
-        key: "nimbra-light",
+        key: "mirador-light",
         png: Some(DEFAULT_LIGHT),
     },
     Choice {
-        key: "nimbra-dark",
+        key: "mirador-dark",
         png: Some(DEFAULT_DARK),
     },
     alternate!("ink"),
@@ -63,15 +63,15 @@ pub const CHOICES: [Choice; 16] = [
     alternate!("swift-dark"),
 ];
 
-pub const DEFAULT: &str = "nimbra";
+pub const DEFAULT: &str = "mirador";
 
 /// The size Settings shows an icon at, in points.
 pub const THUMB: f32 = 64.;
 
 /// The default icon in each look, as the alternates are made (`scripts/app-icons.py`), and
 /// named as the choices that keep to one (the Dock tile plug-in finds them by key).
-const DEFAULT_LIGHT: &[u8] = include_bytes!("../assets/app-icons/nimbra-light.png");
-const DEFAULT_DARK: &[u8] = include_bytes!("../assets/app-icons/nimbra-dark.png");
+const DEFAULT_LIGHT: &[u8] = include_bytes!("../assets/app-icons/mirador-light.png");
+const DEFAULT_DARK: &[u8] = include_bytes!("../assets/app-icons/mirador-dark.png");
 
 /// Thumbnails by icon and pixels.
 type Thumbs = std::collections::HashMap<(&'static str, u32), Arc<gpui::Image>>;
@@ -196,7 +196,7 @@ pub fn choose(key: &str) {
     }
 }
 
-/// The Dock tile plug-in (macos/DockTile) keeps the icon on the Dock while Nimbra is
+/// The Dock tile plug-in (macos/DockTile) keeps the icon on the Dock while Mirador is
 /// closed: it reads the choice from the app's preferences (`DockIcon`) and shows it again
 /// when told it changed. Only for a kept choice: sample mail and screenshots change nothing.
 #[cfg(target_os = "macos")]
@@ -223,7 +223,7 @@ fn tell_dock(key: &str) {
         if !center.is_null() {
             let nil: *mut AnyObject = std::ptr::null_mut();
             let _: () = msg_send![center,
-                postNotificationName: string("com.riangle.nimbra.DockIconChanged"),
+                postNotificationName: string("dev.metalcated.mirador.DockIconChanged"),
                 object: nil,
                 userInfo: nil,
                 deliverImmediately: true];
@@ -268,7 +268,7 @@ fn finder_path() -> Option<PathBuf> {
 #[derive(Debug, PartialEq)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 enum FinderStep {
-    /// Nothing: it shows `wanted` already, or Nimbra never gave it one (a custom icon set
+    /// Nothing: it shows `wanted` already, or Mirador never gave it one (a custom icon set
     /// by hand in Get Info stays).
     Leave,
     /// Only note `wanted` as given: the bundle has no custom icon left to clear.
@@ -320,7 +320,7 @@ fn give_finder() {
         }
     }
     if std::fs::write(&record, choice.key).is_err() {
-        eprintln!("nimbra: could not note the app icon given to Finder");
+        eprintln!("mirador: could not note the app icon given to Finder");
     }
 }
 
@@ -378,7 +378,7 @@ fn set_finder_icon(app: &std::path::Path, choice: &Choice) -> bool {
     })
 }
 
-/// The choice a kept key stands for. One that is no longer offered (Nimbra's first alternates,
+/// The choice a kept key stands for. One that is no longer offered (Mirador's first alternates,
 /// as "ember") is the default again, so the Dock tile plug-in and Finder let go of its picture.
 fn kept(key: &str) -> &'static Choice {
     find(key).unwrap_or(&CHOICES[0])
@@ -451,7 +451,18 @@ fn load() -> Option<String> {
     let bytes = std::fs::read(path()?).ok()?;
     serde_json::from_slice::<Kept>(&bytes)
         .ok()
-        .map(|kept| kept.icon)
+        .map(|kept| renamed(kept.icon))
+}
+
+/// A choice as it is called now: the three of the app's own envelope were named after Nimbra
+/// before the app was renamed.
+fn renamed(key: String) -> String {
+    // nimbra:keep
+    match key.strip_prefix("nimbra") {
+        Some(rest @ ("" | "-light" | "-dark")) => format!("{DEFAULT}{rest}"),
+        _ => key,
+    }
+    // nimbra:end
 }
 
 /// The choice to keep: the last pick wins, whichever save finishes last.
@@ -468,7 +479,7 @@ fn save() {
         })
     });
     if written.is_err() {
-        eprintln!("nimbra: could not save the app icon");
+        eprintln!("mirador: could not save the app icon");
     }
 }
 
@@ -508,22 +519,22 @@ mod tests {
 
     #[test]
     fn the_kept_default_key_still_reads_as_automatic() {
-        // Kept before the two fixed looks came, "nimbra" stays the default, which follows
+        // Kept before the two fixed looks came, "mirador" stays the default, which follows
         // the system's icon style.
-        assert_eq!(DEFAULT, "nimbra");
-        let automatic = find("nimbra").unwrap();
+        assert_eq!(DEFAULT, "mirador");
+        let automatic = find("mirador").unwrap();
         assert_eq!(automatic.key, CHOICES[0].key);
         assert!(automatic.png.is_none());
         assert_eq!(
-            crate::i18n::lookup("settings-app-icon-nimbra", None).as_ref(),
+            crate::i18n::lookup("settings-app-icon-mirador", None).as_ref(),
             "Automatic"
         );
         // The fixed looks are the default's two pictures, under keys of their own that the
         // Dock tile plug-in finds as files (`AppIcons/<key>.png`).
-        assert_eq!(find("nimbra-light").unwrap().png, Some(DEFAULT_LIGHT));
-        assert_eq!(find("nimbra-dark").unwrap().png, Some(DEFAULT_DARK));
+        assert_eq!(find("mirador-light").unwrap().png, Some(DEFAULT_LIGHT));
+        assert_eq!(find("mirador-dark").unwrap().png, Some(DEFAULT_DARK));
         assert_eq!(
-            include_bytes!("../assets/app-icons/nimbra-light.png").as_slice(),
+            include_bytes!("../assets/app-icons/mirador-light.png").as_slice(),
             DEFAULT_LIGHT
         );
     }

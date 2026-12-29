@@ -15,7 +15,7 @@ settings-tab-privacy = Privatësia dhe siguria
 settings-tab-assistants = Asistentët MCP
 settings-tab-filters = Filtrat
 settings-tab-shortcuts = Shkurtoret
-settings-tab-about = Rreth Nimbra-s
+settings-tab-about = Rreth Mirador-it
 settings-tab-diagnostics = Diagnostikimi
 settings-sections-a11y = Seksionet e preferencave
 
@@ -35,7 +35,7 @@ settings-search-empty = Asnjë preferencë që përputhet
 
 # Settings › Diagnostics
 
-settings-diagnostics-detail = Një raport se si po ecën Nimbra, për të ndihmuar me një problem, si një llogari që nuk përfundon së ngarkuari. Krijohet në këtë kompjuter dhe nuk shkon askund derisa ta dërgoni ose ta kopjoni. Adresat, fjalëkalimet dhe hyrjet fshihen, dhe asnjë nga postat tuaja nuk është në të.
+settings-diagnostics-detail = Një raport se si po ecën Mirador, për të ndihmuar me një problem, si një llogari që nuk përfundon së ngarkuari. Krijohet në këtë kompjuter dhe nuk shkon askund derisa ta dërgoni ose ta kopjoni. Adresat, fjalëkalimet dhe hyrjet fshihen, dhe asnjë nga postat tuaja nuk është në të.
 settings-diagnostics-making = Po krijohet raporti…
 settings-diagnostics-email = Dërgo te mbështetja
 # { $address } is support's email address.
@@ -46,7 +46,7 @@ settings-diagnostics-log = Shfaq skedarin e regjistrit
 settings-diagnostics-refresh = Rifresko
 # The page's explanation, and under it, beside a lock, what is never in the report
 # (settings-diagnostics-detail, in two).
-settings-diagnostics-intro = Një raport se si po ecën Nimbra, për të ndihmuar me një problem, si një llogari që nuk përfundon së ngarkuari. Krijohet në këtë kompjuter dhe nuk shkon askund derisa ta dërgoni ose ta kopjoni.
+settings-diagnostics-intro = Një raport se si po ecën Mirador, për të ndihmuar me një problem, si një llogari që nuk përfundon së ngarkuari. Krijohet në këtë kompjuter dhe nuk shkon askund derisa ta dërgoni ose ta kopjoni.
 settings-diagnostics-private = Adresat, fjalëkalimet dhe hyrjet fshihen, dhe asnjë nga postat tuaja nuk është në të.
 # The summary card: when the report was made, and the mailbox shown with its state.
 settings-diagnostics-made = Raporti u krijua
@@ -111,7 +111,7 @@ settings-diagnostics-wrap = Mbështill rreshtat
 # Clear log, in the log's title, and the question it asks first.
 settings-diagnostics-clear = Pastro regjistrin
 settings-diagnostics-clear-title = Të pastrohet regjistri?
-settings-diagnostics-clear-detail = Regjistri i Nimbra në këtë kompjuter zbrazet dhe rreshtat e rinj nisin që tani. Kjo nuk mund të zhbëhet.
+settings-diagnostics-clear-detail = Regjistri i Mirador në këtë kompjuter zbrazet dhe rreshtat e rinj nisin që tani. Kjo nuk mund të zhbëhet.
 settings-diagnostics-clear-confirm = Pastro
 settings-diagnostics-clear-failed = Regjistri nuk u pastrua dot.
 
@@ -128,19 +128,19 @@ settings-blocked-unblock = Zhblloko
 # Beside "Blocked senders" when no one is blocked (else the number).
 settings-blocked-count-none = Asnjë
 
-# A notice when the system refused to make Nimbra the default mail app.
+# A notice when the system refused to make Mirador the default mail app.
 settings-mail-app-not-made =
     { $os ->
-        [macos] macOS nuk e bëri Nimbra aplikacionin e parazgjedhur të postës. Provoni përsëri pas pak.
-        [windows] Windows nuk e bëri Nimbra aplikacionin e parazgjedhur të postës. Provoni përsëri pas pak.
-       *[linux] Sistemi juaj nuk e bëri Nimbra aplikacionin e parazgjedhur të postës. Provoni përsëri pas pak.
+        [macos] macOS nuk e bëri Mirador aplikacionin e parazgjedhur të postës. Provoni përsëri pas pak.
+        [windows] Windows nuk e bëri Mirador aplikacionin e parazgjedhur të postës. Provoni përsëri pas pak.
+       *[linux] Sistemi juaj nuk e bëri Mirador aplikacionin e parazgjedhur të postës. Provoni përsëri pas pak.
     }
 
 # The dialog before removing an account.
 settings-sign-out = Dil
 # { $email } is the account's address.
 settings-sign-out-title = Të dilet nga { $email }?
-settings-sign-out-detail = Nimbra del nga llogaria dhe fshin postën e saj dhe shënimet tuaja për të nga ky { -device }. Posta e saj në server dhe llogaritë e tjera tuajat mbeten siç janë.
+settings-sign-out-detail = Mirador del nga llogaria dhe fshin postën e saj dhe shënimet tuaja për të nga ky { -device }. Posta e saj në server dhe llogaritë e tjera tuajat mbeten siç janë.
 # Under it, when the account still has something waiting; { $n } is how many.
 settings-sign-out-unsent =
     { $n ->
@@ -157,7 +157,7 @@ settings-sign-out-scheduled =
         [one] { $n } mesazh i planifikuar nuk do të dërgohet. Mbetet te Skicat.
        *[other] { $n } mesazhe të planifikuara nuk do të dërgohen. Mbeten te Skicat.
     }
-# The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
+# The switch beside each account in Settings › Accounts: off, Mirador stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Çaktivizo llogarinë
 settings-account-turn-on = Aktivizo llogarinë
@@ -166,7 +166,7 @@ settings-account-last-on = Të paktën një llogari mbetet e aktivizuar
 
 # Settings › General
 
-settings-login = Hap Nimbra-n në hyrje
+settings-login = Hap Mirador-in në hyrje
 settings-check-every = Kontrollo për postë të re
 # The choices of how often to check: "10 s", "1 min".
 settings-seconds = { $n } s
@@ -183,32 +183,32 @@ settings-save-ask = Pyet çdo herë
 settings-save-choose = Zgjidh
 # { $folder } is the folder's name.
 settings-save-ask-detail = Pyet për çdo skedar, duke nisur te { $folder }.
-# Nimbra's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
+# Mirador's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
 settings-tray =
     { $os ->
-        [macos] Shfaq Nimbra-n në shiritin e menyve
-       *[other] Mbaje Nimbra-n në zonën e njoftimeve
+        [macos] Shfaq Mirador-in në shiritin e menyve
+       *[other] Mbaje Mirador-in në zonën e njoftimeve
     }
 settings-tray-detail =
     { $os ->
-        [macos] Hapni Nimbra-n, kontrolloni postën ose dilni prej saj nga ikona në shiritin e menyve.
-       *[other] Kur mbyllni dritaren, Nimbra vazhdon të punojë në zonën e njoftimeve, kontrollon postën dhe ju njofton. Dilni prej saj nga menyja e ikonës.
+        [macos] Hapni Mirador-in, kontrolloni postën ose dilni prej tij nga ikona në shiritin e menyve.
+       *[other] Kur mbyllni dritaren, Mirador vazhdon të punojë në zonën e njoftimeve, kontrollon postën dhe ju njofton. Dilni prej tij nga menyja e ikonës.
     }
 # Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
-settings-tray-none = Mbaje Nimbra-n në punë në sfond
-settings-tray-none-detail = Kur mbyllni dritaren, Nimbra vazhdon të punojë, kontrollon postën dhe ju njofton. Hapeni sërish Nimbra-n për ta rikthyer dritaren, ose shtypni { -mod }Q në të për të dalë.
+settings-tray-none = Mbaje Mirador-in në punë në sfond
+settings-tray-none-detail = Kur mbyllni dritaren, Mirador vazhdon të punojë, kontrollon postën dhe ju njofton. Hapeni sërish Mirador-in për ta rikthyer dritaren, ose shtypni { -mod }Q në të për të dalë.
 settings-auto-update = Përditëso automatikisht
-# What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
-# Windows' on Nimbra's GitHub releases, Linux's package source).
+# What the update check does: where it looks differs (the Mac's feed is on GitHub,
+# Windows' on Mirador's GitHub releases, Linux's package source).
 settings-auto-update-detail =
     { $os ->
-        [macos] Kontrollon nimbra.me për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
-        [windows] Kontrollon botimet e Nimbra-s në GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
-       *[linux] Kontrollon nimbra.me për version të ri çdo disa orë dhe jua ofron. Sistemi juaj e instalon nga burimi i paketave të Nimbra-s, pastaj ju e rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
+        [macos] Kontrollon GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
+        [windows] Kontrollon botimet e Mirador-it në GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
+       *[linux] Kontrollon GitHub për version të ri çdo disa orë dhe jua ofron. Sistemi juaj e instalon nga burimi i paketave të Mirador-it, pastaj ju e rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
     }
 settings-mail-app = Aplikacioni i parazgjedhur i postës
 settings-mail-app-make-default = Bëje të parazgjedhur
-settings-mail-app-windows = Hap Cilësimet e Windows, ku zgjidhni Nimbra-n për email.
+settings-mail-app-windows = Hap Cilësimet e Windows, ku zgjidhni Mirador-in për email.
 
 # Settings › Accounts
 
@@ -230,7 +230,7 @@ settings-account-photo-google = Shfaq foton tuaj të Google
 settings-account-photo-google-detail = Lejoni profilin tuaj bazë një herë në shfletues, me po këtë llogari.
 settings-account-photo-allow = Lejo
 settings-account-photo-letter = Një shkronjë në vend të fotos suaj?
-settings-account-photo-letter-detail = Google ua jep këtë foto të gjitha aplikacioneve. Fotoja juaj kërkon që People API të jetë aktive në projektin Google Cloud të Nimbra-s.
+settings-account-photo-letter-detail = Google ua jep këtë foto të gjitha aplikacioneve. Fotoja juaj kërkon që People API të jetë aktive në projektin Google Cloud të Mirador-it.
 settings-account-photo-check-again = Kontrollo përsëri
 settings-account-photo-none = Google nuk ka foto për këtë llogari
 settings-account-photo-none-detail = Nëse keni vendosur një, administratori i Workspace mund t’ua fshehë aplikacioneve.
@@ -243,7 +243,7 @@ settings-theme-light = E çelët
 settings-theme-dark = E errët
 settings-colors = Ngjyrat
 # The sets of colours' names.
-settings-colors-nimbra = Nimbra
+settings-colors-mirador = Mirador
 settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
@@ -289,7 +289,7 @@ settings-custom-hex-detail = Një ngjyrë hex, ose një nga këto
 settings-custom-low-contrast = Disa tekste mund të lexohen me vështirësi mbi sfondin e tyre
 settings-custom-send = Dërgo
 settings-interface-size = Madhësia e ndërfaqes
-settings-interface-size-detail = Gjithçka në dritaret e Nimbra-s ({ -alt }{ -mod }+ dhe { -alt }{ -mod }−)
+settings-interface-size-detail = Gjithçka në dritaret e Mirador-it ({ -alt }{ -mod }+ dhe { -alt }{ -mod }−)
 settings-follow-text-size = Ndiq madhësinë e tekstit të sistemit
 settings-follow-text-size-detail = Madhësia e ndërfaqes rritet me madhësinë e tekstit të zgjedhur te cilësimet e aksesueshmërisë së sistemit
 settings-text-size = Madhësia e tekstit të postës
@@ -360,10 +360,10 @@ settings-text-size-named = Madhësia e tekstit: { $size }
 settings-text-size-back-to-default = Kthe te e parazgjedhura
 
 # The app icons' names (Settings › Appearance › App Icon).
-settings-app-icon-nimbra = Automatike
-settings-app-icon-nimbra-light = Sealed e çelët
-settings-app-icon-nimbra-dark = Sealed e errët
-settings-app-icon-detail = Shfaqet te { -dock }, edhe kur Nimbra është e mbyllur.
+settings-app-icon-mirador = Automatike
+settings-app-icon-mirador-light = Sealed e çelët
+settings-app-icon-mirador-dark = Sealed e errët
+settings-app-icon-detail = Shfaqet te { -dock }, edhe kur Mirador është i mbyllur.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures
 
@@ -444,13 +444,13 @@ settings-addresses-default-detail = Mesazhet e reja nisin prej saj, në këtë l
 settings-addresses-remove = Hiq adresën
 settings-addresses-unaligned = Gmail e dërgon nga serverat e vet, ndaj disa marrës mund ta trajtojnë si spam. Në Gmail, dërgojeni përmes serverit të vet SMTP, ose shtoni Gmail te SPF dhe DKIM e domenit të saj.
 settings-addresses-add-gmail = Shto një adresë
-settings-addresses-add-gmail-detail = Gmail kontrollon fillimisht që është e juaja. Nimbra e merr kur të jetë gati.
+settings-addresses-add-gmail-detail = Gmail kontrollon fillimisht që është e juaja. Mirador e merr kur të jetë gati.
 settings-addresses-open-gmail = Hap preferencat e Gmail
 settings-addresses-add = Shto
 # Under the card of addresses.
 settings-addresses-caption-gmail = Këto vijnë nga Dërgo postë si në Gmail dhe qëndrojnë në përputhje me të. Gmail dërgon nga një adresë vetëm pasi të jetë konfirmuar atje.
-settings-addresses-caption-jmap = Fillimisht shtojeni adresën si identitet në preferencat e ofruesit tuaj. Nimbra e merr kur të jetë gati dhe dërgon nga një adresë e shtypur vetëm kur e mbulon një identitet.
-settings-addresses-caption-other = Fillimisht konfigurojeni adresën te ofruesi juaj i postës. Nimbra dërgon prej saj përmes serverit të kësaj llogarie, dhe një server që nuk e njeh mund ta refuzojë mesazhin ose ta dërgojë nga adresa juaj.
+settings-addresses-caption-jmap = Fillimisht shtojeni adresën si identitet në preferencat e ofruesit tuaj. Mirador e merr kur të jetë gati dhe dërgon nga një adresë e shtypur vetëm kur e mbulon një identitet.
+settings-addresses-caption-other = Fillimisht konfigurojeni adresën te ofruesi juaj i postës. Mirador dërgon prej saj përmes serverit të kësaj llogarie, dhe një server që nuk e njeh mund ta refuzojë mesazhin ose ta dërgojë nga adresa juaj.
 # Why an address typed in could not be added.
 settings-addresses-not-an-address = Kjo nuk është adresë emaili.
 settings-addresses-own-address = Kjo është vetë adresa e llogarisë.
@@ -470,7 +470,7 @@ settings-signatures-account = Çdo llogari ka nënshkrimet e veta, dhe ato të p
 # A notice: { $n } is how many signatures an account can have.
 settings-signature-limit = Një llogari mund të ketë { $n } nënshkrime.
 settings-signature-new = Nënshkrim i ri
-settings-signature-sent-with = Dërguar me Nimbra
+settings-signature-sent-with = Dërguar me Mirador
 # Beside the default signature, and its badge.
 settings-signature-default = I parazgjedhur
 settings-signature-make-default = Bëje të parazgjedhur
@@ -518,7 +518,7 @@ settings-signature-picture-prompt = Zgjidh
 # Why the file chosen could not be the picture.
 settings-signature-picture-unreadable = Skedari nuk u lexua dot.
 settings-signature-picture-too-large = Ky skedar është mbi 10 MB. Zgjidhni një më të vogël.
-settings-signature-picture-not-picture = Nimbra nuk mund ta përdorë këtë skedar. Zgjidhni një figurë PNG, JPEG, GIF ose WebP.
+settings-signature-picture-not-picture = Mirador nuk mund ta përdorë këtë skedar. Zgjidhni një figurë PNG, JPEG, GIF ose WebP.
 settings-signature-picture-too-detailed = Kjo figurë ka shumë detaje për një nënshkrim. Një logo më e thjeshtë funksionon më mirë.
 settings-signature-picture-not-saved = Figura nuk u ruajt dot në këtë { -device }.
 
@@ -529,7 +529,7 @@ settings-signature-delete-detail = Mesazhet e reja nuk mund ta përdorin më. Me
 settings-signature-delete-confirm = Fshi
 
 # Settings › Shortcuts
-# { $preset } is a set of keys to start from, named after an app: Nimbra, Gmail, Apple
+# { $preset } is a set of keys to start from, named after an app: Mirador, Gmail, Apple
 # Mail or Outlook.
 
 settings-shortcuts-keys-like = Tastet si te
@@ -567,37 +567,37 @@ settings-notify = Më njofto për postë të re
 settings-mute-new-mail = Hesht njoftimet për mesazhet e reja
 settings-mute-spaces = Hesht hapësirat
 # Under a switch the system's settings keep from working.
-settings-notifications-blocked = Çaktivizuar për Nimbra te { -notification-settings }.
+settings-notifications-blocked = Çaktivizuar për Mirador te { -notification-settings }.
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = Dërgo provë
 settings-notification-testing = Në pritje të sistemit…
 settings-notification-failed = Njoftimi nuk u dërgua dot. Kontrollo cilësimet e sistemit.
 settings-guide-ask = Lejo njoftimet për postë të re
-settings-guide-ask-detail = { -device } do të pyesë nëse Nimbra mund të të dërgojë njoftime.
+settings-guide-ask-detail = { -device } do të pyesë nëse Mirador mund të të dërgojë njoftime.
 settings-guide-allow = Kërko leje
 settings-guide-prompt = Në pritje të lejes
 settings-guide-prompt-detail = Zgjidh “Allow” në kërkesën e { -os }.
 settings-guide-checking = Po kontrollohen cilësimet e njoftimeve…
-settings-guide-bundle = Hap Nimbra.app për të rregulluar njoftimet.
+settings-guide-bundle = Hap Mirador.app për të rregulluar njoftimet.
 settings-guide-unavailable = Cilësimet e njoftimeve nuk u hapën dot
-settings-guide-manual = Hap System Settings › Notifications › Nimbra, pastaj kthehu këtu.
-settings-guide-blocked = Njoftimet për Nimbra janë të çaktivizuara në këtë { -device }
+settings-guide-manual = Hap System Settings › Notifications › Mirador, pastaj kthehu këtu.
+settings-guide-blocked = Njoftimet për Mirador janë të çaktivizuara në këtë { -device }
 settings-guide-still-blocked = Njoftimet janë ende të çaktivizuara në System Settings
 settings-guide-still-quiet = Banerat janë ende të çaktivizuar në System Settings
-settings-guide-allow-detail = Te System Settings › Notifications › Nimbra, aktivizo “Allow Notifications”. Kthehu këtu për provë.
+settings-guide-allow-detail = Te System Settings › Notifications › Mirador, aktivizo “Allow Notifications”. Kthehu këtu për provë.
 settings-guide-quiet = Banerat janë të çaktivizuar
-settings-guide-banner-detail = Te System Settings › Notifications › Nimbra, zgjidh “Banners” ose “Alerts”. Kthehu këtu për provë.
+settings-guide-banner-detail = Te System Settings › Notifications › Mirador, zgjidh “Banners” ose “Alerts”. Kthehu këtu për provë.
 settings-guide-open = Hap preferencat e sistemit
 settings-guide-check = Kontrollo përsëri
 settings-guide-ready = Njoftimet lejohen
-settings-guide-sample = Ky është një njoftim prove nga Nimbra.
+settings-guide-sample = Ky është një njoftim prove nga Mirador.
 settings-guide-test-detail = Dërgo një baner prove pa përdorur postën tënde.
 settings-guide-confirm = E pe banerin e provës?
 settings-guide-seen = Po, e pashë
 settings-guide-not-seen = Jo
 settings-guide-done = Njoftimet funksionojnë
 settings-guide-missing = Kontrollo Focus dhe banerat
-settings-guide-focus = Te Control Center, kontrollo nëse Focus po e hesht Nimbra-n. Te System Settings › Notifications › Nimbra, zgjidh “Banners” ose “Alerts”. Pastaj provo përsëri.
+settings-guide-focus = Te Control Center, kontrollo nëse Focus po e hesht Mirador-in. Te System Settings › Notifications › Mirador, zgjidh “Banners” ose “Alerts”. Pastaj provo përsëri.
 settings-notify-about = Njofto për
 settings-notify-inbox = Kutia hyrëse
 settings-notify-all-folders = Të gjitha dosjet
@@ -607,10 +607,10 @@ settings-sound-hear = Dëgjoje
 settings-notification-pictures = Shfaq fotot e dërguesve
 settings-notification-buttons = Butonat e njoftimeve
 settings-badge = Numëruesi në ikonën e aplikacionit
-# macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
+# macOS: the unread count beside Mirador's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = Shfaq numrin e të palexuarave në shiritin e menyve
-settings-menu-bar-count-off = Aktivizo Shfaq Nimbra-n në shiritin e menyve, te Të përgjithshme, për ta përdorur.
+settings-menu-bar-count-off = Aktivizo Shfaq Mirador-in në shiritin e menyve, te Të përgjithshme, për ta përdorur.
 settings-badge-counts = Çfarë numërohet
 settings-badge-spaces = Hapësirat në numërues
 
@@ -638,7 +638,7 @@ settings-keep-years =
 settings-keep-everything = Gjithçka
 settings-clear = Pastro postën e mbajtur në këtë { -device }
 settings-clear-detail = Posta juaj mbetet në server dhe shkarkohet përsëri kur duhet.
-settings-clear-detail-contacts = Posta juaj mbetet në server dhe shkarkohet përsëri kur duhet. Edhe ato që Nimbra mban nga Apple Contacts fshihen, dhe Apple Contacts çaktivizohet.
+settings-clear-detail-contacts = Posta juaj mbetet në server dhe shkarkohet përsëri kur duhet. Edhe ato që Mirador mban nga Apple Contacts fshihen, dhe Apple Contacts çaktivizohet.
 settings-clear-button = Pastro
 # Privacy's Clear: every account's mail.
 settings-clear-all-button = Pastroji të gjitha
@@ -659,14 +659,14 @@ settings-messages =
        *[other] { $count } mesazhe
     }
 # The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
-settings-storage-nimbra = Nimbra · { $size }
+settings-storage-mirador = Mirador · { $size }
 settings-storage-this-account = Kjo llogari · { $size }
 settings-storage-other-accounts = Llogaritë e tjera · { $size }
 settings-storage-other-apps = Aplikacionet e tjera · { $size }
 settings-storage-free = E lirë · { $free } nga { $total }
 settings-usage-counts = Numërime anonime përdorimi
-settings-usage-counts-detail = Çdo nisje dërgon një numërim me versionet e aplikacionit dhe të { -os }: asnjë ID, asnjë adresë, asgjë për postën tuaj. Na tregon sa njerëz e përdorin Nimbra-n.
-# What Nimbra does to keep mail private, under the settings.
+settings-usage-counts-detail = Çdo nisje dërgon një numërim me versionet e aplikacionit dhe të { -os }: asnjë ID, asnjë adresë, asgjë për postën tuaj. Na tregon sa njerëz e përdorin Mirador-in.
+# What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = E enkriptuar në disk
 settings-fact-encrypted-detail =
     { $os ->
@@ -682,7 +682,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = Fjalëkalimet dhe hyrjet nuk shkruhen kurrë në një skedar.
 settings-fact-scopes = Vetëm sa i duhet
-settings-fact-scopes-detail = Nimbra kërkon leje për të lexuar, organizuar dhe dërguar. Fshirja përgjithmonë kërkohet një herë.
+settings-fact-scopes-detail = Mirador kërkon leje për të lexuar, organizuar dhe dërguar. Fshirja përgjithmonë kërkohet një herë.
 settings-fact-safe = Posta shfaqet në mënyrë të sigurt
 settings-fact-safe-detail = Skriptet nuk ekzekutohen kurrë dhe lidhjet hapen në shfletuesin tuaj. Imazhet në distancë, që mund t’u tregojnë dërguesve që e hapët postën e tyre, i zgjidhni te Preferencat › Leximi.
 settings-shortcuts-how = Klikoni një shkurtore për ta ndryshuar. Esc anulon.
@@ -714,7 +714,7 @@ settings-shortcuts-fixed = { $key } është { $name }, që nuk mund të ndryshoh
 
 # Settings › About
 
-# { $version } is Nimbra's version ("1.2.0").
+# { $version } is Mirador's version ("1.2.0").
 settings-about-version = Versioni { $version }
 # { $status } is what the last check for a new version found.
 settings-about-version-status = Versioni { $version } · { $status }
@@ -725,7 +725,7 @@ settings-about-check = Kontrollo për përditësime
 settings-about-checking = Po kontrollohet…
 settings-about-website = Vizito faqen
 # Opens the newsletter question again.
-settings-about-news = Merr lajme nga Nimbra
+settings-about-news = Merr lajme nga Mirador
 settings-about-privacy = Privatësia
 settings-about-terms = Kushtet
 
@@ -781,7 +781,7 @@ settings-mailbox-use-spam = Përdore si Spam
 settings-account-sign-in = Hyrja
 settings-account-change-servers = Ndrysho serverat
 # { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
-settings-account-servers-detail = Hyrës { $incoming }, dalës { $outgoing }. Ndryshojini ose ndryshoni fjalëkalimin: Nimbra i kontrollon para se t’i ruajë.
+settings-account-servers-detail = Hyrës { $incoming }, dalës { $outgoing }. Ndryshojini ose ndryshoni fjalëkalimin: Mirador i kontrollon para se t’i ruajë.
 settings-account-token-detail = Hyn me një token API nga Fastmail. Krijoni një të ri nëse i vjetri nuk punon më.
 settings-account-password-detail = Hyn me fjalëkalimin e saj ose një çelës API.
 settings-account-sign-in-microsoft = Hyn me Microsoft, në shfletuesin tuaj.
@@ -791,7 +791,7 @@ settings-account-sign-in-google = Hyn me Google, në shfletuesin tuaj.
 settings-account-shared = Kuti postare të përbashkëta
 settings-account-shared-detail = Kutitë postare ku keni Qasje të Plotë në Microsoft 365, si support@. Shfaqen te Të përbashkëtat në shiritin anësor.
 settings-account-shared-add = Shto
-# On the Add button while Nimbra checks with Microsoft that the mailbox can be opened.
+# On the Add button while Mirador checks with Microsoft that the mailbox can be opened.
 settings-account-shared-checking = Po kontrollohet…
 settings-account-shared-remove = Hiq kutinë postare të përbashkët
 # The group title above the account's mail on this device.
@@ -804,13 +804,13 @@ settings-account-clear = Pastro postën e kësaj llogarie
 # { $size } is how much it frees, such as "1.2 GB".
 settings-account-clear-detail = Liron rreth { $size }. Posta e saj mbetet në server dhe shkarkohet përsëri kur duhet. Llogaria mbetet e lidhur.
 
-## Assistants: apps like Claude or Cursor that use Nimbra through MCP.
+## Assistants: apps like Claude or Cursor that use Mirador through MCP.
 
 settings-assistants-loading = Po ngarkohet…
-settings-assistants-on = Lejoji asistentët të përdorin Nimbra-n
+settings-assistants-on = Lejoji asistentët të përdorin Mirador-in
 settings-assistants-on-detail = Claude, Cursor dhe aplikacione të tjera që flasin MCP mund të arrijnë llogaritë që lejoni më poshtë. Asgjë nuk ndahet derisa të zgjidhni nivelin e një llogarie.
 settings-assistants-accounts = Llogaritë
-settings-assistants-live = Po e përdorin Nimbra-n tani
+settings-assistants-live = Po e përdorin Mirador-in tani
 settings-assistants-off = Joaktiv
 settings-assistants-read = Lexim
 settings-assistants-triage = Renditje
@@ -820,7 +820,7 @@ settings-assistants-off-detail = Asistentët nuk e shohin këtë llogari.
 settings-assistants-read-detail = Asistentët mund të kërkojnë dhe të lexojnë postën dhe bashkëngjitjet e saj.
 settings-assistants-triage-detail = Edhe të arkivojnë, të hedhin në kosh, të vendosin yll ose etiketë dhe të shënojnë postën si të lexuar ose të palexuar.
 settings-assistants-drafts-detail = Edhe të shkruajnë skica. Ato ruhen vetëm te Skicat.
-settings-assistants-send-detail = Edhe të kërkojnë të dërgojnë një skicë. Nimbra jua tregon çdo mesazh dhe vetëm “po”-ja juaj e dërgon.
+settings-assistants-send-detail = Edhe të kërkojnë të dërgojnë një skicë. Mirador jua tregon çdo mesazh dhe vetëm “po”-ja juaj e dërgon.
 # Settings › Assistants MCP: which files on this computer assistants may attach to their drafts.
 settings-assistants-files = Skedarë në këtë { -device }
 settings-assistants-files-label = Bashkëngjit te skicat
@@ -836,15 +836,15 @@ settings-assistants-files-any-warning = Një asistent mund t’i bashkëngjitë 
 # The button of the system's folder picker.
 settings-assistants-files-choose = Lejo
 settings-assistants-connect-title = Lidhni një asistent
-settings-assistants-claude-code = Ekzekutojeni këtë një herë në një terminal për të shtuar Nimbra-n te Claude Code.
+settings-assistants-claude-code = Ekzekutojeni këtë një herë në një terminal për të shtuar Mirador-in te Claude Code.
 settings-assistants-copy = Kopjo
 settings-assistants-copied = U kopjua. Ngjiteni aty ku e kërkon asistenti.
 settings-assistants-connect = Lidh
 settings-assistants-disconnect = Shkëput
-settings-assistants-connected = { $name } është i lidhur me Nimbra-n.
-settings-assistants-not-connected = Shton Nimbra-n te cilësimet e { $name }.
+settings-assistants-connected = { $name } është i lidhur me Mirador-in.
+settings-assistants-not-connected = Shton Mirador-in te cilësimet e { $name }.
 settings-assistants-not-installed = { $name } ende nuk është konfiguruar në këtë kompjuter.
-settings-assistants-restart-app = U lidh. Rinisni aplikacionin për ta parë Nimbra-n në të.
+settings-assistants-restart-app = U lidh. Rinisni aplikacionin për ta parë Mirador-in në të.
 settings-assistants-removed = U shkëput.
 settings-assistants-status-connected = I lidhur
 settings-assistants-status-ready = I palidhur
@@ -882,9 +882,9 @@ settings-assistants-was-refused = U refuzua
 settings-assistants-failed = Dështoi
 settings-assistants-facts = Privatësia dhe siguria
 settings-assistants-fact-provider-title = Posta juaj shkon te ofruesi i asistentit
-settings-assistants-fact-provider = Posta që lexon një asistent trajtohet sipas kushteve të atij ofruesi. Nimbra nuk trajnon kurrë mbi postën tuaj.
+settings-assistants-fact-provider = Posta që lexon një asistent trajtohet sipas kushteve të atij ofruesi. Mirador nuk trajnon kurrë mbi postën tuaj.
 settings-assistants-fact-send-title = Ju miratoni çdo mesazh
-settings-assistants-fact-send = Asgjë nuk dërgohet pa “po”-në tuaj në Nimbra, dhe mund ta zhbëni edhe për disa sekonda pas dërgimit.
+settings-assistants-fact-send = Asgjë nuk dërgohet pa “po”-në tuaj në Mirador, dhe mund ta zhbëni edhe për disa sekonda pas dërgimit.
 settings-assistants-fact-never-title = Disa gjëra mbeten të ndaluara
 settings-assistants-fact-never = Asistentët nuk mund të fshijnë kurrë postë përgjithmonë, të ndryshojnë preferencat, apo të shohin kredencialet tuaja të hyrjes. Mund të shtojnë ose të fshijnë një filtër vetëm me miratimin tuaj.
 settings-assistants-fact-injection-title = Posta mund të mbartë udhëzime
@@ -901,7 +901,7 @@ settings-smime-import-prompt = Importo
 settings-smime-import-button = Importo
 settings-smime-cancel = Anulo
 settings-smime-password = Fjalëkalimi për { $file }
-settings-smime-password-detail = Fjalëkalimi me të cilin u eksportua skedari. Nimbra e ruan certifikatën te { -secrets }, kurrë skedarin ose fjalëkalimin e tij.
+settings-smime-password-detail = Fjalëkalimi me të cilin u eksportua skedari. Mirador e ruan certifikatën te { -secrets }, kurrë skedarin ose fjalëkalimin e tij.
 settings-smime-password-placeholder = Fjalëkalimi
 settings-smime-issued = Lëshuar nga { $issuer }, e vlefshme deri më { $date }
 settings-smime-remove = Hiqe
@@ -910,7 +910,7 @@ settings-smime-remove-detail = Posta e enkriptuar për të nuk do të hapet në 
 settings-smime-sign = Nënshkruaji mesazhet e reja
 settings-smime-sign-detail = Marrësit mund të shohin që mesazhi është nga ju dhe nuk ka ndryshuar.
 settings-smime-encrypt = Enkriptoji mesazhet e reja
-settings-smime-encrypt-detail = Vetëm marrësit me certifikatë mund t’i lexojnë. Nimbra e ka certifikatën e një marrësi sapo ai t’ju dërgojë postë të nënshkruar.
+settings-smime-encrypt-detail = Vetëm marrësit me certifikatë mund t’i lexojnë. Mirador e ka certifikatën e një marrësi sapo ai t’ju dërgojë postë të nënshkruar.
 settings-smime-unreadable = Ai skedar nuk mund të lexohej.
 settings-smime-wrong-password = Ai fjalëkalim nuk e hap skedarin.
 settings-smime-no-key = Skedari ka një certifikatë, por jo çelës privat. Eksportojeni përsëri bashkë me çelësin.
@@ -928,7 +928,7 @@ settings-openpgp-import-prompt = Importo
 settings-openpgp-import-button = Importo
 settings-openpgp-cancel = Anulo
 settings-openpgp-passphrase = Frazëkalimi për { $file }
-settings-openpgp-passphrase-detail = Ky çelës mbrohet me një frazëkalim. Nimbra e kërkon një herë dhe e ruan çelësin te { -secrets }, kurrë skedarin ose frazëkalimin e tij.
+settings-openpgp-passphrase-detail = Ky çelës mbrohet me një frazëkalim. Mirador e kërkon një herë dhe e ruan çelësin te { -secrets }, kurrë skedarin ose frazëkalimin e tij.
 settings-openpgp-passphrase-placeholder = Frazëkalimi
 settings-openpgp-fingerprint = Shenja e gishtit { $fingerprint }
 settings-openpgp-details = { $algorithm }, krijuar më { $created }
@@ -953,7 +953,7 @@ settings-openpgp-scheme-detail = Kjo llogari ka një certifikatë S/MIME dhe nj�
 settings-openpgp-sign = Nënshkruaji mesazhet e reja me OpenPGP
 settings-openpgp-sign-detail = Marrësit mund të shohin që mesazhi është nga ju dhe nuk ka ndryshuar.
 settings-openpgp-encrypt = Enkriptoji mesazhet e reja me OpenPGP
-settings-openpgp-encrypt-detail = Vetëm marrësit, çelësin OpenPGP të të cilëve e ka Nimbra, mund t’i lexojnë.
+settings-openpgp-encrypt-detail = Vetëm marrësit, çelësin OpenPGP të të cilëve e ka Mirador, mund t’i lexojnë.
 settings-openpgp-unreadable = Ai skedar nuk është çelës OpenPGP.
 settings-openpgp-wrong-passphrase = Ai frazëkalim nuk e shkyç çelësin.
 settings-openpgp-no-secret = Ky është një çelës publik. Importoni çelësin sekret për të nënshkruar dhe për të lexuar postë të enkriptuar.
@@ -962,10 +962,10 @@ settings-openpgp-unusable = Ky çelës ka skaduar, është revokuar ose nuk mund
 settings-openpgp-keychain = Çelësi nuk mund të ruhej te { -secrets }.
 settings-openpgp-not-created = Çelësi nuk mund të krijohej: { $error }
 settings-openpgp-people = Çelësat OpenPGP të njerëzve
-settings-openpgp-people-detail = Çelësat me të cilët Nimbra u enkripton postë njerëzve dhe u kontrollon nënshkrimet.
+settings-openpgp-people-detail = Çelësat me të cilët Mirador u enkripton postë njerëzve dhe u kontrollon nënshkrimet.
 settings-openpgp-people-import-title = Importoni një çelës publik
 settings-openpgp-people-empty = Ende pa çelësa
-settings-openpgp-people-empty-detail = Nimbra shton një kur e importoni, e gjeni gjatë shkrimit, ose e shtoni nga një mesazh.
+settings-openpgp-people-empty-detail = Mirador shton një kur e importoni, e gjeni gjatë shkrimit, ose e shtoni nga një mesazh.
 settings-openpgp-people-added =
     { $count ->
         [one] U shtua { $count } çelës.
@@ -985,7 +985,7 @@ settings-openpgp-verify-ask = Krahasojeni këtë shenjë gishti me { $address }
 settings-openpgp-verify-detail = Kërkojini t’jua lexojë të vetën, ballë për ballë ose në telefonatë. Shënojeni si të verifikuar vetëm nëse përputhet çdo grup.
 settings-openpgp-mark-verified = Shëno si të verifikuar
 settings-openpgp-remove-key-ask = Të hiqet çelësi për { $address }?
-settings-openpgp-remove-key-detail = Posta për { $address } nuk mund të enkriptohet derisa Nimbra të ketë sërish një çelës për të.
+settings-openpgp-remove-key-detail = Posta për { $address } nuk mund të enkriptohet derisa Mirador të ketë sërish një çelës për të.
 settings-notes = Shënime
 settings-row-notes = Shfaq shënimet në listë
 settings-row-notes-detail = Shfaq çdo shënim nën email-in e tij në listë.
@@ -996,7 +996,7 @@ settings-note-color-detail = Për shënimet në listë dhe në email-et e hapura
 settings-filters-what = Rendit postën e re sapo mbërrin.
 settings-filters-none = Asnjë filtër
 settings-filters-how = Për të krijuar një, zgjidh Filtro mesazhe si ky në menynë ⋯ të një mesazhi, ose Filtër i ri.
-settings-filters-when = Filtrat e rendisin postën e re automatikisht. Posta që mbërrin ndërsa Nimbra është e mbyllur renditet herën tjetër që hap Nimbra. Filtrat ruhen në këtë kompjuter.
+settings-filters-when = Filtrat e rendisin postën e re automatikisht. Posta që mbërrin ndërsa Mirador është i mbyllur renditet herën tjetër që hap Mirador. Filtrat ruhen në këtë kompjuter.
 settings-filter-new = Filtër i ri
 settings-filter-edit = Ndrysho filtrin
 settings-filter-edit-button = Ndrysho

@@ -1,22 +1,33 @@
-//! Nimbra › About Nimbra: the system About panel, with Nimbra's icon (light or dark, as macOS
+//! Mirador › About Mirador: the system About panel, with Mirador's icon (light or dark, as macOS
 //! shows the app), its version, a line on its license, and links to the source.
 // The panel is the Mac's: elsewhere these are not used yet.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 /// Where the links in the panel go.
-const SOURCE: &str = "https://github.com/nimbra-mail/desktop";
-const LICENSE: &str = "https://github.com/nimbra-mail/desktop/blob/main/LICENSE";
-const CHANGELOG: &str = "https://github.com/nimbra-mail/desktop/blob/main/CHANGELOG.md";
+const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
+const LICENSE: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
+const CHANGELOG: &str = "https://github.com/metalcated/mirador-desktop/blob/main/CHANGELOG.md";
+/// The app Mirador is made from, credited here and in Settings › About.
+// nimbra:keep
+pub const MADE_FROM: &str = "https://github.com/nimbra-mail/desktop";
+const MADE_FROM_NAME: &str = "Nimbra";
+// nimbra:end
 
-/// The paragraph under the version, and the links after it (label, address).
+/// What is under the version (the app Mirador is made from, then its license), and the
+/// links after it (label, address).
 fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
-    let text = t!("system-about-credits").to_string();
+    let text = format!(
+        "{}\n\n{}",
+        t!("system-about-based-on"),
+        t!("system-about-credits")
+    );
     (
         text,
         vec![
             (t!("system-about-source-code"), SOURCE),
             (t!("system-about-license"), LICENSE),
             (t!("system-about-changelog"), CHANGELOG),
+            (MADE_FROM_NAME.into(), MADE_FROM),
         ],
     )
 }
@@ -99,7 +110,7 @@ pub fn show() {
         }
 
         // The panel's own keys. "Version" is the build number in brackets: left out, as
-        // Nimbra's is the same as its version.
+        // Mirador's is the same as its version.
         let version = env!("CARGO_PKG_VERSION");
         let keys = [
             string("ApplicationName"),
@@ -109,7 +120,7 @@ pub fn show() {
             string("Credits"),
         ];
         let values = [
-            string("Nimbra"),
+            string("Mirador"),
             string(version),
             string(""),
             string(""),
@@ -141,7 +152,12 @@ mod tests {
             .iter()
             .map(|(start, length, _)| String::from_utf16(&units[*start..start + length]).unwrap())
             .collect();
-        assert_eq!(labels, ["Source code", "License", "Changelog"]);
-        assert!(text.starts_with("© 2026 Luan Gjokaj."));
+        assert_eq!(
+            labels,
+            ["Source code", "License", "Changelog", MADE_FROM_NAME]
+        );
+        assert!(
+            text.starts_with("Based on Nimbra, © 2026 Luan Gjokaj.\n\nMirador is free software")
+        );
     }
 }

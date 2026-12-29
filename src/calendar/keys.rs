@@ -2,11 +2,11 @@
 //! through the engine's functions for the mail accounts' passwords.
 //!
 //! The engine keeps a password only under a name like a mail account's id: at most 16
-//! hexadecimal digits (`nimbra_core::mail::is_account_id`). A calendar account's id is not
+//! hexadecimal digits (`mirador_core::mail::is_account_id`). A calendar account's id is not
 //! one, so its name here is 16 digits of a hash of it. A mail account's id has 12, so the
 //! two never meet.
 
-use nimbra_core::servers::{forget_password, store_password, stored_password};
+use mirador_core::servers::{forget_password, store_password, stored_password};
 use sha2::{Digest as _, Sha256};
 
 /// Blocking: the keychain may ask the user.
@@ -88,7 +88,7 @@ impl Keys for Keychain {
     }
 
     fn microsoft_of_mail(&self, account: &str) -> anyhow::Result<Option<String>> {
-        nimbra_core::microsoft::stored_refresh_token(account)
+        mirador_core::microsoft::stored_refresh_token(account)
     }
 }
 

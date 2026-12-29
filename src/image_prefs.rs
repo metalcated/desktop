@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use nimbra_core::settings::Settings;
+use mirador_core::settings::Settings;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,7 +120,7 @@ fn write() {
         return;
     };
     if SAVING.write(&path, serde_json::to_vec).is_err() {
-        eprintln!("nimbra: could not save which accounts load remote images");
+        eprintln!("mirador: could not save which accounts load remote images");
     }
 }
 

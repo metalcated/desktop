@@ -1,8 +1,8 @@
 [package]
-name = "nimbra-calendar"
+name = "mirador-calendar"
 version = "0.1.0"
 edition = "2024"
-description = "Nimbra's calendar engine, without any UI: iCalendar, repeating events, CalDAV, calendars by link, and changes made offline."
+description = "Mirador's calendar engine, without any UI: iCalendar, repeating events, CalDAV, calendars by link, and changes made offline."
 license = "GPL-3.0-or-later"
 publish = false
 

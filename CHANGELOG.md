@@ -1,4 +1,6 @@
-# Nimbra changelog
+# Changelog
+
+Mirador is a spin-off of [Nimbra](https://github.com/nimbra-mail/desktop) and has had no release of its own yet. The releases below are Nimbra's, which Mirador is made from.
 
 ## [0.1.88] - 2026-12-27
 

@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# Builds the desktop widgets (macos/Widgets) into a Nimbra.app: the program macOS starts to
+# Builds the desktop widgets (macos/Widgets) into a Mirador.app: the program macOS starts to
 # draw them, and the small library the app has them drawn again with. For both kinds of Mac.
 # Called by bundle-macos.sh; signed with the app, by sign-macos.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="$1"
 VERSION="$2"
-WIDGETS="$APP/Contents/PlugIns/NimbraWidgets.appex"
-LIBRARY="$APP/Contents/Frameworks/libNimbraWidgets.dylib"
+WIDGETS="$APP/Contents/PlugIns/MiradorWidgets.appex"
+LIBRARY="$APP/Contents/Frameworks/libMiradorWidgets.dylib"
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
 mkdir -p "$WIDGETS/Contents/MacOS" "$WIDGETS/Contents/Resources" "$(dirname "$LIBRARY")"
-# Widgets on the desktop came with macOS 14; an older Mac runs Nimbra without them.
+# Widgets on the desktop came with macOS 14; an older Mac runs Mirador without them.
 BUILDS=()
 for ARCH in arm64 x86_64; do
   xcrun swiftc -O -warnings-as-errors -target "$ARCH-apple-macos14.0" \
-    -module-name NimbraWidgets -parse-as-library -application-extension \
+    -module-name MiradorWidgets -parse-as-library -application-extension \
     -Xlinker -e -Xlinker _NSExtensionMain \
     -o "$SCRATCH/widgets-$ARCH" macos/Widgets/Widgets.swift &
   BUILDS+=($!)
   xcrun swiftc -O -warnings-as-errors -target "$ARCH-apple-macos12.0" \
-    -module-name NimbraReload -parse-as-library -emit-library \
-    -Xlinker -install_name -Xlinker @rpath/libNimbraWidgets.dylib \
+    -module-name MiradorReload -parse-as-library -emit-library \
+    -Xlinker -install_name -Xlinker @rpath/libMiradorWidgets.dylib \
     -o "$SCRATCH/reload-$ARCH" macos/Widgets/Reload.swift &
   BUILDS+=($!)
 done
 # One at a time: a failed one stops the script, which a bare "wait" would not.
 for BUILD in "${BUILDS[@]}"; do wait "$BUILD"; done
-lipo -create -output "$WIDGETS/Contents/MacOS/NimbraWidgets" "$SCRATCH"/widgets-*
+lipo -create -output "$WIDGETS/Contents/MacOS/MiradorWidgets" "$SCRATCH"/widgets-*
 lipo -create -output "$LIBRARY" "$SCRATCH"/reload-*
 
 cp assets/tray-macos.png "$WIDGETS/Contents/Resources/mark.png"
@@ -39,10 +39,10 @@ cat > "$WIDGETS/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleIdentifier</key><string>com.riangle.nimbra.widgets</string>
-  <key>CFBundleName</key><string>Nimbra</string>
-  <key>CFBundleDisplayName</key><string>Nimbra</string>
-  <key>CFBundleExecutable</key><string>NimbraWidgets</string>
+  <key>CFBundleIdentifier</key><string>dev.metalcated.mirador.widgets</string>
+  <key>CFBundleName</key><string>Mirador</string>
+  <key>CFBundleDisplayName</key><string>Mirador</string>
+  <key>CFBundleExecutable</key><string>MiradorWidgets</string>
   <key>CFBundlePackageType</key><string>XPC!</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>

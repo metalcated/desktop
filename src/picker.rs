@@ -21,9 +21,9 @@ pub(crate) fn answer<T>(
     }
 }
 
-/// The line `nimbra.log` keeps of a file window that failed.
+/// The line `mirador.log` keeps of a file window that failed.
 pub(crate) fn log(error: &anyhow::Error) {
-    eprintln!("nimbra: the file window failed: {error:#}");
+    eprintln!("mirador: the file window failed: {error:#}");
 }
 
 #[cfg(test)]

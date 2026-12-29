@@ -1,11 +1,11 @@
 //! Where the main window was: the account shown and its mailbox, kept across launches next
-//! to the window's frame, so Nimbra opens where it was left. With Spaces, where each other
+//! to the window's frame, so Mirador opens where it was left. With Spaces, where each other
 //! Space was left too, so switching to one goes back there. Saved off the main thread.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use nimbra_core::mail::View;
+use mirador_core::mail::View;
 use serde::{Deserialize, Serialize};
 
 /// The account shown and the mailbox open in it. A label is kept by its id (its place in
@@ -64,7 +64,7 @@ impl Place {
         Some(place)
     }
 
-    /// The mailbox kept by number, if it is one Nimbra still has.
+    /// The mailbox kept by number, if it is one Mirador still has.
     pub fn plain_view(&self) -> Option<View> {
         let number = self.view?;
         PLAIN
@@ -98,7 +98,7 @@ pub fn save(place: Place) {
         .map_err(std::io::Error::other)
         .and_then(|json| crate::folders::write_whole(&path, &json));
     if written.is_err() {
-        eprintln!("nimbra: could not save where the window was");
+        eprintln!("mirador: could not save where the window was");
     }
 }
 

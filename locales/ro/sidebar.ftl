@@ -72,12 +72,12 @@ sidebar-demo-accounts = Serviciu · 3 conturi
 sidebar-update-restart = Repornește
 sidebar-update-install = Actualizează
 # $version is the new version's number, such as 1.4.0.
-sidebar-update-ready = Nimbra { $version } este gata
-sidebar-update-available = Nimbra { $version } este disponibilă
-sidebar-update-restart-detail = Reporniți Nimbra pentru actualizare
+sidebar-update-ready = Mirador { $version } este gata
+sidebar-update-available = Mirador { $version } este disponibilă
+sidebar-update-restart-detail = Reporniți Mirador pentru actualizare
 sidebar-update-install-detail = Instalați actualizarea
 # $version is the version just installed.
-sidebar-just-updated = Nimbra s-a actualizat la { $version }
+sidebar-just-updated = Mirador s-a actualizat la { $version }
 sidebar-read-changelog = Citiți noutățile
 sidebar-open-release-notes = Deschideți notele de lansare
 sidebar-dismiss = Închide

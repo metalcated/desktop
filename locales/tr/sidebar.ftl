@@ -72,12 +72,12 @@ sidebar-demo-accounts = İş · 3 hesap
 sidebar-update-restart = Yeniden başlat
 sidebar-update-install = Güncelle
 # $version is the new version's number, such as 1.4.0.
-sidebar-update-ready = Nimbra { $version } hazır
-sidebar-update-available = Nimbra { $version } kullanılabilir
-sidebar-update-restart-detail = Güncellemek için Nimbra’yı yeniden başlatın
+sidebar-update-ready = Mirador { $version } hazır
+sidebar-update-available = Mirador { $version } kullanılabilir
+sidebar-update-restart-detail = Güncellemek için Mirador’u yeniden başlatın
 sidebar-update-install-detail = Güncellemeyi yükleyin
 # $version is the version just installed.
-sidebar-just-updated = Nimbra { $version } sürümüne güncellendi
+sidebar-just-updated = Mirador { $version } sürümüne güncellendi
 sidebar-read-changelog = Değişiklik günlüğünü okuyun
 sidebar-open-release-notes = Sürüm notlarını açın
 sidebar-dismiss = Kapat

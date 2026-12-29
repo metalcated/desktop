@@ -1,6 +1,6 @@
 {
-  "nimbra": {
-    "command": "${CLAUDE_PLUGIN_ROOT}/bin/nimbra-mcp",
+  "mirador": {
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/mirador-mcp",
     "args": []
   }
 }

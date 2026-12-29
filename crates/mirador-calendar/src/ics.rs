@@ -1,6 +1,6 @@
 //! iCalendar text (RFC 5545) as a tree of components and properties, and back.
 //!
-//! Everything in a file is kept, known or not: a calendar app that wrote a property Nimbra
+//! Everything in a file is kept, known or not: a calendar app that wrote a property Mirador
 //! has no use for finds it there again after an event was changed here. Parameters are kept
 //! as they were written, quotes and all.
 

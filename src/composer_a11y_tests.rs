@@ -15,9 +15,9 @@ fn compose(cx: &mut gpui::VisualTestContext) -> A11yTree {
 #[test]
 fn a_new_message_is_a_dialog_with_its_fields_and_buttons_named() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let tree = compose(cx);
-    assert!(nimbra.read_with(cx, |n, _| n.compose.is_some()));
+    assert!(mirador.read_with(cx, |n, _| n.compose.is_some()));
 
     let dialog = tree.expect("Dialog", &t!("compose-new-message"));
     let inside = tree.descendants(&dialog);
@@ -63,7 +63,7 @@ fn a_new_message_is_a_dialog_with_its_fields_and_buttons_named() {
 #[test]
 fn the_composer_is_named_by_its_subject_and_its_recipients_can_be_taken_off() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, cx) = launched_accessible(&mut app);
+    let (_one, _mirador, cx) = launched_accessible(&mut app);
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
     redraw(cx);
     let tree = A11yTree::of(cx);
@@ -102,9 +102,9 @@ fn the_composer_is_named_by_its_subject_and_its_recipients_can_be_taken_off() {
 #[test]
 fn cc_and_bcc_open_as_named_fields() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     compose(cx);
-    nimbra.update(cx, |n, cx| n.open_cc(cx));
+    mirador.update(cx, |n, cx| n.open_cc(cx));
     redraw(cx);
     let tree = A11yTree::of(cx);
     tree.expect("Group", &t!("compose-cc"));
@@ -118,7 +118,7 @@ fn cc_and_bcc_open_as_named_fields() {
 #[test]
 fn closing_what_was_written_asks_in_an_alert_dialog() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, cx) = launched_accessible(&mut app);
+    let (_one, _mirador, cx) = launched_accessible(&mut app);
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
     cx.simulate_keystrokes("escape");
     redraw(cx);
@@ -143,12 +143,12 @@ fn closing_what_was_written_asks_in_an_alert_dialog() {
 #[test]
 fn the_formatting_toolbar_names_its_buttons_and_says_which_are_on() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     compose(cx);
     // The formatted editor (a web view) is not made in tests, and a composer without one
     // goes back to plain lines as it is drawn, unless the editor is covered: "Save this
     // draft?" over it keeps it formatted, its toolbar drawn with bold on at the cursor.
-    nimbra.update(cx, |n, _| {
+    mirador.update(cx, |n, _| {
         n.compose_ask = true;
         if let Some(composer) = &mut n.compose {
             composer.rich = true;
@@ -157,7 +157,7 @@ fn the_formatting_toolbar_names_its_buttons_and_says_which_are_on() {
     });
     redraw(cx);
     let tree = A11yTree::of(cx);
-    assert!(nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.rich)));
+    assert!(mirador.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.rich)));
     let toolbar = tree.expect("Toolbar", &t!("compose-toolbar-a11y"));
     let buttons = tree.descendants(&toolbar);
     let find = |label: &str| {
@@ -181,7 +181,7 @@ fn the_formatting_toolbar_names_its_buttons_and_says_which_are_on() {
 #[test]
 fn a_screen_reader_takes_a_recipient_off_with_its_remove_button() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
     redraw(cx);
     let tree = A11yTree::of(cx);
@@ -194,7 +194,7 @@ fn a_screen_reader_takes_a_recipient_off_with_its_remove_button() {
     );
     press(cx, &remove);
     redraw(cx);
-    assert!(nimbra.read_with(cx, |n, _| {
+    assert!(mirador.read_with(cx, |n, _| {
         n.compose.as_ref().is_some_and(|c| c.chips[0].is_empty())
     }));
     let tree = A11yTree::of(cx);
@@ -205,13 +205,13 @@ fn a_screen_reader_takes_a_recipient_off_with_its_remove_button() {
 #[test]
 fn send_pressed_with_nothing_written_says_why_at_once() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let tree = compose(cx);
     let send = tree.expect("Button", &t!("compose-send"));
     assert!(!send.disabled());
     press(cx, &send);
     redraw(cx);
-    let error = nimbra
+    let error = mirador
         .read_with(cx, |n, _| n.compose.as_ref().and_then(|c| c.error.clone()))
         .expect("Send said why it can't send");
     let alert = A11yTree::of(cx).expect("Alert", &error);
@@ -221,13 +221,13 @@ fn send_pressed_with_nothing_written_says_why_at_once() {
 #[test]
 fn the_highlighted_suggestion_is_said_in_the_composer() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     compose(cx);
     let person = |name: &str, address: &str| crate::mail::Person {
         name: name.into(),
         address: address.into(),
     };
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         if let Some(composer) = &mut n.compose {
             composer.suggest = Some(Suggest {
                 field: Field::To,
@@ -256,7 +256,7 @@ fn the_highlighted_suggestion_is_said_in_the_composer() {
     assert_eq!(to.expanded(), Some(true));
 
     // The next one, an address alone.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         if let Some(s) = n.compose.as_mut().and_then(|c| c.suggest.as_mut()) {
             s.selected = 1;
         }
@@ -272,7 +272,7 @@ fn the_highlighted_suggestion_is_said_in_the_composer() {
     A11yTree::of(cx).expect("Status", &said);
 
     // The suggestions gone, To is a plain text field again.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         if let Some(composer) = &mut n.compose {
             composer.suggest = None;
         }

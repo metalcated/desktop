@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves Nimbra to another WPE WebKit, or makes a new build of the same one, in three steps:
+# Moves Mirador to another WPE WebKit, or makes a new build of the same one, in three steps:
 #
 #   scripts/wpe-bump.sh source <version>   linux/wpe.lock: the version, its tarball's SHA-256
 #                                          (checked by WebKit's signature first), and the build
@@ -21,7 +21,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 LOCK=linux/wpe.lock
-REPO="${NIMBRA_WPE_REPO:-nimbra-mail/desktop}"
+REPO="${MIRADOR_WPE_REPO:-nimbra-mail/desktop}"
 lock() { sed -n "s/^$1=//p" "$LOCK"; }
 # set_lock <key> <value>: the line `<key>=…` in the lock, in place.
 set_lock() { sed -i "s|^$1=.*|$1=$2|" "$LOCK"; }

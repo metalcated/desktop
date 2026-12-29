@@ -1,5 +1,5 @@
 //! Omarchy's notifications look for a verification code in any app's text and give it a Copy
-//! code button of their own. Nimbra leaves its own out where that one will be there, so there
+//! code button of their own. Mirador leaves its own out where that one will be there, so there
 //! is one, not two.
 
 use std::path::Path;

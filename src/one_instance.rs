@@ -1,17 +1,17 @@
-//! One Nimbra at a time for each user. Two copies would open the same encrypted stores and
+//! One Mirador at a time for each user. Two copies would open the same encrypted stores and
 //! settings at once. A Mac never starts a second copy of an app (Launch Services brings
 //! the running one forward). On Windows a second launch (the Start menu, a shortcut, a
 //! `mailto:` link) would, so it brings the running one's window forward and ends, handing
 //! it the link it was started with (a click on a notification, an email link) if it was.
 //! Linux does the same over a socket.
 
-/// Whether this is the only Nimbra running for this user. When it is not, the running one
+/// Whether this is the only Mirador running for this user. When it is not, the running one
 /// has been brought forward and this one should end without opening anything.
 pub fn claim() -> bool {
     platform::claim()
 }
 
-/// The longest link taken from a launch or a second Nimbra.
+/// The longest link taken from a launch or a second Mirador.
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 pub const LINK_MOST: usize = 8 * 1024;
 
@@ -19,8 +19,8 @@ pub const LINK_MOST: usize = 8 * 1024;
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 const MOST_LINKS: usize = 16;
 
-/// The links among a launch's arguments (or a second Nimbra's message): `mailto:` ones,
-/// links to an email (`nimbra://message/…`, `nimbra_core::links`), which only ever open it,
+/// The links among a launch's arguments (or a second Mirador's message): `mailto:` ones,
+/// links to an email (`mirador://message/…`, `mirador_core::links`), which only ever open it,
 /// and `.eml` files (a full path or a `file:` link, `eml_files`), which open in a window of
 /// their own. Nothing else is ever acted on.
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
@@ -28,14 +28,14 @@ pub fn links_in(args: impl Iterator<Item = String>) -> Vec<String> {
     args.filter(|arg| {
         arg.len() <= LINK_MOST
             && (crate::mailto::is_mailto(arg)
-                || nimbra_core::links::parse(arg).is_some()
+                || mirador_core::links::parse(arg).is_some()
                 || crate::eml_files::is_eml_arg(arg))
     })
     .take(MOST_LINKS)
     .collect()
 }
 
-/// Whether a launch asks only for Nimbra to run (`nimbra-mcp`'s, or the one at sign-in):
+/// Whether a launch asks only for Mirador to run (`mirador-mcp`'s, or the one at sign-in):
 /// one that already does is left as it is, not brought forward.
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 fn only_to_run(mut args: impl Iterator<Item = String>, links: &[String]) -> bool {
@@ -51,8 +51,8 @@ mod platform {
     use crate::integration::{Event, post};
 
     pub fn claim() -> bool {
-        // Started for an email link (Windows' mail app is Nimbra: `mail_app_windows`), or
-        // to open an `.eml` file (Open with). A `nimbra:` one, a notification's or a link to
+        // Started for an email link (Windows' mail app is Mirador: `mail_app_windows`), or
+        // to open an `.eml` file (Open with). A `mirador:` one, a notification's or a link to
         // an email, is the notifications' own to take (`notify::launch_link`), so it is
         // never taken twice.
         let links = super::links_in(std::env::args().skip(1));
@@ -62,7 +62,7 @@ mod platform {
             .find(|link| crate::mailto::is_mailto(link) || crate::eml_files::is_eml_arg(link));
         // Named in this sign-in session only (`Local\`): another user on the PC runs their own.
         // SAFETY: plain Win32 calls with constant strings.
-        let mutex = unsafe { CreateMutexW(None, true, w!("Local\\Nimbra.OneInstance")) };
+        let mutex = unsafe { CreateMutexW(None, true, w!("Local\\Mirador.OneInstance")) };
         // The handle is never closed: the mutex is held until the process ends, when Windows
         // lets it go.
         if mutex.is_err() || unsafe { GetLastError() } != ERROR_ALREADY_EXISTS {
@@ -76,7 +76,7 @@ mod platform {
         if only_to_run {
             return false;
         }
-        // To the running one's link window (`notify::forward`), which takes a `nimbra:` link
+        // To the running one's link window (`notify::forward`), which takes a `mirador:` link
         // from a notification, a `mailto:` one or an `.eml` file's path.
         let link = crate::notify::launch_link().or(mailto);
         let handed = link
@@ -93,7 +93,7 @@ mod platform {
     }
 }
 
-/// Linux: the running Nimbra listens on a Unix socket in the user's runtime folder (only
+/// Linux: the running Mirador listens on a Unix socket in the user's runtime folder (only
 /// they can reach it); a second one hands it the `mailto:` links it was started with (from
 /// the desktop's mail handler), which also brings its window forward, and ends. It hands
 /// over its activation token too (`TOKEN`), which lets the window come forward on Wayland
@@ -109,13 +109,13 @@ mod platform {
 
     use super::{links_in, only_to_run};
 
-    /// At most this much is read from a second Nimbra: a few links.
+    /// At most this much is read from a second Mirador: a few links.
     const MOST: u64 = 64 * 1024;
     /// A launch says what it has at once: one that stalls is left after this long, so the
     /// launches after it still get through.
     const SAYING: std::time::Duration = std::time::Duration::from_secs(2);
     /// A line that hands over the second launch's activation token (`activation`). Not a
-    /// link, so a Nimbra from before it took tokens passes over it.
+    /// link, so a Mirador from before it took tokens passes over it.
     const TOKEN: &str = "activation-token ";
 
     pub fn claim() -> bool {
@@ -131,7 +131,7 @@ mod platform {
         if hand_over(&socket, &links, crate::activation::from_launch()) {
             return false;
         }
-        // None listening there: what is left is from a Nimbra that has ended.
+        // None listening there: what is left is from a Mirador that has ended.
         let _ = std::fs::remove_file(&socket);
         match UnixListener::bind(&socket) {
             Ok(listener) => listen(listener),
@@ -147,13 +147,13 @@ mod platform {
         true
     }
 
-    /// Whether a Nimbra listens at `socket`. It is told nothing, so it stays where it is.
+    /// Whether a Mirador listens at `socket`. It is told nothing, so it stays where it is.
     pub(super) fn runs(socket: &std::path::Path) -> bool {
         UnixStream::connect(socket).is_ok()
     }
 
     /// Sends `links` (none: only to come forward), and the activation `token` to come
-    /// forward with, to the Nimbra listening at `socket`. Whether one was.
+    /// forward with, to the Mirador listening at `socket`. Whether one was.
     fn hand_over(socket: &std::path::Path, links: &[String], token: Option<String>) -> bool {
         let Ok(mut stream) = UnixStream::connect(socket) else {
             return false;
@@ -180,7 +180,7 @@ mod platform {
 
     fn listen(listener: UnixListener) {
         std::thread::Builder::new()
-            .name("nimbra-one-instance".into())
+            .name("mirador-one-instance".into())
             .spawn(move || {
                 for stream in listener.incoming().flatten() {
                     if stream.set_read_timeout(Some(SAYING)).is_err() {
@@ -249,7 +249,7 @@ mod tests {
     }
 
     #[test]
-    fn a_launch_in_the_background_leaves_a_running_nimbra_where_it_is() {
+    fn a_launch_in_the_background_leaves_a_running_mirador_where_it_is() {
         let asks = |args: &[&str]| {
             let args = || args.iter().map(|arg| arg.to_string());
             only_to_run(args(), &links_in(args()))
@@ -262,9 +262,9 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn looking_whether_nimbra_runs_tells_it_nothing() {
+    fn looking_whether_mirador_runs_tells_it_nothing() {
         use std::io::Read;
-        let path = std::env::temp_dir().join(format!("nimbra-runs-{}.sock", std::process::id()));
+        let path = std::env::temp_dir().join(format!("mirador-runs-{}.sock", std::process::id()));
         let _ = std::fs::remove_file(&path);
         assert!(!super::platform::runs(&path));
         let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
@@ -284,18 +284,18 @@ mod tests {
 
     #[test]
     fn a_link_to_an_email_is_taken_too() {
-        let link = "nimbra://message/%3Ca1%40x.test%3E".to_string();
+        let link = "mirador://message/%3Ca1%40x.test%3E".to_string();
         assert_eq!(
-            links_in([link.clone(), "nimbra:message/a2@x.test".into()].into_iter()),
-            vec![link, "nimbra:message/a2@x.test".to_string()]
+            links_in([link.clone(), "mirador:message/a2@x.test".into()].into_iter()),
+            vec![link, "mirador:message/a2@x.test".to_string()]
         );
         // Not a link to an email: a notification's (the notifications' own check takes
         // those), one that is not a Message-ID, another kind, or one too long.
-        let long = format!("nimbra://message/{}", "a".repeat(LINK_MOST));
+        let long = format!("mirador://message/{}", "a".repeat(LINK_MOST));
         let args = [
-            "nimbra:notification?id=1",
-            "nimbra://message/a%20b",
-            "nimbra://thread/1",
+            "mirador:notification?id=1",
+            "mirador://message/a%20b",
+            "mirador://thread/1",
             &long,
         ]
         .map(String::from);
@@ -304,8 +304,8 @@ mod tests {
 
     #[test]
     fn what_could_pass_for_a_mail_link_is_not_taken() {
-        // Windows starts Nimbra with `"%1"`: never a flag, a scheme that only starts like
-        // `mailto:`, a link with it further in, a notification's `nimbra:` link (the
+        // Windows starts Mirador with `"%1"`: never a flag, a scheme that only starts like
+        // `mailto:`, a link with it further in, a notification's `mirador:` link (the
         // notifications' own check takes those), or one too long.
         let too_long = format!("mailto:{}@b.c", "a".repeat(LINK_MOST));
         let args = [
@@ -313,7 +313,7 @@ mod tests {
             "mailto",
             "mailtox:a@b.c",
             " mailto:a@b.c",
-            "nimbra:notification?id=1",
+            "mirador:notification?id=1",
             "https://example.com/?mailto:a@b.c",
             &too_long,
         ]

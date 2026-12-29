@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-Everything in Nimbra has a key. In the app, `?` shows them all on one sheet, and a key hint appears next to a button
+Everything in Mirador has a key. In the app, `?` shows them all on one sheet, and a key hint appears next to a button
 only while that key would do something.
 
 These are the keys out of the box, in the sheet's groups. Any of them can be changed in **Settings › Shortcuts**: click
@@ -115,9 +115,9 @@ Send later, writing help) answer to `↑` `↓`, `↵` or `Space`, and `esc`.
 | `esc` | Back to the list |
 | `⌃⇥` / `⌃⇧⇥` | Next Space / Space before |
 | `⌘,` | Settings |
-| `⌘W` | Close the window; Nimbra keeps running and checking mail (`⌘Q` quits) |
+| `⌘W` | Close the window; Mirador keeps running and checking mail (`⌘Q` quits) |
 | `⌘M` | Minimise |
-| `⌘H` | Hide Nimbra |
+| `⌘H` | Hide Mirador |
 | `?` | Every shortcut on one sheet (`←` `→` or `1` to `5` switch its tabs, `esc` or `?` closes it) |
 
 ### Search in Settings

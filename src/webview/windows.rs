@@ -76,9 +76,9 @@ fn dark_surface() -> wry::RGBA {
 /// The corner radius of a hole (points), as the Mac's.
 const HOLE_RADIUS: f32 = 18.;
 
-/// The app's own scheme, which wry serves on Windows at `https://nimbrapage.localhost/`
+/// The app's own scheme, which wry serves on Windows at `https://miradorpage.localhost/`
 /// (`PAGE_HOST`, with `with_https_scheme`).
-const PAGE_SCHEME: &str = "nimbrapage";
+const PAGE_SCHEME: &str = "miradorpage";
 
 /// The most `NavigateToString` takes: 2 MB, which WebView2's documentation does not say
 /// is counted in bytes of UTF-8 or of UTF-16, so the larger (UTF-16) is counted.
@@ -123,7 +123,7 @@ fn too_large() -> String {
     )
 }
 
-/// Nimbra's script in every page, before the mail: up and down scrolling goes to the app
+/// Mirador's script in every page, before the mail: up and down scrolling goes to the app
 /// (the email is as tall as its page, so it has nothing to scroll), sideways scrolling stays
 /// with the email. Only says how far; the app checks what it is told (`wheel`). And a press
 /// of the main button (`PRESS`), which the view tells of only when it takes the keyboard.
@@ -292,7 +292,7 @@ impl HtmlView {
         // Neither of wry's navigation handlers, as they are not told whether it was a
         // click: `click::watch` has its own. (wry still refuses every pop-up.) Nothing a
         // mail points at is downloaded, and the view does not take the keyboard when made.
-        // JavaScript stays on: WebView2 would run none of Nimbra's own listeners (the
+        // JavaScript stays on: WebView2 would run none of Mirador's own listeners (the
         // scroll hand-off, `dark_mail.js`) without it. The page's policy (`script-src
         // 'none'`) stops every script of the mail's.
         let builder = WebViewBuilder::new()

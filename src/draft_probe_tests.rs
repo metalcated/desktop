@@ -3,8 +3,8 @@
 
 use super::app_tests::{fake_provider, signed_in, wait};
 use super::*;
-use nimbra_core::mail::Provider as _;
-use nimbra_core::testing::Fake;
+use mirador_core::mail::Provider as _;
+use mirador_core::testing::Fake;
 
 /// (to, subject, text) of each draft on the server.
 fn drafts(fake: &Fake) -> Vec<(String, String, String)> {
@@ -37,11 +37,11 @@ fn a_draft(body: &str) -> Arc<Fake> {
 }
 
 /// Edit draft on its row in Drafts.
-fn edit_in_drafts(nimbra: &Entity<Nimbra>, thread: &str, cx: &mut gpui::VisualTestContext) {
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+fn edit_in_drafts(mirador: &Entity<Mirador>, thread: &str, cx: &mut gpui::VisualTestContext) {
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
     let thread = thread.to_string();
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let row = n.row_of(&thread, &n.account_id.clone()).expect("in Drafts");
         n.on_desk(None, cx, |n, cx| n.open_draft(row, false, cx));
     });
@@ -49,13 +49,13 @@ fn edit_in_drafts(nimbra: &Entity<Nimbra>, thread: &str, cx: &mut gpui::VisualTe
 }
 
 /// The open composer's message as it would be saved.
-fn written(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<mail::Outgoing> {
-    nimbra.read_with(cx, |n, cx| n.compose.as_ref().map(|c| c.outgoing(cx)))
+fn written(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> Option<mail::Outgoing> {
+    mirador.read_with(cx, |n, cx| n.compose.as_ref().map(|c| c.outgoing(cx)))
 }
 
 /// Puts `text` as the last line of the open composer, as typing does, without running
 /// anything it starts.
-fn type_at_end(n: &mut Nimbra, text: &str, cx: &mut Context<Nimbra>) {
+fn type_at_end(n: &mut Mirador, text: &str, cx: &mut Context<Mirador>) {
     let Some(composer) = &mut n.compose else {
         panic!("a composer");
     };
@@ -131,7 +131,7 @@ fn imap_signed_in(
     fake: Arc<Fake>,
 ) -> (
     super::app_tests::OneApp,
-    Entity<Nimbra>,
+    Entity<Mirador>,
     &mut gpui::VisualTestContext,
 ) {
     let email = fake.email.clone();
@@ -139,34 +139,34 @@ fn imap_signed_in(
 }
 
 /// The open row's text, as the reader shows it now (`held_open`, while it is read again).
-fn shown_text(n: &Nimbra) -> String {
+fn shown_text(n: &Mirador) -> String {
     let mail = n.open_mail().expect("a row open");
     let text: Vec<String> = mail.body.iter().map(|b| b.text.to_string()).collect();
     text.join("\n")
 }
 
 /// The key the reader's email for the open row shows under (`mail_views::message_key`).
-fn shown_key(n: &Nimbra) -> String {
+fn shown_key(n: &Mirador) -> String {
     let mail = n.open_mail().expect("a row open");
     crate::mail_views::message_key(&n.original_thread(&mail), &mail, 0)
 }
 
 /// Closes the open composer on dt1, opened from its row in Drafts on an IMAP server, with
 /// ", or one" added: its save is on its way.
-fn close_from_drafts_on_imap(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> usize {
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+fn close_from_drafts_on_imap(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> usize {
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let account = n.account_id.clone();
         assert!(n.open_listed(&account, "dt1", cx), "dt1 is listed");
     });
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let row = n.selected;
         n.on_desk(None, cx, |n, cx| n.open_draft(row, false, cx));
     });
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         type_at_end(n, ", or one", cx);
         n.close_compose(cx);
         assert!(n.compose.is_none(), "closed");
@@ -181,11 +181,11 @@ fn a_long_draft_opened_from_drafts_keeps_every_line_when_saved_again() {
     let body = body.join("\n");
     let fake = a_draft(&body);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, "dt1", cx);
-    let out = written(&nimbra, cx).expect("open");
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&mirador, "dt1", cx);
+    let out = written(&mirador, cx).expect("open");
     assert_eq!(out.body.lines().count(), 500, "as it was saved");
-    nimbra.update(cx, |n, cx| type_at_end(n, " and more", cx));
+    mirador.update(cx, |n, cx| type_at_end(n, " and more", cx));
     wait(cx, Duration::from_secs(5));
     let saved = drafts(&fake);
     assert_eq!(saved.len(), 1);
@@ -197,9 +197,9 @@ fn a_long_draft_opened_from_drafts_keeps_every_line_when_saved_again() {
 fn a_draft_emptied_and_closed_does_not_keep_what_it_had() {
     let fake = a_draft("See you at noon");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, "dt1", cx);
-    nimbra.update(cx, |n, cx| {
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&mirador, "dt1", cx);
+    mirador.update(cx, |n, cx| {
         let composer = n.compose.as_mut().expect("open");
         composer.chips = Default::default();
         for input in [composer.to.clone(), composer.subject.clone()]
@@ -211,7 +211,7 @@ fn a_draft_emptied_and_closed_does_not_keep_what_it_had() {
         n.composer_changed(cx);
     });
     wait(cx, Duration::from_secs(5));
-    nimbra.update(cx, |n, cx| n.close_compose(cx));
+    mirador.update(cx, |n, cx| n.close_compose(cx));
     wait(cx, Duration::from_secs(30));
     // Discarded once the time to undo is over: not kept with what was erased, nor empty.
     assert!(drafts(&fake).is_empty(), "{:?}", drafts(&fake));
@@ -221,9 +221,9 @@ fn a_draft_emptied_and_closed_does_not_keep_what_it_had() {
 fn a_draft_emptied_in_the_editor_and_closed_is_discarded() {
     let fake = a_draft("See you at noon");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, "dt1", cx);
-    nimbra.update(cx, |n, cx| {
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&mirador, "dt1", cx);
+    mirador.update(cx, |n, cx| {
         let composer = n.compose.as_mut().expect("open");
         // Erased in the editor (which tests do not have, so said here, and closed before it
         // is drawn), where the signature stays apart; the plain lines beside it keep the text
@@ -248,8 +248,8 @@ fn a_draft_emptied_in_the_editor_and_closed_is_discarded() {
 fn a_draft_erased_while_it_is_first_being_saved_is_not_kept() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| {
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    mirador.update(cx, |n, cx| {
         n.open_compose(ComposeKind::New, cx);
         type_at_end(n, "See you at noon", cx);
         // Its first save starts, and it is erased and closed before the answer.
@@ -269,9 +269,9 @@ fn a_draft_erased_while_it_is_first_being_saved_is_not_kept() {
 fn a_draft_deleted_in_drafts_just_after_a_save_moved_it_is_deleted() {
     let fake = a_draft("See you at noon");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    edit_in_drafts(&nimbra, "dt1", cx);
-    nimbra.update(cx, |n, cx| type_at_end(n, ", or one", cx));
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&mirador, "dt1", cx);
+    mirador.update(cx, |n, cx| type_at_end(n, ", or one", cx));
     wait(cx, Duration::from_secs(5));
     let thread = fake.draft_threads.lock().unwrap().get("d1").cloned();
     let thread = thread.expect("saved");
@@ -279,12 +279,12 @@ fn a_draft_deleted_in_drafts_just_after_a_save_moved_it_is_deleted() {
         thread, "dt1",
         "a draft that is no reply is in a new thread at each save"
     );
-    nimbra.update(cx, |n, cx| n.close_compose(cx));
+    mirador.update(cx, |n, cx| n.close_compose(cx));
     cx.run_until_parked();
     // As Gmail does for a moment after a save: not found by its new thread yet, only by
     // its id.
     fake.draft_threads.lock().unwrap().clear();
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let row = n
             .row_of(&thread, &n.account_id.clone())
             .expect("listed by its thread");
@@ -298,22 +298,22 @@ fn a_draft_deleted_in_drafts_just_after_a_save_moved_it_is_deleted() {
 fn an_imap_draft_closed_from_drafts_shows_its_edits_in_the_reader_before_its_save_is_answered() {
     let fake = a_draft("See you at noon");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = imap_signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    let (_one, mirador, cx) = imap_signed_in(&mut app, fake.clone());
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
     // Open in the reader, then Edit draft on it.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let account = n.account_id.clone();
         assert!(n.open_listed(&account, "dt1", cx), "dt1 is listed");
     });
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let row = n.selected;
         n.on_desk(None, cx, |n, cx| n.open_draft(row, false, cx));
     });
     cx.run_until_parked();
-    assert!(written(&nimbra, cx).is_some(), "open");
-    nimbra.update(cx, |n, cx| {
+    assert!(written(&mirador, cx).is_some(), "open");
+    mirador.update(cx, |n, cx| {
         type_at_end(n, ", or one", cx);
         n.close_compose(cx);
         // Its save is on its way (on a slow server, for seconds): the reader has the
@@ -326,7 +326,7 @@ fn an_imap_draft_closed_from_drafts_shows_its_edits_in_the_reader_before_its_sav
     });
     wait(cx, Duration::from_secs(5));
     // Saved: the server's copy took its place.
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         let mail = &n.mails[n.selected];
         assert!(mail.loaded && !super::composer::stands_in(&mail.header));
         assert!(shown_text(n).starts_with("Body of"), "{}", shown_text(n));
@@ -338,20 +338,20 @@ fn an_imap_draft_closed_from_drafts_shows_its_edits_in_the_reader_before_its_sav
 fn an_imap_draft_s_server_copy_takes_over_the_view_its_edits_showed_in() {
     let fake = a_draft("See you at noon");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = imap_signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    let (_one, mirador, cx) = imap_signed_in(&mut app, fake.clone());
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let account = n.account_id.clone();
         assert!(n.open_listed(&account, "dt1", cx), "dt1 is listed");
     });
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let row = n.selected;
         n.on_desk(None, cx, |n, cx| n.open_draft(row, false, cx));
     });
     cx.run_until_parked();
-    let stood = nimbra.update(cx, |n, cx| {
+    let stood = mirador.update(cx, |n, cx| {
         type_at_end(n, ", or one", cx);
         n.close_compose(cx);
         let stood = n.standing_in_key().expect("its edits stand in");
@@ -360,7 +360,7 @@ fn an_imap_draft_s_server_copy_takes_over_the_view_its_edits_showed_in() {
         stood
     });
     wait(cx, Duration::from_secs(5));
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         let mail = &n.mails[n.selected];
         assert!(mail.loaded && !super::composer::stands_in(&mail.header));
         // Its view went, in order, from the key its edits showed under (the old thread) to
@@ -384,17 +384,17 @@ fn an_imap_draft_s_server_copy_takes_over_the_view_its_edits_showed_in() {
 fn an_imap_draft_opened_again_while_its_save_is_on_its_way_comes_back_with_its_edits() {
     let fake = a_draft("See you at noon");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = imap_signed_in(&mut app, fake.clone());
-    let row = close_from_drafts_on_imap(&nimbra, cx);
+    let (_one, mirador, cx) = imap_signed_in(&mut app, fake.clone());
+    let row = close_from_drafts_on_imap(&mirador, cx);
     // Edit draft in the reader, before the save is answered: the composer is back at once.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.on_desk(None, cx, |n, cx| n.open_draft(row, false, cx))
     });
-    let out = written(&nimbra, cx).expect("back on screen");
+    let out = written(&mirador, cx).expect("back on screen");
     assert_eq!(out.body, "See you at noon, or one");
     wait(cx, Duration::from_secs(5));
     // Its save answered to it: the draft it saves over from now on, and one draft in all.
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         let composer = n.compose.as_ref().expect("still open");
         assert!(!composer.saving);
         let saved = composer.draft_id.clone().expect("saved");
@@ -404,7 +404,7 @@ fn an_imap_draft_opened_again_while_its_save_is_on_its_way_comes_back_with_its_e
     assert_eq!(saved.len(), 1, "{saved:?}");
     assert_eq!(saved[0].2, "See you at noon, or one");
     // Written on and closed again: saved over it, once.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         type_at_end(n, " at the latest", cx);
         n.close_compose(cx);
     });
@@ -418,15 +418,15 @@ fn an_imap_draft_opened_again_while_its_save_is_on_its_way_comes_back_with_its_e
 fn an_imap_draft_double_clicked_while_its_save_is_on_its_way_comes_back_in_a_window() {
     let fake = a_draft("See you at noon");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = imap_signed_in(&mut app, fake.clone());
-    let row = close_from_drafts_on_imap(&nimbra, cx);
-    nimbra.update(cx, |n, cx| {
+    let (_one, mirador, cx) = imap_signed_in(&mut app, fake.clone());
+    let row = close_from_drafts_on_imap(&mirador, cx);
+    mirador.update(cx, |n, cx| {
         n.on_desk(None, cx, |n, cx| {
             n.click_row(row, gpui::Modifiers::default(), 2, cx)
         })
     });
     cx.run_until_parked();
-    let back = nimbra.read_with(cx, |n, cx| {
+    let back = mirador.read_with(cx, |n, cx| {
         n.composers()
             .map(|c| c.outgoing(cx).body)
             .collect::<Vec<_>>()

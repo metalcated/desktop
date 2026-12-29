@@ -1,4 +1,4 @@
-//! What the Linux desktop does for Nimbra outside its windows, over D-Bus and XDG files: the
+//! What the Linux desktop does for Mirador outside its windows, over D-Bus and XDG files: the
 //! unread count on the launcher icon, opening at login, the default mail app, notifications,
 //! waking from sleep, the network coming back, and the display options (animations,
 //! contrast). Each works on any desktop that follows the freedesktop.org specifications
@@ -20,20 +20,20 @@ use zbus::{Connection, MessageStream, OwnedVariant, Variant};
 use crate::integration::{DisplayOptions, Event, MailApp, post};
 
 /// The app's id: its desktop file's name, its icon's and its D-Bus name's.
-pub const APP_ID: &str = "com.riangle.nimbra";
+pub const APP_ID: &str = "dev.metalcated.mirador";
 
 /// Its desktop file, as the desktop knows it.
-const DESKTOP_FILE: &str = "com.riangle.nimbra.desktop";
+const DESKTOP_FILE: &str = "dev.metalcated.mirador.desktop";
 
 /// Starts listening: sleep, the network, the display options and the answers to
 /// notifications. Once, when the app starts.
 pub fn install() {
     std::thread::Builder::new()
-        .name("nimbra-system-bus".into())
+        .name("mirador-system-bus".into())
         .spawn(watch_system)
         .ok();
     std::thread::Builder::new()
-        .name("nimbra-settings".into())
+        .name("mirador-settings".into())
         .spawn(watch_settings)
         .ok();
     gpui_platform_linux::on_background_blur_changed(|| post(Event::DisplayOptions));
@@ -70,7 +70,7 @@ fn send(job: impl FnOnce(&Connection) + Send + 'static) {
     let jobs = JOBS.get_or_init(|| {
         let (sender, jobs) = mpsc::channel::<Job>();
         std::thread::Builder::new()
-            .name("nimbra-session-bus".into())
+            .name("mirador-session-bus".into())
             .spawn(move || {
                 for job in jobs {
                     if let Some(bus) = session() {
@@ -99,7 +99,7 @@ pub fn set_badge(count: u32) {
         let app = format!("application://{DESKTOP_FILE}");
         zbus::block_on(bus.emit_signal(
             None::<zbus::names::BusName<'_>>,
-            "/com/riangle/nimbra",
+            "/dev/metalcated/mirador",
             "com.canonical.Unity.LauncherEntry",
             "Update",
             &(app, properties),
@@ -111,7 +111,7 @@ pub fn set_badge(count: u32) {
 
 // ---- Opening at login ----
 
-/// The autostart entry Nimbra writes, per the XDG Autostart specification.
+/// The autostart entry Mirador writes, per the XDG Autostart specification.
 fn autostart_file() -> Option<PathBuf> {
     let config = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
@@ -145,7 +145,7 @@ pub fn set_open_at_login(on: bool) -> Result<(), String> {
 }
 
 /// Points an existing autostart entry at the program running now, so one written by an
-/// older Nimbra (an AppImage's mount folder, gone after a reboot) or by a copy since moved
+/// older Mirador (an AppImage's mount folder, gone after a reboot) or by a copy since moved
 /// (an AppImage first run from Downloads) opens this one at the next login.
 /// Not from a development build, which would point it at the build folder.
 fn refresh_open_at_login() {
@@ -183,10 +183,10 @@ fn with_exec(entry: &str, exec: &str) -> Option<String> {
     changed.then(|| lines.join("\n") + "\n")
 }
 
-/// The desktop entry that opens Nimbra at login.
+/// The desktop entry that opens Mirador at login.
 fn autostart_entry(exe: &str) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Nimbra\n{}\nIcon={APP_ID}\n\
+        "[Desktop Entry]\nType=Application\nName=Mirador\n{}\nIcon={APP_ID}\n\
          X-GNOME-Autostart-enabled=true\nNoDisplay=true\n",
         autostart_exec(exe)
     )
@@ -216,13 +216,13 @@ fn autostart_exec(exe: &str) -> String {
 
 // ---- The default mail app ----
 
-/// Whether Nimbra is installed where the desktop finds it (its desktop file), which is what
+/// Whether Mirador is installed where the desktop finds it (its desktop file), which is what
 /// it registers as the mail app.
 pub fn installed() -> bool {
     ours().is_some()
 }
 
-/// Nimbra as the desktop lists its apps (by its desktop file).
+/// Mirador as the desktop lists its apps (by its desktop file).
 fn ours() -> Option<gio::AppInfo> {
     use gio::prelude::AppInfoExt;
     gio::AppInfo::all()
@@ -246,7 +246,7 @@ pub fn default_mail_app() -> Option<MailApp> {
     })
 }
 
-/// Makes Nimbra the app for `mailto:` links.
+/// Makes Mirador the app for `mailto:` links.
 pub fn make_default_mail_app() -> futures::channel::oneshot::Receiver<Result<(), String>> {
     let (done, answer) = futures::channel::oneshot::channel();
     std::thread::spawn(move || {
@@ -359,7 +359,7 @@ pub fn display_options() -> DisplayOptions {
 }
 
 /// The text scale the interface takes from GNOME's factor (`percent`): all of it on
-/// Wayland, none on X11. On X11 (and XWayland, `NIMBRA_X11`) GNOME already folds the
+/// Wayland, none on X11. On X11 (and XWayland, `MIRADOR_X11`) GNOME already folds the
 /// factor into `Xft.dpi`, which GPUI's X11 scale comes from, so Large Text is in the scale
 /// already and applying it again would draw text at 156%.
 fn followed_text_scale(percent: u16, wayland: bool) -> u16 {
@@ -489,7 +489,7 @@ pub mod notifications {
     const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
     const PATH: &str = "/org/freedesktop/Notifications";
 
-    /// The server's id for each of Nimbra's notifications shown (`notify`'s ids), and back.
+    /// The server's id for each of Mirador's notifications shown (`notify`'s ids), and back.
     #[derive(Default)]
     struct Shown {
         by_note: HashMap<String, u32>,
@@ -504,7 +504,7 @@ pub mod notifications {
     /// Follows the answers to notifications: a click or an action, and their closing.
     pub fn listen() {
         std::thread::Builder::new()
-            .name("nimbra-notifications".into())
+            .name("mirador-notifications".into())
             .spawn(|| {
                 let Some(bus) = session() else {
                     return;
@@ -562,7 +562,7 @@ pub mod notifications {
         }
     }
 
-    /// An action on one of Nimbra's notifications, as the app's event.
+    /// An action on one of Mirador's notifications, as the app's event.
     fn answered(server: u32, action: &str) {
         let note = {
             let shown = shown().lock().unwrap_or_else(PoisonError::into_inner);
@@ -583,7 +583,7 @@ pub mod notifications {
         post(event);
     }
 
-    /// Whether the server's notification `server` is one of Nimbra's.
+    /// Whether the server's notification `server` is one of Mirador's.
     fn ours(server: u32) -> bool {
         let shown = shown().lock().unwrap_or_else(PoisonError::into_inner);
         shown.by_server.contains_key(&server)
@@ -667,7 +667,7 @@ pub mod notifications {
                 Some(NOTIFICATIONS),
                 "Notify",
                 &(
-                    "Nimbra",
+                    "Mirador",
                     replaces,
                     APP_ID,
                     title.as_str(),
@@ -804,22 +804,22 @@ mod tests {
 
     #[test]
     fn the_login_entry_quotes_the_program() {
-        let entry = autostart_entry("/opt/My Apps/nimbra");
-        assert!(entry.contains("Exec=\"/opt/My Apps/nimbra\" --background\n"));
+        let entry = autostart_entry("/opt/My Apps/mirador");
+        assert!(entry.contains("Exec=\"/opt/My Apps/mirador\" --background\n"));
         let entry = autostart_entry("/home/a$b/100%/nim\"bra");
         assert!(entry.contains(r#"Exec="/home/a\\$b/100%%/nim\\"bra" --background"#));
     }
 
     #[test]
     fn a_login_entry_follows_the_program_where_it_runs_now() {
-        let old = autostart_entry("/tmp/.mount_NimbraHAndJo/usr/bin/nimbra");
-        let now = autostart_exec("/home/a/Applications/Nimbra.AppImage");
+        let old = autostart_entry("/tmp/.mount_MiradorHAndJo/usr/bin/mirador");
+        let now = autostart_exec("/home/a/Applications/Mirador.AppImage");
         assert_eq!(
             with_exec(&old, &now),
-            Some(autostart_entry("/home/a/Applications/Nimbra.AppImage"))
+            Some(autostart_entry("/home/a/Applications/Mirador.AppImage"))
         );
         // Already right: nothing to write.
-        let current = autostart_entry("/home/a/Applications/Nimbra.AppImage");
+        let current = autostart_entry("/home/a/Applications/Mirador.AppImage");
         assert_eq!(with_exec(&current, &now), None);
         // What the desktop changed in it stays.
         let hidden = old.replace("NoDisplay=true\n", "NoDisplay=true\nHidden=true\n");

@@ -77,7 +77,7 @@ pub(super) struct Composer {
     /// forwarded. Only the account they are in can read them.
     pub(super) kept: Vec<mail::Attachment>,
     /// The account From is changing to (and the alias of it picked, if one was), while
-    /// `kept` is read from the one it is leaving (see `Nimbra::set_compose_account`).
+    /// `kept` is read from the one it is leaving (see `Mirador::set_compose_account`).
     pub(super) moving_to: Option<(String, Option<mail::Person>)>,
     /// When it is to be sent, from a scheduled draft whose From changed: kept until it is
     /// saved in its new account.
@@ -105,7 +105,7 @@ pub(super) struct Composer {
     /// A screen reader listens in the window it is drawn in (`sync_editor` notes it before
     /// each draw): what only one needs is built only then.
     pub(super) listening: bool,
-    /// Inline pasted or reopened draft images keyed by placeholder id (`nimbra-img:<id>`).
+    /// Inline pasted or reopened draft images keyed by placeholder id (`mirador-img:<id>`).
     pub(super) inline_images: HashMap<String, crate::paste_media::InlineImage>,
     /// The signature under what is written, kept apart from it: its id (empty for one a
     /// draft was saved with that Settings no longer has) and its cleaned HTML. `None`: no
@@ -165,7 +165,7 @@ pub(super) struct Composer {
     /// message id, an IMAP server's Message-ID header): its
     /// conversation leaves them out while it is open, waits to be sent or is on its way, so
     /// a copy saved before the last edits never shows as if it were the message
-    /// (`Nimbra::leave_out_own_drafts`).
+    /// (`Mirador::leave_out_own_drafts`).
     pub(super) saved_messages: Vec<String>,
     /// The ids its draft had before its last save: IMAP gives it another at each one.
     pub(super) past_drafts: Vec<String>,
@@ -209,11 +209,11 @@ pub(super) struct Composer {
     /// ("•••", the signature's handle) or a picture's corner (`EditorEvent::Pointer`).
     pub(super) pointing: Option<gpui::CursorStyle>,
     /// A reply's conversation, under which it is written in the main window's reading
-    /// pane while that conversation is open (`Nimbra::compose_docked`); `docked`: it is
+    /// pane while that conversation is open (`Mirador::compose_docked`); `docked`: it is
     /// there, not floating (the pop-out button).
     pub(super) dock_on: Option<ThreadKey>,
     pub(super) docked: bool,
-    /// The message it answers: docked, it is written under it (`Nimbra::reply_place`).
+    /// The message it answers: docked, it is written under it (`Mirador::reply_place`).
     pub(super) answers_at: Option<reading::Answered>,
     /// Written there, it is to be scrolled into view once drawn (`reveal_in`).
     pub(super) reveal: std::rc::Rc<std::cell::Cell<bool>>,
@@ -246,7 +246,7 @@ pub(super) struct Composer {
     pub(super) _subscriptions: Vec<gpui::Subscription>,
 }
 
-/// An answer asked for before its message was here (`Nimbra::awaits_text`).
+/// An answer asked for before its message was here (`Mirador::awaits_text`).
 pub(super) struct AnswerOnLoad {
     thread: ThreadKey,
     /// Which message it answers: the latest one, when none was read yet.
@@ -286,8 +286,8 @@ impl ComposeKind {
     }
 
     /// What an answer of this kind is to the engine (a new message is none: `Reply`).
-    pub(super) fn answer(self) -> nimbra_core::composing::Answer {
-        use nimbra_core::composing::Answer;
+    pub(super) fn answer(self) -> mirador_core::composing::Answer {
+        use mirador_core::composing::Answer;
         match self {
             ComposeKind::Forward => Answer::Forward,
             ComposeKind::ForwardAsAttachment => Answer::ForwardAsAttachment,
@@ -466,7 +466,7 @@ pub(super) enum After {
 
 /// How the ids of rows made up for new drafts start (`show_in_drafts`): never a
 /// provider's thread id.
-pub(super) const MADE_UP: &str = "nimbra-draft-";
+pub(super) const MADE_UP: &str = "mirador-draft-";
 
 /// Whether two subjects are the same as shown: no subject at all and Gmail's
 /// "(no subject)" are one.
@@ -509,7 +509,7 @@ pub(super) fn made_up(id: &str) -> bool {
 
 /// How the Message-ID of a draft's row in Drafts starts while it shows its composer's
 /// content instead of the server's (`show_in_drafts`): never a real one.
-const STANDS_IN: &str = "nimbra-stands-in:";
+const STANDS_IN: &str = "mirador-stands-in:";
 
 /// Whether this message is a draft's row in Drafts showing what its composer had when it
 /// was closed or saved (`show_in_drafts`), not yet read from the server: read once its save
@@ -519,7 +519,7 @@ pub(super) fn stands_in(header: &crate::data::Header) -> bool {
 }
 
 /// How many hand-overs of a view standing in are kept for the reader's next frame
-/// (`Nimbra::stood_in`).
+/// (`Mirador::stood_in`).
 const STOOD_IN: usize = 8;
 
 /// Gmail gave a draft that was just saved a new message, so asking for it by what was
@@ -623,7 +623,7 @@ pub(super) struct Replaced {
 }
 
 /// A draft to list in Drafts as it was written here, before its server lists it
-/// (`Nimbra::list_draft`).
+/// (`Mirador::list_draft`).
 pub(super) struct ListedDraft {
     pub(super) serial: u64,
     /// Its row there, and whether that is made up for it.
@@ -668,7 +668,7 @@ pub(super) enum Parked {
     Discarded,
 }
 
-/// Who has a draft here (`Nimbra::draft_holder`).
+/// Who has a draft here (`Mirador::draft_holder`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum DraftHolder {
     /// A composer open in this window; `None`: the main one.
@@ -1264,7 +1264,7 @@ impl Stop {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     pub(super) fn new_field(
         &mut self,
         field: Field,
@@ -2116,7 +2116,7 @@ impl Nimbra {
             .clone()
             .unwrap_or_else(|| self.account_id.clone());
         let own = self.own_addresses(&account);
-        match nimbra_core::composing::sent_to(&source.header, &own) {
+        match mirador_core::composing::sent_to(&source.header, &own) {
             Some(address) => self.alias_from(&account, &address),
             None => self.new_message_from(&account),
         }
@@ -2125,7 +2125,7 @@ impl Nimbra {
     /// A recipient's face in their pill: typed here by the user, so their own address
     /// wears their picture. Drawn again for the pill's card while it is dragged.
     fn recipient_face(&self, person: &str) -> impl Fn() -> AnyElement + 'static {
-        let held = nimbra_core::accounts::Held::OwnCopy;
+        let held = mirador_core::accounts::Held::OwnCopy;
         let initials = crate::data::initials(person);
         let (tone, initials) = self
             .own_look(person, held, &initials)
@@ -2360,7 +2360,7 @@ impl Nimbra {
         }
         self.sync_editor(window, cx);
         // Nothing to suggest any more (one was picked, the text cleared): the suggestions'
-        // window goes, as the main window's composer's does (`Nimbra::render`). That one
+        // window goes, as the main window's composer's does (`Mirador::render`). That one
         // only closes it while the main window has the keyboard, so a composer in a window
         // of its own closes its own.
         let here = window.window_handle();
@@ -2704,7 +2704,7 @@ impl Nimbra {
                 self.show_docked();
             }
         } else {
-            // Placed again as it floats: where the card was last left (`Nimbra::render`).
+            // Placed again as it floats: where the card was last left (`Mirador::render`).
             composer.position = None;
         }
         self.keep_composer_place(
@@ -3349,7 +3349,7 @@ impl Nimbra {
             people: Vec::new(),
             shapes: Vec::new(),
         };
-        let mut row: Mail = nimbra_core::listing::Row::from_summary(summary).into();
+        let mut row: Mail = mirador_core::listing::Row::from_summary(summary).into();
         row.account = (account != shown).then(|| account.clone());
         // Its content as written, so a made-up row opens without asking Gmail.
         let me = self
@@ -3387,7 +3387,7 @@ impl Nimbra {
             .map(|p| p.trim().to_string())
             .filter(|p| !p.is_empty())
             .collect();
-        row.body = nimbra_core::rich::from_text(paragraphs).into();
+        row.body = mirador_core::rich::from_text(paragraphs).into();
         row.html = out.html.as_deref().map(Into::into);
         row.loaded = new;
         // Its row where it is listed now (on screen, or kept for a return): brought up to
@@ -4050,7 +4050,7 @@ impl Nimbra {
                     if let Err(error) = saved_with.delete_draft(&saved.id)
                         && !mail::is_gone(&error)
                     {
-                        eprintln!("nimbra: a draft left in the account it was moved from");
+                        eprintln!("mirador: a draft left in the account it was moved from");
                     }
                 });
                 elsewhere = true;
@@ -4585,7 +4585,7 @@ impl Nimbra {
         source: &Source,
         cx: &mut Context<Self>,
     ) {
-        use nimbra_core::composing;
+        use mirador_core::composing;
         let reply = kind.replies();
         composer.answering = reply.then(|| source.key());
         // Who "me" is: every address of the account the message is in (in All inboxes,
@@ -6098,7 +6098,7 @@ impl Nimbra {
                 if let Err(error) = client.delete_draft(&draft)
                     && !mail::is_gone(&error)
                 {
-                    eprintln!("nimbra: a draft left in the account it was moved from");
+                    eprintln!("mirador: a draft left in the account it was moved from");
                 }
             });
         }
@@ -6131,7 +6131,7 @@ impl Nimbra {
 
     /// `dock`: docked under a conversation, the width of its column and its side padding,
     /// so the fields, the text and the footer line up with the messages above; `inline`:
-    /// in the conversation, under the message it answers (`Nimbra::reply_place`).
+    /// in the conversation, under the message it answers (`Mirador::reply_place`).
     pub(super) fn compose_view(
         &self,
         t: &Theme,
@@ -8646,7 +8646,7 @@ impl Nimbra {
 
 /// A window holding only the composer (the composer's detach button).
 pub(super) struct ComposeWindow {
-    pub(super) owner: Entity<Nimbra>,
+    pub(super) owner: Entity<Mirador>,
     /// Has shown the composer (until then it may not be registered as its window yet).
     pub(super) shown: bool,
     pub(super) _observe: gpui::Subscription,
@@ -8789,7 +8789,7 @@ fn draft_alias(
     })
 }
 
-/// How often an open draft is asked after, at most, when Nimbra comes back to the front.
+/// How often an open draft is asked after, at most, when Mirador comes back to the front.
 const RECHECK_MS: i64 = 15_000;
 
 /// Send found its draft gone: sent or deleted elsewhere.
@@ -8843,13 +8843,16 @@ pub(super) fn now_ms() -> i64 {
 /// An edited quote's HTML, still marked as the quote block (`editor::draft_parts` finds it
 /// there when the draft is opened again), even once the editor took its outer block away.
 fn quote_block(html: String) -> String {
-    if ["class=\"gmail_quote", "class=\"nimbra-quote"]
-        .iter()
-        .any(|m| html.contains(m))
-    {
+    // The last one from drafts kept before the app was renamed.
+    let marks = [
+        "class=\"gmail_quote",
+        "class=\"mirador-quote",
+        "class=\"nimbra-quote", // nimbra:keep-line
+    ];
+    if marks.iter().any(|m| html.contains(m)) {
         html
     } else {
-        format!("<div class=\"nimbra-quote\">{html}</div>")
+        format!("<div class=\"mirador-quote\">{html}</div>")
     }
 }
 
@@ -8880,7 +8883,7 @@ fn edited_quote(text: &str) -> Option<String> {
 /// from its downloaded copy (a `data:` address) is its web address again, as in `kept`, the
 /// signature it was edited from, and the whole is cleaned as any signature is.
 fn edited_signature(shown: &str, kept: &str) -> String {
-    edited_signature_with(shown, kept, nimbra_core::signature_images::data_uri)
+    edited_signature_with(shown, kept, mirador_core::signature_images::data_uri)
 }
 
 /// `edited_signature`, with `copy` giving a picture's downloaded copy by its address.
@@ -9083,7 +9086,7 @@ mod tests {
                 .then(|| "data:image/png;base64,AAAA".to_string())
         };
         // The phone number taken out; the logo as the page showed it, from its copy.
-        let shown = r#"<p>Luan</p><img class="nimbra-picture" src="data:image/png;base64,AAAA" alt="" width="80">"#;
+        let shown = r#"<p>Luan</p><img class="mirador-picture" src="data:image/png;base64,AAAA" alt="" width="80">"#;
         let edited = edited_signature_with(shown, kept, copy);
         assert!(!edited.contains("660 777"));
         assert!(edited.contains("Luan"));
@@ -9105,8 +9108,8 @@ mod tests {
         image::DynamicImage::ImageRgba8(logo)
             .write_to(&mut png, image::ImageFormat::Png)
             .unwrap();
-        let kept = nimbra_core::signature_pictures::add(png.get_ref()).unwrap();
-        let src = nimbra_core::signature_pictures::src(&kept.id);
+        let kept = mirador_core::signature_pictures::add(png.get_ref()).unwrap();
+        let src = mirador_core::signature_pictures::src(&kept.id);
         let signature = crate::settings::Signature {
             id: "s".into(),
             account: String::new(),
@@ -9132,7 +9135,7 @@ mod tests {
             "{edited}"
         );
         // A draft comes back with the picture as a `data:` image: the same signature again.
-        let data = nimbra_core::signature_pictures::data_uri(&src).unwrap();
+        let data = mirador_core::signature_pictures::data_uri(&src).unwrap();
         let saved = crate::editor::message_html("<p>Hi</p>", Some(&full), None);
         let (_, from_server) = crate::editor::split_signature(&saved.replace(&src, &data));
         assert_eq!(crate::signature::from_message(&from_server.unwrap()), full);
@@ -9141,7 +9144,7 @@ mod tests {
     #[test]
     fn a_draft_gone_elsewhere_is_saved_again_as_a_new_one() {
         use mail::Provider as _;
-        let fake = nimbra_core::testing::Fake::new("me@example.com");
+        let fake = mirador_core::testing::Fake::new("me@example.com");
         let outgoing = mail::Outgoing {
             to: "you@example.com".into(),
             subject: "Hello".into(),
@@ -9157,7 +9160,7 @@ mod tests {
         // A draft that is there is saved over as before.
         let again = save_or_redraft(&*fake, Some(&saved.id), Some("t"), 0, &outgoing).unwrap();
         assert_eq!(again.id, saved.id);
-        // Asked after, as Nimbra comes back to the front: there, then gone.
+        // Asked after, as Mirador comes back to the front: there, then gone.
         assert!(fake.draft_exists(&saved.id).unwrap());
         fake.delete_draft(&saved.id).unwrap();
         assert!(!fake.draft_exists(&saved.id).unwrap());
@@ -9563,8 +9566,8 @@ mod window_tests {
     use crate::app::app_tests::{
         ForwardGone, sent, signed_in, signed_in_to, undo_time, wait, write_new,
     };
-    use nimbra_core::mail::Provider as _;
-    use nimbra_core::testing::Fake;
+    use mirador_core::mail::Provider as _;
+    use mirador_core::testing::Fake;
 
     /// ââ« on a Mac, Ctrl+Backspace elsewhere: Don't save, in the composer's question.
     const DONT_SAVE: &str = if cfg!(target_os = "macos") {
@@ -9573,12 +9576,12 @@ mod window_tests {
         "ctrl-backspace"
     };
 
-    fn asking(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> bool {
-        nimbra.read_with(cx, |n, _| n.compose_ask)
+    fn asking(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> bool {
+        mirador.read_with(cx, |n, _| n.compose_ask)
     }
 
-    fn open(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> bool {
-        nimbra.read_with(cx, |n, _| n.compose.is_some())
+    fn open(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> bool {
+        mirador.read_with(cx, |n, _| n.compose.is_some())
     }
 
     /// (to, subject, text) of each draft on the server.
@@ -9593,17 +9596,17 @@ mod window_tests {
 
     /// The answer to saving a draft of the account shown: its sign-in has expired.
     fn shown_sign_in_expired(
-        nimbra: &Entity<Nimbra>,
+        mirador: &Entity<Mirador>,
         fake: &Arc<Fake>,
         cx: &mut gpui::VisualTestContext,
     ) {
-        nimbra.update(cx, |nimbra, cx| {
-            let shown = nimbra.account_id.clone();
+        mirador.update(cx, |mirador, cx| {
+            let shown = mirador.account_id.clone();
             let expired = mail::SignedOut {
                 account: shown.clone(),
             };
             // A save started before (a draft closed since): not the open composer's.
-            nimbra.composer_saved(
+            mirador.composer_saved(
                 u64::MAX,
                 1,
                 false,
@@ -9620,20 +9623,20 @@ mod window_tests {
         let shown = Fake::new("me@example.com");
         let work = Fake::new("work@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, shown.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, shown.clone());
         let work_id = mail::new_account_id().expect("an account id");
-        nimbra.update(cx, |nimbra, _| {
-            nimbra.others.insert(work_id.clone(), work.clone());
+        mirador.update(cx, |mirador, _| {
+            mirador.others.insert(work_id.clone(), work.clone());
         });
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-        nimbra.update(cx, |nimbra, _| {
-            if let Some(composer) = &mut nimbra.compose {
+        mirador.update(cx, |mirador, _| {
+            if let Some(composer) = &mut mirador.compose {
                 composer.account = Some(work_id.clone());
             }
         });
-        shown_sign_in_expired(&nimbra, &shown, cx);
+        shown_sign_in_expired(&mirador, &shown, cx);
         assert!(
-            open(&nimbra, cx),
+            open(&mirador, cx),
             "the other account's message is still being written"
         );
     }
@@ -9642,10 +9645,10 @@ mod window_tests {
     fn the_shown_accounts_message_closes_when_its_sign_in_expires() {
         let shown = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, shown.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, shown.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-        shown_sign_in_expired(&nimbra, &shown, cx);
-        assert!(!open(&nimbra, cx));
+        shown_sign_in_expired(&mirador, &shown, cx);
+        assert!(!open(&mirador, cx));
     }
 
     fn lunch() -> Vec<(String, String, String)> {
@@ -9660,14 +9663,14 @@ mod window_tests {
     fn an_empty_composer_closes_on_escape_and_keeps_nothing() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         cx.simulate_keystrokes("c");
         cx.run_until_parked();
-        assert!(open(&nimbra, cx));
+        assert!(open(&mirador, cx));
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
-        assert!(!open(&nimbra, cx));
-        assert!(!asking(&nimbra, cx));
+        assert!(!open(&mirador, cx));
+        assert!(!asking(&mirador, cx));
         wait(cx, Duration::from_secs(10));
         assert!(drafts(&fake).is_empty());
     }
@@ -9676,15 +9679,15 @@ mod window_tests {
     fn escape_asks_about_what_was_written_and_return_keeps_it_as_a_draft() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
-        assert!(open(&nimbra, cx), "asked first, not closed");
-        assert!(asking(&nimbra, cx));
+        assert!(open(&mirador, cx), "asked first, not closed");
+        assert!(asking(&mirador, cx));
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
-        assert!(!open(&nimbra, cx));
+        assert!(!open(&mirador, cx));
         wait(cx, Duration::from_secs(5));
         assert_eq!(drafts(&fake), lunch());
         assert!(sent(&fake).is_empty());
@@ -9694,7 +9697,7 @@ mod window_tests {
     fn escape_twice_goes_back_to_writing_with_the_text_kept() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
@@ -9702,13 +9705,13 @@ mod window_tests {
         // the system's clock.
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
-        assert!(asking(&nimbra, cx), "an Esc at once is not an answer");
+        assert!(asking(&mirador, cx), "an Esc at once is not an answer");
         std::thread::sleep(Duration::from_millis(450));
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
-        assert!(open(&nimbra, cx));
-        assert!(!asking(&nimbra, cx));
-        let subject = nimbra.read_with(cx, |n, cx| {
+        assert!(open(&mirador, cx));
+        assert!(!asking(&mirador, cx));
+        let subject = mirador.read_with(cx, |n, cx| {
             n.compose
                 .as_ref()
                 .map(|c| c.subject.read(cx).text().to_string())
@@ -9720,7 +9723,7 @@ mod window_tests {
     fn dont_save_throws_away_the_draft_saved_as_it_was_written() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
         // Saved as it is written.
         wait(cx, Duration::from_secs(5));
@@ -9729,7 +9732,7 @@ mod window_tests {
         cx.run_until_parked();
         cx.simulate_keystrokes(DONT_SAVE);
         cx.run_until_parked();
-        assert!(!open(&nimbra, cx));
+        assert!(!open(&mirador, cx));
         // Once it can no longer be undone.
         wait(cx, Duration::from_secs(30));
         assert!(drafts(&fake).is_empty());
@@ -9754,12 +9757,12 @@ mod window_tests {
         row.subject = "Lunch".into();
         fake.add(row);
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-        nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+        mirador.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
         cx.run_until_parked();
-        nimbra.update(cx, |n, cx| n.open_draft(0, false, cx));
+        mirador.update(cx, |n, cx| n.open_draft(0, false, cx));
         cx.run_until_parked();
-        let fields = nimbra.read_with(cx, |n, cx| {
+        let fields = mirador.read_with(cx, |n, cx| {
             n.compose.as_ref().map(|c| {
                 let out = c.outgoing(cx);
                 (out.to, out.subject, out.body, c.draft_id.clone())
@@ -9787,16 +9790,16 @@ mod window_tests {
 
     /// Paths dropped on the composer (its `on_drop`).
     fn drop_on(
-        nimbra: &Entity<Nimbra>,
+        mirador: &Entity<Mirador>,
         cx: &mut gpui::VisualTestContext,
         paths: Vec<std::path::PathBuf>,
     ) {
-        nimbra.update(cx, |n, cx| n.attach_files(paths, cx));
+        mirador.update(cx, |n, cx| n.attach_files(paths, cx));
         cx.run_until_parked();
     }
 
-    fn error(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<SharedString> {
-        nimbra.read_with(cx, |n, _| n.compose.as_ref().and_then(|c| c.error.clone()))
+    fn error(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> Option<SharedString> {
+        mirador.read_with(cx, |n, _| n.compose.as_ref().and_then(|c| c.error.clone()))
     }
 
     /// Signed in to `fake` on a server where the message being forwarded is gone.
@@ -9805,7 +9808,7 @@ mod window_tests {
         fake: Arc<Fake>,
     ) -> (
         crate::app::app_tests::OneApp,
-        Entity<Nimbra>,
+        Entity<Mirador>,
         &mut gpui::VisualTestContext,
     ) {
         let email = fake.email.clone();
@@ -9814,8 +9817,8 @@ mod window_tests {
 
     /// The open composer forwards a message's file, read from the server when it is saved
     /// or sent.
-    fn forwarding(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
-        nimbra.update(cx, |n, _| {
+    fn forwarding(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) {
+        mirador.update(cx, |n, _| {
             if let Some(c) = &mut n.compose {
                 c.kept = vec![mail::Attachment {
                     message_id: "494e424f58.7.145041".into(),
@@ -9829,21 +9832,21 @@ mod window_tests {
         });
     }
 
-    fn kept(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<usize> {
-        nimbra.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.kept.len()))
+    fn kept(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> Option<usize> {
+        mirador.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.kept.len()))
     }
 
     #[test]
     fn a_forward_whose_message_is_gone_saves_without_its_files() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = forward_gone(&mut app, fake.clone());
+        let (_one, mirador, cx) = forward_gone(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-        forwarding(&nimbra, cx);
+        forwarding(&mirador, cx);
         // Saved as it is written: that fails, and once its files are off it works.
         wait(cx, Duration::from_secs(5));
-        assert_eq!(kept(&nimbra, cx), Some(0));
-        assert_eq!(error(&nimbra, cx), Some(t!("compose-forwarded-gone")));
+        assert_eq!(kept(&mirador, cx), Some(0));
+        assert_eq!(error(&mirador, cx), Some(t!("compose-forwarded-gone")));
         assert_eq!(drafts(&fake), lunch());
         assert!(
             fake.drafts
@@ -9858,25 +9861,25 @@ mod window_tests {
     fn closing_a_forward_whose_message_is_gone_brings_it_back_then_saves() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = forward_gone(&mut app, fake.clone());
+        let (_one, mirador, cx) = forward_gone(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-        forwarding(&nimbra, cx);
+        forwarding(&mirador, cx);
         // Save this draft? Save.
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
-        assert!(open(&nimbra, cx), "back on screen, not closed or lost");
-        assert_eq!(kept(&nimbra, cx), Some(0));
-        assert_eq!(error(&nimbra, cx), Some(t!("compose-forwarded-gone")));
+        assert!(open(&mirador, cx), "back on screen, not closed or lost");
+        assert_eq!(kept(&mirador, cx), Some(0));
+        assert_eq!(error(&mirador, cx), Some(t!("compose-forwarded-gone")));
         assert!(drafts(&fake).is_empty());
         // Asked again, and saved without the files this time.
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
-        assert!(asking(&nimbra, cx));
+        assert!(asking(&mirador, cx));
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
-        assert!(!open(&nimbra, cx));
+        assert!(!open(&mirador, cx));
         assert_eq!(drafts(&fake), lunch());
     }
 
@@ -9884,7 +9887,7 @@ mod window_tests {
     fn a_draft_that_cannot_reach_its_server_on_close_is_kept_and_can_still_be_discarded() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
         fake.offline
             .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -9893,15 +9896,15 @@ mod window_tests {
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
         // Kept on this computer, listed in Drafts: not back on screen with an error.
-        assert!(!open(&nimbra, cx), "stays closed");
-        assert_eq!(nimbra.read_with(cx, |n, _| n.local_waiting()), 1);
+        assert!(!open(&mirador, cx), "stays closed");
+        assert_eq!(mirador.read_with(cx, |n, _| n.local_waiting()), 1);
         // Discarded from Drafts: nothing kept, and nothing saved once the server is back.
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             let id = n.local_drafts[0].row.clone();
             n.trash_made_up(&id, cx);
         });
         wait(cx, Duration::from_secs(1));
-        assert_eq!(nimbra.read_with(cx, |n, _| n.local_waiting()), 0);
+        assert_eq!(mirador.read_with(cx, |n, _| n.local_waiting()), 0);
         fake.offline
             .store(false, std::sync::atomic::Ordering::SeqCst);
         wait(cx, crate::outbox::RETRY_EVERY * 2);
@@ -9912,19 +9915,19 @@ mod window_tests {
     fn a_forward_whose_message_is_gone_comes_back_and_sends_without_its_files() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = forward_gone(&mut app, fake.clone());
+        let (_one, mirador, cx) = forward_gone(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-        forwarding(&nimbra, cx);
+        forwarding(&mirador, cx);
         cx.simulate_keystrokes("secondary-enter");
-        let undo = undo_time(&nimbra, cx);
+        let undo = undo_time(&mirador, cx);
         wait(cx, undo);
-        assert!(open(&nimbra, cx), "not sent: back in its composer");
+        assert!(open(&mirador, cx), "not sent: back in its composer");
         assert!(sent(&fake).is_empty());
-        assert_eq!(kept(&nimbra, cx), Some(0));
-        assert_eq!(error(&nimbra, cx), Some(t!("compose-forwarded-gone")));
+        assert_eq!(kept(&mirador, cx), Some(0));
+        assert_eq!(error(&mirador, cx), Some(t!("compose-forwarded-gone")));
         cx.simulate_keystrokes("secondary-enter");
         wait(cx, undo);
-        assert!(!open(&nimbra, cx));
+        assert!(!open(&mirador, cx));
         assert_eq!(sent(&fake), lunch());
     }
 
@@ -9932,16 +9935,16 @@ mod window_tests {
     fn a_forward_whose_message_is_gone_goes_to_drafts_without_its_files() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = forward_gone(&mut app, fake.clone());
+        let (_one, mirador, cx) = forward_gone(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-        forwarding(&nimbra, cx);
+        forwarding(&mirador, cx);
         cx.simulate_keystrokes("secondary-enter");
         cx.run_until_parked();
         // Another message is being written when it fails: no room to bring it back.
         cx.simulate_keystrokes("c");
         cx.run_until_parked();
-        assert!(open(&nimbra, cx));
-        let undo = undo_time(&nimbra, cx);
+        assert!(open(&mirador, cx));
+        let undo = undo_time(&mirador, cx);
         wait(cx, undo);
         assert!(sent(&fake).is_empty());
         assert_eq!(drafts(&fake), lunch());
@@ -9952,7 +9955,7 @@ mod window_tests {
                 .values()
                 .all(|d| d.kept.is_empty())
         );
-        let notice = nimbra.read_with(cx, |n, _| n.notice.clone());
+        let notice = mirador.read_with(cx, |n, _| n.notice.clone());
         let why = t!("sending-forwarded-gone", subject = "Lunch").to_string();
         assert_eq!(notice, Some(t!("sending-why-in-drafts", why = why)));
     }
@@ -9961,12 +9964,12 @@ mod window_tests {
     fn files_dropped_on_the_composer_go_with_the_message() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "The menu is attached");
-        drop_on(&nimbra, cx, vec![file("menu.txt", b"soup")]);
-        assert_eq!(error(&nimbra, cx), None);
+        drop_on(&mirador, cx, vec![file("menu.txt", b"soup")]);
+        assert_eq!(error(&mirador, cx), None);
         cx.simulate_keystrokes("secondary-enter");
-        let undo = undo_time(&nimbra, cx);
+        let undo = undo_time(&mirador, cx);
         wait(cx, undo);
         let files: Vec<(String, Vec<u8>)> = fake
             .sent
@@ -9982,15 +9985,15 @@ mod window_tests {
     fn a_folder_or_more_than_the_limit_is_not_attached_and_says_why() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "mira@example.com", "Lunch", "See you at noon");
         let attached = |cx: &mut gpui::VisualTestContext| {
-            nimbra.read_with(cx, |n, _| n.compose.as_ref().map_or(0, |c| c.files.len()))
+            mirador.read_with(cx, |n, _| n.compose.as_ref().map_or(0, |c| c.files.len()))
         };
         let folder = crate::folders::sandbox().join("a folder");
         std::fs::create_dir_all(&folder).expect("a folder");
-        drop_on(&nimbra, cx, vec![folder]);
-        assert_eq!(error(&nimbra, cx), Some(t!("compose-no-folders")));
+        drop_on(&mirador, cx, vec![folder]);
+        assert_eq!(error(&mirador, cx), Some(t!("compose-no-folders")));
         assert_eq!(attached(cx), 0);
         // Only its size is read, so it takes no room on the disk.
         let big = file("big.bin", b"");
@@ -9999,8 +10002,8 @@ mod window_tests {
             .open(&big)
             .and_then(|f| f.set_len(mail::ATTACHMENT_LIMIT + 1))
             .expect("a big file");
-        drop_on(&nimbra, cx, vec![file("menu.txt", b"soup"), big]);
-        assert_eq!(error(&nimbra, cx), Some(t!("compose-too-large")));
+        drop_on(&mirador, cx, vec![file("menu.txt", b"soup"), big]);
+        assert_eq!(error(&mirador, cx), Some(t!("compose-too-large")));
         assert_eq!(attached(cx), 0, "none of them, not just the big one");
     }
 
@@ -10008,14 +10011,14 @@ mod window_tests {
     fn a_message_to_something_not_an_address_is_not_sent() {
         let fake = Fake::new("me@example.com");
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
         write_new(cx, "mira at example", "Lunch", "See you at noon");
         cx.simulate_keystrokes("secondary-enter");
         wait(cx, Duration::from_secs(30));
         assert!(sent(&fake).is_empty());
-        assert!(open(&nimbra, cx), "left open to put right");
+        assert!(open(&mirador, cx), "left open to put right");
         assert_eq!(
-            error(&nimbra, cx).as_deref(),
+            error(&mirador, cx).as_deref(),
             Some("“mira at example” is not a valid email address.")
         );
     }

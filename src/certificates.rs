@@ -4,12 +4,12 @@
 
 use gpui::{AnyElement, Context, SharedString, prelude::*};
 
-use super::Nimbra;
+use super::Mirador;
 use crate::smime::{self, Certificate, Encryption, Protection, Scheme, Security, Verdict};
 use crate::theme::Theme;
 use crate::ui::{Press, icon_button, tip};
 
-impl Nimbra {
+impl Mirador {
     /// Reads every account's certificate and OpenPGP key in the background (the keychain
     /// may be slow to answer the first time), then shows what depends on them.
     pub(super) fn load_certificates(&mut self, cx: &mut Context<Self>) {
@@ -86,7 +86,7 @@ impl Nimbra {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// The composer's switches, beside the paperclip: Sign and Encrypt, while its account
     /// has a certificate or an OpenPGP key here (or the draft asks for either, so it can be
     /// turned off), in the standard the message uses; with OpenPGP, Attach my public key.

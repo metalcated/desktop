@@ -1,4 +1,4 @@
-//! Windows: the accessibility display settings Nimbra follows, read and watched.
+//! Windows: the accessibility display settings Mirador follows, read and watched.
 //!
 //! - A contrast theme (Settings › Accessibility › Contrast themes, `SPI_GETHIGHCONTRAST`):
 //!   the interface takes the theme's colours (`GetSysColor`), as Windows' own apps do.
@@ -34,7 +34,7 @@ use windows::core::{PCWSTR, w};
 use crate::integration::{DisplayOptions, Event, ForcedColors, colorref_to_rgb, post};
 
 /// The window class of the hidden window that hears of changes.
-const CLASS: PCWSTR = w!("Nimbra.DisplaySettings");
+const CLASS: PCWSTR = w!("Mirador.DisplaySettings");
 
 thread_local! {
     /// Kept for the life of the app: its events stop when it is dropped.

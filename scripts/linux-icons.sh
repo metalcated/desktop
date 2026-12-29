@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the Linux app icons: linux/icons/<size>x<size>/com.riangle.nimbra.png, the hicolor
+# Makes the Linux app icons: linux/icons/<size>x<size>/dev.metalcated.mirador.png, the hicolor
 # sizes the desktop file, the .deb and the tarball install.
 #
 #   scripts/linux-icons.sh              # on a Mac with Xcode's Icon Composer
@@ -60,6 +60,6 @@ for size in "${SIZES[@]}"; do
   mkdir -p "$dir"
   # 8-bit RGBA, no timestamps, so the same icon makes the same bytes.
   im "$master" -filter Lanczos -resize "${size}x${size}" -strip \
-    -define png:exclude-chunks=date,time "PNG32:$dir/com.riangle.nimbra.png"
-  echo "$dir/com.riangle.nimbra.png"
+    -define png:exclude-chunks=date,time "PNG32:$dir/dev.metalcated.mirador.png"
+  echo "$dir/dev.metalcated.mirador.png"
 done

@@ -1,23 +1,23 @@
 //! Where the app keeps its files on each system: Application Support and Caches on a Mac,
 //! `%APPDATA%` and `%LOCALAPPDATA%` on Windows (or one folder of the user's own for a
 //! portable copy, `portable_root`), the XDG folders elsewhere. The engine is told the same
-//! folders when the app starts (`install`), so everything Nimbra writes is in one place.
+//! folders when the app starts (`install`), so everything Mirador writes is in one place.
 
 use std::path::PathBuf;
 
 /// The tests' own folders, made once a run, with `data` and `cache` in them; the engine is
-/// told them too, and keeps its secrets in a keychain in memory (`nimbra_core::testing`).
+/// told them too, and keeps its secrets in a keychain in memory (`mirador_core::testing`).
 /// No test reads or writes the user's settings, mail, pictures or keychain.
 #[cfg(test)]
 pub fn sandbox() -> &'static std::path::Path {
     static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
-        let dir = std::env::temp_dir().join(format!("nimbra-tests-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mirador-tests-{}", std::process::id()));
         let (data, cache) = (dir.join("data"), dir.join("cache"));
         std::fs::create_dir_all(&data).expect("the tests' data folder");
         std::fs::create_dir_all(&cache).expect("the tests' cache folder");
-        nimbra_core::paths::set(&data, &cache).expect("the engine's folders, for the tests");
-        nimbra_core::testing::keychain_in_memory();
+        mirador_core::paths::set(&data, &cache).expect("the engine's folders, for the tests");
+        mirador_core::testing::keychain_in_memory();
         dir
     })
 }
@@ -31,7 +31,7 @@ fn portable() -> Option<PathBuf> {
     static ROOT: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     ROOT.get_or_init(|| {
         portable_root(
-            std::env::var_os("NIMBRA_HOME"),
+            std::env::var_os("MIRADOR_HOME"),
             std::env::current_exe().ok(),
         )
     })
@@ -48,8 +48,8 @@ pub fn is_portable() -> bool {
     return false;
 }
 
-/// Where a portable copy keeps everything, for someone who wants Nimbra in a folder of
-/// their own (another drive, a USB stick): `NIMBRA_HOME` when it is an absolute folder,
+/// Where a portable copy keeps everything, for someone who wants Mirador in a folder of
+/// their own (another drive, a USB stick): `MIRADOR_HOME` when it is an absolute folder,
 /// else the program's own folder when a file named `portable` is beside the program.
 /// `None` for an ordinary install.
 #[cfg(any(test, target_os = "windows"))]
@@ -70,9 +70,9 @@ pub fn data() -> Option<PathBuf> {
         return Some(root.join("Data"));
     }
     #[cfg(all(not(test), target_os = "macos"))]
-    return home().map(|home| home.join("Library/Application Support/Nimbra"));
+    return home().map(|home| home.join("Library/Application Support/Mirador"));
     #[cfg(all(not(test), target_os = "windows"))]
-    return std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("Nimbra"));
+    return std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("Mirador"));
     #[cfg(all(not(test), not(any(target_os = "macos", target_os = "windows"))))]
     return xdg("XDG_DATA_HOME", ".local/share");
 }
@@ -86,9 +86,9 @@ pub fn cache() -> Option<PathBuf> {
         return Some(root.join("Cache"));
     }
     #[cfg(all(not(test), target_os = "macos"))]
-    return home().map(|home| home.join("Library/Caches/Nimbra"));
+    return home().map(|home| home.join("Library/Caches/Mirador"));
     #[cfg(all(not(test), target_os = "windows"))]
-    return std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("Nimbra/Cache"));
+    return std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("Mirador/Cache"));
     #[cfg(all(not(test), not(any(target_os = "macos", target_os = "windows"))))]
     return xdg("XDG_CACHE_HOME", ".cache");
 }
@@ -97,7 +97,7 @@ pub fn cache() -> Option<PathBuf> {
 /// folder elsewhere.
 pub fn logs() -> Option<PathBuf> {
     #[cfg(all(not(test), target_os = "macos"))]
-    return home().map(|home| home.join("Library/Logs/Nimbra"));
+    return home().map(|home| home.join("Library/Logs/Mirador"));
     #[cfg(any(test, not(target_os = "macos")))]
     return cache();
 }
@@ -184,13 +184,13 @@ pub fn downloads() -> Option<PathBuf> {
 /// Tells the engine the same folders, off a Mac (on a Mac it already uses them), and to
 /// remember Gmail's slow-downs there over a relaunch.
 pub fn install() {
-    nimbra_core::quota::keep_slow_downs();
+    mirador_core::quota::keep_slow_downs();
     #[cfg(all(not(test), target_os = "windows"))]
     if is_portable() {
         let mut kept = true;
         for dir in [data(), cache()].into_iter().flatten() {
             if let Err(error) = keep_to_this_user(&dir) {
-                eprintln!("nimbra: {}: {error:#}", dir.display());
+                eprintln!("mirador: {}: {error:#}", dir.display());
                 kept = false;
             }
         }
@@ -200,9 +200,9 @@ pub fn install() {
     }
     #[cfg(not(target_os = "macos"))]
     if let (Some(data), Some(cache)) = (data(), cache())
-        && let Err(error) = nimbra_core::paths::set(&data, &cache)
+        && let Err(error) = mirador_core::paths::set(&data, &cache)
     {
-        eprintln!("nimbra: {error:#}");
+        eprintln!("mirador: {error:#}");
     }
 }
 
@@ -354,7 +354,7 @@ fn xdg(variable: &str, fallback: &str) -> Option<PathBuf> {
     std::env::var_os(variable)
         .map(PathBuf::from)
         .or_else(|| home().map(|home| home.join(fallback)))
-        .map(|dir| dir.join("nimbra"))
+        .map(|dir| dir.join("mirador"))
 }
 
 #[cfg(test)]
@@ -368,7 +368,7 @@ mod tests {
 
     #[test]
     fn an_ordinary_install_is_not_portable() {
-        let program = own_file("ordinary/nimbra.exe");
+        let program = own_file("ordinary/mirador.exe");
         std::fs::create_dir_all(program.parent().expect("its folder")).expect("made");
         assert_eq!(super::portable_root(None, Some(program)), None);
         assert_eq!(super::portable_root(None, None), None);
@@ -380,7 +380,7 @@ mod tests {
         std::fs::create_dir_all(&folder).expect("made");
         std::fs::write(folder.join("portable"), b"").expect("marked");
         assert_eq!(
-            super::portable_root(None, Some(folder.join("nimbra.exe"))),
+            super::portable_root(None, Some(folder.join("mirador.exe"))),
             Some(folder)
         );
     }
@@ -390,13 +390,13 @@ mod tests {
         let folder = own_file("folder-named-portable");
         std::fs::create_dir_all(folder.join("portable")).expect("made");
         assert_eq!(
-            super::portable_root(None, Some(folder.join("nimbra.exe"))),
+            super::portable_root(None, Some(folder.join("mirador.exe"))),
             None
         );
     }
 
     #[test]
-    fn nimbra_home_wins_when_it_is_an_absolute_folder() {
+    fn mirador_home_wins_when_it_is_an_absolute_folder() {
         let home = own_file("home");
         let marked = own_file("marked-too");
         std::fs::create_dir_all(&marked).expect("made");
@@ -404,7 +404,7 @@ mod tests {
         assert_eq!(
             super::portable_root(
                 Some(home.clone().into_os_string()),
-                Some(marked.join("nimbra.exe"))
+                Some(marked.join("mirador.exe"))
             ),
             Some(home)
         );
@@ -432,7 +432,7 @@ mod tests {
     }
 
     #[test]
-    fn a_relative_nimbra_home_is_left_alone() {
+    fn a_relative_mirador_home_is_left_alone() {
         assert_eq!(
             super::portable_root(Some("relative/folder".into()), None),
             None

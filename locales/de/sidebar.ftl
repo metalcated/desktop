@@ -80,12 +80,12 @@ sidebar-demo-accounts = Arbeit · 3 Konten
 sidebar-update-restart = Neu starten
 sidebar-update-install = Aktualisieren
 # $version is the new version's number, such as 1.4.0.
-sidebar-update-ready = Nimbra { $version } ist bereit
-sidebar-update-available = Nimbra { $version } ist verfügbar
-sidebar-update-restart-detail = Zum Aktualisieren Nimbra neu starten
+sidebar-update-ready = Mirador { $version } ist bereit
+sidebar-update-available = Mirador { $version } ist verfügbar
+sidebar-update-restart-detail = Zum Aktualisieren Mirador neu starten
 sidebar-update-install-detail = Update installieren
 # $version is the version just installed.
-sidebar-just-updated = Nimbra { $version } wurde aktualisiert
+sidebar-just-updated = Mirador { $version } wurde aktualisiert
 sidebar-read-changelog = Änderungsprotokoll lesen
 sidebar-open-release-notes = Versionshinweise öffnen
 sidebar-dismiss = Schließen

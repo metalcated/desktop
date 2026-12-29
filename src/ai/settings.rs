@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
 
-use nimbra_core::store::Store;
+use mirador_core::store::Store;
 use serde::{Deserialize, Serialize};
 
 use super::actions::Action;
@@ -31,9 +31,9 @@ pub enum Missing {
     Model,
     /// No API key saved.
     Key,
-    /// The CLI isn't installed where Nimbra looks.
+    /// The CLI isn't installed where Mirador looks.
     Program,
-    /// The address isn't one Nimbra will talk to.
+    /// The address isn't one Mirador will talk to.
     Address,
 }
 
@@ -596,7 +596,7 @@ pub fn change(edit: impl FnOnce(&mut Settings)) -> Settings {
     edit(&mut settings);
     *current().write().unwrap_or_else(PoisonError::into_inner) = Some(settings.clone());
     if let Err(e) = save(&settings) {
-        eprintln!("nimbra: could not save the AI settings ({e})");
+        eprintln!("mirador: could not save the AI settings ({e})");
     }
     settings
 }
@@ -677,7 +677,7 @@ pub fn set_key(provider: Provider, key: &Key, service: Option<String>) -> Result
     Ok(())
 }
 
-/// Whether the CLI for `provider` is installed where Nimbra looks. Remembered for a few
+/// Whether the CLI for `provider` is installed where Mirador looks. Remembered for a few
 /// seconds: menus and the composer's toolbar ask while they draw.
 fn cli_found(provider: Provider, set_by_user: Option<PathBuf>) -> bool {
     use std::collections::HashMap;

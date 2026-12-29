@@ -7,9 +7,9 @@ use gpui::{
     AnyElement, Context, Div, FontWeight, Hsla, MouseButton, Pixels, Point, SharedString, Stateful,
     div, point, px,
 };
-use nimbra_calendar::book::Seen;
-use nimbra_calendar::event::Answer;
-use nimbra_calendar::jiff::civil::Date;
+use mirador_calendar::book::Seen;
+use mirador_calendar::event::Answer;
+use mirador_calendar::jiff::civil::Date;
 
 use super::desk::here;
 use super::form;
@@ -918,7 +918,7 @@ fn block(
     seen: &Seen,
     height: f32,
     color: Hsla,
-    here: &nimbra_calendar::jiff::tz::TimeZone,
+    here: &mirador_calendar::jiff::tz::TimeZone,
     t: &Theme,
 ) -> impl IntoElement {
     let event = &seen.at.event;

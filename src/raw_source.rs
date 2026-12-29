@@ -230,7 +230,7 @@ fn copy_key(tab: SourceTab) -> &'static str {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether the raw source modal is open over the main window.
     pub(super) fn raw_source_over_main(&self) -> bool {
         self.raw_source.as_ref().is_some_and(|s| s.host.is_none())

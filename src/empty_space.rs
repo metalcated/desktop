@@ -120,7 +120,7 @@ pub(super) fn hero_tile(
         .child(glyph)
 }
 
-impl Nimbra {
+impl Mirador {
     /// The sidebar of an empty Space: the Space's header (its chip, its name, "No accounts
     /// yet") where the search field would be, on `SIDEBAR_INSET`. No search field: there
     /// is nothing in the Space to search.
@@ -594,7 +594,7 @@ mod tests {
 
     #[test]
     fn the_tiles_glyph_reads_on_every_colour() {
-        for (name, hex) in nimbra_core::label_colors::PALETTE {
+        for (name, hex) in mirador_core::label_colors::PALETTE {
             let color = crate::theme::hex_color(hex).unwrap();
             let ratio = crate::theme::contrast(crate::theme::ink_on(color), color);
             assert!(

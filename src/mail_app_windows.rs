@@ -1,29 +1,29 @@
-//! Nimbra as the mail app on Windows: which app opens `mailto:` links, and the way to make
-//! it Nimbra.
+//! Mirador as the mail app on Windows: which app opens `mailto:` links, and the way to make
+//! it Mirador.
 //!
 //! - **Registered by the installer.** `windows/installer.iss` writes, for this user
-//!   (`HKCU`), the `Nimbra.Url.mailto` ProgID that starts `nimbra.exe "<link>"`, Nimbra's
-//!   Capabilities under `Software\Clients\Mail\Nimbra` (its `mailto` URL association), and
-//!   the `Nimbra` value under `Software\RegisteredApplications` that lists it in Windows'
+//!   (`HKCU`), the `Mirador.Url.mailto` ProgID that starts `mirador.exe "<link>"`, Mirador's
+//!   Capabilities under `Software\Clients\Mail\Mirador` (its `mailto` URL association), and
+//!   the `Mirador` value under `Software\RegisteredApplications` that lists it in Windows'
 //!   default apps. A copy that was not installed has none of these, and Settings leaves the
 //!   row out.
 //! - **Chosen in Windows Settings.** Since Windows 10 an app cannot make itself the default:
 //!   Windows keeps the choice (`UserChoice`) under a hash only its own Settings writes. So
-//!   Make default opens Settings › Apps › Default apps on Nimbra's page, and the row reads the
-//!   choice again when Nimbra's Settings window is back in front.
+//!   Make default opens Settings › Apps › Default apps on Mirador's page, and the row reads the
+//!   choice again when Mirador's Settings window is back in front.
 
-/// The ProgID a `mailto:` link opens Nimbra through (`windows/installer.iss`).
-const PROG_ID: &str = "Nimbra.Url.mailto";
+/// The ProgID a `mailto:` link opens Mirador through (`windows/installer.iss`).
+const PROG_ID: &str = "Mirador.Url.mailto";
 
-/// Nimbra's name under `RegisteredApplications`: the one Windows' default apps know it by.
+/// Mirador's name under `RegisteredApplications`: the one Windows' default apps know it by.
 #[cfg(target_os = "windows")]
-const REGISTERED_NAME: &str = "Nimbra";
+const REGISTERED_NAME: &str = "Mirador";
 
-/// Windows' default apps, on Nimbra's page (its apps for this user: `registeredAppUser`,
+/// Windows' default apps, on Mirador's page (its apps for this user: `registeredAppUser`,
 /// as the installer registers it under `HKCU`).
-const SETTINGS_PAGE: &str = "ms-settings:defaultapps?registeredAppUser=Nimbra";
+const SETTINGS_PAGE: &str = "ms-settings:defaultapps?registeredAppUser=Mirador";
 
-/// Whether the ProgID Windows opens `mailto:` links with is Nimbra's.
+/// Whether the ProgID Windows opens `mailto:` links with is Mirador's.
 fn is_ours(prog_id: &str) -> bool {
     prog_id.trim().eq_ignore_ascii_case(PROG_ID)
 }
@@ -48,7 +48,7 @@ mod platform {
     const USER_CHOICE: &str =
         "Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\mailto\\UserChoice";
 
-    /// Whether the installer registered Nimbra with Windows' default apps for this user.
+    /// Whether the installer registered Mirador with Windows' default apps for this user.
     pub fn installed() -> bool {
         read_text("Software\\RegisteredApplications", REGISTERED_NAME)
             .is_some_and(|capabilities| !capabilities.is_empty())
@@ -61,14 +61,14 @@ mod platform {
         Some(MailApp {
             ours,
             name: if ours {
-                "Nimbra".into()
+                "Mirador".into()
             } else {
                 friendly_name().unwrap_or_default()
             },
         })
     }
 
-    /// Opens Windows' default apps on Nimbra's page, where the user picks it for email:
+    /// Opens Windows' default apps on Mirador's page, where the user picks it for email:
     /// Windows lets no app make itself the default. Done once Settings is open.
     pub fn make_default_mail_app() -> futures::channel::oneshot::Receiver<Result<(), String>> {
         let (done, answer) = futures::channel::oneshot::channel();
@@ -113,7 +113,7 @@ mod platform {
             return None;
         }
         let name = text_of(&buffer);
-        // Nimbra's ProgID by another route (no UserChoice yet): its name, not a stranger's.
+        // Mirador's ProgID by another route (no UserChoice yet): its name, not a stranger's.
         (!name.is_empty() && !name.eq_ignore_ascii_case(PROG_ID)).then_some(name)
     }
 
@@ -148,24 +148,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_nimbras_prog_id_is_ours() {
-        assert!(is_ours("Nimbra.Url.mailto"));
-        assert!(is_ours("nimbra.url.MAILTO"));
+    fn only_miradors_prog_id_is_ours() {
+        assert!(is_ours("Mirador.Url.mailto"));
+        assert!(is_ours("mirador.url.MAILTO"));
         assert!(!is_ours("Outlook.URL.mailto.15"));
         assert!(!is_ours("Thunderbird.Url.mailto"));
-        assert!(!is_ours("Nimbra.Url.mailto.old"));
+        assert!(!is_ours("Mirador.Url.mailto.old"));
         assert!(!is_ours(""));
     }
 
     #[test]
-    fn make_default_opens_nimbras_page_in_default_apps() {
+    fn make_default_opens_miradors_page_in_default_apps() {
         assert_eq!(
             SETTINGS_PAGE,
-            "ms-settings:defaultapps?registeredAppUser=Nimbra"
+            "ms-settings:defaultapps?registeredAppUser=Mirador"
         );
         // The name Settings is asked for is the one the installer registers.
         let installer = include_str!("../windows/installer.iss");
-        assert!(installer.contains("ValueName: \"Nimbra\""));
+        assert!(installer.contains("ValueName: \"Mirador\""));
         assert!(installer.contains(&format!("ValueData: \"{PROG_ID}\"")));
         assert!(installer.contains(&format!("Subkey: \"Software\\Classes\\{PROG_ID}\"")));
     }

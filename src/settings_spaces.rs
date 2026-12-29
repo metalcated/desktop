@@ -1238,7 +1238,7 @@ impl SettingsWindow {
 }
 
 /// A Space in the page's capsule: it, whether it is shown, and its unread dot
-/// (`Nimbra::space_dot`).
+/// (`Mirador::space_dot`).
 type IntroItem = (crate::settings::Space, bool, Option<(Hsla, SharedString)>);
 
 /// A row's grip, named for screen readers.

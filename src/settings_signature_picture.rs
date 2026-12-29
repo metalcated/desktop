@@ -5,13 +5,13 @@
 //! inline part, never as an attachment and never from a server. In the text editor it is a
 //! picture like one in a message (`editor.html`, the composer's): put in at the cursor or
 //! where it is dropped, moved by dragging, sized from the bar under it or by its corners.
-//! The editor holds it as a `nimbra-img:` placeholder over a `data:` copy of the kept
+//! The editor holds it as a `mirador-img:` placeholder over a `data:` copy of the kept
 //! bytes (`paste_media`), which `signature::from_message` makes the kept picture again.
 
 use super::*;
 use crate::paste_media::{self, ClipboardMedia, InlineImage};
 use gpui::Role;
-use nimbra_core::signature_pictures::{self, PictureError};
+use mirador_core::signature_pictures::{self, PictureError};
 use std::path::PathBuf;
 
 /// Where a picture for the signature comes from.
@@ -280,7 +280,7 @@ impl SettingsWindow {
     }
 
     /// The text editor's HTML as the signature keeps it: its pictures the kept ones again
-    /// (`nimbra-sig:`), cleaned to what the text editor keeps (`kept_or_none`).
+    /// (`mirador-sig:`), cleaned to what the text editor keeps (`kept_or_none`).
     pub(super) fn signature_from_text(&self, html: &str) -> String {
         let html = paste_media::expand_inline_images(html, &self.sig_images);
         kept_or_none(crate::signature::clean_simple(
@@ -345,7 +345,7 @@ mod tests {
     fn a_signature_of_a_picture_alone_is_kept_and_empty_lines_are_none() {
         let id = "a".repeat(64);
         let logo =
-            format!("<div><img src=\"nimbra-sig:{id}\" style=\"vertical-align:middle\"></div>");
+            format!("<div><img src=\"mirador-sig:{id}\" style=\"vertical-align:middle\"></div>");
         assert_eq!(kept_or_none(logo.clone()), logo);
         assert_eq!(kept_or_none("<div><br></div><div> </div>".into()), "");
         assert_eq!(kept_or_none("<div>Ana</div>".into()), "<div>Ana</div>");

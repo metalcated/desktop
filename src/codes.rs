@@ -2,7 +2,7 @@
 //! Gmail shows). Read here, from the message's own text: nothing is sent anywhere.
 //!
 //! A code is 4 to 8 digits (or two even groups, "123 456" or "1234-5678") that the
-//! message names as a code, in any language Nimbra speaks:
+//! message names as a code, in any language Mirador speaks:
 //! - on a line of its own, under a line that names a code or in a message whose subject
 //!   does ("Please enter the following code:", then "319132");
 //! - or in the sentence that names it, with no other number between ("Your code is

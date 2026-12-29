@@ -250,7 +250,7 @@ pub(super) struct Jobs {
     /// The action whose threads Actions shows, in place of the list.
     pub(super) open: Option<u64>,
     /// An action just begun, for the Undo pill shown for the same command to follow
-    /// (`Nimbra::begin_job`); cleared once that command is over.
+    /// (`Mirador::begin_job`); cleared once that command is over.
     pub(super) fresh: Option<u64>,
     /// The actions cancelled, and the threads of one cancelled alone (by account and id): a
     /// cancelled action may have left the list before its last steps ask (`goes`).
@@ -522,7 +522,7 @@ impl Jobs {
 }
 
 impl Jobs {
-    /// NIMBRA_SCREEN=queue and queue-offline: the design's queue (screenshots). Offline,
+    /// MIRADOR_SCREEN=queue and queue-offline: the design's queue (screenshots). Offline,
     /// only the move is on its way; the rest waits in the offline queue (`sample_waiting`).
     pub(super) fn sample(offline: bool) -> Jobs {
         let mut jobs = Jobs::default();
@@ -580,7 +580,7 @@ impl Jobs {
         jobs
     }
 
-    /// NIMBRA_SCREEN=queue: the first action in line moves on by `step` threads, as the
+    /// MIRADOR_SCREEN=queue: the first action in line moves on by `step` threads, as the
     /// server would answer them (cancelled ones end cancelled). Whether any is still on
     /// its way.
     pub(super) fn sample_tick(&mut self, step: usize) -> bool {
@@ -624,7 +624,7 @@ impl Jobs {
         true
     }
 
-    /// NIMBRA_SCREEN=queue-offline: what waits in the offline queue.
+    /// MIRADOR_SCREEN=queue-offline: what waits in the offline queue.
     pub(super) fn sample_waiting() -> Vec<(String, outbox::Action)> {
         (0..300)
             .map(|n| (format!("waiting-{n}"), mail::Change::MarkRead.into()))
@@ -632,7 +632,7 @@ impl Jobs {
     }
 }
 
-/// NIMBRA_SCREEN=queue: who the sample threads are from, and their subjects.
+/// MIRADOR_SCREEN=queue: who the sample threads are from, and their subjects.
 const SAMPLE_THREADS: [(&str, &str); 12] = [
     ("Spotify", "Premium receipt for November"),
     ("Uber", "Your Tuesday evening trip"),
@@ -831,7 +831,7 @@ fn waiting_kind(
 }
 
 /// An account's offline queue as Actions lists it (`Waiting::of`): kept for each account
-/// not shown (`Nimbra::away_queue`), read again from its store after each change to it, so
+/// not shown (`Mirador::away_queue`), read again from its store after each change to it, so
 /// it never drifts from what will go out.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Waiting {
@@ -1251,7 +1251,7 @@ pub(super) fn pill_width(label: &str, cx: &App) -> f32 {
 /// Without words, the pill is a circle this wide.
 pub(super) const PILL_ICON_W: f32 = 26.;
 
-impl Nimbra {
+impl Mirador {
     /// What the pill says, if it shows: offline, actions on their way, or threads that
     /// could not move.
     pub(super) fn queue_pill(&self) -> Option<Pill> {
@@ -1366,7 +1366,7 @@ impl Nimbra {
                     return;
                 }
                 let Ok(read) = read else {
-                    eprintln!("nimbra: could not read another account's offline queue");
+                    eprintln!("mirador: could not read another account's offline queue");
                     return;
                 };
                 let waiting = Waiting::of(&read.map(|outbox| outbox.changes).unwrap_or_default());
@@ -1612,7 +1612,7 @@ impl Nimbra {
         }
         self.save_outbox();
         eprintln!(
-            "nimbra: took {} waiting change(s) out of the offline queue",
+            "mirador: took {} waiting change(s) out of the offline queue",
             taken.len()
         );
         self.put_back_waiting(&account, taken, action, cx);
@@ -1622,7 +1622,7 @@ impl Nimbra {
     /// store's writer, so nothing queued meanwhile is lost, then its threads put back.
     fn cancel_away(&mut self, account: String, action: outbox::Action, cx: &mut Context<Self>) {
         let Some(store) = self.other_stores.get(&account).cloned() else {
-            eprintln!("nimbra: could not cancel: another account's offline queue is not open");
+            eprintln!("mirador: could not cancel: another account's offline queue is not open");
             return;
         };
         let taken = {
@@ -1647,17 +1647,17 @@ impl Nimbra {
                     Ok(Ok(taken)) if taken.is_empty() => {}
                     Ok(Ok(taken)) => {
                         eprintln!(
-                            "nimbra: took {} waiting change(s) out of another account's offline queue",
+                            "mirador: took {} waiting change(s) out of another account's offline queue",
                             taken.len()
                         );
                         this.put_back_waiting(&account, taken, &action, cx);
                     }
                     // Its writer said why (`Store::update_soon`).
                     Ok(Err(_)) => eprintln!(
-                        "nimbra: could not take changes out of another account's offline queue"
+                        "mirador: could not take changes out of another account's offline queue"
                     ),
                     Err(_) => eprintln!(
-                        "nimbra: another account's offline queue did not answer a cancel"
+                        "mirador: another account's offline queue did not answer a cancel"
                     ),
                 }
                 this.refresh_away(&account, cx);

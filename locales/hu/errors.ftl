@@ -1,6 +1,6 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
-errors-offline = Offline állapotban van. A Nimbra pótolja a lemaradást, amikor visszatér a kapcsolat.
+errors-offline = Offline állapotban van. A Mirador pótolja a lemaradást, amikor visszatér a kapcsolat.
 errors-no-answer = A(z) { $host } túl sokáig nem válaszolt. Próbálja újra egy pillanat múlva.
 errors-signed-out = A bejelentkezése lejárt
 errors-rate-limited = A Gmail most túlterhelt (túl sok kérés). Próbálja újra egy perc múlva.
@@ -16,7 +16,7 @@ errors-shared-mailbox-already-there = Ez a megosztott postafiók már szerepel.
 errors-shared-mailbox-not-microsoft = Megosztott postafiókot így csak Microsoft-fiók tud megnyitni.
 # { $most } is how many shared mailboxes an account can open (10).
 errors-shared-mailbox-too-many = Egy fiók legfeljebb { $most } megosztott postafiókot nyithat meg.
-errors-shared-mailbox-no-id = A Nimbra nem tudta hozzáadni. Próbálja újra.
+errors-shared-mailbox-no-id = A Mirador nem tudta hozzáadni. Próbálja újra.
 errors-may-have-arrived = A Gmail válasza nem érkezett meg. Ellenőrizze a kapcsolatot.
 errors-draft-gone = Ez a piszkozat már nincs a Gmailben.
 # A password was refused where the provider takes only an app password. { $provider } is

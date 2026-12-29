@@ -41,19 +41,19 @@ impl Fns {
         // SAFETY: each is of its field's type in `wpe_print.c`.
         Ok(unsafe {
             Fns {
-                new: std::mem::transmute(symbol("nimbra_print_new")?),
-                resize: std::mem::transmute(symbol("nimbra_print_resize")?),
-                load: std::mem::transmute(symbol("nimbra_print_load")?),
-                eval: std::mem::transmute(symbol("nimbra_print_eval")?),
-                snapshot: std::mem::transmute(symbol("nimbra_print_snapshot")?),
-                wait: std::mem::transmute(symbol("nimbra_print_wait")?),
-                free: std::mem::transmute(symbol("nimbra_print_free")?),
+                new: std::mem::transmute(symbol("mirador_print_new")?),
+                resize: std::mem::transmute(symbol("mirador_print_resize")?),
+                load: std::mem::transmute(symbol("mirador_print_load")?),
+                eval: std::mem::transmute(symbol("mirador_print_eval")?),
+                snapshot: std::mem::transmute(symbol("mirador_print_snapshot")?),
+                wait: std::mem::transmute(symbol("mirador_print_wait")?),
+                free: std::mem::transmute(symbol("mirador_print_free")?),
             }
         })
     }
 }
 
-/// `nimbra_print_done`.
+/// `mirador_print_done`.
 pub type Done = unsafe extern "C" fn(
     ctx: *mut c_void,
     error: *const c_char,

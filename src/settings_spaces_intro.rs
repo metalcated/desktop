@@ -1,5 +1,5 @@
 //! Settings › Spaces before there are Spaces (or with one): what they are, drawn. An
-//! illustration of two Spaces' sidebars side by side (`Nimbra/SpaceSidebarMini`, from the
+//! illustration of two Spaces' sidebars side by side (`Mirador/SpaceSidebarMini`, from the
 //! sidebar's own pieces, on sample data), three points, New Space and the switcher's setting.
 //! With Spaces, the same in short: the switcher in a capsule beside one line.
 
@@ -61,7 +61,7 @@ fn sample(name: SharedString, icon: &str, palette: usize) -> crate::settings::Sp
         id: String::new(),
         name: name.to_string(),
         icon: Some(icon.to_string()),
-        color: Some(nimbra_core::label_colors::PALETTE[palette].1.to_string()),
+        color: Some(mirador_core::label_colors::PALETTE[palette].1.to_string()),
     }
 }
 

@@ -1,4 +1,4 @@
-//! Copying while Nimbra is in the background: a notification's Copy code is clicked with
+//! Copying while Mirador is in the background: a notification's Copy code is clicked with
 //! another app in front, usually the browser waiting for the code.
 //!
 //! Windows, macOS and X11 let any app write the clipboard. Wayland takes it only from the

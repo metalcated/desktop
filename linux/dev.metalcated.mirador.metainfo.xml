@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Nimbra's AppStream entry: what software centers (GNOME Software, Discover) show.
+<!-- Mirador's AppStream entry: what software centers (GNOME Software, Discover) show.
      Installed to share/metainfo by the .deb and the tarball. -->
 <component type="desktop-application">
-  <id>com.riangle.nimbra</id>
+  <id>dev.metalcated.mirador</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>Nimbra</name>
+  <name>Mirador</name>
   <summary>A calm, fast email client</summary>
-  <developer id="me.nimbra">
-    <name>Nimbra</name>
+  <developer id="dev.metalcated">
+    <name>Mirador</name>
   </developer>
   <description>
     <p>
@@ -24,8 +24,8 @@
       <li>Light and dark, with emails darkened to match</li>
     </ul>
   </description>
-  <launchable type="desktop-id">com.riangle.nimbra.desktop</launchable>
-  <!-- Window screenshots on Fedora (GNOME), on the sample data (NIMBRA_DEMO=1), served by
+  <launchable type="desktop-id">dev.metalcated.mirador.desktop</launchable>
+  <!-- Window screenshots on Fedora (GNOME), on the sample data (MIRADOR_DEMO=1), served by
        the website from public/flathub. -->
   <screenshots>
     <screenshot type="default">
@@ -41,10 +41,10 @@
       <image type="source" width="1480" height="957">https://nimbra.me/flathub/nimbra-zero.png</image>
     </screenshot>
   </screenshots>
-  <icon type="stock">com.riangle.nimbra</icon>
-  <url type="homepage">https://nimbra.me</url>
-  <url type="bugtracker">https://github.com/nimbra-mail/desktop/issues</url>
-  <url type="vcs-browser">https://github.com/nimbra-mail/desktop</url>
+  <icon type="stock">dev.metalcated.mirador</icon>
+  <url type="homepage">https://github.com/metalcated/mirador-desktop</url>
+  <url type="bugtracker">https://github.com/metalcated/mirador-desktop/issues</url>
+  <url type="vcs-browser">https://github.com/metalcated/mirador-desktop</url>
   <categories>
     <category>Network</category>
     <category>Email</category>
@@ -57,9 +57,9 @@
     <keyword>imap</keyword>
   </keywords>
   <provides>
-    <binary>nimbra</binary>
+    <binary>mirador</binary>
     <mediatype>x-scheme-handler/mailto</mediatype>
-    <mediatype>x-scheme-handler/nimbra</mediatype>
+    <mediatype>x-scheme-handler/mirador</mediatype>
   </provides>
   <supports>
     <control>pointing</control>

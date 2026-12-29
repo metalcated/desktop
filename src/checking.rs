@@ -15,7 +15,7 @@ use std::time::Duration;
 const LIMIT: Duration = Duration::from_secs(60);
 
 // When a mailbox was last asked about, and whether that still stands: the engine's.
-pub use nimbra_core::listing::Asked;
+pub use mirador_core::listing::Asked;
 
 /// Gmail did not answer within `LIMIT`.
 #[derive(Debug)]
@@ -65,7 +65,7 @@ pub async fn within_unless<T: Send + 'static>(
     let state = Arc::new(AtomicU8::new(0));
     let (ended, given_up) = (state.clone(), stop.clone());
     let task = executor.spawn(async move {
-        let result = nimbra_core::quota::unless(&given_up, work);
+        let result = mirador_core::quota::unless(&given_up, work);
         over(&ended);
         result
     });
@@ -105,7 +105,7 @@ pub fn searching<R>(view: View, work: impl FnOnce() -> R) -> R {
 /// Reserve priority for the user's current action, leaving prefetch at its own priority.
 pub fn interactive_if<R>(waiting: bool, work: impl FnOnce() -> R) -> R {
     if waiting {
-        nimbra_core::quota::interactive(work)
+        mirador_core::quota::interactive(work)
     } else {
         work()
     }
@@ -263,7 +263,7 @@ mod tests {
 
     #[test]
     fn prioritizing_a_visible_read_restores_the_original_queue() {
-        use nimbra_core::quota::{self, Priority};
+        use mirador_core::quota::{self, Priority};
         quota::background(|| {
             assert_eq!(interactive_if(true, quota::current), Priority::Interactive);
             assert_eq!(interactive_if(false, quota::current), Priority::Background);
@@ -388,8 +388,8 @@ mod tests {
                 .spawn(async move {
                     let looked = within_unless(&waiting, stop, || {
                         Ok((
-                            nimbra_core::quota::go_on().is_err(),
-                            interactive_if(true, nimbra_core::quota::go_on).is_err(),
+                            mirador_core::quota::go_on().is_err(),
+                            interactive_if(true, mirador_core::quota::go_on).is_err(),
                         ))
                     });
                     *into.lock().unwrap() = looked.await.ok();
@@ -401,6 +401,6 @@ mod tests {
         assert_eq!(looks(Stop::default()), Some((false, false)));
         assert_eq!(looks(Arc::new(AtomicBool::new(true))), Some((true, true)));
         // Outside it, nothing is given up on.
-        assert!(interactive_if(true, nimbra_core::quota::go_on).is_ok());
+        assert!(interactive_if(true, mirador_core::quota::go_on).is_ok());
     }
 }

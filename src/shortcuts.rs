@@ -50,7 +50,7 @@ pub const OS: OperatingSystem = if cfg!(target_os = "macos") {
 pub const MAIL: &str = "Mail && !TextInput";
 /// A window with a message being written in it, the keyboard outside the message and any
 /// text field (in an email, say): Reply, Reply all and Forward still answer there, taking
-/// the message's place or switching it (`Nimbra::open_compose_from`). The window's other
+/// the message's place or switching it (`Mirador::open_compose_from`). The window's other
 /// single-letter keys stay off while a message is written. Not while the message's editor
 /// loads (`EDITOR_LOADING`): what is typed right after R is text, not another answer.
 pub const ANSWERING: &str = "Composer && !ComposeCard && !TextInput && !EditorLoading";
@@ -64,7 +64,7 @@ pub const EDITOR: &str = "Editor";
 pub const FINDER: &str = "Finder";
 /// The editor before its page has loaded: it has the keyboard, and can't take it yet.
 pub const EDITOR_LOADING: &str = "Editor EditorLoading";
-/// The main window while a sheet or dialog is open over it (`Nimbra::modal_open`): none of
+/// The main window while a sheet or dialog is open over it (`Mirador::modal_open`): none of
 /// the mail view's or the composer's keys apply, only the sheet's own and the app's.
 pub const MODAL: &str = "Modal";
 
@@ -620,7 +620,7 @@ pub fn fixed<A: Action>(key: &str, action: A, context: Option<&str>) -> KeyBindi
     binding(key, Box::new(action), context).expect("a key and context GPUI takes")
 }
 
-/// `key` as GPUI writes it. Nimbra's "cmd" is ⌘ on a Mac and Ctrl elsewhere (the table,
+/// `key` as GPUI writes it. Mirador's "cmd" is ⌘ on a Mac and Ctrl elsewhere (the table,
 /// the presets and the keys people saved have it), which GPUI calls "secondary". No key is
 /// named "cmd", so only modifiers change.
 fn secondary(key: &str) -> String {
@@ -1114,14 +1114,14 @@ pub fn clear(overrides: &Overrides, id: &str) -> Overrides {
 
 // ------------------------------------------------------------------ presets
 
-/// A set of keys to start from: Nimbra's own, or another mail app's, for someone coming
+/// A set of keys to start from: Mirador's own, or another mail app's, for someone coming
 /// from it or using both. A preset is overrides like any change made in Settings (keys a
 /// preset takes from another action are taken as a change would take them), so changing a
 /// key after choosing one keeps working the same way. Which one is in use is not kept:
 /// it is the one the keys now are closest to (`Preset::nearest`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Preset {
-    Nimbra,
+    Mirador,
     Gmail,
     AppleMail,
     Outlook,
@@ -1132,30 +1132,30 @@ impl Preset {
     pub fn offered() -> &'static [Preset] {
         if cfg!(target_os = "macos") {
             &[
-                Preset::Nimbra,
+                Preset::Mirador,
                 Preset::Gmail,
                 Preset::AppleMail,
                 Preset::Outlook,
             ]
         } else {
-            &[Preset::Nimbra, Preset::Gmail, Preset::Outlook]
+            &[Preset::Mirador, Preset::Gmail, Preset::Outlook]
         }
     }
 
     pub fn name(self) -> &'static str {
         match self {
-            Preset::Nimbra => "Nimbra",
+            Preset::Mirador => "Mirador",
             Preset::Gmail => "Gmail",
             Preset::AppleMail => "Apple Mail",
             Preset::Outlook => "Outlook",
         }
     }
 
-    /// The keys each action has in this preset, where they are not Nimbra's, in order:
+    /// The keys each action has in this preset, where they are not Mirador's, in order:
     /// a later one takes its keys from an earlier one.
     fn changes(self) -> &'static [(&'static str, &'static [&'static str])] {
         match self {
-            Preset::Nimbra => &[],
+            Preset::Mirador => &[],
             Preset::Gmail => GMAIL,
             Preset::AppleMail => APPLE_MAIL,
             Preset::Outlook if cfg!(target_os = "macos") => OUTLOOK_MAC,
@@ -1181,13 +1181,13 @@ impl Preset {
     }
 
     /// The preset `overrides` are closest to, and how many actions' keys differ from it
-    /// (0: exactly it). Nimbra's on a tie.
+    /// (0: exactly it). Mirador's on a tie.
     pub fn nearest(overrides: &Overrides) -> (Preset, usize) {
         Preset::offered()
             .iter()
             .map(|&preset| (preset, differences(&preset.overrides(), overrides)))
             .min_by_key(|&(_, differ)| differ)
-            .unwrap_or((Preset::Nimbra, overrides.len()))
+            .unwrap_or((Preset::Mirador, overrides.len()))
     }
 }
 
@@ -1199,7 +1199,7 @@ fn differences(a: &Overrides, b: &Overrides) -> usize {
         .count()
 }
 
-/// Gmail's keys (with its keyboard shortcuts on), where they are not Nimbra's. Each preset
+/// Gmail's keys (with its keyboard shortcuts on), where they are not Mirador's. Each preset
 /// has only keys its app's own help pages list (support.google.com/mail/answer/6594,
 /// support.apple.com's Mail guide, support.microsoft.com's Outlook pages).
 static GMAIL: &[(&str, &[&str])] = &[
@@ -1221,7 +1221,7 @@ static GMAIL: &[(&str, &[&str])] = &[
     ),
 ];
 
-/// Apple Mail's, where they are not Nimbra's: its keys are added to Nimbra's single
+/// Apple Mail's, where they are not Mirador's: its keys are added to Mirador's single
 /// letters, which it has none of.
 static APPLE_MAIL: &[(&str, &[&str])] = &[
     ("reply", &["r", "cmd-r"]),
@@ -1271,7 +1271,7 @@ fn path() -> Option<PathBuf> {
     crate::folders::data_file("shortcuts.json")
 }
 
-/// The overrides in a file's bytes: actions Nimbra knows, keys it can bind. Anything else
+/// The overrides in a file's bytes: actions Mirador knows, keys it can bind. Anything else
 /// (a file that is not JSON, say) is left out, and leaves the defaults.
 pub fn parse(bytes: &[u8]) -> Option<Overrides> {
     let raw: BTreeMap<String, Vec<String>> = serde_json::from_slice(bytes).ok()?;
@@ -1343,12 +1343,12 @@ pub fn load() -> Overrides {
     match parse(&bytes) {
         Some(overrides) => {
             if !overrides.is_empty() {
-                eprintln!("nimbra: {} changed shortcuts", overrides.len());
+                eprintln!("mirador: {} changed shortcuts", overrides.len());
             }
             overrides
         }
         None => {
-            eprintln!("nimbra: the shortcuts file could not be read, using the defaults");
+            eprintln!("mirador: the shortcuts file could not be read, using the defaults");
             Overrides::new()
         }
     }
@@ -1371,7 +1371,7 @@ pub fn save() {
         .map_err(std::io::Error::other)
         .and_then(|json| crate::folders::write_whole(&path, &json));
     if written.is_err() {
-        eprintln!("nimbra: could not save the shortcuts");
+        eprintln!("mirador: could not save the shortcuts");
     }
 }
 
@@ -1403,8 +1403,8 @@ mod tests {
 
     #[test]
     fn a_preset_is_known_as_itself_and_counts_what_was_changed_since() {
-        assert!(Preset::Nimbra.overrides().is_empty());
-        assert_eq!(Preset::nearest(&Overrides::new()), (Preset::Nimbra, 0));
+        assert!(Preset::Mirador.overrides().is_empty());
+        assert_eq!(Preset::nearest(&Overrides::new()), (Preset::Mirador, 0));
         for &preset in Preset::offered() {
             let keys = preset.overrides();
             assert_eq!(Preset::nearest(&keys), (preset, 0), "{preset:?}");
@@ -1609,7 +1609,7 @@ mod tests {
                     if action.contains("::") {
                         action.to_string()
                     } else {
-                        format!("nimbra::{action}")
+                        format!("mirador::{action}")
                     },
                 )
             })

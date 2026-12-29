@@ -27,14 +27,14 @@ actions-menu-first-sync-count =
        *[other] { $n } цепочки
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is Mirador's version number.
+actions-menu-version = Mirador { $version }
 actions-menu-restart = Перезапустить
 actions-menu-update = Обновить
-actions-menu-updating = Обновление до Nimbra { $version }…
+actions-menu-updating = Обновление до Mirador { $version }…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size } МБ
-actions-menu-checking = Проверка Nimbra { $version }…
+actions-menu-checking = Проверка Mirador { $version }…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = Скрыть
@@ -63,7 +63,7 @@ actions-menu-nowhere = Пока некуда переместить.
 actions-menu-copy = Скопировать
 actions-menu-open-link = Открыть ссылку
 actions-menu-copy-link = Скопировать ссылку
-actions-menu-copy-nimbra-link = Скопировать ссылку Nimbra
+actions-menu-copy-mirador-link = Скопировать ссылку Mirador
 actions-link-copied = Ссылка скопирована
 actions-address-copied = Адрес скопирован
 

@@ -52,9 +52,9 @@ pub(super) enum Purpose {
     Snooze,
     /// The same, back only if nobody replied: Remind me if no reply, with no switch.
     Remind,
-    /// Sending the open composer's message then (`Nimbra::schedule_send`).
+    /// Sending the open composer's message then (`Mirador::schedule_send`).
     SendLater,
-    /// A new time for the scheduled message open in Scheduled (`Nimbra::reschedule_picked`).
+    /// A new time for the scheduled message open in Scheduled (`Mirador::reschedule_picked`).
     Reschedule,
 }
 
@@ -87,7 +87,7 @@ impl Purpose {
     fn times(self) -> Vec<SnoozeChoice> {
         match self {
             Purpose::Snooze | Purpose::Remind => quick_times(),
-            Purpose::SendLater | Purpose::Reschedule => Nimbra::send_later_choices()
+            Purpose::SendLater | Purpose::Reschedule => Mirador::send_later_choices()
                 .into_iter()
                 .map(|(label, hint, at)| SnoozeChoice {
                     icon: "clock",
@@ -175,8 +175,8 @@ fn choice(icon: &'static str, label: SharedString, when: chrono::DateTime<Local>
 /// The quick times: later today, tomorrow morning and evening, the weekend, next week
 /// (`snooze::quick_times`), as the menu shows them.
 pub(super) fn quick_times() -> Vec<SnoozeChoice> {
-    use nimbra_core::snooze::Quick;
-    nimbra_core::snooze::quick_times(Local::now())
+    use mirador_core::snooze::Quick;
+    mirador_core::snooze::quick_times(Local::now())
         .into_iter()
         .map(|(kind, when)| match kind {
             Quick::LaterToday => choice("clock", t!("snooze-menu-later-today"), when),
@@ -192,15 +192,15 @@ pub(super) fn quick_times() -> Vec<SnoozeChoice> {
 /// When a day picked in the calendar comes back: at the time chosen under it. None for a
 /// time already gone by.
 fn day_time(date: NaiveDate, time: (u32, u32)) -> Option<chrono::DateTime<Local>> {
-    nimbra_core::snooze::day_time(date, time, Local::now())
+    mirador_core::snooze::day_time(date, time, Local::now())
 }
 
 // A time typed in (the engine's: both apps read them the same way).
-use nimbra_core::snooze::parse_time;
+use mirador_core::snooze::parse_time;
 
 /// The day the calendar starts on: today if the time is still ahead today, else tomorrow.
 fn first_open_day(time: (u32, u32)) -> NaiveDate {
-    nimbra_core::snooze::first_open_day(time, Local::now())
+    mirador_core::snooze::first_open_day(time, Local::now())
 }
 
 /// "9:00 AM", or "09:00" on a 24-hour Mac.
@@ -331,7 +331,7 @@ impl Guess {
 }
 
 pub(super) struct SnoozeMenu {
-    owner: gpui::WeakEntity<Nimbra>,
+    owner: gpui::WeakEntity<Mirador>,
     purpose: Purpose,
     mode: Mode,
     pub(in crate::app) choices: Vec<SnoozeChoice>,
@@ -1524,7 +1524,7 @@ impl Render for SnoozeMenu {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Opens the Snooze menu for the open (or picked) threads: under the reader's Snooze
     /// button, or at `at` (window coordinates) when opened from somewhere else.
     pub(super) fn open_snooze(
@@ -2079,11 +2079,11 @@ mod tests {
     fn arrows_step_one_option_at_a_time_and_consume_the_key() {
         let fake = crate::app::app_tests::inbox();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = crate::app::app_tests::signed_in(&mut app, fake);
+        let (_one, mirador, cx) = crate::app::app_tests::signed_in(&mut app, fake);
         crate::app::app_tests::open_the_top(cx);
         cx.simulate_keystrokes("h");
-        let menu = nimbra
-            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+        let menu = mirador
+            .read_with(cx, |mirador, _| mirador.snooze_window)
             .expect("the snooze menu opens");
 
         let dispatch = |handle: gpui::WindowHandle<SnoozeMenu>,
@@ -2134,8 +2134,8 @@ mod tests {
             assert!(dispatch(menu, cx, "down"));
         }
         assert!(dispatch(menu, cx, "right"));
-        let calendar = nimbra
-            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+        let calendar = mirador
+            .read_with(cx, |mirador, _| mirador.snooze_window)
             .expect("the calendar window opens");
         assert!(matches!(state(calendar, cx).2, Mode::Calendar(..)));
 
@@ -2143,8 +2143,8 @@ mod tests {
             dispatch(calendar, cx, "escape"),
             "escape in calendar should stop propagation"
         );
-        let back = nimbra
-            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+        let back = mirador
+            .read_with(cx, |mirador, _| mirador.snooze_window)
             .expect("Esc returns to the quick-times list");
         let (sel, _, mode) = state(back, cx);
         assert!(matches!(mode, Mode::List));
@@ -2155,11 +2155,11 @@ mod tests {
     fn with_menu(test: impl FnOnce(&mut gpui::VisualTestContext, gpui::WindowHandle<SnoozeMenu>)) {
         let fake = crate::app::app_tests::inbox();
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = crate::app::app_tests::signed_in(&mut app, fake);
+        let (_one, mirador, cx) = crate::app::app_tests::signed_in(&mut app, fake);
         crate::app::app_tests::open_the_top(cx);
         cx.simulate_keystrokes("h");
-        let menu = nimbra
-            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+        let menu = mirador
+            .read_with(cx, |mirador, _| mirador.snooze_window)
             .expect("the snooze menu opens");
         test(cx, menu)
     }

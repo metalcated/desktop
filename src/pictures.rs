@@ -1,10 +1,10 @@
 //! Sender pictures in place of initials, wherever a person is shown, from the sources the
-//! user orders in Settings › Appearance (`nimbra_core::avatars`). Initials are drawn at once.
+//! user orders in Settings › Appearance (`mirador_core::avatars`). Initials are drawn at once.
 //! A picture the store already has follows a moment later, and the rest are asked of the
 //! sources in the background, `AT_ONCE` at a time, and fade in.
 //!
-//! Drawing a person (`Nimbra::face`) notes a sender not known yet, and the notes are sent off
-//! once the frame is drawn (`Nimbra::ask_pictures`): first to the store alone, then whatever
+//! Drawing a person (`Mirador::face`) notes a sender not known yet, and the notes are sent off
+//! once the frame is drawn (`Mirador::ask_pictures`): first to the store alone, then whatever
 //! it lacks to the sources. When another mailbox, thread or search is shown
 //! (`Pictures::new_view`), what was still waiting is dropped (who is still on screen is
 //! noted again as they are drawn), and a failure or a miss older than a day is asked again.
@@ -17,11 +17,11 @@ use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard};
 use std::time::{Duration, Instant};
 
 use futures::channel::mpsc::UnboundedSender;
-use nimbra_core::accounts::Held;
-use nimbra_core::avatars::{self, AvatarRequest, Picture, Source};
-use nimbra_core::mail::Authenticity;
-use nimbra_core::rich::ImageKind;
-use nimbra_core::settings::AvatarSourceSetting;
+use mirador_core::accounts::Held;
+use mirador_core::avatars::{self, AvatarRequest, Picture, Source};
+use mirador_core::mail::Authenticity;
+use mirador_core::rich::ImageKind;
+use mirador_core::settings::AvatarSourceSetting;
 
 use super::*;
 
@@ -477,7 +477,7 @@ pub(super) fn asks_unvouched(sources: &[AvatarSourceSetting]) -> bool {
 }
 
 /// Sample data asks nothing of the network or of the real store: none, or the pictures in a
-/// folder (`NIMBRA_PICTURES`, for screenshots), as `<folder>/<source id>/<address>.png`.
+/// folder (`MIRADOR_PICTURES`, for screenshots), as `<folder>/<source id>/<address>.png`.
 pub(super) struct Sample(pub(super) Option<std::path::PathBuf>);
 
 impl Lookup for Sample {
@@ -923,7 +923,7 @@ pub(super) fn face_of(shown: Shown, tone: Tone, initials: &str, size: f32) -> An
         .into_any_element()
 }
 
-impl Nimbra {
+impl Mirador {
     /// What to draw for a person: their picture once known (asked for if not yet).
     pub(super) fn picture(&self, address: &str, authenticity: Authenticity) -> Shown {
         if authenticity == Authenticity::Unknown && !asks_unvouched(&self.settings.avatar_sources) {
@@ -936,7 +936,7 @@ impl Nimbra {
     /// (`accounts::own_account`): only on their own copies, or on received mail that passed
     /// DMARC, so a forged "From: me" never wears it. From what is in memory alone: no network.
     pub(super) fn own_picture(&self, address: &str, held: Held) -> Shown {
-        let account = nimbra_core::accounts::own_account(&self.settings.accounts, address, held)?;
+        let account = mirador_core::accounts::own_account(&self.settings.accounts, address, held)?;
         Some((
             AvatarImage::Encoded(self.photos.get(&account.id)?.clone()),
             None,
@@ -966,7 +966,7 @@ impl Nimbra {
         held: Held,
         initials: &str,
     ) -> Option<(Tone, String)> {
-        let account = nimbra_core::accounts::own_account(&self.settings.accounts, address, held)?;
+        let account = mirador_core::accounts::own_account(&self.settings.accounts, address, held)?;
         Some((
             crate::data::tone_of(&account.email, &account.email),
             crate::data::account_name_initials(account).unwrap_or_else(|| initials.to_string()),
@@ -987,7 +987,7 @@ impl Nimbra {
             return None;
         }
         Some(
-            nimbra_core::accounts::own_account(&self.settings.accounts, address, held)
+            mirador_core::accounts::own_account(&self.settings.accounts, address, held)
                 .map_or(address, |account| account.email.as_str())
                 .to_lowercase(),
         )
@@ -1663,7 +1663,7 @@ mod tests {
 
     #[test]
     fn sources_move_and_flip() {
-        let all = nimbra_core::avatars::normalize(&[]);
+        let all = mirador_core::avatars::normalize(&[]);
         let ids = |s: &[AvatarSourceSetting]| s.iter().map(|s| s.id.clone()).collect::<Vec<_>>();
         assert_eq!(
             ids(&moved(&all, "website", 0)),
@@ -1685,7 +1685,7 @@ mod tests {
 
     #[test]
     fn a_new_user_has_only_apple_contacts_and_business_logos_on() {
-        let all = nimbra_core::avatars::normalize(&[]);
+        let all = mirador_core::avatars::normalize(&[]);
         let on: Vec<&str> = all
             .iter()
             .filter(|s| s.enabled)
@@ -1768,7 +1768,7 @@ mod tests {
 
     #[test]
     fn sample_pictures_follow_the_sources_and_their_rules() {
-        let folder = std::env::temp_dir().join(format!("nimbra-pictures-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("mirador-pictures-{}", std::process::id()));
         for source in ["business", "gravatar"] {
             std::fs::create_dir_all(folder.join(source)).unwrap();
             std::fs::write(folder.join(source).join("hi@shop.example.png"), source).unwrap();

@@ -154,7 +154,7 @@ pub fn one_line(text: &str) -> String {
 /// The links in a note, in order, with where each goes: found as in plain-text email
 /// (`rich::from_text`): web and email addresses, and bare domains with a common ending.
 pub fn links(text: &str) -> Vec<(std::ops::Range<usize>, String)> {
-    nimbra_core::rich::from_text(vec![text.to_string()])
+    mirador_core::rich::from_text(vec![text.to_string()])
         .into_iter()
         .flat_map(|block| block.spans)
         .filter_map(|span| Some((span.range, span.link?)))

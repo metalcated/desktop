@@ -29,7 +29,7 @@ pub(super) const ICONS: &[&str] = &[
 /// ⌃1 to ⌃9 on a Mac, Alt+1 to Alt+9 elsewhere (⌘1 to ⌘9, Ctrl off a Mac, are the
 /// sidebar's rows): the Space at that place in the switcher.
 #[derive(Clone, PartialEq, Debug, gpui::Action)]
-#[action(namespace = nimbra, no_json)]
+#[action(namespace = mirador, no_json)]
 pub struct GoSpace(pub usize);
 
 /// `GoSpace`'s keys, 1 to 9, as GPUI writes them.
@@ -173,7 +173,7 @@ pub(super) fn landing(
     })
 }
 
-/// Settings for the sample mail with Spaces (`NIMBRA_SPACES=1` beside `NIMBRA_DEMO=1`), for
+/// Settings for the sample mail with Spaces (`MIRADOR_SPACES=1` beside `MIRADOR_DEMO=1`), for
 /// screenshots of them: five accounts in three Spaces, Work first and shown. Only when there
 /// is no account: never over a real setup.
 pub(super) fn sample_spaces(settings: &mut crate::settings::Settings) {
@@ -185,7 +185,7 @@ pub(super) fn sample_spaces(settings: &mut crate::settings::Settings) {
         .iter()
         .map(|(id, email)| plain_account(id, email))
         .collect();
-    let color = |i: usize| Some(nimbra_core::label_colors::PALETTE[i].1.to_string());
+    let color = |i: usize| Some(mirador_core::label_colors::PALETTE[i].1.to_string());
     let first = t!("spaces-first-name");
     let work = settings.add_space(
         &first,
@@ -231,7 +231,7 @@ fn plain_account(id: &str, email: &str) -> crate::settings::AccountRef {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether the window has Spaces to switch between: two or more (with fewer nothing
     /// changes). The sample mail has them only when asked for (`sample_spaces`).
     pub(super) fn spaces_shown(&self) -> bool {
@@ -812,11 +812,11 @@ impl crate::glide::Card for DraggedSpace {
     }
 }
 
-/// The switcher band (`Nimbra/SpaceBar`): its padding above and below the items. Across,
+/// The switcher band (`Mirador/SpaceBar`): its padding above and below the items. Across,
 /// it runs from the sidebar's edge, its first item and its + on the search field's edges
 /// (`SIDEBAR_INSET`).
 const BAND_PAD_Y: f32 = 6.;
-/// An item (`Nimbra/SpaceItem`): its side, radius and glyph, and the gap between items.
+/// An item (`Mirador/SpaceItem`): its side, radius and glyph, and the gap between items.
 const ITEM: f32 = 24.;
 const ITEM_RADIUS: f32 = 7.;
 const ITEM_GLYPH: f32 = 16.;
@@ -843,7 +843,7 @@ pub(super) fn band_step(at: usize, by: isize, spaces: usize) -> usize {
     (at as isize + by).clamp(0, spaces as isize) as usize
 }
 
-impl Nimbra {
+impl Mirador {
     /// The keyboard's cursor in the switcher, while the sidebar's is on it: a Space's
     /// place, or the count of Spaces for +.
     pub(super) fn space_band_cursor(&self) -> Option<usize> {
@@ -1210,7 +1210,7 @@ impl Nimbra {
     }
 }
 
-/// The switcher's band (`Nimbra/SpaceBar`), its items to come: one row on the sidebar's
+/// The switcher's band (`Mirador/SpaceBar`), its items to come: one row on the sidebar's
 /// inset, + at its right end.
 fn band() -> Stateful<Div> {
     div()
@@ -1235,7 +1235,7 @@ pub(super) fn space_ink_of(t: &Theme, color: Hsla, base: Hsla) -> Hsla {
 /// The switcher's list of items that reorder by dragging (`glide::slot_across`).
 const SWITCHER: &str = "space-switcher";
 
-impl Nimbra {
+impl Mirador {
     /// The list and the reader of an empty Space: nothing of another Space's.
     pub(super) fn empty_space_pane(&self, t: &Theme, list: bool) -> AnyElement {
         div()
@@ -1275,7 +1275,7 @@ mod tests {
         let mut changed = Vec::new();
         for dark in [false, true] {
             let plain = Theme::of(dark);
-            for (name, hex) in nimbra_core::label_colors::PALETTE {
+            for (name, hex) in mirador_core::label_colors::PALETTE {
                 let space = crate::settings::Space {
                     id: "s".into(),
                     name: "Work".into(),

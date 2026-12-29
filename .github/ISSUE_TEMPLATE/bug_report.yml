@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Nimbra crashes, got worse, or behaves wrong, on macOS, Windows or Linux.
+description: Something in Mirador crashes, got worse, or behaves wrong, on macOS, Windows or Linux.
 labels: [bug]
 body:
   - type: markdown
@@ -15,7 +15,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Nimbra version or commit
+      label: Mirador version or commit
       description: Settings › About shows the version.
       placeholder: 0.1.74, or a commit on main
     validations:
@@ -41,9 +41,9 @@ body:
   - type: dropdown
     id: install
     attributes:
-      label: How you installed Nimbra
+      label: How you installed Mirador
       options:
-        - Mac app from nimbra.me
+        - Mac app from github.com/metalcated/mirador-desktop
         - Homebrew
         - Windows installer
         - .deb (Ubuntu, Debian)
@@ -76,8 +76,8 @@ body:
     attributes:
       label: Diagnostics report
       description: >-
-        In Nimbra, Settings › Diagnostics › Copy, then paste it here. It hides addresses, passwords and
-        sign-ins and holds none of your mail, but read it before you post. If Nimbra crashed, the crash is
-        in it too. If Nimbra won't open, attach its log file, nimbra.log, instead: in ~/Library/Logs/Nimbra
-        on a Mac, %LOCALAPPDATA%\Nimbra\Cache on Windows, or ~/.cache/nimbra on Linux.
+        In Mirador, Settings › Diagnostics › Copy, then paste it here. It hides addresses, passwords and
+        sign-ins and holds none of your mail, but read it before you post. If Mirador crashed, the crash is
+        in it too. If Mirador won't open, attach its log file, mirador.log, instead: in ~/Library/Logs/Mirador
+        on a Mac, %LOCALAPPDATA%\Mirador\Cache on Windows, or ~/.cache/mirador on Linux.
       render: text

@@ -101,7 +101,7 @@ fn shield() -> Div {
         .on_mouse_down(MouseButton::Left, drag_or_zoom)
 }
 
-impl Nimbra {
+impl Mirador {
     pub(super) fn skeleton(&self, t: &Theme, cx: &App) -> impl IntoElement {
         // Its shapes are decoration: a screen reader hears only that mail is loading.
         div()

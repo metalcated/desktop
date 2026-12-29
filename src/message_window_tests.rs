@@ -6,21 +6,21 @@ use crate::app::app_tests::{
     asked_of, fake_provider, launched_with, open_the_top, rows, server_with, signed_in_to,
 };
 use gpui::{VisualTestContext, WindowHandle};
-use nimbra_core::testing::Fake;
+use mirador_core::testing::Fake;
 
 /// `o` in the app's window: the open thread (the top one, if none is yet) in a window of
 /// its own.
 fn open_in_window(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
 ) -> WindowHandle<MessageWindow> {
-    if nimbra.read_with(cx, |nimbra, _| nimbra.reader_waits()) {
+    if mirador.read_with(cx, |mirador, _| mirador.reader_waits()) {
         open_the_top(cx);
     }
     cx.simulate_keystrokes("o");
     cx.run_until_parked();
-    nimbra
-        .read_with(cx, |nimbra, _| nimbra.message_windows.last().copied())
+    mirador
+        .read_with(cx, |mirador, _| mirador.message_windows.last().copied())
         .expect("the thread opens in a window of its own")
 }
 
@@ -41,8 +41,8 @@ fn is_open(window: WindowHandle<MessageWindow>, cx: &mut VisualTestContext) -> b
 #[test]
 fn o_opens_the_thread_in_a_window_and_again_brings_that_one_forward() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let window = open_in_window(&mirador, cx);
     assert_eq!(
         window
             .read_with(cx, |w, _| w.key().to_string())
@@ -51,19 +51,19 @@ fn o_opens_the_thread_in_a_window_and_again_brings_that_one_forward() {
         Some("w1")
     );
     cx.update(|window, _| window.activate_window());
-    open_in_window(&nimbra, cx);
-    assert_eq!(nimbra.read_with(cx, |n, _| n.message_windows.len()), 1);
+    open_in_window(&mirador, cx);
+    assert_eq!(mirador.read_with(cx, |n, _| n.message_windows.len()), 1);
 }
 
 #[test]
 fn e_in_the_window_marks_the_thread_done_and_closes_it() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     keys(window, cx, "e");
     assert_eq!(asked_of(&work, "w1"), ["Archive"]);
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
     assert!(!is_open(window, cx));
 }
 
@@ -71,8 +71,8 @@ fn e_in_the_window_marks_the_thread_done_and_closes_it() {
 fn backspace_in_the_window_trashes_the_thread_and_closes_it() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     keys(window, cx, "backspace");
     assert_eq!(asked_of(&work, "w1"), ["Trash"]);
     assert!(!is_open(window, cx));
@@ -82,13 +82,13 @@ fn backspace_in_the_window_trashes_the_thread_and_closes_it() {
 fn a_thread_no_longer_listed_is_still_marked_done_from_its_window() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     // The main window moves on to Starred, which has nothing.
     cx.update(|window, _| window.activate_window());
     cx.simulate_keystrokes("g s");
     cx.run_until_parked();
-    assert!(rows(&nimbra, cx).is_empty());
+    assert!(rows(&mirador, cx).is_empty());
     keys(window, cx, "e");
     assert_eq!(asked_of(&work, "w1"), ["Archive"]);
     assert!(!is_open(window, cx));
@@ -98,23 +98,23 @@ fn a_thread_no_longer_listed_is_still_marked_done_from_its_window() {
 fn the_windows_star_button_stars_the_thread_and_the_window_stays() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     // What a click on its Star button does.
     window
         .update(cx, |w, window, cx| w.star(window, cx))
         .expect("the window is open");
     cx.run_until_parked();
     assert_eq!(asked_of(&work, "w1"), ["Star"]);
-    assert_eq!(rows(&nimbra, cx), ["w1+"]);
+    assert_eq!(rows(&mirador, cx), ["w1+"]);
     assert!(is_open(window, cx));
 }
 
 #[test]
 fn the_windows_more_button_opens_its_menu_saying_what_the_window_shows() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let window = open_in_window(&mirador, cx);
     // What a click on its ⋯ does, from inside the window's own update.
     window
         .update(cx, |w, window, cx| {
@@ -125,18 +125,18 @@ fn the_windows_more_button_opens_its_menu_saying_what_the_window_shows() {
         })
         .expect("the window is open");
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.more_original), Some(true));
+    assert_eq!(mirador.read_with(cx, |n, _| n.more_original), Some(true));
 }
 
 #[test]
 fn s_in_the_window_stars_the_thread_and_the_window_stays() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     keys(window, cx, "s");
     assert_eq!(asked_of(&work, "w1"), ["Star"]);
-    assert_eq!(rows(&nimbra, cx), ["w1+"]);
+    assert_eq!(rows(&mirador, cx), ["w1+"]);
     assert!(is_open(window, cx));
 }
 
@@ -144,11 +144,11 @@ fn s_in_the_window_stars_the_thread_and_the_window_stays() {
 fn u_in_the_window_marks_the_thread_unread_and_the_window_stays() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     keys(window, cx, "u");
     assert_eq!(asked_of(&work, "w1"), ["MarkUnread"]);
-    assert_eq!(rows(&nimbra, cx), ["w1*"]);
+    assert_eq!(rows(&mirador, cx), ["w1*"]);
     assert!(is_open(window, cx));
 }
 
@@ -156,8 +156,8 @@ fn u_in_the_window_marks_the_thread_unread_and_the_window_stays() {
 fn u_in_the_window_of_a_thread_no_longer_listed_marks_it_unread_by_its_id() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     // The main window moves on to Starred, which has nothing.
     cx.update(|window, _| window.activate_window());
     cx.simulate_keystrokes("g s");
@@ -170,10 +170,10 @@ fn u_in_the_window_of_a_thread_no_longer_listed_marks_it_unread_by_its_id() {
 #[test]
 fn r_in_the_window_writes_the_reply_there_not_in_the_main_window() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let window = open_in_window(&mirador, cx);
     keys(window, cx, "r");
-    let reply = nimbra.read_with(cx, |n, cx| {
+    let reply = mirador.read_with(cx, |n, cx| {
         let composer = n.compose.as_ref()?;
         let outgoing = composer.outgoing(cx);
         Some((n.compose_host, outgoing.to, outgoing.subject))
@@ -189,35 +189,35 @@ fn r_in_the_window_writes_the_reply_there_not_in_the_main_window() {
     // The main window, with the keyboard back, has no composer of its own.
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.compose.is_none()));
+    assert!(mirador.read_with(cx, |n, _| n.compose.is_none()));
 }
 
 #[test]
 fn cmd_w_closes_the_window_and_the_thread_stays() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     keys(window, cx, "secondary-w");
     assert!(!is_open(window, cx));
     assert!(asked_of(&work, "w1").is_empty());
-    assert_eq!(rows(&nimbra, cx), ["w1"]);
+    assert_eq!(rows(&mirador, cx), ["w1"]);
 }
 
 #[test]
 fn a_link_to_an_email_opens_its_conversation_in_a_window_of_its_own() {
     let mut app = gpui::TestAppContext::single();
     let fake = server_with("me@work.example", "w0");
-    let mut linked = nimbra_core::testing::Fake::thread("w1", &["INBOX"], 2_000);
+    let mut linked = mirador_core::testing::Fake::thread("w1", &["INBOX"], 2_000);
     linked.message_ids = vec!["<first@x.test>".into(), "<w1@x.test>".into()];
     fake.add(linked);
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[fake]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[fake]);
     // From another app (a to-do, a note): its conversation, by any of its emails.
-    nimbra.update(cx, |n, cx| {
-        n.open_message_link("nimbra://message/%3Cfirst%40x.test%3E", cx)
+    mirador.update(cx, |n, cx| {
+        n.open_message_link("mirador://message/%3Cfirst%40x.test%3E", cx)
     });
     cx.run_until_parked();
-    let opened = nimbra
+    let opened = mirador
         .read_with(cx, |n, _| n.message_windows.last().copied())
         .expect("the conversation opens in a window of its own");
     assert_eq!(
@@ -227,14 +227,14 @@ fn a_link_to_an_email_opens_its_conversation_in_a_window_of_its_own() {
     // In no account: said, and nothing opens. Nor does a link this version can't read.
     for (link, said) in [
         (
-            "nimbra://message/%3Cnobody%40x.test%3E",
+            "mirador://message/%3Cnobody%40x.test%3E",
             t!("system-link-not-found"),
         ),
-        ("nimbra://thread/w1", t!("system-link-not-understood")),
+        ("mirador://thread/w1", t!("system-link-not-understood")),
     ] {
-        nimbra.update(cx, |n, cx| n.open_message_link(link, cx));
+        mirador.update(cx, |n, cx| n.open_message_link(link, cx));
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             assert_eq!(n.message_windows.len(), 1, "{link}");
             assert_eq!(n.notice.as_ref(), Some(&said), "{link}");
         });
@@ -244,8 +244,8 @@ fn a_link_to_an_email_opens_its_conversation_in_a_window_of_its_own() {
 #[test]
 fn an_answer_in_the_window_takes_the_place_of_its_reply_there_and_the_main_windows_stays() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let window = open_in_window(&mirador, cx);
     keys(window, cx, "r");
     cx.cx.simulate_input(window.into(), "About w1");
     cx.run_until_parked();
@@ -267,7 +267,7 @@ fn an_answer_in_the_window_takes_the_place_of_its_reply_there_and_the_main_windo
         .expect("the window is open");
     cx.run_until_parked();
     let mut written = |key: Option<gpui::AnyWindowHandle>| {
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.on_desk(key, cx, |n, cx| {
                 n.compose.as_ref().map(|c| {
                     let out = c.outgoing(cx);
@@ -291,7 +291,7 @@ fn an_answer_in_the_window_takes_the_place_of_its_reply_there_and_the_main_windo
 #[test]
 fn a_thread_is_known_by_its_key_without_making_one() {
     let row = |id: Option<&str>, subject: &str| {
-        Mail::from(nimbra_core::listing::Row {
+        Mail::from(mirador_core::listing::Row {
             id: id.map(str::to_string),
             subject: subject.into(),
             ..Default::default()
@@ -309,8 +309,8 @@ fn a_thread_is_known_by_its_key_without_making_one() {
 #[test]
 fn an_attached_message_that_does_not_open_says_so_over_its_window() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let window = open_in_window(&mirador, cx);
     let postacert = mail::Attachment {
         message_id: "w1".into(),
         attachment_id: "2".into(),
@@ -320,23 +320,23 @@ fn an_attached_message_that_does_not_open_says_so_over_its_window() {
         rfc_message_id: None,
     };
     let over: gpui::AnyWindowHandle = window.into();
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.fetch_attachment(postacert, None, reading::Fetch::Open, Some(over), cx)
     });
     cx.run_until_parked();
     let said = t!("system-eml-unreadable", name = "postacert.eml");
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         assert_eq!(n.window_notice, Some((over, said.clone())));
         assert_eq!(n.notice, None, "not in the main window");
         assert!(n.attachment_busy.is_empty());
     });
     // Once that window is gone, a notice is the main window's again.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.close_window_notice(cx);
         n.message_windows.clear();
         n.say_in(Some(over), said.clone());
     });
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         assert_eq!(n.window_notice, None);
         assert_eq!(n.notice, Some(said));
     });
@@ -351,7 +351,7 @@ fn a_message_from_a_file_outlives_the_account_shown_as_it_opened() {
         server_with("me@work.example", "w1"),
         server_with("me@home.example", "h1"),
     ];
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    let (_one, ids, mirador, cx) = launched_with(&mut app, &servers);
     let keys = [
         crate::eml_files::key_for_path(std::path::Path::new("/tmp/Fattura.eml")),
         crate::eml_files::key_for_attached(&ids[0], "w1", "2"),
@@ -359,18 +359,18 @@ fn a_message_from_a_file_outlives_the_account_shown_as_it_opened() {
     ];
     for key in &keys {
         let mail = crate::eml_files::mail_of(POSTACERT.as_bytes(), key).expect("an email");
-        nimbra.update(cx, |n, cx| n.open_mail_window(mail, cx));
+        mirador.update(cx, |n, cx| n.open_mail_window(mail, cx));
         cx.run_until_parked();
     }
-    let windows = nimbra.read_with(cx, |n, _| n.message_windows.clone());
+    let windows = mirador.read_with(cx, |n, _| n.message_windows.clone());
     let open = |cx: &mut gpui::VisualTestContext| {
         [0, 1, 2].map(|at| windows[at].read_with(cx, |_, _| ()).is_ok())
     };
     assert_eq!(open(cx), [true, true, true]);
-    nimbra.update(cx, |n, cx| n.remove_account(ids[0].clone(), cx));
+    mirador.update(cx, |n, cx| n.remove_account(ids[0].clone(), cx));
     cx.run_until_parked();
     assert_eq!(open(cx), [true, false, true]);
-    nimbra.update(cx, |n, cx| n.remove_account(ids[1].clone(), cx));
+    mirador.update(cx, |n, cx| n.remove_account(ids[1].clone(), cx));
     cx.run_until_parked();
     assert_eq!(open(cx), [true, false, false]);
 }
@@ -480,12 +480,12 @@ impl mail::Provider for Pec {
             return self.0.thread(id);
         }
         let keys = crate::smime::Keys::none();
-        let message = nimbra_core::mime::message(&self.1, "pec-1", &mail::Receiver::Nobody, &keys)
+        let message = mirador_core::mime::message(&self.1, "pec-1", &mail::Receiver::Nobody, &keys)
             .ok_or_else(|| anyhow::anyhow!("not a message"))?;
         Ok(vec![message])
     }
     fn download(&self, _: &str, attachment_id: &str) -> anyhow::Result<Vec<u8>> {
-        nimbra_core::mime::attachment(&self.1, attachment_id, &crate::smime::Keys::none())
+        mirador_core::mime::attachment(&self.1, attachment_id, &crate::smime::Keys::none())
             .ok_or_else(|| anyhow::anyhow!("no such file"))
     }
     fn save_draft(
@@ -518,10 +518,10 @@ fn certified_email_opened_from_a_pec(in_window: bool) {
     let fake = Fake::new(me);
     fake.add(Fake::thread("pec", &["INBOX"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in_to(&mut app, me, Arc::new(Pec(fake, pec_envelope())));
+    let (_one, mirador, cx) = signed_in_to(&mut app, me, Arc::new(Pec(fake, pec_envelope())));
     open_the_top(cx);
-    let shown_in = in_window.then(|| gpui::AnyWindowHandle::from(open_in_window(&nimbra, cx)));
-    let (files, account, before) = nimbra.read_with(cx, |n, _| {
+    let shown_in = in_window.then(|| gpui::AnyWindowHandle::from(open_in_window(&mirador, cx)));
+    let (files, account, before) = mirador.read_with(cx, |n, _| {
         let m = &n.mails[n.selected];
         let files = m.header.attachments.clone();
         (files, m.account.clone(), n.message_windows.len())
@@ -530,7 +530,7 @@ fn certified_email_opened_from_a_pec(in_window: bool) {
     assert_eq!(names, ["postacert.eml", "daticert.xml"]);
     // What a click on its card does. (The notice before it says the tests' web views can't
     // show the envelope's HTML.)
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.notice = None;
         n.fetch_attachment(
             files[0].clone(),
@@ -541,7 +541,7 @@ fn certified_email_opened_from_a_pec(in_window: bool) {
         )
     });
     cx.run_until_parked();
-    let opened = nimbra.read_with(cx, |n, _| {
+    let opened = mirador.read_with(cx, |n, _| {
         assert_eq!(n.notice, None);
         assert_eq!(n.window_notice, None);
         assert!(n.attachment_busy.is_empty());
@@ -573,10 +573,10 @@ fn a_pecs_certified_email_opens_from_the_pecs_window_in_a_window_of_its_own() {
 #[test]
 fn an_assistant_is_told_the_window_used_last_is_where_the_email_is_open() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let window = open_in_window(&nimbra, cx);
-    let shown = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
-        nimbra.update(cx, |n, cx| {
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let window = open_in_window(&mirador, cx);
+    let shown = |mirador: &Entity<Mirador>, cx: &mut VisualTestContext| {
+        mirador.update(cx, |n, cx| {
             let screen = n.on_screen(cx);
             (screen.open.map(|s| s.thread), screen.in_own_window)
         })
@@ -585,11 +585,11 @@ fn an_assistant_is_told_the_window_used_last_is_where_the_email_is_open() {
         .update_window(window.into(), |_, window, _| window.activate_window())
         .expect("the window is open");
     cx.run_until_parked();
-    assert_eq!(shown(&nimbra, cx), (Some("w1".to_string()), true));
+    assert_eq!(shown(&mirador, cx), (Some("w1".to_string()), true));
     // Back in the main window: its reader's conversation (the same one here).
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
-    assert_eq!(shown(&nimbra, cx), (Some("w1".to_string()), false));
+    assert_eq!(shown(&mirador, cx), (Some("w1".to_string()), false));
     // The window used last, closed: the main window's again.
     cx.cx
         .update_window(window.into(), |_, window, _| window.activate_window())
@@ -597,7 +597,7 @@ fn an_assistant_is_told_the_window_used_last_is_where_the_email_is_open() {
     cx.run_until_parked();
     keys(window, cx, "e");
     assert!(!is_open(window, cx));
-    assert!(!shown(&nimbra, cx).1);
+    assert!(!shown(&mirador, cx).1);
 }
 
 /// The source sheet over a message window closes with Esc, also once nothing in the window
@@ -606,8 +606,8 @@ fn an_assistant_is_told_the_window_used_last_is_where_the_email_is_open() {
 #[test]
 fn esc_closes_the_source_sheet_over_the_window_even_with_the_keyboard_let_go() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let window = open_in_window(&mirador, cx);
     let here: gpui::AnyWindowHandle = window.into();
     for lose_keyboard in [false, true] {
         window
@@ -619,10 +619,10 @@ fn esc_closes_the_source_sheet_over_the_window_even_with_the_keyboard_let_go() {
             })
             .expect("the window is open");
         cx.run_until_parked();
-        assert!(nimbra.read_with(cx, |n, _| n.raw_source_in(here)));
+        assert!(mirador.read_with(cx, |n, _| n.raw_source_in(here)));
         keys(window, cx, "escape");
         assert!(
-            !nimbra.read_with(cx, |n, _| n.raw_source_in(here)),
+            !mirador.read_with(cx, |n, _| n.raw_source_in(here)),
             "Esc closes the sheet (keyboard let go: {lose_keyboard})"
         );
         assert!(is_open(window, cx), "and only the sheet");
@@ -637,16 +637,16 @@ fn n_in_the_window_writes_the_note_there_not_in_the_main_window() {
     use super::super::selection::Place;
     let work = server_with("notes-window@work.example", "note-w1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     crate::notes::load();
-    let window = open_in_window(&nimbra, cx);
+    let window = open_in_window(&mirador, cx);
     let place = Place::Window("note-w1".into());
     let account = window
         .read_with(cx, |w, _| w.account().to_string())
         .expect("the window is open");
     let note = || crate::notes::get(&account, "note-w1").map(|n| n.text);
     let writing = |cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, cx| {
+        mirador.read_with(cx, |n, cx| {
             assert!(
                 n.note_edits
                     .iter()
@@ -693,8 +693,8 @@ fn a_quick_action_from_the_window_is_for_its_own_conversation() {
     for id in ["p1", "p2"] {
         work.add(Fake::thread(id, &["INBOX"], now - 60_000));
     }
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let window = open_in_window(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&mirador, cx);
     let own = window.read_with(cx, |w, _| w.key().to_string()).unwrap();
     set_current(vec![QuickAction {
         id: "quick-1".into(),
@@ -702,7 +702,7 @@ fn a_quick_action_from_the_window_is_for_its_own_conversation() {
         star: Some(true),
         ..Default::default()
     }]);
-    nimbra.update(cx, |n, _| {
+    mirador.update(cx, |n, _| {
         let others = |m: &Mail| m.id.as_deref() != Some(own.as_str());
         n.picked = (0..n.mails.len())
             .filter(|i| others(&n.mails[*i]))

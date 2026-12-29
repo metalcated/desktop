@@ -3,7 +3,7 @@
 //! Tables within tables, at most three deep: columns are cells, gaps are padding on cells,
 //! and every cell says its font, size and line itself, as mail apps hand a table none of
 //! the message's. Attributes and styles are in the order the engine writes them
-//! (`nimbra_core::signature::clean`), so what is made here is what is kept.
+//! (`mirador_core::signature::clean`), so what is made here is what is kept.
 
 use crate::color::{self, Rgb};
 use crate::{Button, Design, Icons, Layout, Size, links};

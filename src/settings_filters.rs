@@ -1,20 +1,20 @@
-//! Settings › Filters: each account's filters (`nimbra_core::filters`), and the page that
+//! Settings › Filters: each account's filters (`mirador_core::filters`), and the page that
 //! makes or edits one. The page shows what a filter matches as conditions, as Outlook's
 //! rules have them: a part of the message, how it is compared, and what with; all of them
 //! or any, and exceptions. Each way of comparing has its opposite beside it ("doesn't
 //! contain", `rules::How::is_not`). A filter a search says is kept as that search, any other as its
-//! rule (`nimbra_core::rules`).
+//! rule (`mirador_core::rules`).
 //!
 //! A filter made from a message (Filter messages like this) starts with its sender, offers
 //! the rest of what tells it apart (`rules::suggestions`), and says whether what the page
 //! has now matches it (`filters::Sample`).
 //!
-//! An account that keeps mail in folders (`Nimbra::has_folders`) moves matching mail to
+//! An account that keeps mail in folders (`Mirador::has_folders`) moves matching mail to
 //! one folder; elsewhere a filter adds a label and may skip the inbox, as on Gmail.
 
 use super::*;
-use nimbra_core::filters::{Effort, Filter, Found, Sample};
-use nimbra_core::rules::{self, Condition, Field, How, Problem, Rule, Suggested};
+use mirador_core::filters::{Effort, Filter, Found, Sample};
+use mirador_core::rules::{self, Condition, Field, How, Problem, Rule, Suggested};
 use std::sync::LazyLock;
 
 /// A filter to make, as the main window asks for it.
@@ -395,7 +395,7 @@ impl SettingsWindow {
                     stores
                         .into_iter()
                         .filter_map(|(id, store)| {
-                            let list = nimbra_core::filters::list(&*store?);
+                            let list = mirador_core::filters::list(&*store?);
                             Some(AccountFilters { id, list })
                         })
                         .collect::<Vec<_>>()
@@ -660,7 +660,7 @@ impl SettingsWindow {
         cx.spawn(async move |this, cx| {
             let count = cx
                 .background_spawn(async move {
-                    let found = nimbra_core::filters::matching(&*client, &filter, Effort::COUNT);
+                    let found = mirador_core::filters::matching(&*client, &filter, Effort::COUNT);
                     found.ok().map(|found| counted(&found))
                 })
                 .await;
@@ -789,7 +789,7 @@ impl SettingsWindow {
                     let store = store.clone();
                     async move {
                         let _working = working;
-                        nimbra_core::filters::save(&store, filter)
+                        mirador_core::filters::save(&store, filter)
                     }
                 })
                 .await;
@@ -825,10 +825,10 @@ impl SettingsWindow {
                 .background_spawn(async move {
                     let _applying = applying;
                     let client = client?;
-                    let found = nimbra_core::filters::matching(&*client, &filter, Effort::APPLY);
+                    let found = mirador_core::filters::matching(&*client, &filter, Effort::APPLY);
                     let found = found.ok()?;
                     let ids = found.ids();
-                    let done = nimbra_core::filters::apply_to(&*client, &store, &filter, &ids);
+                    let done = mirador_core::filters::apply_to(&*client, &store, &filter, &ids);
                     let done = done.min(found.conversations());
                     (done > 0 || ids.is_empty()).then_some((done, found.all))
                 })
@@ -908,8 +908,8 @@ impl SettingsWindow {
         cx.notify();
         cx.background_spawn(async move {
             let _working = working;
-            if nimbra_core::filters::delete(&store, &id).is_err() {
-                eprintln!("nimbra: could not delete a filter");
+            if mirador_core::filters::delete(&store, &id).is_err() {
+                eprintln!("mirador: could not delete a filter");
             }
         })
         .detach();
@@ -1985,8 +1985,8 @@ mod tests {
 
     #[test]
     fn existing_mail_is_only_the_messages_that_match_and_none_of_ones_own() {
-        use nimbra_core::filters::{apply_to, matching};
-        use nimbra_core::testing::Fake;
+        use mirador_core::filters::{apply_to, matching};
+        use mirador_core::testing::Fake;
         let fake = Fake::new("me@example.com");
         fake.add_message("t", "boss", &["INBOX"], 1);
         fake.add_message("t", "bot", &["INBOX"], 2);
@@ -2028,7 +2028,7 @@ mod tests {
     /// its row's right-click menu.
     struct Page<'a> {
         _one: crate::app::app_tests::OneApp,
-        nimbra: Entity<Nimbra>,
+        mirador: Entity<Mirador>,
         settings: gpui::WindowHandle<SettingsWindow>,
         cx: &'a mut gpui::VisualTestContext,
     }
@@ -2036,13 +2036,13 @@ mod tests {
     impl<'a> Page<'a> {
         fn of(
             app: &'a mut gpui::TestAppContext,
-            fake: &Arc<nimbra_core::testing::Fake>,
+            fake: &Arc<mirador_core::testing::Fake>,
             rows: &[usize],
         ) -> Page<'a> {
             use crate::app::app_tests::launched_with;
             use crate::app::menus::RowAction;
-            let (_one, _, nimbra, cx) = launched_with(app, std::slice::from_ref(fake));
-            nimbra.update(cx, |n, cx| {
+            let (_one, _, mirador, cx) = launched_with(app, std::slice::from_ref(fake));
+            mirador.update(cx, |n, cx| {
                 if let [row] = rows {
                     n.row_action(*row, RowAction::Filter, cx);
                 } else {
@@ -2051,11 +2051,11 @@ mod tests {
                 }
             });
             cx.run_until_parked();
-            let settings = nimbra.read_with(cx, |n, _| n.settings_window);
+            let settings = mirador.read_with(cx, |n, _| n.settings_window);
             let settings = settings.expect("the Settings window opens");
             Page {
                 _one,
-                nimbra,
+                mirador,
                 settings,
                 cx,
             }
@@ -2135,15 +2135,15 @@ mod tests {
         }
 
         fn saved(&mut self) -> Vec<Filter> {
-            self.nimbra.read_with(self.cx, |n, _| {
+            self.mirador.read_with(self.cx, |n, _| {
                 let store = n.store_of(&n.account_id).expect("its store");
-                nimbra_core::filters::list(&store)
+                mirador_core::filters::list(&store)
             })
         }
     }
 
-    fn fake(threads: &[(&str, &str)]) -> Arc<nimbra_core::testing::Fake> {
-        use nimbra_core::testing::Fake;
+    fn fake(threads: &[(&str, &str)]) -> Arc<mirador_core::testing::Fake> {
+        use mirador_core::testing::Fake;
         let fake = Fake::new("me@work.example");
         for (at, (id, subject)) in threads.iter().enumerate() {
             fake.add_message(id, id, &["INBOX"], 9_000 - at as i64);
@@ -2346,24 +2346,24 @@ mod tests {
     #[test]
     fn a_filter_made_inside_a_label_puts_mail_there() {
         let fake = fake(&[]);
-        let mut row = nimbra_core::testing::Fake::thread("shop", &["Label_9"], 5);
+        let mut row = mirador_core::testing::Fake::thread("shop", &["Label_9"], 5);
         row.subject = "Order".into();
         fake.add(row);
         let deliveries = mail::Label::new("Label_9", "Deliveries");
         fake.labels.lock().unwrap().push(deliveries);
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             crate::app::app_tests::launched_with(&mut app, std::slice::from_ref(&fake));
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             let at = n.labels.iter().position(|l| l.id == "Label_9");
             n.select_mailbox_now(View::Label(at.expect("its label")), cx)
         });
         cx.run_until_parked();
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.row_action(0, crate::app::menus::RowAction::Filter, cx)
         });
         cx.run_until_parked();
-        let settings = nimbra
+        let settings = mirador
             .read_with(cx, |n, _| n.settings_window)
             .expect("open");
         let places = settings.read_with(cx, |s, _| {

@@ -1,5 +1,5 @@
 //! The mail kept on this Mac: each account's encrypted mail database
-//! (`nimbra_core::mailstore`). Mailboxes open from it, page through it (the network only
+//! (`mirador_core::mailstore`). Mailboxes open from it, page through it (the network only
 //! past what it holds), follow the change feed in every mailbox at once, keep what was
 //! opened, answer search offline, and fill in older mail in the background, back as far
 //! as Settings says.
@@ -8,14 +8,14 @@
 mod refresh;
 
 use super::*;
-use nimbra_core::listing;
-use nimbra_core::mailstore::{self, Backfill, MailStore, Pace, Stalled, Window};
+use mirador_core::listing;
+use mirador_core::mailstore::{self, Backfill, MailStore, Pace, Stalled, Window};
 use std::time::{Instant, SystemTime};
 
-/// How often what is kept is trimmed to the window and the budget while Nimbra runs.
+/// How often what is kept is trimmed to the window and the budget while Mirador runs.
 const UPKEEP_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// The fill's pace for Gmail over IMAP, which has no quota of Nimbra's own to space it (the
+/// The fill's pace for Gmail over IMAP, which has no quota of Mirador's own to space it (the
 /// Gmail API's has): Gmail allows an account about 2,500 MB of IMAP downloads a day and
 /// holds it back for hours past that, so the fill downloads at most 2,000 MiB (about
 /// 2,100 MB) in any 24 hours (`Pace::daily_bytes`, kept in the account's store), leaving
@@ -71,8 +71,8 @@ pub(super) fn is_busy(error: &anyhow::Error) -> bool {
 }
 
 /// Gmail's IMAP reply once the account is over its bandwidth limit, which the engine does
-/// not take for one: a bare `NO System Error (Failure)`. Only Gmail's (`Nimbra::limited`).
-// ponytail: matched on words here; belongs in nimbra-core's `limited_said`, drop once it's there.
+/// not take for one: a bare `NO System Error (Failure)`. Only Gmail's (`Mirador::limited`).
+// ponytail: matched on words here; belongs in mirador-core's `limited_said`, drop once it's there.
 pub(super) fn gmail_limit_said(error: &anyhow::Error) -> bool {
     error.chain().any(|cause| {
         cause
@@ -90,7 +90,7 @@ fn retry_read(error: &anyhow::Error) -> bool {
 
 /// Whether a failed check is kept quiet (tried again at the next check): whenever the
 /// server only asked to slow down, also for one the user asked for (Reload). A rate limit
-/// passes by itself; Nimbra waits it out rather than saying so.
+/// passes by itself; Mirador waits it out rather than saying so.
 pub(super) fn quiet_failure(busy: bool) -> bool {
     busy
 }
@@ -281,7 +281,7 @@ pub(super) fn with_rows_below<'a>(
 
 /// Whether `page` (of `page_of`) is of a list of messages the store has just listed from
 /// the server: the account's fill, if it had finished, still has their All Mail to list
-/// (`Nimbra::refill`).
+/// (`Mirador::refill`).
 pub(super) fn refills(page: &mailstore::Page, messages: bool) -> bool {
     messages && page.fetched
 }
@@ -584,13 +584,13 @@ fn draft_gone(client: &mail::Client, db: &MailStore, thread: &str) -> bool {
     match mailstore::recheck(client, db, thread) {
         Ok(row) => !row.is_some_and(|row| row.labels.iter().any(|label| label == "DRAFT")),
         Err(_) => {
-            eprintln!("nimbra: a discarded draft could not be checked again");
+            eprintln!("mirador: a discarded draft could not be checked again");
             false
         }
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// An account's kept mail, once its database is open.
     pub(super) fn db_of(&self, account: &str) -> Option<Arc<MailStore>> {
         self.dbs.get(account).cloned()
@@ -625,13 +625,13 @@ impl Nimbra {
                     _ => db.set_window(window),
                 };
                 if trimmed.is_err() {
-                    eprintln!("nimbra: could not trim the kept mail");
+                    eprintln!("mirador: could not trim the kept mail");
                 }
                 Some(db)
             }
             Err(_) => {
                 // Never the error's text: it could name a path with the account in it.
-                eprintln!("nimbra: kept mail unavailable; listing from the server");
+                eprintln!("mirador: kept mail unavailable; listing from the server");
                 None
             }
         }
@@ -883,11 +883,11 @@ impl Nimbra {
                 why.unwrap_or("nothing holds it"),
             );
             for line in said {
-                eprintln!("nimbra: {line}");
+                eprintln!("mirador: {line}");
             }
         }
         if unheld {
-            eprintln!("nimbra: older mail was paused with nothing to hold it; resuming");
+            eprintln!("mirador: older mail was paused with nothing to hold it; resuming");
             self.tend_fills(cx);
         }
     }
@@ -939,14 +939,14 @@ impl Nimbra {
             .unwrap_or((to, to))
     }
 
-    /// A pretend fill for the sidebar (`NIMBRA_SCREEN=downloading`): the conversations
+    /// A pretend fill for the sidebar (`MIRADOR_SCREEN=downloading`): the conversations
     /// listed, slowly at first and held a while as under a rate limit, then their messages,
     /// then done.
     pub(super) fn pretend_fill(&mut self, cx: &mut Context<Self>) {
         const THREADS: u64 = 2400;
         cx.spawn(async move |this, cx| {
             let set = |progress: Option<mailstore::Progress>,
-                       this: &gpui::WeakEntity<Nimbra>,
+                       this: &gpui::WeakEntity<Mirador>,
                        cx: &mut gpui::AsyncApp| {
                 this.update(cx, |this, cx| {
                     this.sample_fill = progress;
@@ -1001,7 +1001,7 @@ impl Nimbra {
         .detach();
     }
 
-    /// Every fill's progress by account, with the sample's (`NIMBRA_SCREEN=downloading`).
+    /// Every fill's progress by account, with the sample's (`MIRADOR_SCREEN=downloading`).
     fn fill_progresses(&self) -> Vec<(String, mailstore::Progress)> {
         let mut all: Vec<(String, mailstore::Progress)> = self
             .fills
@@ -1031,7 +1031,7 @@ impl Nimbra {
             let wait = first_sync::busy_wait(self.page_failures);
             // Never the error's text: it is the server's.
             eprintln!(
-                "nimbra: a page did not load; trying again in {} s",
+                "mirador: a page did not load; trying again in {} s",
                 wait.as_secs()
             );
             // Held as loading meanwhile, so drawing does not ask at once, and the fills wait.
@@ -1073,7 +1073,7 @@ impl Nimbra {
             self.cool_down(&self.account_id.clone(), cx);
         }
         if quiet_failure(busy) {
-            eprintln!("nimbra: the server asked to slow down; checking again next time");
+            eprintln!("mirador: the server asked to slow down; checking again next time");
             self.reached.asked = false;
             self.sync_owed = true;
             cx.notify();
@@ -1143,7 +1143,7 @@ impl Nimbra {
             cx.background_spawn(async move {
                 for (db, window) in dbs {
                     if db.set_window(window).is_err() {
-                        eprintln!("nimbra: could not change how long mail is kept");
+                        eprintln!("mirador: could not change how long mail is kept");
                     }
                 }
             })
@@ -1164,14 +1164,14 @@ impl Nimbra {
         cx.background_spawn(async move {
             for db in dbs {
                 if db.prune().is_err() {
-                    eprintln!("nimbra: could not trim the kept mail");
+                    eprintln!("mirador: could not trim the kept mail");
                 }
             }
         })
         .detach();
     }
 
-    /// Trims what is kept once a day while Nimbra stays open (it is trimmed at launch as
+    /// Trims what is kept once a day while Mirador stays open (it is trimmed at launch as
     /// each database opens).
     pub(super) fn watch_upkeep(&mut self, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
@@ -1255,7 +1255,7 @@ impl Nimbra {
         }
         for db in self.dbs.values() {
             if !db.flush(deadline) {
-                eprintln!("nimbra: some of the kept mail may not be saved");
+                eprintln!("mirador: some of the kept mail may not be saved");
             }
         }
     }
@@ -1280,7 +1280,7 @@ impl Nimbra {
         cx.background_spawn(async move {
             // Left in the store, it would be listed again: said, at least.
             if db.forget_thread(&id).is_err() {
-                eprintln!("nimbra: a deleted thread could not leave the kept mail");
+                eprintln!("mirador: a deleted thread could not leave the kept mail");
             }
         })
         .detach();
@@ -1309,7 +1309,7 @@ impl Nimbra {
             std::thread::spawn(move || {
                 let thread = mail::thread_of_row(&row);
                 let Ok(draft) = client.draft_for_thread(thread) else {
-                    eprintln!("nimbra: a draft deleted just before quitting was not found");
+                    eprintln!("mirador: a draft deleted just before quitting was not found");
                     return;
                 };
                 // Off the schedule first, whatever the server says, as in `discard_listed`.
@@ -1318,7 +1318,7 @@ impl Nimbra {
                 }
                 match client.delete_draft(&draft.id) {
                     Err(error) if !mail::is_gone(&error) && !error.is::<mail::DraftGone>() => {
-                        eprintln!("nimbra: a draft deleted just before quitting is still there");
+                        eprintln!("mirador: a draft deleted just before quitting is still there");
                     }
                     _ => {
                         if db.is_some_and(|db| draft_gone(&*client, &db, thread)) {
@@ -1386,7 +1386,7 @@ impl Nimbra {
                         .ok();
                 }
                 // Left in the store, it would be listed again: said, at least.
-                Err(_) => eprintln!("nimbra: a deleted thread could not leave the kept mail"),
+                Err(_) => eprintln!("mirador: a deleted thread could not leave the kept mail"),
             }
         })
         .detach();
@@ -1427,7 +1427,7 @@ impl Nimbra {
                 }
                 if result.is_err() {
                     // Never log subjects or addresses.
-                    eprintln!("nimbra: a thread could not be checked again");
+                    eprintln!("mirador: a thread could not be checked again");
                     return;
                 }
                 let shown = this.mailbox.is_every()
@@ -1577,7 +1577,7 @@ impl Nimbra {
                         }
                         // Count only; never log subjects or addresses.
                         eprintln!(
-                            "nimbra: {view:?} from the kept mail ({changed} changed threads)"
+                            "mirador: {view:?} from the kept mail ({changed} changed threads)"
                         );
                         match email {
                             Some(email) => this.show_inbox(email, rows, cx),
@@ -1841,7 +1841,7 @@ impl Nimbra {
                 .background_spawn(async move {
                     // Until something else is typed: a search nobody waits for any more only
                     // holds up the one after it.
-                    nimbra_core::quota::unless(&stop, || {
+                    mirador_core::quota::unless(&stop, || {
                         let mut mails: Vec<Mail> = Vec::new();
                         for (account, db) in asked {
                             let label = |name: &str| labels.id(Some(&account), name);
@@ -1880,7 +1880,7 @@ impl Nimbra {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// The addresses each of these accounts sends from (`own_addresses`), for a search's
     /// `from:me` (`with_me`).
     fn own_of(&self, asked: &[(String, Arc<MailStore>)]) -> HashMap<String, Vec<String>> {
@@ -1910,7 +1910,7 @@ impl Nimbra {
         retry_read(error)
             || self.limited(&self.account_id, error)
             || (error.is::<crate::checking::TooSlow>()
-                && nimbra_core::quota::held_back(&self.account_id))
+                && mirador_core::quota::held_back(&self.account_id))
     }
 
     /// A search the kept mail answers whole, when every account searched keeps all its mail
@@ -1960,7 +1960,7 @@ impl Nimbra {
                 }
                 let full = mails.len() >= listing::PAGE;
                 eprintln!(
-                    "nimbra: Search from the kept mail alone ({} threads)",
+                    "mirador: Search from the kept mail alone ({} threads)",
                     mails.len()
                 );
                 // A full page goes on from the kept mail as the list is scrolled; its total
@@ -2014,7 +2014,7 @@ impl Nimbra {
     pub(super) fn kept_count(
         &self,
         query: &str,
-        asked: &[(Option<String>, Arc<nimbra_core::mail::Client>)],
+        asked: &[(Option<String>, Arc<mirador_core::mail::Client>)],
     ) -> Option<impl std::future::Future<Output = Option<(usize, bool)>> + use<>> {
         if self.messages_in(View::Search) {
             return None;
@@ -2130,7 +2130,7 @@ impl Nimbra {
                     );
                     if list.len() > before {
                         eprintln!(
-                            "nimbra: Search from the kept mail, beside the servers' ({} threads)",
+                            "mirador: Search from the kept mail, beside the servers' ({} threads)",
                             list.len() - before
                         );
                         this.install_found_here(list, current, cx);
@@ -2145,7 +2145,7 @@ impl Nimbra {
                 }
                 // Count only; never the words searched for.
                 eprintln!(
-                    "nimbra: Search from the kept mail ({} threads)",
+                    "mirador: Search from the kept mail ({} threads)",
                     mails.len()
                 );
                 this.install_found_here(mails, true, cx);
@@ -2178,7 +2178,7 @@ impl Nimbra {
 async fn kept_search_rows(
     asked: Vec<(String, Arc<MailStore>)>,
     own: HashMap<String, Vec<String>>,
-    request: nimbra_core::query::Query,
+    request: mirador_core::query::Query,
     labels: LabelIds,
     every: bool,
     shown: String,
@@ -2211,8 +2211,8 @@ async fn kept_search_rows(
 /// `query` as the kept mail is asked it: without `in:`, Trash and Spam left out by the
 /// search itself (`hidden_from_search`), so a page is filled past newer mail in them rather
 /// than cut short when they are dropped after (and taken for the whole answer).
-fn searchable(query: &nimbra_core::query::Query) -> nimbra_core::query::Query {
-    use nimbra_core::query::{Group, Place, Term, What};
+fn searchable(query: &mirador_core::query::Query) -> mirador_core::query::Query {
+    use mirador_core::query::{Group, Place, Term, What};
     let mut query = query.clone();
     if !query.has_place() {
         for place in [Place::Trash, Place::Spam] {
@@ -2228,10 +2228,10 @@ fn searchable(query: &nimbra_core::query::Query) -> nimbra_core::query::Query {
 /// `query` with `from:me` and the like as `account`'s own addresses (`Query::with_me`):
 /// the kept mail would take "me" as a word and find anyone whose name starts so.
 fn with_me(
-    query: &nimbra_core::query::Query,
+    query: &mirador_core::query::Query,
     own: &HashMap<String, Vec<String>>,
     account: &str,
-) -> nimbra_core::query::Query {
+) -> mirador_core::query::Query {
     let addresses: Vec<&str> = own
         .get(account)
         .map(|a| a.iter().map(String::as_str).collect())
@@ -2259,9 +2259,9 @@ mod tests {
 
     #[test]
     fn a_search_of_kept_mail_fills_its_page_past_newer_trash() {
-        use nimbra_core::testing::Fake;
+        use mirador_core::testing::Fake;
         let fake = Fake::new("me@example.com");
-        let now = nimbra_core::query::midnight(nimbra_core::query::today()) * 1000;
+        let now = mirador_core::query::midnight(mirador_core::query::today()) * 1000;
         // The newest matches deleted, older ones in the inbox.
         for n in 0..40 {
             fake.add(Fake::thread(&format!("t{n}"), &["TRASH"], now - n * 60_000));
@@ -2270,7 +2270,7 @@ mod tests {
             fake.add(Fake::thread(&format!("i{n}"), &["INBOX"], now - n * 60_000));
         }
         let db = MailStore::temp();
-        let page = nimbra_core::mailstore::page;
+        let page = mirador_core::mailstore::page;
         page(&*fake, &db, View::Inbox, None, None, 200).unwrap();
         page(&*fake, &db, View::Trash, None, None, 200).unwrap();
         let found = |text: &str| {
@@ -2606,7 +2606,7 @@ mod tests {
         // The words alone are not the server asking to slow down.
         assert!(!is_busy(&anyhow::anyhow!("too many requests")));
         // Gmail over IMAP, past its bandwidth limit: a limit for Gmail's accounts only
-        // (`Nimbra::limited`), so not one for every server.
+        // (`Mirador::limited`), so not one for every server.
         let failure = anyhow::anyhow!("No Response: System Error (Failure)").context("checking");
         assert!(super::gmail_limit_said(&failure) && !is_busy(&failure));
         // A connection closed without a TLS goodbye is offline, never a limit.

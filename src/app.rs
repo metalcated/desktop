@@ -30,7 +30,7 @@ use crate::ui::{
     icon_button, icon_button_nudged, kbd, meta, mono, overline, pill, shadow, tip, to_screen, zoom,
 };
 use crate::webview::HtmlView;
-use nimbra_core::accounts::Kind as AccountKind;
+use mirador_core::accounts::Kind as AccountKind;
 
 #[path = "message_window.rs"]
 mod message_window;
@@ -116,7 +116,7 @@ mod focus;
 
 #[path = "kept.rs"]
 mod kept;
-// Links to an email (`nimbra://message/…`): opening one from another app, and Copy Nimbra link.
+// Links to an email (`mirador://message/…`): opening one from another app, and Copy Mirador link.
 #[path = "message_links.rs"]
 mod message_links;
 // What the Mac's desktop widgets show (`widgets`).
@@ -358,7 +358,7 @@ mod text_size;
 mod slider;
 
 actions!(
-    nimbra,
+    mirador,
     [
         Next,
         Prev,
@@ -424,9 +424,9 @@ actions!(
         /// The message being read (⇧⌘P).
         PrintMessage,
         HideApp,
-        /// Nimbra › About Nimbra.
-        AboutNimbra,
-        /// Nimbra › Check for Updates…
+        /// Mirador › About Mirador.
+        AboutMirador,
+        /// Mirador › Check for Updates…
         CheckForUpdates,
         /// Help › Report a Problem…: a new issue on GitHub.
         ReportProblem,
@@ -497,11 +497,11 @@ actions!(
 );
 
 /// Work a palette row leaves for once the keyboard is back on the mail (`palette_after`).
-type PaletteAfter = Box<dyn FnOnce(&mut Nimbra, &mut Window, &mut Context<Nimbra>)>;
+type PaletteAfter = Box<dyn FnOnce(&mut Mirador, &mut Window, &mut Context<Mirador>)>;
 
 /// ⌘1 to ⌘9: All inboxes, then each account (`keyboard::Sidebar::numbered`).
 #[derive(Clone, PartialEq, Debug, gpui::Action)]
-#[action(namespace = nimbra, no_json)]
+#[action(namespace = mirador, no_json)]
 pub struct GoNumber(pub usize);
 
 /// What a notice's button beside Dismiss does.
@@ -564,7 +564,7 @@ enum Ask {
     /// Delete a label of every account's (under All inboxes) from the accounts picked:
     /// its name, and by account its id and whether it is picked.
     DeleteEveryLabel(String, Vec<(String, String, bool)>),
-    /// Let an assistant (named) use Nimbra (`mcp`): the server waits for the answer. Closing
+    /// Let an assistant (named) use Mirador (`mcp`): the server waits for the answer. Closing
     /// the sheet any other way drops it, which the server takes as a no for now.
     AllowAssistant(String, Answer<bool>),
     /// Send a draft an assistant wrote (`mcp`), shown whole: only this yes sends it.
@@ -607,7 +607,7 @@ pub(crate) fn assistant_name(client: &str) -> String {
 pub(crate) struct AssistantFilter {
     pub(crate) client: String,
     pub(crate) email: String,
-    pub(crate) filter: nimbra_core::filters::Filter,
+    pub(crate) filter: mirador_core::filters::Filter,
     pub(crate) delete: bool,
     pub(crate) labels: Vec<mail::Label>,
     pub(crate) answer: Answer<bool>,
@@ -650,7 +650,7 @@ impl<T> Answer<T> {
     }
 }
 
-/// What a permanent deletion waits for once Google has given Nimbra full mail access.
+/// What a permanent deletion waits for once Google has given Mirador full mail access.
 #[derive(Clone)]
 enum Granted {
     /// Delete these threads for good, by (thread id, account).
@@ -694,7 +694,7 @@ pub(crate) fn keychain_waiting() -> SharedString {
 /// Linux: `secret_store::Unavailable`), rather than refused: there is nothing to allow,
 /// one has to be installed or started. `None` for any other failure.
 pub(crate) fn keyring_unavailable(error: &anyhow::Error) -> Option<SharedString> {
-    nimbra_core::secret_store::unavailable(error).then(|| t!("app-keyring-unavailable"))
+    mirador_core::secret_store::unavailable(error).then(|| t!("app-keyring-unavailable"))
 }
 
 pub(crate) fn store_unavailable() -> SharedString {
@@ -705,7 +705,7 @@ pub(crate) fn store_unavailable() -> SharedString {
 /// rest (what a server said, anything else) as they are. Only an error whose own message
 /// is the one shown is put in other words, so what a server said on top of it stays.
 pub(crate) fn error_text(error: &anyhow::Error) -> String {
-    use nimbra_core::{gmail, microsoft, quota, settings, smtp};
+    use mirador_core::{gmail, microsoft, quota, settings, smtp};
     fn own<T: std::fmt::Display + std::fmt::Debug + Send + Sync + 'static>(
         error: &anyhow::Error,
     ) -> Option<&T> {
@@ -737,7 +737,7 @@ pub(crate) fn error_text(error: &anyhow::Error) -> String {
         t!("errors-busy")
     } else if own::<mail::OtherMailbox>(error).is_some() {
         t!("errors-other-mailbox")
-    } else if let Some(unavailable) = own::<nimbra_core::delegated::Unavailable>(error) {
+    } else if let Some(unavailable) = own::<mirador_core::delegated::Unavailable>(error) {
         t!(
             "errors-shared-mailbox-unavailable",
             address = unavailable.address.as_str()
@@ -769,9 +769,9 @@ pub(crate) fn error_text(error: &anyhow::Error) -> String {
 }
 /// Why a shared mailbox was not added (`SharedMailboxRefused`'s own words are English).
 pub(crate) fn shared_mailbox_refused(
-    refused: nimbra_core::settings::SharedMailboxRefused,
+    refused: mirador_core::settings::SharedMailboxRefused,
 ) -> SharedString {
-    use nimbra_core::settings::SharedMailboxRefused;
+    use mirador_core::settings::SharedMailboxRefused;
     match refused {
         SharedMailboxRefused::NotAnAddress => t!("errors-shared-mailbox-not-an-address"),
         SharedMailboxRefused::OwnAddress => t!("errors-shared-mailbox-own-address"),
@@ -779,14 +779,14 @@ pub(crate) fn shared_mailbox_refused(
         SharedMailboxRefused::NotMicrosoft => t!("errors-shared-mailbox-not-microsoft"),
         SharedMailboxRefused::TooMany => t!(
             "errors-shared-mailbox-too-many",
-            most = nimbra_core::settings::MOST_SHARED_MAILBOXES
+            most = mirador_core::settings::MOST_SHARED_MAILBOXES
         ),
         SharedMailboxRefused::NoId => t!("errors-shared-mailbox-no-id"),
     }
 }
 
 /// The account and sidebar state saved alongside the mailboxes (the engine's record).
-type Saved = nimbra_core::listing::Meta;
+type Saved = mirador_core::listing::Meta;
 
 /// The store record a mailbox is saved under: listing messages one by one (`messages`,
 /// conversations off in Settings), its own, beside its conversations'.
@@ -796,7 +796,7 @@ fn record(view: View, messages: bool) -> String {
 
 /// `record`, of a label too (by its id).
 pub(crate) fn record_of(view: View, label_id: Option<&str>, messages: bool) -> String {
-    let record = nimbra_core::listing::record(view, label_id);
+    let record = mirador_core::listing::record(view, label_id);
     if messages {
         format!("messages-{record}")
     } else {
@@ -849,7 +849,7 @@ struct Source {
     /// so (`done_after_answer`).
     thread: Option<String>,
     /// Its place in the conversation, counted from the oldest: a reply docked there is
-    /// written under it (`Nimbra::reply_place`).
+    /// written under it (`Mirador::reply_place`).
     nth: usize,
     /// Its message is here to quote (`Row::loaded`).
     loaded: bool,
@@ -1014,7 +1014,7 @@ fn assistant_filter_details(t: &Theme, asked: &AssistantFilter) -> impl IntoElem
 }
 
 /// What a filter matches, in words, as Settings › Filters lists it.
-pub(crate) fn filter_in_words(filter: &nimbra_core::filters::Filter) -> String {
+pub(crate) fn filter_in_words(filter: &mirador_core::filters::Filter) -> String {
     settings_window::matches_line(filter)
 }
 
@@ -1139,7 +1139,7 @@ pub(crate) fn drag_or_zoom(event: &gpui::MouseDownEvent, window: &mut Window, _:
     }
 }
 
-pub struct Nimbra {
+pub struct Mirador {
     focus: FocusHandle,
     status: Status,
     /// Which mailbox the list is showing.
@@ -1175,7 +1175,7 @@ pub struct Nimbra {
     /// next page, theirs is listed whole there, and counted from it (`count_listed`).
     every_reached: HashMap<View, HashSet<String>>,
     /// Every account's labels, one per name: what every account's `View::Label(i)` is.
-    every_labels: Vec<nimbra_core::listing::NamedLabel>,
+    every_labels: Vec<mirador_core::listing::NamedLabel>,
     /// The other accounts' labels, as their stores last kept them (`read_labels`) or as listed
     /// while they were shown, for their threads in every account's mailboxes (`labels_of`).
     account_labels: HashMap<String, Vec<mail::Label>>,
@@ -1189,7 +1189,7 @@ pub struct Nimbra {
     /// Whether `labels` is the shown account's whole list, read from its store or listed this
     /// session: what leaving it hands over to `account_labels`, even empty.
     labels_listed: bool,
-    /// Where the window was when Nimbra last closed (`place.rs`), until it is opened again
+    /// Where the window was when Mirador last closed (`place.rs`), until it is opened again
     /// there once the account's store is open, or another mailbox is chosen first.
     restore_place: Option<crate::place::Place>,
     /// Where the window is, as last saved.
@@ -1199,7 +1199,7 @@ pub struct Nimbra {
     space_places: HashMap<String, crate::place::Place>,
     /// Each Space's lists of every account's mailboxes while another is shown, by Space id.
     space_lists: HashMap<String, spaces::SpaceLists>,
-    /// The sample mail shows Spaces (`NIMBRA_SPACES`, for screenshots of them).
+    /// The sample mail shows Spaces (`MIRADOR_SPACES`, for screenshots of them).
     sample_spaces: bool,
     /// Where each sample Space not shown was left, by Space id (`spaces::SampleSpace`).
     sample_spaces_left: HashMap<String, spaces::SampleSpace>,
@@ -1242,11 +1242,14 @@ pub struct Nimbra {
     other_stores: HashMap<String, Arc<crate::store::Store>>,
     /// Each signed-in account's mail kept on this Mac (`kept.rs`), by account id, once
     /// its database is open (the shown account's too).
-    dbs: HashMap<String, Arc<nimbra_core::mailstore::MailStore>>,
+    dbs: HashMap<String, Arc<mirador_core::mailstore::MailStore>>,
     /// The background fill of each account's older mail, while it runs.
-    fills: HashMap<String, nimbra_core::mailstore::Backfill>,
+    fills: HashMap<String, mirador_core::mailstore::Backfill>,
     /// The accounts whose fill is being started in the background (`tend_fills`).
     fills_starting: HashSet<String>,
+    /// How often the kept inbox was sorted again (`focus::sort_kept_again`): the list on
+    /// screen follows the last.
+    sortings: usize,
     /// A mailbox was checked from the kept mail this session: the fills may start.
     fill_ready: bool,
     /// The sidebar and Settings are redrawn now and then while a fill is under way
@@ -1261,11 +1264,11 @@ pub struct Nimbra {
     downloaded: Option<bool>,
     /// What each fill showed at the last redraw (`watch_fills`): it is redrawn only when
     /// that moved.
-    fills_drawn: Vec<(String, nimbra_core::mailstore::Progress)>,
+    fills_drawn: Vec<(String, mirador_core::mailstore::Progress)>,
     /// What the redraw tick watches of each fill, to say in the log what holds it up.
     fill_watch: HashMap<String, kept::FillWatch>,
-    /// A pretend fill's progress, shown as a real one's (`NIMBRA_SCREEN=downloading`).
-    sample_fill: Option<nimbra_core::mailstore::Progress>,
+    /// A pretend fill's progress, shown as a real one's (`MIRADOR_SCREEN=downloading`).
+    sample_fill: Option<mirador_core::mailstore::Progress>,
     /// Page loads in a row that failed (`page_failed`), tried again quietly at first.
     page_failures: u32,
     /// Background checks in a row the server asked to slow down (`check_failed`).
@@ -1465,16 +1468,16 @@ pub struct Nimbra {
     /// (`listing::unread_elsewhere`), the shown one's too: kept only while the Dock badge
     /// counts every folder (`wants_elsewhere`).
     unread_elsewhere: HashMap<String, u32>,
-    /// What was last kept of each account's counts in its store (`Nimbra::keep_tally`),
+    /// What was last kept of each account's counts in its store (`Mirador::keep_tally`),
     /// so the same is not written again.
     tallies_kept: HashMap<String, crate::tally::Kept>,
     /// Conversations open in windows of their own.
     message_windows: Vec<gpui::WindowHandle<MessageWindow>>,
-    /// The message window used last, while it is the last of Nimbra's windows used (the
+    /// The message window used last, while it is the last of Mirador's windows used (the
     /// main window's own use clears it): where "the email I have open" is (`on_screen`).
     front: Option<gpui::AnyWindowHandle>,
     /// Archive or Mark as Read from a notification for an account not connected yet (the
-    /// banner launched Nimbra): carried out once it is.
+    /// banner launched Mirador): carried out once it is.
     pending_notes: Vec<(
         std::time::Instant,
         String,
@@ -1507,7 +1510,7 @@ pub struct Nimbra {
     /// A schedule just cancelled, by the account keeping it: what Undo puts back.
     undo_unscheduled: Option<(String, Scheduled)>,
     /// Each account's Screener, as last read (`read_screeners`), by account id.
-    screeners: HashMap<String, nimbra_core::screener::Gate>,
+    screeners: HashMap<String, mirador_core::screener::Gate>,
     /// Counts the looks at them, so an older one never lands over a newer.
     screeners_asked: u64,
     /// What was done here to mail that waits in one, by account and thread id.
@@ -1618,9 +1621,9 @@ pub struct Nimbra {
     /// The message window at the bottom (floats above the email, which is a native view)
     /// and the message it shows.
     notice_window: Option<menus::Floating<NoticeToast>>,
-    /// A newer Nimbra, downloaded and checked, waiting to replace this one (`update.rs`).
+    /// A newer Mirador, downloaded and checked, waiting to replace this one (`update.rs`).
     update_ready: Option<String>,
-    /// Linux: a newer Nimbra the system can install, once asked to (`update_linux.rs`).
+    /// Linux: a newer Mirador the system can install, once asked to (`update_linux.rs`).
     update_available: Option<String>,
     /// Quitting to restart into it: the new version opens once it is in place.
     restart_for_update: bool,
@@ -1801,7 +1804,7 @@ pub struct Nimbra {
     print_waiting: Option<u64>,
     /// What the print view says: a page has loaded, or its answer to `print::READY`.
     print_events: futures::channel::mpsc::UnboundedSender<PrintEvent>,
-    /// Nimbra opens at login (read when Settings opens).
+    /// Mirador opens at login (read when Settings opens).
     login_item: bool,
     /// Rows picked with ⌘-click, Shift-click or ⌘A, for actions on several threads.
     picked: std::collections::BTreeSet<usize>,
@@ -1867,7 +1870,7 @@ pub struct Nimbra {
     more_failed: HashSet<View>,
     /// Threads whose content could not be loaded.
     body_failed: HashSet<ThreadKey>,
-    /// The open conversation as it was, while it is read again (`Nimbra::install`): only
+    /// The open conversation as it was, while it is read again (`Mirador::install`): only
     /// for the reader to draw (`with_held`). Its row has no content until that is read.
     held: Option<Mail>,
     loading_more: bool,
@@ -1881,7 +1884,7 @@ pub struct Nimbra {
     moved_part: HashMap<ThreadKey, Option<Vec<String>>>,
     /// Threads whose move to a label is being undone, with that label and the messages it
     /// comes off (`moved_part`; `None` for all): it does on the server once they are back
-    /// in the inbox (`Nimbra::unlabel_undone`).
+    /// in the inbox (`Mirador::unlabel_undone`).
     unlabelling: HashMap<ThreadKey, (String, Option<Vec<String>>)>,
     /// Threads moved out of a label to the inbox, with that label and the sender it
     /// unblocked (once known), so Undo puts the label back and blocks them again.
@@ -2113,21 +2116,21 @@ pub struct Nimbra {
     /// Where the keyboard was in the Snooze menu's calendar as it changed (its month or its
     /// hours open the menu again), if a key had moved it there.
     snooze_keys: Option<snooze_menu::Stop>,
-    /// NIMBRA_SCREEN=snooze opens the Snooze menu once the window is drawn, and
+    /// MIRADOR_SCREEN=snooze opens the Snooze menu once the window is drawn, and
     /// snooze-time its calendar with the hours open (screenshots).
     snooze_on_start: Option<bool>,
-    /// NIMBRA_SCREEN=send-later (false) or send-later-date (true): Send later's menu, or its
+    /// MIRADOR_SCREEN=send-later (false) or send-later-date (true): Send later's menu, or its
     /// calendar, over a new message (screenshots).
     send_later_on_start: Option<bool>,
-    /// NIMBRA_SCREEN=shortcuts opens the shortcuts sheet once the window is drawn.
+    /// MIRADOR_SCREEN=shortcuts opens the shortcuts sheet once the window is drawn.
     shortcuts_on_start: bool,
-    /// NIMBRA_SCREEN=more: the reading pane's ⋯ menu opens once the window is up.
+    /// MIRADOR_SCREEN=more: the reading pane's ⋯ menu opens once the window is up.
     more_on_start: bool,
-    /// NIMBRA_SCREEN=quick-actions or quick-actions-bulk: their menu, the same.
+    /// MIRADOR_SCREEN=quick-actions or quick-actions-bulk: their menu, the same.
     quick_on_start: bool,
-    /// NIMBRA_SCREEN=queue or queue-offline: Actions opens once the window is up.
+    /// MIRADOR_SCREEN=queue or queue-offline: Actions opens once the window is up.
     queue_on_start: bool,
-    /// NIMBRA_SCREEN=queue-toast: the move's Undo pill, not Actions (screenshots).
+    /// MIRADOR_SCREEN=queue-toast: the move's Undo pill, not Actions (screenshots).
     queue_toast_on_start: bool,
     /// The open toolbar menu, if any.
     menu: Option<Menu>,
@@ -2399,7 +2402,7 @@ pub struct Nimbra {
     forward: Vec<usize>,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Lets go of what lives in the main window before it closes to the tray (Linux, where
     /// a window cannot be hidden, `tray`): a menu, a docked composer (saved to Drafts, as
     /// its close button does) and the web views. They are made again when the window is
@@ -2417,12 +2420,12 @@ impl Nimbra {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        // NIMBRA_SCREEN=palette|zero and NIMBRA_THEME=light open the sample data in a given
-        // state, which is handy for screenshots. NIMBRA_DEMO=1 forces the sample data.
-        let screen = std::env::var("NIMBRA_SCREEN").unwrap_or_default();
-        let sample = !screen.is_empty() || std::env::var_os("NIMBRA_DEMO").is_some();
+        // MIRADOR_SCREEN=palette|zero and MIRADOR_THEME=light open the sample data in a given
+        // state, which is handy for screenshots. MIRADOR_DEMO=1 forces the sample data.
+        let screen = std::env::var("MIRADOR_SCREEN").unwrap_or_default();
+        let sample = !screen.is_empty() || std::env::var_os("MIRADOR_DEMO").is_some();
         // Tests never sign in: `oauth.env` in the home folder must not take them out of the
         // sample.
         let config = if sample || cfg!(test) {
@@ -2462,16 +2465,16 @@ impl Nimbra {
         if !screen.is_empty() && settings.accounts.is_empty() && settings.signatures.is_empty() {
             sample_signatures(&mut settings);
         }
-        // NIMBRA_SPACES=1: the sample's accounts in Spaces, for screenshots of the switcher.
-        let sample_spaces = sample && std::env::var_os("NIMBRA_SPACES").is_some();
+        // MIRADOR_SPACES=1: the sample's accounts in Spaces, for screenshots of the switcher.
+        let sample_spaces = sample && std::env::var_os("MIRADOR_SPACES").is_some();
         if sample_spaces {
             spaces::sample_spaces(&mut settings);
-            // NIMBRA_SCREEN=space-many: nine Spaces more, for the switcher's scrolling row.
+            // MIRADOR_SCREEN=space-many: nine Spaces more, for the switcher's scrolling row.
             if screen == "space-many" {
                 let first = t!("spaces-first-name");
                 for n in 0..9 {
                     let icon = spaces::ICONS[(n + 4) % spaces::ICONS.len()];
-                    let color = nimbra_core::label_colors::PALETTE[n % 10].1;
+                    let color = mirador_core::label_colors::PALETTE[n % 10].1;
                     settings.add_space(
                         &first,
                         &t!("spaces-new-name", n = n + 4),
@@ -2480,8 +2483,8 @@ impl Nimbra {
                     );
                 }
             }
-            // NIMBRA_SPACE=<n>: the sample's Space at place n shown (screenshots).
-            let shown = std::env::var("NIMBRA_SPACE").ok();
+            // MIRADOR_SPACE=<n>: the sample's Space at place n shown (screenshots).
+            let shown = std::env::var("MIRADOR_SPACE").ok();
             if let Some(id) = shown
                 .and_then(|n| n.parse::<usize>().ok())
                 .and_then(|n| settings.spaces.get(n.checked_sub(1)?))
@@ -2489,7 +2492,7 @@ impl Nimbra {
             {
                 settings.switch_space(&id);
             }
-            // NIMBRA_SCREEN=space-empty: a fourth Space, with no account yet, shown.
+            // MIRADOR_SCREEN=space-empty: a fourth Space, with no account yet, shown.
             if screen == "space-empty" {
                 let first = t!("spaces-first-name");
                 let n = settings.spaces.len() + 1;
@@ -2497,7 +2500,7 @@ impl Nimbra {
                     &first,
                     &t!("spaces-new-name", n = n),
                     Some("heart".into()),
-                    Some(nimbra_core::label_colors::PALETTE[8].1.to_string()),
+                    Some(mirador_core::label_colors::PALETTE[8].1.to_string()),
                 );
                 settings.switch_space(&id);
             }
@@ -2518,7 +2521,7 @@ impl Nimbra {
         // Sample data never asks the network or the real store for pictures.
         let picture_lookup: Arc<dyn pictures::Lookup> = if demo {
             Arc::new(pictures::Sample(
-                std::env::var_os("NIMBRA_PICTURES").map(std::path::PathBuf::from),
+                std::env::var_os("MIRADOR_PICTURES").map(std::path::PathBuf::from),
             ))
         } else {
             Arc::new(pictures::Kept::default())
@@ -2579,14 +2582,14 @@ impl Nimbra {
                     InputEvent::Blur => {}
                 },
             );
-        // As it was left. NIMBRA_SIDEBAR=closed or open overrides that (screenshots).
-        let sidebar_open = match std::env::var("NIMBRA_SIDEBAR").as_deref() {
+        // As it was left. MIRADOR_SIDEBAR=closed or open overrides that (screenshots).
+        let sidebar_open = match std::env::var("MIRADOR_SIDEBAR").as_deref() {
             Ok("closed") => false,
             Ok("open") => true,
             _ => !settings.sidebar_auto_hide,
         };
-        // As it was last dragged to; NIMBRA_LIST_WIDTH=<px> overrides it (screenshots).
-        let list_width = std::env::var("NIMBRA_LIST_WIDTH")
+        // As it was last dragged to; MIRADOR_LIST_WIDTH=<px> overrides it (screenshots).
+        let list_width = std::env::var("MIRADOR_LIST_WIDTH")
             .ok()
             .and_then(|v| v.parse::<f32>().ok())
             .unwrap_or(settings.list_width)
@@ -2606,6 +2609,7 @@ impl Nimbra {
             dbs: HashMap::new(),
             fills: HashMap::new(),
             fills_starting: HashSet::new(),
+            sortings: 0,
             fill_ready: false,
             watching_fills: false,
             bars: HashMap::new(),
@@ -2672,9 +2676,9 @@ impl Nimbra {
             } else {
                 Status::SignedOut
             },
-            // NIMBRA_MAILBOX=sent (or starred, snoozed, scheduled, drafts, done, all, important, spam, trash,
+            // MIRADOR_MAILBOX=sent (or starred, snoozed, scheduled, drafts, done, all, important, spam, trash,
             // or an inbox category: primary, updates, promotions, social, priority, other) opens that mailbox first.
-            mailbox: match std::env::var("NIMBRA_MAILBOX").as_deref() {
+            mailbox: match std::env::var("MIRADOR_MAILBOX").as_deref() {
                 Ok("starred") => View::Starred,
                 Ok("snoozed") => View::Snoozed,
                 Ok("reminders") => View::Reminders,
@@ -3112,8 +3116,8 @@ impl Nimbra {
             } else {
                 Vec::new()
             },
-            // NIMBRA_OPEN=<row> opens that thread first (screenshots).
-            selected: std::env::var("NIMBRA_OPEN")
+            // MIRADOR_OPEN=<row> opens that thread first (screenshots).
+            selected: std::env::var("MIRADOR_OPEN")
                 .ok()
                 .and_then(|v| v.parse::<usize>().ok())
                 .filter(|i| *i < mails.len())
@@ -3129,8 +3133,8 @@ impl Nimbra {
             palette_scroll: gpui::ScrollHandle::new(),
             palette_after: None,
             recent_moves: Vec::new(),
-            dark: std::env::var("NIMBRA_THEME").as_deref() != Ok("light"),
-            list_open: std::env::var("NIMBRA_LIST").as_deref() != Ok("closed"),
+            dark: std::env::var("MIRADOR_THEME").as_deref() != Ok("light"),
+            list_open: std::env::var("MIRADOR_LIST").as_deref() != Ok("closed"),
             list_width,
             look: crate::list_look::load(),
             composer_place: crate::composer_place::load(),
@@ -3173,8 +3177,8 @@ impl Nimbra {
             sidebar_narrowed: false,
             pick_end: None,
             list_cursor: false,
-            // Screenshots (NIMBRA_SCREEN) and NIMBRA_OPEN start on an open thread.
-            reader_idle: screen.is_empty() && std::env::var_os("NIMBRA_OPEN").is_none(),
+            // Screenshots (MIRADOR_SCREEN) and MIRADOR_OPEN start on an open thread.
+            reader_idle: screen.is_empty() && std::env::var_os("MIRADOR_OPEN").is_none(),
             reveal_row: Default::default(),
             reveal_cursor: Default::default(),
             space_revealed: Default::default(),
@@ -3197,12 +3201,12 @@ impl Nimbra {
         // The sample's scheduled messages, so Scheduled shows.
         if this.is_demo() {
             this.seed_sample_scheduled();
-            // Opened in Scheduled (NIMBRA_MAILBOX): on its first message.
+            // Opened in Scheduled (MIRADOR_MAILBOX): on its first message.
             if this.in_scheduled() {
                 this.selected = this.visible().first().copied().unwrap_or(0);
             }
         }
-        // NIMBRA_SCREEN=scheduled-toast: the notice Send later shows, with its View.
+        // MIRADOR_SCREEN=scheduled-toast: the notice Send later shows, with its View.
         if screen == "scheduled-toast" {
             this.notice = Some(
                 outgoing::scheduled_notice(&long_date(
@@ -3215,7 +3219,7 @@ impl Nimbra {
                 .clone()
                 .map(|text| (text, NoticeAction::ViewScheduled));
         }
-        // NIMBRA_SCREEN=compose opens a new message on the sample data (screenshots), as
+        // MIRADOR_SCREEN=compose opens a new message on the sample data (screenshots), as
         // Compose does.
         if matches!(
             screen.as_str(),
@@ -3223,7 +3227,7 @@ impl Nimbra {
         ) {
             this.open_compose(ComposeKind::New, cx);
         }
-        // NIMBRA_SCREEN=reply: a reply docked under the open conversation (screenshots).
+        // MIRADOR_SCREEN=reply: a reply docked under the open conversation (screenshots).
         if screen == "reply" {
             // Once the conversation is open, as a click on Reply would find it.
             cx.spawn(async move |this, cx| {
@@ -3235,15 +3239,15 @@ impl Nimbra {
             })
             .detach();
         }
-        // NIMBRA_SCREEN=offline: as if the network were gone (screenshots).
-        // NIMBRA_SCREEN=up-to-date: Check for Updates, a moment after the window is up (the
+        // MIRADOR_SCREEN=offline: as if the network were gone (screenshots).
+        // MIRADOR_SCREEN=up-to-date: Check for Updates, a moment after the window is up (the
         // sample checks, then finds nothing newer).
         if screen == "up-to-date" {
             cx.spawn(async move |this, cx| {
                 cx.background_executor()
                     .timer(std::time::Duration::from_millis(800))
                     .await;
-                // It shows while Nimbra is in front, so it comes to the front.
+                // It shows while Mirador is in front, so it comes to the front.
                 this.update(cx, |this, cx| {
                     cx.activate(true);
                     this.check_for_updates(cx);
@@ -3257,7 +3261,7 @@ impl Nimbra {
             this.unreached
                 .insert(this.account_id.clone(), Unreached::Offline);
         }
-        // NIMBRA_SCREEN=queue: the action queue as the design has it, Actions open;
+        // MIRADOR_SCREEN=queue: the action queue as the design has it, Actions open;
         // queue-offline, offline with what waits; queue-slow, the same on a slow server; queue-detail, on the move's threads
         // (screenshots).
         if screen.starts_with("queue") {
@@ -3301,7 +3305,7 @@ impl Nimbra {
                 .detach();
             }
         }
-        // NIMBRA_SCREEN=window: the open thread in a window of its own (screenshots).
+        // MIRADOR_SCREEN=window: the open thread in a window of its own (screenshots).
         if screen == "window" {
             cx.spawn(async move |this, cx| {
                 cx.background_executor()
@@ -3312,14 +3316,14 @@ impl Nimbra {
             })
             .detach();
         }
-        // NIMBRA_SCREEN=welcome: what a new user sees first (signed out, no account), with
+        // MIRADOR_SCREEN=welcome: what a new user sees first (signed out, no account), with
         // nothing read from the keychain (screenshots).
         if screen == "welcome" {
             this.status = Status::SignedOut;
             this.mails.clear();
             this.settings.accounts.clear();
         }
-        // NIMBRA_SCREEN=connect, signing-in or failed: the status screen past the welcome,
+        // MIRADOR_SCREEN=connect, signing-in or failed: the status screen past the welcome,
         // its account kept (Connect your inbox, Waiting for Google, Couldn't connect).
         match screen.as_str() {
             "connect" => this.status = Status::SignedOut,
@@ -3341,14 +3345,14 @@ impl Nimbra {
                 this.settings.accounts.push(account);
             }
         }
-        // NIMBRA_SCREEN=palette: the command palette open (screenshots).
-        // NIMBRA_SCREEN=palette-move: Move to.
+        // MIRADOR_SCREEN=palette: the command palette open (screenshots).
+        // MIRADOR_SCREEN=palette-move: Move to.
         match screen.as_str() {
             "palette" => this.open_palette(palette::PaletteMode::Commands, cx),
             "palette-move" => this.open_palette(palette::PaletteMode::Move, cx),
             _ => {}
         }
-        // NIMBRA_SCREEN=compose-suggest: a new message with "j" typed in To, so the address
+        // MIRADOR_SCREEN=compose-suggest: a new message with "j" typed in To, so the address
         // suggestions show (screenshots).
         if screen == "compose-suggest" {
             this.open_compose(ComposeKind::New, cx);
@@ -3368,9 +3372,9 @@ impl Nimbra {
             })
             .detach();
         }
-        // Mail opens in its original formatting by default; NIMBRA_READER=1 starts in the
+        // Mail opens in its original formatting by default; MIRADOR_READER=1 starts in the
         // native reader instead. Messages without HTML always use the reader.
-        this.original = this.settings.original_view && std::env::var_os("NIMBRA_READER").is_none();
+        this.original = this.settings.original_view && std::env::var_os("MIRADOR_READER").is_none();
         this.original_images = this.account_loads_images(&this.account_id);
         // The print view's pages loading, and their answers (`print_event`).
         cx.spawn(async move |this, cx| {
@@ -3416,26 +3420,26 @@ impl Nimbra {
             }
         })
         .detach();
-        // A right-click in an email the app draws opens Nimbra's own menu, in the email's
+        // A right-click in an email the app draws opens Mirador's own menu, in the email's
         // window (the main one or a message window).
         #[cfg(target_os = "linux")]
         {
-            let nimbra = cx.weak_entity();
+            let mirador = cx.weak_entity();
             crate::webview::wpe::set_menu_handler(move |menu, cx| {
-                let nimbra = nimbra.clone();
+                let mirador = mirador.clone();
                 let _ = cx.update_window(menu.window, move |_, window, cx| {
-                    nimbra.update(cx, |n, cx| n.open_email_menu(menu, window, cx))
+                    mirador.update(cx, |n, cx| n.open_email_menu(menu, window, cx))
                 });
             });
             // An open menu's keys never reach the message being written.
-            let nimbra = cx.weak_entity();
+            let mirador = cx.weak_entity();
             crate::webview::wpe::set_menu_keys(move |window, cx| {
-                nimbra
+                mirador
                     .upgrade()
                     .is_some_and(|n| n.read(cx).menu_has_keys(window, cx))
             });
         }
-        // NIMBRA_SCREEN=draft opens a sample draft in the composer (screenshots).
+        // MIRADOR_SCREEN=draft opens a sample draft in the composer (screenshots).
         if screen == "draft" {
             this.edit_draft(
                 mail::Draft {
@@ -3460,42 +3464,42 @@ impl Nimbra {
                 composer.show_quoted = true;
             }
         }
-        // NIMBRA_SCREEN=bulk picks three threads (screenshots).
+        // MIRADOR_SCREEN=bulk picks three threads (screenshots).
         if matches!(screen.as_str(), "bulk" | "quick-actions-bulk") {
             this.picked = this.visible().into_iter().take(3).collect();
         }
-        // NIMBRA_SCREEN=update: a new version is ready, with its card (screenshots).
+        // MIRADOR_SCREEN=update: a new version is ready, with its card (screenshots).
         if screen == "update" {
             this.update_ready = Some("0.1.4".into());
             this.show_update_ready("0.1.4", cx);
         }
-        // NIMBRA_SCREEN=updated: the first run after an update, with the sidebar's link to
+        // MIRADOR_SCREEN=updated: the first run after an update, with the sidebar's link to
         // the release notes (screenshots).
         if screen == "updated" {
             this.just_updated = Some(env!("CARGO_PKG_VERSION").into());
         }
-        // NIMBRA_SCREEN=update-download: a new version downloads, is checked, and is ready,
+        // MIRADOR_SCREEN=update-download: a new version downloads, is checked, and is ready,
         // with nothing fetched (screenshots).
         if screen == "update-download" {
             this.pretend_update_download(cx);
         }
-        // NIMBRA_SCREEN=downloading: the sidebar's download of older mail, from listing
+        // MIRADOR_SCREEN=downloading: the sidebar's download of older mail, from listing
         // the conversations to their messages.
         if screen == "downloading" {
             this.pretend_fill(cx);
         }
-        // NIMBRA_SCREEN=about opens the About panel (screenshots).
+        // MIRADOR_SCREEN=about opens the About panel (screenshots).
         if screen == "about" {
             cx.defer(|_| crate::about::show());
         }
-        // NIMBRA_SCREEN=settings (or settings-<section>, see `settings_window::SCREENS`)
+        // MIRADOR_SCREEN=settings (or settings-<section>, see `settings_window::SCREENS`)
         // opens the Settings window on that section (screenshots). settings-account opens
         // it on Add account, settings-remove asks to remove an account.
         // The Space shown's item in the switcher in view, as it first draws.
         if this.spaces_shown() {
             this.space_band_scroll.reveal(this.space_index());
         }
-        // NIMBRA_SCREEN=home-menu: Home's menu in the switcher with no Spaces, as a
+        // MIRADOR_SCREEN=home-menu: Home's menu in the switcher with no Spaces, as a
         // right-click on Home leaves it.
         if screen == "home-menu" && this.home_band_shown() {
             this.open_home_menu((24., 820.), cx);
@@ -3503,11 +3507,11 @@ impl Nimbra {
         // The sample's Spaces: each account's own rows, and its mail arriving.
         if sample_spaces {
             this.start_sample_spaces(cx);
-            // NIMBRA_SCREEN=settings-space: the page of the Space shown.
+            // MIRADOR_SCREEN=settings-space: the page of the Space shown.
             if screen == "settings-space" {
                 this.settings_space = Some(this.settings.active_space_id().to_string());
             }
-            // NIMBRA_SCREEN=space-menu: the second Space's menu, its Icon submenu open, as a
+            // MIRADOR_SCREEN=space-menu: the second Space's menu, its Icon submenu open, as a
             // right-click on its switcher item leaves it.
             if screen == "space-menu"
                 && let Some(id) = this.settings.spaces.get(1).map(|s| s.id.clone())
@@ -3515,7 +3519,7 @@ impl Nimbra {
                 this.open_space_menu(id, (58., 818.), cx);
                 this.space_menu_icons(true, cx);
             }
-            // NIMBRA_SCREEN=space-menu-color: the Space shown's menu, on Color, its swatches
+            // MIRADOR_SCREEN=space-menu-color: the Space shown's menu, on Color, its swatches
             // scrolled partway (both ends fade).
             if screen == "space-menu-color" {
                 let id = this.settings.active_space_id().to_string();
@@ -3526,18 +3530,18 @@ impl Nimbra {
                         .set_offset(gpui::point(px(-15.), px(0.)));
                 }
             }
-            // NIMBRA_SCREEN=space-new: New Space open.
+            // MIRADOR_SCREEN=space-new: New Space open.
             if screen == "space-new" {
                 this.open_space_sheet(None, cx);
             }
-            // NIMBRA_SCREEN=space-swipe: the sidebar held 40% of the way from the Space shown
+            // MIRADOR_SCREEN=space-swipe: the sidebar held 40% of the way from the Space shown
             // to the next, as fingers resting mid-swipe leave it.
             if screen == "space-swipe" {
                 let home = this.space_index();
                 this.warm_space_pages();
                 this.space_pager.hold(home as f32 + 0.4, home);
             }
-            // NIMBRA_SCREEN=space-slide: a click's switch to the Space after the one shown
+            // MIRADOR_SCREEN=space-slide: a click's switch to the Space after the one shown
             // (before it, from the last), held 40% of the way as its rows slide.
             if screen == "space-slide" {
                 let from = this.space_index();
@@ -3555,7 +3559,7 @@ impl Nimbra {
                         .hold_slide(from, to, 0.4, std::time::Instant::now());
                 }
             }
-            // NIMBRA_SCREEN=space-keys: the sidebar's keyboard cursor in the switcher, on the
+            // MIRADOR_SCREEN=space-keys: the sidebar's keyboard cursor in the switcher, on the
             // Space after the one shown.
             if screen == "space-keys" {
                 this.focus_sidebar(cx);
@@ -3565,7 +3569,7 @@ impl Nimbra {
                     this.space_cursor = this.space_index() + 1;
                 }
             }
-            // NIMBRA_SCREEN=space-swipe-play (debug builds): swipes and switches played after
+            // MIRADOR_SCREEN=space-swipe-play (debug builds): swipes and switches played after
             // launch, for their timings in the log (`space_swipe::SwipePerf`).
             if cfg!(debug_assertions) && screen == "space-swipe-play" {
                 this.play_space_swipes(cx);
@@ -3591,7 +3595,7 @@ impl Nimbra {
             })
             .detach();
         }
-        // NIMBRA_SCREEN=account (and account-servers, with the server fields) opens the
+        // MIRADOR_SCREEN=account (and account-servers, with the server fields) opens the
         // Add account sheet (screenshots).
         if screen == "account" || screen == "account-servers" {
             let servers = screen == "account-servers";
@@ -3606,7 +3610,7 @@ impl Nimbra {
             })
             .detach();
         }
-        // NIMBRA_SCREEN=compose-account: a new message being written, then the Add account
+        // MIRADOR_SCREEN=compose-account: a new message being written, then the Add account
         // sheet over it, once the message editor is up (screenshots).
         if screen == "compose-account" {
             this.open_compose(ComposeKind::New, cx);
@@ -3619,7 +3623,7 @@ impl Nimbra {
             })
             .detach();
         }
-        // NIMBRA_SCREEN=delete-label: deleting a label two accounts have, one picked.
+        // MIRADOR_SCREEN=delete-label: deleting a label two accounts have, one picked.
         if screen == "delete-label" {
             this.confirm = Some(Ask::DeleteEveryLabel(
                 "Design".into(),
@@ -3629,15 +3633,15 @@ impl Nimbra {
                 ],
             ));
         }
-        // NIMBRA_SCREEN=phone-new: an account just added, offered for two paired phones.
+        // MIRADOR_SCREEN=phone-new: an account just added, offered for two paired phones.
         if screen == "phone-new" {
             this.confirm = Some(Ask::SendToPhones(phones::sample_new()));
         }
-        // NIMBRA_SCREEN=news: the newsletter question, as it asks by itself.
+        // MIRADOR_SCREEN=news: the newsletter question, as it asks by itself.
         if screen == "news" {
             this.open_news(true, cx);
         }
-        // NIMBRA_SCREEN=edit-label: the label sheet editing a label, Blue picked (the sample
+        // MIRADOR_SCREEN=edit-label: the label sheet editing a label, Blue picked (the sample
         // mail has no account, so the sheet opens without one).
         if screen == "edit-label" {
             let t = this.theme();
@@ -3647,7 +3651,7 @@ impl Nimbra {
             this.label_color = Some("#4a86e8".into());
             this.new_label = Some(input);
         }
-        // NIMBRA_SCREEN=loading holds the loading skeleton on screen (screenshots).
+        // MIRADOR_SCREEN=loading holds the loading skeleton on screen (screenshots).
         if screen == "loading" {
             this.status = Status::Loading;
             this.checks.start(View::Inbox, "");
@@ -3735,13 +3739,13 @@ impl Nimbra {
             .detach();
             this.connect(false, cx);
         }
-        // NIMBRA_SEARCH=<query> starts with that search already run.
-        if let Ok(query) = std::env::var("NIMBRA_SEARCH") {
+        // MIRADOR_SEARCH=<query> starts with that search already run.
+        if let Ok(query) = std::env::var("MIRADOR_SEARCH") {
             this.search
                 .update(cx, |input, cx| input.set(query, usize::MAX, cx));
             this.run_search(cx);
         }
-        // NIMBRA_SCREEN=finder: the search panel open (holding NIMBRA_SEARCH, if given).
+        // MIRADOR_SCREEN=finder: the search panel open (holding MIRADOR_SEARCH, if given).
         if screen == "finder" {
             this.focus_search(cx);
         }
@@ -4666,7 +4670,7 @@ impl Nimbra {
         crate::data::note_picked_tones(&self.settings);
         // Written on the settings thread, newest last; quitting waits for it.
         if crate::settings::save(&self.settings).is_err() {
-            eprintln!("nimbra: could not save settings");
+            eprintln!("mirador: could not save settings");
         }
     }
 
@@ -4843,12 +4847,12 @@ impl Nimbra {
     fn fail(&mut self, error: anyhow::Error, cx: &mut Context<Self>) {
         // Offline says what lay under it below; everything else, here, for the debug log.
         if !error.is::<mail::Offline>() {
-            eprintln!("nimbra: {:?} did not load: {error:#}", self.mailbox);
+            eprintln!("mirador: {:?} did not load: {error:#}", self.mailbox);
         }
         // Offline is a state, not an error: keep showing what is here, and catch up later.
         if error.is::<mail::Offline>() {
             // What lay under it (a server that hung up, a timeout): "offline" alone hides it.
-            eprintln!("nimbra: {error:#}");
+            eprintln!("mirador: {error:#}");
             if self.mails.is_empty() && !matches!(self.status, Status::Ready) {
                 self.status = Status::Failed(error_text(&error).into());
             }
@@ -4857,7 +4861,7 @@ impl Nimbra {
             cx.notify();
             return;
         }
-        eprintln!("nimbra: {error}");
+        eprintln!("mirador: {error}");
         // This one takes its place, and goes once the mailbox loads though it may say the
         // same (`fail_change` keeps its own).
         self.must_show = None;
@@ -5418,7 +5422,7 @@ fn sample_signatures(settings: &mut crate::settings::Settings) {
             simple,
             "Work",
             "<div><b>Luan Gjokaj</b></div><div>UX Engineer &amp; Designer</div>\
-             <div><a href=\"https://nimbra.me\">nimbra.me</a></div>",
+             <div><a href=\"https://mirador.example\">mirador.example</a></div>",
         ),
         (
             studio,
@@ -5427,8 +5431,8 @@ fn sample_signatures(settings: &mut crate::settings::Settings) {
              <td style=\"padding-right:14px\"><img src=\"https://raw.githubusercontent.com/metalcated/desktop/main/.github/assets/icon-light.png\" alt=\"Studio logo\" width=\"48\" height=\"48\"></td>\
              <td style=\"border-left:2px solid #8b7cff;padding-left:14px\">\
              <div style=\"font-weight:600;color:#16151c\">Luan Gjokaj</div>\
-             <div style=\"color:#6b6878\">Design, Nimbra Studio</div>\
-             <div><a href=\"https://nimbra.me\">nimbra.me</a> · <a href=\"mailto:luan@example.com\">luan@example.com</a></div>\
+             <div style=\"color:#6b6878\">Design, Mirador Studio</div>\
+             <div><a href=\"https://mirador.example\">mirador.example</a> · <a href=\"mailto:luan@example.com\">luan@example.com</a></div>\
              </td></tr></table>",
         ),
     ] {
@@ -5499,12 +5503,12 @@ pub(crate) fn text_width_in(
 /// The mailboxes that are an inbox, one account's or every account's: Done archives there,
 /// Snooze and Move to take the thread out.
 fn inbox_like(view: View) -> bool {
-    nimbra_core::listing::inbox_like(view)
+    mirador_core::listing::inbox_like(view)
 }
 
 /// A stable number per mailbox, for element ids (the one its store record goes by).
 fn view_key(view: View) -> usize {
-    nimbra_core::listing::view_number(view)
+    mirador_core::listing::view_number(view)
 }
 
 fn card(t: &Theme) -> Div {
@@ -5517,7 +5521,7 @@ fn card(t: &Theme) -> Div {
 
 // ---------------------------------------------------------------- panes
 
-impl Nimbra {
+impl Mirador {
     /// Shown in place of the mail panes while signed out, signing in, loading or failed.
     fn status_screen(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let servers = self.servers_of(&self.account_id);
@@ -6086,16 +6090,16 @@ fn welcome_icon(t: &Theme, size: f32) -> AnyElement {
     div().pb(dp(10.)).child(image).into_any_element()
 }
 
-impl Render for Nimbra {
+impl Render for Mirador {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // How long frames take, with `NIMBRA_FRAMES=1` (`frames.rs`).
+        // How long frames take, with `MIRADOR_FRAMES=1` (`frames.rs`).
         crate::frames::begin();
         // How long a switch of accounts took to draw the account's list (`switch_account`).
         if self.status == Status::Ready
             && let Some(began) = self.switch_began.take()
         {
             eprintln!(
-                "nimbra: account switch drawn in {:.1} ms",
+                "mirador: account switch drawn in {:.1} ms",
                 began.elapsed().as_secs_f64() * 1000.0
             );
         }
@@ -6127,7 +6131,7 @@ impl Render for Nimbra {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     fn render_main(
         &mut self,
         window: &mut Window,
@@ -6363,7 +6367,7 @@ impl Nimbra {
             .detach();
         }
         // A new message (or none): show it in its window, after this frame. Only while
-        // Nimbra is the app in use and its window is out: the pill floats above every app,
+        // Mirador is the app in use and its window is out: the pill floats above every app,
         // so one from a background check would land on top of whatever else is in use.
         // It waits until then, and goes away meanwhile.
         let notice = self
@@ -6437,7 +6441,7 @@ impl Nimbra {
         .min();
         crate::ui::redraw_at(at, &mut self.line_timer, cx);
         self.frame = Some(crate::csd::content_bounds(window));
-        // The update's progress stays on screen while Nimbra is the app in use. Asked of the
+        // The update's progress stays on screen while Mirador is the app in use. Asked of the
         // app, not of its key window: opening or clicking the card itself moves the key
         // window for a moment, and the card would close under the pointer, then reopen.
         // An update first; else a new account's first sync.
@@ -6550,7 +6554,7 @@ impl Nimbra {
 
         let enabled = self.menu_state();
         div()
-            .id("nimbra")
+            .id("mirador")
             .key_context(
                 if self.modal_open() || (self.naming_template() && !composing_elsewhere) {
                     crate::shortcuts::MODAL
@@ -7348,7 +7352,7 @@ fn me_avatar(photo: Option<&Arc<gpui::Image>>, initials: &str, size: f32) -> Any
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// While the sidebar's edge is dragged: its width follows the pointer anywhere in the
     /// window, and is kept when the button is let go.
     fn sidebar_drag(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -7406,9 +7410,9 @@ mod forward_tests {
             .find(|m| m.html.as_deref().is_some_and(|h| h.contains("<table")))
             .expect("sample HTML mail");
         let source = Source::latest(mail);
-        let answered = nimbra_core::composing::answer(
-            nimbra_core::composing::Answer::Forward,
-            &nimbra_core::composing::Source {
+        let answered = mirador_core::composing::answer(
+            mirador_core::composing::Answer::Forward,
+            &mirador_core::composing::Source {
                 subject: &source.subject,
                 sender: &source.sender,
                 header: &source.header,
@@ -7432,7 +7436,7 @@ mod forward_tests {
         );
         for kept in [
             "<h2>What I would keep</h2>",
-            "<a href=\"https://example.com/nimbra-moodboard\">nimbra-moodboard</a>",
+            "<a href=\"https://example.com/mirador-moodboard\">mirador-moodboard</a>",
             "<img src=\"https://example.com/aurora-reference.png\" alt=\"Aurora reference\" width=\"560\">",
             "<th align=\"right\">Votes</th>",
             "<p>Thanks,<br>Elena</p>",
@@ -7441,8 +7445,8 @@ mod forward_tests {
         }
         // Its style sheet stays, kept to the forwarded message: its dark mode too, never
         // the page or what is written above it.
-        assert!(sent.contains("<style>.nimbra-forwarded{"), "{sent}");
-        assert!(sent.contains("@media (prefers-color-scheme: dark){.nimbra-forwarded{"));
+        assert!(sent.contains("<style>.mirador-forwarded{"), "{sent}");
+        assert!(sent.contains("@media (prefers-color-scheme: dark){.mirador-forwarded{"));
         assert!(!sent.contains("body{") && !sent.contains("}a{"));
         // Found again when the draft is saved.
         assert_eq!(
@@ -7462,9 +7466,9 @@ mod forward_tests {
             .expect("sample HTML mail");
         let mut source = Source::latest(mail);
         let forward = |source: &Source| {
-            nimbra_core::composing::answer(
+            mirador_core::composing::answer(
                 ComposeKind::ForwardAsAttachment.answer(),
-                &nimbra_core::composing::Source {
+                &mirador_core::composing::Source {
                     subject: &source.subject,
                     sender: &source.sender,
                     header: &source.header,
@@ -7561,7 +7565,7 @@ mod header_tests {
     }
 }
 
-/// The Unread filter's number (`Nimbra::unread_shown`): the unread `listed` when the whole
+/// The Unread filter's number (`Mirador::unread_shown`): the unread `listed` when the whole
 /// mailbox is, else the server's count for it, and never fewer than are listed.
 fn unread_to_show(listed: usize, whole: bool, server: impl FnOnce() -> Option<u32>) -> usize {
     if whole {

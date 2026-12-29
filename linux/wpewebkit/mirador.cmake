@@ -1,9 +1,9 @@
-# WPE WebKit as Nimbra builds it: an initial CMake cache (`cmake -C nimbra.cmake`), read by
+# WPE WebKit as Mirador builds it: an initial CMake cache (`cmake -C mirador.cmake`), read by
 # scripts/wpe-build.sh for the .deb, the .rpm, the tarball and the AppImage.
 #
 # The WPE port with the new WPE Platform API (wpe-webkit-2.0, wpe-platform-2.0), and only what
 # a mail client shows: no audio or video (no GStreamer), no gamepads, no WebDriver, no
-# legacy libwpe. Nimbra draws the pages itself through its own WPEDisplay, so of WPE's own
+# legacy libwpe. Mirador draws the pages itself through its own WPEDisplay, so of WPE's own
 # platforms only the headless one is built (GBM and libdrm stay, for GPU buffers).
 #
 # Changing a line here changes the build's cache key in CI (.github/workflows/linux.yml):

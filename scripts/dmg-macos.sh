@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Packs Nimbra.app into a disk image that opens on the Inbox zero sky, with the app and an
+# Packs Mirador.app into a disk image that opens on the Inbox zero sky, with the app and an
 # Applications shortcut to drag it onto (assets/dmg/background.png and @2x).
-# Usage: scripts/dmg-macos.sh <Nimbra.app> <out.dmg>
-# Uses dmgbuild, kept in its own Python environment in ~/.cache/nimbra (made on first use, and
+# Usage: scripts/dmg-macos.sh <Mirador.app> <out.dmg>
+# Uses dmgbuild, kept in its own Python environment in ~/.cache/mirador (made on first use, and
 # again when scripts/dmg-requirements.txt changes), which writes the Finder layout itself, so
 # nothing has to drive Finder.
 set -euo pipefail
@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 APP="$1"
 OUT="$2"
 
-VENV="${HOME}/.cache/nimbra/dmgbuild-venv"
+VENV="${HOME}/.cache/mirador/dmgbuild-venv"
 REQUIREMENTS="scripts/dmg-requirements.txt"
 if [ ! -x "$VENV/bin/dmgbuild" ] || ! cmp -s "$REQUIREMENTS" "$VENV/requirements.txt"; then
   echo "Setting up dmgbuild in $VENV (once)…"
@@ -31,5 +31,5 @@ rm -f "$OUT"
 "$VENV/bin/dmgbuild" -s scripts/dmg-settings.py \
   -D app="$APP" -D background="$WORK/background.tiff" \
   ${ICON:+-D volume_icon="$ICON"} \
-  "Nimbra" "$OUT" >/dev/null
+  "Mirador" "$OUT" >/dev/null
 echo "Packed $OUT"

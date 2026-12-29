@@ -107,7 +107,7 @@ fn icon_at(icon: Option<&str>) -> usize {
 fn color_options() -> Vec<Option<&'static str>> {
     std::iter::once(None)
         .chain(
-            nimbra_core::label_colors::PALETTE
+            mirador_core::label_colors::PALETTE
                 .iter()
                 .map(|(_, hex)| Some(*hex)),
         )
@@ -141,7 +141,7 @@ const ROW_RING: f32 = 4.;
 /// Icon cells in the first row (the letter and seven icons); the rest go in the second.
 const FIRST_ROW: usize = 8;
 
-impl Nimbra {
+impl Mirador {
     /// Opens the sheet in the main window: on the Space `editing`, or for a new one.
     pub(super) fn open_space_sheet(&mut self, editing: Option<String>, cx: &mut Context<Self>) {
         if let Some(focus) = self.open_space_sheet_in(editing, false, cx) {
@@ -182,7 +182,7 @@ impl Nimbra {
             // The first colour no Space has yet.
             None => (
                 None,
-                nimbra_core::label_colors::PALETTE
+                mirador_core::label_colors::PALETTE
                     .iter()
                     .map(|(_, hex)| hex.to_string())
                     .find(|hex| {
@@ -494,7 +494,7 @@ impl Nimbra {
             super::space_menu::swatch_look(SWATCH_GAP, SHEET_PAD, t.raised),
             std::iter::once((None, t!("spaces-color-none")))
                 .chain(
-                    nimbra_core::label_colors::PALETTE
+                    mirador_core::label_colors::PALETTE
                         .iter()
                         .map(|(name, hex)| (Some(*hex), super::space_menu::color_name(name))),
                 )

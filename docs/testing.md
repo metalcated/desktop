@@ -1,4 +1,4 @@
-# Testing Nimbra
+# Testing Mirador
 
 ```sh
 cargo test
@@ -10,5 +10,5 @@ each drawn without an error on macOS, Windows and Linux, and every `t!` key in t
 
 ## Live tests
 
-The IMAP and SMTP code is in [nimbra-core](https://github.com/nimbra-mail/core) now, with its live tests against
+The IMAP and SMTP code is in [mirador-core](https://github.com/metalcated/mirador-core) now, with its live tests against
 local Dovecot and Mailpit servers; its `docs/testing.md` has the setup.

@@ -9,10 +9,10 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, FontWeight, MouseButton, Pixels, Point, SharedString,
     Window, div,
 };
-use nimbra_calendar::book::{COLORS, Calendar, Kind, Seen, Source};
-use nimbra_calendar::event::Draft;
-use nimbra_calendar::jiff::Timestamp;
-use nimbra_calendar::jiff::civil::Date;
+use mirador_calendar::book::{COLORS, Calendar, Kind, Seen, Source};
+use mirador_calendar::event::Draft;
+use mirador_calendar::jiff::Timestamp;
+use mirador_calendar::jiff::civil::Date;
 
 use super::desk::here;
 use super::layout::{self, days_of, plus};
@@ -336,7 +336,7 @@ impl Pane {
             .cloned()
             .collect();
         let problem = desk.problem(&source.id).cloned();
-        let sign_in = problem == Some(nimbra_calendar::dav::Failure::SignIn);
+        let sign_in = problem == Some(mirador_calendar::dav::Failure::SignIn);
         let name = source_name(source);
         let more = {
             let source = source.clone();
@@ -1000,7 +1000,7 @@ impl Pane {
                 toggle(t!("calendar-show-free"), "calendar", |d| d.free = true)
             }
             .apart());
-            use nimbra_calendar::event::Privacy;
+            use mirador_calendar::event::Privacy;
             add(if event.privacy == Privacy::Public {
                 toggle(t!("calendar-make-private"), "lock", |d| {
                     d.privacy = Privacy::Private

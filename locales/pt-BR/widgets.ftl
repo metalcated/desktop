@@ -12,7 +12,7 @@ widgets-unread-count =
        *[other] { $count } não lidas
     }
 
-## The gallery where a widget is picked, and what a widget says while Nimbra is closed. Read
+## The gallery where a widget is picked, and what a widget says while Mirador is closed. Read
 ## by scripts/widget-strings.py, for macOS: plain text only, no variables or terms.
 
 widgets-gallery-unread = Não lidas
@@ -25,5 +25,5 @@ widgets-gallery-inbox-about = Seus e-mails mais recentes, de todas as contas.
 widgets-gallery-sample-lunch = Almoço na quinta?
 widgets-gallery-sample-photos = Fotos do fim de semana
 widgets-gallery-sample-notes = Anotações desta manhã
-# What a widget says while Nimbra is closed.
-widgets-closed = Abra o Nimbra para ver seus e-mails.
+# What a widget says while Mirador is closed.
+widgets-closed = Abra o Mirador para ver seus e-mails.

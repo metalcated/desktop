@@ -1,4 +1,4 @@
-//! Notification Center's authorization, separate from Nimbra's new-mail switch.
+//! Notification Center's authorization, separate from Mirador's new-mail switch.
 //! A denied app can still have an enabled alert style in its saved settings.
 // Off a Mac only the tests use it.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

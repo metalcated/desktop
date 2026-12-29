@@ -16,7 +16,7 @@
 // Called once per request. `error` is set when it failed; otherwise `text` (a script's
 // answer) or `pixels` (a snapshot, premultiplied BGRA rows `stride` bytes apart) when the
 // request has one. Every pointer is valid only during the call.
-typedef void (*nimbra_print_done)(void *ctx, const char *error, const char *text,
+typedef void (*mirador_print_done)(void *ctx, const char *error, const char *text,
                                   const guint8 *pixels, int width, int height, int stride);
 
 typedef struct {
@@ -24,19 +24,19 @@ typedef struct {
     WPEView *view;
     WPEToplevel *top;
     // The load being waited for.
-    nimbra_print_done load_done;
+    mirador_print_done load_done;
     void *load_ctx;
     gboolean loaded;
-} NimbraPrint;
+} MiradorPrint;
 
 typedef struct {
-    NimbraPrint *print;
-    nimbra_print_done done;
+    MiradorPrint *print;
+    mirador_print_done done;
     void *ctx;
 } Request;
 
-static void finish_load(NimbraPrint *p, const char *error) {
-    nimbra_print_done done = p->load_done;
+static void finish_load(MiradorPrint *p, const char *error) {
+    mirador_print_done done = p->load_done;
     void *ctx = p->load_ctx;
     p->load_done = NULL;
     p->load_ctx = NULL;
@@ -44,7 +44,7 @@ static void finish_load(NimbraPrint *p, const char *error) {
 }
 
 static void load_changed(WebKitWebView *web, WebKitLoadEvent event, gpointer data) {
-    NimbraPrint *p = data;
+    MiradorPrint *p = data;
     if (event == WEBKIT_LOAD_FINISHED && !p->loaded) {
         p->loaded = TRUE;
         finish_load(p, NULL);
@@ -53,7 +53,7 @@ static void load_changed(WebKitWebView *web, WebKitLoadEvent event, gpointer dat
 
 static gboolean load_failed(WebKitWebView *web, WebKitLoadEvent event, const char *uri,
                             GError *error, gpointer data) {
-    NimbraPrint *p = data;
+    MiradorPrint *p = data;
     if (!p->loaded) {
         p->loaded = TRUE;
         finish_load(p, error && error->message ? error->message : "load failed");
@@ -63,7 +63,7 @@ static gboolean load_failed(WebKitWebView *web, WebKitLoadEvent event, const cha
 
 static void process_gone(WebKitWebView *web, WebKitWebProcessTerminationReason reason,
                          gpointer data) {
-    NimbraPrint *p = data;
+    MiradorPrint *p = data;
     p->loaded = TRUE;
     finish_load(p, "web process ended");
 }
@@ -93,7 +93,7 @@ static WebKitWebView *no_window(WebKitWebView *web, WebKitNavigationAction *acti
     return NULL;
 }
 
-void *nimbra_print_new(double scale, int width, int height) {
+void *mirador_print_new(double scale, int width, int height) {
     static WPEDisplay *display = NULL;
     if (!display) {
         display = wpe_display_headless_new();
@@ -117,7 +117,7 @@ void *nimbra_print_new(double scale, int width, int height) {
     webkit_settings_set_media_playback_requires_user_gesture(settings, TRUE);
     webkit_settings_set_print_backgrounds(settings, TRUE);
     WebKitNetworkSession *session = webkit_network_session_new_ephemeral();
-    NimbraPrint *p = g_new0(NimbraPrint, 1);
+    MiradorPrint *p = g_new0(MiradorPrint, 1);
     p->web = g_object_new(WEBKIT_TYPE_WEB_VIEW, "display", display, "settings", settings,
                           "network-session", session, NULL);
     g_object_unref(settings);
@@ -139,8 +139,8 @@ void *nimbra_print_new(double scale, int width, int height) {
 
 // The page's size in CSS pixels, and device pixels per CSS pixel: the snapshot is the
 // size times the scale.
-void nimbra_print_resize(void *data, int width, int height, double scale) {
-    NimbraPrint *p = data;
+void mirador_print_resize(void *data, int width, int height, double scale) {
+    MiradorPrint *p = data;
     if (p->top) {
         wpe_toplevel_scale_changed(p->top, scale);
         wpe_toplevel_resized(p->top, width, height);
@@ -148,8 +148,8 @@ void nimbra_print_resize(void *data, int width, int height, double scale) {
     wpe_view_resized(p->view, width, height);
 }
 
-void nimbra_print_load(void *data, const char *html, nimbra_print_done done, void *ctx) {
-    NimbraPrint *p = data;
+void mirador_print_load(void *data, const char *html, mirador_print_done done, void *ctx) {
+    MiradorPrint *p = data;
     finish_load(p, "replaced by another page");
     p->loaded = FALSE;
     p->load_done = done;
@@ -175,8 +175,8 @@ static void evaluated(GObject *source, GAsyncResult *result, gpointer data) {
 
 // Runs one of the app's scripts (never the page's), answering what it returns as text
 // (strings only; anything else is "").
-void nimbra_print_eval(void *data, const char *script, nimbra_print_done done, void *ctx) {
-    NimbraPrint *p = data;
+void mirador_print_eval(void *data, const char *script, mirador_print_done done, void *ctx) {
+    MiradorPrint *p = data;
     Request *r = g_new0(Request, 1);
     r->print = p;
     r->done = done;
@@ -207,8 +207,8 @@ static void photographed(GObject *source, GAsyncResult *result, gpointer data) {
 }
 
 // What the view shows now (its size at its scroll position), on white.
-void nimbra_print_snapshot(void *data, nimbra_print_done done, void *ctx) {
-    NimbraPrint *p = data;
+void mirador_print_snapshot(void *data, mirador_print_done done, void *ctx) {
+    MiradorPrint *p = data;
     Request *r = g_new0(Request, 1);
     r->print = p;
     r->done = done;
@@ -225,7 +225,7 @@ static gboolean waited(gpointer data) {
 }
 
 // Answers after `ms` milliseconds, for the page's images and fonts to arrive.
-void nimbra_print_wait(void *data, int ms, nimbra_print_done done, void *ctx) {
+void mirador_print_wait(void *data, int ms, mirador_print_done done, void *ctx) {
     Request *r = g_new0(Request, 1);
     r->print = data;
     r->done = done;
@@ -237,8 +237,8 @@ void nimbra_print_wait(void *data, int ms, nimbra_print_done done, void *ctx) {
     g_source_unref(source);
 }
 
-void nimbra_print_free(void *data) {
-    NimbraPrint *p = data;
+void mirador_print_free(void *data) {
+    MiradorPrint *p = data;
     finish_load(p, "closed");
     g_signal_handlers_disconnect_by_data(p->web, p);
     g_object_unref(p->web);

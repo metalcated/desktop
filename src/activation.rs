@@ -1,6 +1,6 @@
 //! Activation tokens: what lets a window come forward on Wayland. A compositor raises a
 //! window that asks for itself only with a token made for what the person acted on; without
-//! one it may only mark the window as wanting attention. Nimbra is given one by a second
+//! one it may only mark the window as wanting attention. Mirador is given one by a second
 //! launch (its `XDG_ACTIVATION_TOKEN`, handed over by `one_instance`), a click on a
 //! notification (`freedesktop::notifications`) or on the tray icon (`tray_linux`). The last
 //! one is kept here, for a few seconds, until a window comes forward with it.
@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn only_a_short_printable_word_is_a_token() {
         assert!(usable("4f1c2a8e-9b0d-4c3e-8a7f-1e2d3c4b5a69"));
-        assert!(usable("gnome-shell/Nimbra/2345-0-host_TIME123456"));
+        assert!(usable("gnome-shell/Mirador/2345-0-host_TIME123456"));
         assert!(!usable(""));
         assert!(!usable("two words"));
         assert!(!usable("line\nbreak"));

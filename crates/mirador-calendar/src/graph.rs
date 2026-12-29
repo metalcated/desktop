@@ -42,7 +42,7 @@ const PATIENCE: Duration = Duration::from_secs(90);
 const MOST_PAGES: usize = 1000;
 /// Where the UID of an event made here is kept with it, to know it again when the answer to
 /// making it got lost.
-const OWN_UID: &str = "String {8b2c6d3e-58a4-4c0b-9d27-3f1e6a90b7c5} Name NimbraUid";
+const OWN_UID: &str = "String {8b2c6d3e-58a4-4c0b-9d27-3f1e6a90b7c5} Name MiradorUid";
 
 pub struct Graph {
     transport: Arc<dyn Transport>,

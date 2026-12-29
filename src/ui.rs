@@ -145,7 +145,7 @@ pub fn color_swatches(
         -> Box<dyn Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static>,
 ) -> Div {
     let colors = automatic.then_some((None, None)).into_iter().chain(
-        nimbra_core::label_colors::PALETTE
+        mirador_core::label_colors::PALETTE
             .iter()
             .map(|(name, color)| (Some(*color), Some(*name))),
     );
@@ -215,8 +215,8 @@ pub fn app_window(
             appears_transparent: cfg!(target_os = "macos"),
             traffic_light_position: Some(gpui::point(px(traffic_lights), px(traffic_lights))),
         }),
-        // Linux: the window's class, which the dock matches to Nimbra's desktop file.
-        app_id: cfg!(target_os = "linux").then(|| "com.riangle.nimbra".to_string()),
+        // Linux: the window's class, which the dock matches to Mirador's desktop file.
+        app_id: cfg!(target_os = "linux").then(|| "dev.metalcated.mirador".to_string()),
         window_decorations: crate::csd::requested(),
         ..Default::default()
     }
@@ -321,12 +321,12 @@ pub fn apply_zoom(window: &mut Window) {
 
 use crate::theme::{MONO, Theme, Tone, c};
 
-/// Nimbra's name as its logo: Instrument Serif's letters, outlined (so the font is not
+/// Mirador's name as its logo: Instrument Serif's letters, outlined (so the font is not
 /// shipped for it), as the About page shows it.
 pub fn wordmark(color: Hsla) -> Svg {
     svg()
         .path("icons/wordmark.svg")
-        .w(dp(114.))
+        .w(dp(123.))
         .h(dp(33.))
         .flex_none()
         .text_color(color)
@@ -656,7 +656,7 @@ pub struct Attached {
 }
 
 impl Attached {
-    pub fn of(row: &nimbra_core::listing::Row) -> Self {
+    pub fn of(row: &mirador_core::listing::Row) -> Self {
         Attached {
             invite: row.has_invite == Some(true),
             files: row.has_attachments == Some(true),

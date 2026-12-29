@@ -25,6 +25,8 @@
     Каждое действие делается одной клавишей, почта остаётся на вашем компьютере, и в приложении нет ничего, о чём вы не просили.
   </p>
 
+  <p>Основано на <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 или новее" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 и 11" />
@@ -32,7 +34,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="Лицензия GPL-3.0" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -42,8 +43,7 @@
     <a href="#keys">Клавиши</a> ·
     <a href="#privacy">Конфиденциальность</a> ·
     <a href="../../docs/guide.md">Руководство</a> ·
-    <a href="../../CONTRIBUTING.md">Участие</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Участие</a>
   </p>
 </div>
 
@@ -201,7 +201,7 @@
 
 | Аккаунт | Как подключается Mirador |
 | --- | --- |
-| Gmail, Google Workspace | IMAP и SMTP с [паролем приложения](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail), пока Google проверяет Mirador; аккаунты, которые раньше вошли через Google, остаются на Gmail API |
+| Gmail, Google Workspace | IMAP и SMTP с [паролем приложения](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); аккаунты, которые раньше вошли через Google, остаются на Gmail API |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP и SMTP, вход через Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, любой сервер JMAP | JMAP, с API-токеном или паролем |
 | iCloud, Yahoo, Zoho, любой другой | IMAP и SMTP, с паролем или паролем приложения |
@@ -212,15 +212,7 @@
 
 ## Установка
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases) или `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 и 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows может предупредить о неизвестном издателе: нажмите **Подробнее**, затем **Выполнить в любом случае**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 и arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (`zypper install` в openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** один раз добавьте репозиторий Mirador, как показано на [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases), затем `sudo pacman -Syu mirador-bin`. Или скачайте `PKGBUILD` из релиза и выполните `makepkg -si`.
-- **Любой дистрибутив, без установки:** AppImage из релиза (`mirador-<version>-linux-<arch>.AppImage`, с WPE WebKit внутри): сделайте его исполняемым через `chmod +x` и запустите. Нужна glibc 2.35 или новее (Ubuntu 22.04, Debian 12, Fedora 36 и новее).
-- **Или** tar-архив из релиза, затем `./install.sh` (в `~/.local`, без root).
-
-Mirador обновляется сама на Mac и Windows, а на Linux вместе с обновлениями системы: пакеты .deb и .rpm добавляют репозиторий Mirador (apt, dnf, zypper), на Arch новые версии приходят через `pacman -Syu`, а AppImage и Mirador из tar-архива обновляются сами. Все пакеты и репозитории для Linux подписаны ключом `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Это альфа-версия: возможны шероховатости. В разделе [Подключение почты](../../docs/accounts.md) описаны Gmail, Microsoft, IMAP и JMAP, в [CHANGELOG.md](../../CHANGELOG.md) собраны новинки, а в [Разработке Mirador](../../docs/development.md) рассказано, как собрать её самостоятельно.
+Mirador пока нельзя скачать: его нужно собрать самостоятельно. Это альфа-версия: возможны шероховатости. В разделе [Подключение почты](../../docs/accounts.md) описаны Gmail, Microsoft, IMAP и JMAP, в [CHANGELOG.md](../../CHANGELOG.md) собраны новинки, а в [Разработке Mirador](../../docs/development.md) рассказано, как это сделать.
 
 <a id="keys"></a>
 
@@ -261,7 +253,7 @@ Mirador обновляется сама на Mac и Windows, а на Linux вм�
 
 ## Участие
 
-Исправления ошибок приветствуются; если хотите сделать что-то крупнее, сначала начните обсуждение. В [CONTRIBUTING.md](../../CONTRIBUTING.md) описано, как запустить проект и какой должна быть хорошая правка, а в разделе [Переводы](../../CONTRIBUTING.md#translations) рассказано, как помочь с переводом. Нашли проблему с безопасностью? Сообщите о ней приватно: см. [SECURITY.md](../../SECURITY.md). Вопросы или идеи? Пишите нам в [Discord](https://github.com/metalcated/mirador-desktop).
+Исправления ошибок приветствуются; если хотите сделать что-то крупнее, сначала начните обсуждение. В [CONTRIBUTING.md](../../CONTRIBUTING.md) описано, как запустить проект и какой должна быть хорошая правка, а в разделе [Переводы](../../CONTRIBUTING.md#translations) рассказано, как помочь с переводом. Нашли проблему с безопасностью? Сообщите о ней приватно: см. [SECURITY.md](../../SECURITY.md). Вопросы или идеи? Пишите нам в [GitHub](https://github.com/metalcated/mirador-desktop).
 
 ## Лицензия
 

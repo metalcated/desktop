@@ -99,7 +99,8 @@ system-mail-app-failed = Nie udało się ustawić Miradora jako domyślnej aplik
 system-taskbar-unread = Nieprzeczytane: { $n }
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
-system-about-credits = © 2026 Luan Gjokaj. Mirador jest wolnym oprogramowaniem na licencji GNU General Public License v3.0 lub nowszej, BEZ ŻADNEJ GWARANCJI. Jego kod źródłowy jest dostępny pod linkiem poniżej. Powstał na bazie GPUI i innych bibliotek open source, każdej na własnej licencji.
+system-about-based-on = Na podstawie aplikacji Nimbra, © 2026 Luan Gjokaj.
+system-about-credits = Mirador jest wolnym oprogramowaniem na licencji GNU General Public License v3.0 lub nowszej, BEZ ŻADNEJ GWARANCJI. Jego kod źródłowy jest dostępny pod linkiem poniżej. Powstał na bazie GPUI i innych bibliotek open source, każdej na własnej licencji.
 system-about-source-code = Kod źródłowy
 system-about-license = Licencja
 system-about-changelog = Lista zmian

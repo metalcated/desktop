@@ -1,5 +1,5 @@
 # dmgbuild settings for Mirador's disk image (used by scripts/dmg-macos.sh).
-# The window is 660×400 points over assets/dmg/background (the Inbox zero sky, with a
+# The window is 660×400 points over assets/dmg/background (flat violet, with a
 # hint on top); the two icons sit either side of the arrow drawn between them.
 
 app = defines["app"]  # noqa: F821 (dmgbuild passes -D values in `defines`)

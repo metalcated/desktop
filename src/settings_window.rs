@@ -12789,22 +12789,32 @@ impl SettingsWindow {
                         )
                         // The newsletter question, again (`crate::news`), over the main
                         // window.
-                        .child(
-                            button(
-                                t,
-                                ButtonKind::Secondary,
-                                &setting!(About, "about-news", "settings-about-news").label(),
-                                None,
+                        .when(crate::news::offered(), |d| {
+                            d.child(
+                                button(
+                                    t,
+                                    ButtonKind::Secondary,
+                                    &setting!(
+                                        About,
+                                        "about-news",
+                                        "settings-about-news",
+                                        available = |_| crate::news::offered()
+                                    )
+                                    .label(),
+                                    None,
+                                )
+                                .id("about-news")
+                                .map(|b| setting_button(b, "about-news"))
+                                .stop(self.stops.get("about-news", cx), t)
+                                .press_soft()
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
+                                        crate::show_main_window(cx);
+                                        this.owner.update(cx, |n, cx| n.open_news(false, cx));
+                                    },
+                                )),
                             )
-                            .id("about-news")
-                            .map(|b| setting_button(b, "about-news"))
-                            .stop(self.stops.get("about-news", cx), t)
-                            .press_soft()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                crate::show_main_window(cx);
-                                this.owner.update(cx, |n, cx| n.open_news(false, cx));
-                            })),
-                        ),
+                        }),
                 )
                 // The site's policies, as small links (wrapping in a narrow window).
                 .child(
@@ -12869,6 +12879,19 @@ impl SettingsWindow {
                                     this.show(Tab::Diagnostics, None, cx)
                                 }))
                         }),
+                )
+                // The app Mirador is made from, and whose work that is.
+                .child(
+                    div()
+                        .text_size(dp(12.))
+                        .text_color(t.text3)
+                        .child(about_link(
+                            t,
+                            "about-based-on",
+                            t!("system-about-based-on"),
+                            crate::about::MADE_FROM,
+                            self.stops.get("about-based-on", cx),
+                        )),
                 )
                 .into_any_element(),
         ]

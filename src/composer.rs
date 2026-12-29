@@ -8843,10 +8843,13 @@ pub(super) fn now_ms() -> i64 {
 /// An edited quote's HTML, still marked as the quote block (`editor::draft_parts` finds it
 /// there when the draft is opened again), even once the editor took its outer block away.
 fn quote_block(html: String) -> String {
-    if ["class=\"gmail_quote", "class=\"mirador-quote"]
-        .iter()
-        .any(|m| html.contains(m))
-    {
+    // The last one from drafts kept before the app was renamed.
+    let marks = [
+        "class=\"gmail_quote",
+        "class=\"mirador-quote",
+        "class=\"nimbra-quote", // nimbra:keep-line
+    ];
+    if marks.iter().any(|m| html.contains(m)) {
         html
     } else {
         format!("<div class=\"mirador-quote\">{html}</div>")

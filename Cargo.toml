@@ -19,9 +19,10 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 # The mail engine, shared with the iOS app (github.com/metalcated/mirador-core), pinned to a
-# release tag. To build against a local checkout in ../core instead, run
+# commit (move both `rev` lines, and imap-proto's at the end, to take up a change to it).
+# To build against a local checkout in ../core instead, run
 # `scripts/local-core.sh on` (a gitignored Cargo patch; see docs/development.md).
-mirador-core = { git = "https://github.com/metalcated/mirador-core", tag = "v0.1.132" }
+mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0" }
 # The calendar engine, without any UI or network of its own (`src/calendar/` runs it), so the
 # iOS and Android apps can build it too.
 mirador-calendar = { path = "crates/mirador-calendar" }
@@ -88,7 +89,7 @@ rmcp = { version = "~3.15", default-features = false, features = ["client", "ser
 # Reads the translations' syntax, to check every language's messages against English's.
 fluent-syntax = "0.12"
 # The same engine with its test helpers (temporary stores), for the app's own tests.
-mirador-core = { git = "https://github.com/metalcated/mirador-core", tag = "v0.1.132", features = ["test-support"] }
+mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0", features = ["test-support"] }
 # GPUI's test app and windows (`TestAppContext`), to drive the app's views in tests.
 gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
 
@@ -235,14 +236,6 @@ cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # imap-proto 0.16.7 with the NIL transfer encoding iCloud sends accepted, the PREVIEW fetch
 # attribute (RFC 8970) read, NAMESPACE (RFC 2342) parsed and a BODYSTRUCTURE nested more
 # than 32 levels deep refused, from mirador-core (its vendor/imap-proto/MIRADOR.md). Keep its
-# rev on mirador-core's tag's commit. Drop it once the imap crate uses an imap-proto that
+# rev on the engine's own (mirador-core, above). Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/metalcated/mirador-core", rev = "2ce345d3e1ee867be9f683c13f6e660e06b9f70b" }
-
-# This fork's own mail engine: the release named above plus the fork's changes, from
-# github.com/metalcated/mirador-core, by commit. The tag lines above stay as Nimbra has them, so its
-# releases merge cleanly. Cargo uses this one whatever tag they name: when a release brings
-# a newer tag, merge that tag into the fork's core too and move this rev, or the app is built
-# with an older engine than it asks for. Drop it once Mirador's engine has the fork's changes.
-[patch."https://github.com/metalcated/mirador-core"]
-mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "10ee0475ef4189ecf244c482d57ebc2c6d04d706" }
+imap-proto = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0" }

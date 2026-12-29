@@ -99,7 +99,8 @@ system-mail-app-failed = Mirador nu a putut fi setat ca aplicație de e-mail imp
 system-taskbar-unread = Necitite: { $n }
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
-system-about-credits = © 2026 Luan Gjokaj. Mirador este software liber sub licența GNU General Public License v3.0 sau ulterioară, FĂRĂ NICIO GARANȚIE. Codul sursă se află la linkul de mai jos. Este construit pe GPUI și alte biblioteci open-source, fiecare sub propria licență.
+system-about-based-on = Bazat pe Nimbra, © 2026 Luan Gjokaj.
+system-about-credits = Mirador este software liber sub licența GNU General Public License v3.0 sau ulterioară, FĂRĂ NICIO GARANȚIE. Codul sursă se află la linkul de mai jos. Este construit pe GPUI și alte biblioteci open-source, fiecare sub propria licență.
 system-about-source-code = Cod sursă
 system-about-license = Licență
 system-about-changelog = Noutăți

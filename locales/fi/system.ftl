@@ -99,7 +99,8 @@ system-mail-app-failed = Miradoria ei voitu asettaa oletussähköpostisovellukse
 system-taskbar-unread = { $n } lukematonta
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
-system-about-credits = © 2026 Luan Gjokaj. Mirador on vapaa ohjelmisto, jonka lisenssi on GNU General Public License v3.0 tai uudempi, EHDOTTOMASTI ILMAN TAKUUTA. Sen lähdekoodi löytyy alla olevasta linkistä. Se on rakennettu GPUI:n ja muiden avoimen lähdekoodin kirjastojen varaan, joilla kullakin on oma lisenssinsä.
+system-about-based-on = Perustuu sovellukseen Nimbra, © 2026 Luan Gjokaj.
+system-about-credits = Mirador on vapaa ohjelmisto, jonka lisenssi on GNU General Public License v3.0 tai uudempi, EHDOTTOMASTI ILMAN TAKUUTA. Sen lähdekoodi löytyy alla olevasta linkistä. Se on rakennettu GPUI:n ja muiden avoimen lähdekoodin kirjastojen varaan, joilla kullakin on oma lisenssinsä.
 system-about-source-code = Lähdekoodi
 system-about-license = Lisenssi
 system-about-changelog = Muutosloki

@@ -25,6 +25,8 @@
     Cada acción es una tecla, tu correo se queda en tu equipo y no trae nada que no hayas pedido.
   </p>
 
+  <p>Basado en <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 o posterior" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 y 11" />
@@ -32,7 +34,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="Licencia GPL-3.0" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -42,8 +43,7 @@
     <a href="#keys">Teclas</a> ·
     <a href="#privacy">Privacidad</a> ·
     <a href="../../docs/guide.md">Guía</a> ·
-    <a href="../../CONTRIBUTING.md">Contribuir</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Contribuir</a>
   </p>
 </div>
 
@@ -201,7 +201,7 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
 
 | Cuenta | Cómo se conecta Mirador |
 | --- | --- |
-| Gmail, Google Workspace | IMAP y SMTP con una [contraseña de aplicación](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) mientras Google revisa Mirador; las cuentas que ya iniciaron sesión con Google siguen con la API de Gmail |
+| Gmail, Google Workspace | IMAP y SMTP con una [contraseña de aplicación](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); las cuentas que ya iniciaron sesión con Google siguen con la API de Gmail |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP y SMTP, con inicio de sesión de Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, cualquier servidor JMAP | JMAP, con un token de API o la contraseña |
 | iCloud, Yahoo, Zoho, cualquier otra | IMAP y SMTP, con la contraseña o una contraseña de aplicación |
@@ -212,15 +212,7 @@ El correo nuevo llega al instante donde el servidor lo permite (IMAP IDLE, JMAP 
 
 ## Instalar
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases), o `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 y 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Puede que Windows avise de un editor desconocido: elige **Más información** y después **Ejecutar de todas formas**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 y arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (`zypper install` en openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** añade una vez el repositorio de Mirador, como indica [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases), y después `sudo pacman -Syu mirador-bin`. O descarga el `PKGBUILD` de la versión y después `makepkg -si`.
-- **Cualquier distribución, sin instalar nada:** el AppImage de la versión (`mirador-<version>-linux-<arch>.AppImage`, con WPE WebKit dentro): dale `chmod +x` y ejecútalo. Necesita glibc 2.35 o posterior (Ubuntu 22.04, Debian 12, Fedora 36 y posteriores).
-- **O** el tarball de la versión y después `./install.sh` (en `~/.local`, sin root).
-
-Mirador se actualiza solo en Mac y Windows, y con las actualizaciones del sistema en Linux: el .deb y el .rpm añaden el repositorio de Mirador (apt, dnf, zypper), en Arch las versiones nuevas llegan con `pacman -Syu`, y el Mirador del AppImage y del tarball se actualiza solo. Todos los paquetes y repositorios de Linux están firmados con la clave `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Está en fase alfa: cuenta con algunas asperezas. [Conectar tu correo](../../docs/accounts.md) cubre Gmail, Microsoft, IMAP y JMAP, [CHANGELOG.md](../../CHANGELOG.md) tiene las novedades y [Desarrollar Mirador](../../docs/development.md) explica cómo compilarlo tú mismo.
+Mirador aún no se puede descargar: lo compilas tú mismo. Está en fase alfa: cuenta con algunas asperezas. [Conectar tu correo](../../docs/accounts.md) cubre Gmail, Microsoft, IMAP y JMAP, [CHANGELOG.md](../../CHANGELOG.md) tiene las novedades y [Desarrollar Mirador](../../docs/development.md) explica cómo compilarlo tú mismo.
 
 <a id="keys"></a>
 
@@ -261,7 +253,7 @@ Puedes cambiar cualquier tecla en **Ajustes › Atajos**. La lista completa est�
 
 ## Contribuir
 
-Las correcciones de errores son bienvenidas; para algo más grande, abre primero una discusión. [CONTRIBUTING.md](../../CONTRIBUTING.md) explica cómo ejecutarlo y cómo es un buen cambio, y [Traducciones](../../CONTRIBUTING.md#translations), cómo ayudar a traducir. ¿Has encontrado un problema de seguridad? Infórmalo en privado: consulta [SECURITY.md](../../SECURITY.md). ¿Preguntas o ideas? Habla con nosotros en [Discord](https://github.com/metalcated/mirador-desktop).
+Las correcciones de errores son bienvenidas; para algo más grande, abre primero una discusión. [CONTRIBUTING.md](../../CONTRIBUTING.md) explica cómo ejecutarlo y cómo es un buen cambio, y [Traducciones](../../CONTRIBUTING.md#translations), cómo ayudar a traducir. ¿Has encontrado un problema de seguridad? Infórmalo en privado: consulta [SECURITY.md](../../SECURITY.md). ¿Preguntas o ideas? Habla con nosotros en [GitHub](https://github.com/metalcated/mirador-desktop).
 
 ## Licencia
 

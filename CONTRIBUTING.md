@@ -54,9 +54,9 @@ given screen directly, which is how screenshots for issues and pull requests are
 Where things live is in [Layout](docs/development.md#layout).
 
 The mail engine is its own repo, [mirador-core](https://github.com/metalcated/mirador-core), shared with the iOS app. Cargo
-fetches it from GitHub at the release tag in `Cargo.toml`, so you don't need a copy of it to work on the app. A change
+fetches it from GitHub at the commit named in `Cargo.toml`, so you don't need a copy of it to work on the app. A change
 to the engine is made, tested and reviewed there first (it has its own CONTRIBUTING.md), then this app takes it up
-with a new tag. To try an engine change in the app before it is released, clone the engine next to this repo
+by that commit. To try an engine change in the app before that, clone the engine next to this repo
 (`../core`) and run `scripts/local-core.sh on`; run `scripts/local-core.sh off` before you commit, so `Cargo.lock`
 points at GitHub again (CI checks it). [Working on the engine](docs/development.md#working-on-the-engine) has the details.
 

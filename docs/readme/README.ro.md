@@ -26,6 +26,8 @@
     Fiecare acțiune este o singură tastă, e-mailurile rămân pe computerul dvs. și nu conține nimic din ce nu ați cerut.
   </p>
 
+  <p>Bazat pe <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 sau mai nou" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 și 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="Licență GPL-3.0" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">Taste</a> ·
     <a href="#privacy">Confidențialitate</a> ·
     <a href="../../docs/guide.md">Ghid</a> ·
-    <a href="../../CONTRIBUTING.md">Contribuții</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Contribuții</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@ Doriți mai multe? [Răsfoiți temele din comunitate](https://themes.nimbra.me/)
 
 | Cont | Cum se conectează Mirador |
 | --- | --- |
-| Gmail, Google Workspace | IMAP și SMTP cu o [parolă de aplicație](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) cât timp Google verifică Mirador; conturile conectate anterior cu Google păstrează Gmail API |
+| Gmail, Google Workspace | IMAP și SMTP cu o [parolă de aplicație](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); conturile conectate anterior cu Google păstrează Gmail API |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP și SMTP, cu autentificare Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, orice server JMAP | JMAP, cu un token API sau cu parola |
 | iCloud, Yahoo, Zoho, oricare altul | IMAP și SMTP, cu parola sau cu o parolă de aplicație |
@@ -213,15 +213,7 @@ E-mailurile noi sosesc imediat acolo unde serverul permite (IMAP IDLE, JMAP push
 
 ## Instalare
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases) sau `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 și 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows poate avertiza despre un editor necunoscut: alegeți **Mai multe informații**, apoi **Rulare oricum**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 și arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (`zypper install` pe openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** adăugați o singură dată depozitul Mirador, cum arată [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases), apoi `sudo pacman -Syu mirador-bin`. Sau descărcați `PKGBUILD` din versiune, apoi rulați `makepkg -si`.
-- **Orice distribuție, fără instalare:** fișierul AppImage al versiunii (`mirador-<version>-linux-<arch>.AppImage`, cu WPE WebKit inclus): faceți-l executabil cu `chmod +x` și rulați-l. Necesită glibc 2.35 sau mai nou (Ubuntu 22.04, Debian 12, Fedora 36 și ulterioare).
-- **Sau** arhiva tar a versiunii, apoi `./install.sh` (în `~/.local`, fără root).
-
-Mirador se actualizează singură pe Mac și Windows, iar pe Linux odată cu actualizările sistemului: pachetele .deb și .rpm adaugă depozitul Mirador (apt, dnf, zypper), pe Arch versiunile noi vin prin `pacman -Syu`, iar AppImage-ul și Mirador din arhiva tar se actualizează singure. Toate pachetele și depozitele pentru Linux sunt semnate cu cheia `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Este în versiune alfa: așteptați-vă la imperfecțiuni. [Conectarea e-mailului](../../docs/accounts.md) acoperă Gmail, Microsoft, IMAP și JMAP, [CHANGELOG.md](../../CHANGELOG.md) conține noutățile, iar [Dezvoltarea Mirador](../../docs/development.md) explică cum o puteți compila.
+Mirador nu poate fi descărcat încă: îl compilați dvs. Este în versiune alfa: așteptați-vă la imperfecțiuni. [Conectarea e-mailului](../../docs/accounts.md) acoperă Gmail, Microsoft, IMAP și JMAP, [CHANGELOG.md](../../CHANGELOG.md) conține noutățile, iar [Dezvoltarea Mirador](../../docs/development.md) explică cum îl puteți compila.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Orice tastă poate fi schimbată în **Setări › Scurtături**. Lista complet�
 
 ## Contribuții
 
-Corecturile de erori sunt binevenite; pentru orice mai mare, începeți mai întâi o discuție. [CONTRIBUTING.md](../../CONTRIBUTING.md) explică cum se rulează și cum arată o schimbare bună, iar [Traduceri](../../CONTRIBUTING.md#translations), cum puteți ajuta la traducere. Ați găsit o problemă de securitate? Raportați-o în privat: vedeți [SECURITY.md](../../SECURITY.md). Întrebări sau idei? Vorbiți cu noi pe [Discord](https://github.com/metalcated/mirador-desktop).
+Corecturile de erori sunt binevenite; pentru orice mai mare, începeți mai întâi o discuție. [CONTRIBUTING.md](../../CONTRIBUTING.md) explică cum se rulează și cum arată o schimbare bună, iar [Traduceri](../../CONTRIBUTING.md#translations), cum puteți ajuta la traducere. Ați găsit o problemă de securitate? Raportați-o în privat: vedeți [SECURITY.md](../../SECURITY.md). Întrebări sau idei? Vorbiți cu noi pe [GitHub](https://github.com/metalcated/mirador-desktop).
 
 ## Licență
 

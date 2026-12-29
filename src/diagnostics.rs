@@ -15,8 +15,9 @@ use super::*;
 use mirador_core::accounts::Kind;
 use mirador_core::mailstore::{Progress, Stalled};
 
-/// Where a report is sent.
-pub(super) const SUPPORT: &str = "info@mirador.example";
+/// Where a report is sent. Mirador has no address for support yet: with `None` there is only
+/// Copy, and an address here brings Email to support back.
+pub(super) const SUPPORT: Option<&str> = None;
 /// The report's file name, attached to the message.
 const FILE_NAME: &str = "mirador-diagnostics.txt";
 /// How many of the log's last lines go in.
@@ -410,6 +411,9 @@ impl Mirador {
         report: String,
         cx: &mut Context<Self>,
     ) -> Result<(), SharedString> {
+        let Some(support) = SUPPORT else {
+            return Err(t!("app-diagnostics-not-opened"));
+        };
         if self.settings.accounts.is_empty() {
             return Err(t!("app-diagnostics-no-account"));
         }
@@ -418,7 +422,7 @@ impl Mirador {
         }
         // The subject stays in English, for support to find the messages by.
         let link = format!(
-            "mailto:{SUPPORT}?subject={}&body={}",
+            "mailto:{support}?subject={}&body={}",
             percent("Mirador diagnostics"),
             percent(&t!("app-diagnostics-body"))
         );

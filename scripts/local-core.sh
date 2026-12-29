@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Switches the mail engine between its release and a local checkout.
+# Switches the mail engine between the commit in Cargo.toml and a local checkout.
 #
 #   scripts/local-core.sh on      build against ../core (the mirador-core repo, cloned next to this one)
-#   scripts/local-core.sh off     back to the release tag in Cargo.toml
+#   scripts/local-core.sh off     back to the commit in Cargo.toml
 #   scripts/local-core.sh status  which one is in use
 #
 # `on` writes .cargo/config.toml (gitignored) with a [patch] that points the git
@@ -17,8 +17,6 @@ CORE="$ROOT/../core"
 CRATE="$CORE/crates/mirador-core"
 MARKER="# Written by scripts/local-core.sh"
 GIT_SOURCE='source = "git+https://github.com/metalcated/mirador-core?'
-# This fork's own engine (the end of Cargo.toml), when it is in use.
-FORK_SOURCE='source = "git+https://github.com/metalcated/mirador-core?'
 
 ours() { [[ -f "$CONFIG" && "$(head -n 1 "$CONFIG")" == "$MARKER" ]]; }
 
@@ -52,7 +50,7 @@ case "${1:-}" in
     mkdir -p "$ROOT/.cargo"
     cat > "$CONFIG" <<EOF
 $MARKER
-# Builds mirador-core from the local checkout in ../core instead of the release tag.
+# Builds mirador-core from the local checkout in ../core instead of the commit in Cargo.toml.
 # Remove with scripts/local-core.sh off. This file is gitignored.
 [patch."https://github.com/metalcated/mirador-core"]
 mirador-core = { path = "../core/crates/mirador-core" }
@@ -73,19 +71,16 @@ EOF
     if [[ -z "$(lock_source)" ]]; then
       resolve
     fi
-    echo "mirador-core now builds from the release in Cargo.toml."
+    echo "mirador-core now builds from the commit in Cargo.toml."
     ;;
   status)
     if ours; then
       echo "local: ../core/crates/mirador-core (scripts/local-core.sh off to go back)"
     else
-      if grep -q '^mirador-core = .*github.com/metalcated/mirador-core' "$ROOT/Cargo.toml"; then
-        echo "this fork's engine, from github.com/metalcated/mirador-core (the end of Cargo.toml)"
-      fi
-      echo "release: $(sed -n 's/^mirador-core = .*tag = "\([^"]*\)".*/\1/p' "$ROOT/Cargo.toml" | head -n 1) from github.com/metalcated/mirador-core"
+      echo "$(sed -n 's/^mirador-core = .*\(rev\|tag\) = "\([^"]*\)".*/\1 \2/p' "$ROOT/Cargo.toml" | head -n 1) from github.com/metalcated/mirador-core"
     fi
     source_line="$(lock_source)"
-    if [[ "$source_line" == "$GIT_SOURCE"* || "$source_line" == "$FORK_SOURCE"* ]]; then
+    if [[ "$source_line" == "$GIT_SOURCE"* ]]; then
       echo "Cargo.lock: ${source_line#source = }"
     else
       echo "Cargo.lock: local path (not committable)"

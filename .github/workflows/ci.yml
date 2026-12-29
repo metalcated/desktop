@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      # The mail engine (mirador-core) comes from git at the tag in Cargo.toml.
+      # The mail engine (mirador-core) comes from git at the commit in Cargo.toml.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: desktop
@@ -35,9 +35,8 @@ jobs:
                         found && /^source = / { print; exit }
                         found && /^$/ { exit }' Cargo.lock)
           case "$source" in
-            # A release tag, or a merged commit pinned by rev between core releases; or this
-            # fork's own engine, by rev (the end of Cargo.toml).
-            'source = "git+https://github.com/metalcated/mirador-core?tag='*|'source = "git+https://github.com/metalcated/mirador-core?rev='*|'source = "git+https://github.com/metalcated/mirador-core?rev='*) echo "$source" ;;
+            # A merged commit, or a release tag.
+            'source = "git+https://github.com/metalcated/mirador-core?tag='*|'source = "git+https://github.com/metalcated/mirador-core?rev='*) echo "$source" ;;
             *)
               echo "::error file=Cargo.lock::mirador-core is not from github.com/metalcated/mirador-core (${source:-a local path}). Run scripts/local-core.sh off and commit Cargo.lock again."
               exit 1

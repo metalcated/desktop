@@ -99,7 +99,8 @@ system-mail-app-failed = Не удалось сделать Mirador почтов
 system-taskbar-unread = Непрочитанных: { $n }
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
-system-about-credits = © 2026 Luan Gjokaj. Mirador является свободным ПО под лицензией GNU General Public License v3.0 или более поздней, БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Исходный код доступен по ссылке ниже. Приложение построено на GPUI и других библиотеках с открытым исходным кодом, каждая под своей лицензией.
+system-about-based-on = Основано на Nimbra, © 2026 Luan Gjokaj.
+system-about-credits = Mirador является свободным ПО под лицензией GNU General Public License v3.0 или более поздней, БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Исходный код доступен по ссылке ниже. Приложение построено на GPUI и других библиотеках с открытым исходным кодом, каждая под своей лицензией.
 system-about-source-code = Исходный код
 system-about-license = Лицензия
 system-about-changelog = Список изменений

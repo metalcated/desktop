@@ -326,7 +326,7 @@ use crate::theme::{MONO, Theme, Tone, c};
 pub fn wordmark(color: Hsla) -> Svg {
     svg()
         .path("icons/wordmark.svg")
-        .w(dp(114.))
+        .w(dp(123.))
         .h(dp(33.))
         .flex_none()
         .text_color(color)

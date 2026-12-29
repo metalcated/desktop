@@ -22,7 +22,7 @@ cargo run
 
 Mirador builds GPUI 0.3.0 with a patch (`patches/gpui.patch`: what GPUI does not do yet and Mirador needs, listed at its top). It needs Rust 1.100 or newer. Cargo takes the patched crates from `third_party/gpui/<crate>`, which is not in the repo: `scripts/gpui-patch.sh sync` downloads the published crates, checks their checksums and applies the patch. Run it once after cloning and again when the patch changes; it does nothing when the folder is current, and `run-dev.sh`, `bundle-macos.sh` and CI run it for you. To change the patch, edit `third_party/gpui` and run `scripts/gpui-patch.sh write`; `check` confirms the folder is exactly the crates plus the patch.
 
-Mirador's mail engine is its own repo, [mirador-core](https://github.com/metalcated/mirador-core); Cargo fetches it from GitHub at the release tag in `Cargo.toml`. To change the engine and the app together, see [Working on the engine](#working-on-the-engine).
+Mirador's mail engine is its own repo, [mirador-core](https://github.com/metalcated/mirador-core); Cargo fetches it from GitHub at the commit named in `Cargo.toml`. To change the engine and the app together, see [Working on the engine](#working-on-the-engine).
 
 Without an account set up, or with `MIRADOR_DEMO=1`, Mirador runs on built-in sample data and never touches the network. To use a real account in a build of your own, see [Connecting your mail](accounts.md#gmail).
 
@@ -51,24 +51,24 @@ The printed page (`src/print.rs`) can be looked at without printing: `MIRADOR_PR
 
 ## Working on the engine
 
-To build the app against your own copy of [mirador-core](https://github.com/metalcated/mirador-core) instead of the release, clone it next to this repo and switch to it:
+To build the app against your own copy of [mirador-core](https://github.com/metalcated/mirador-core) instead, clone it next to this repo and switch to it:
 
 ```sh
 git clone https://github.com/metalcated/mirador-core ../core
 scripts/local-core.sh on      # build mirador-core from ../core
 scripts/local-core.sh status  # which one is in use
-scripts/local-core.sh off     # back to the release tag
+scripts/local-core.sh off     # back to the commit in Cargo.toml
 ```
 
-`on` writes a gitignored `.cargo/config.toml` with a `[patch]` for the git dependency; `Cargo.toml` stays as it is. While it is on, `Cargo.lock` points mirador-core at the local path: run `off` before committing (CI rejects a `Cargo.lock` without the GitHub source). To take up a new engine release, change the tag in `Cargo.toml` (both entries) and run `cargo update -p mirador-core`.
+`on` writes a gitignored `.cargo/config.toml` with a `[patch]` for the git dependency; `Cargo.toml` stays as it is. While it is on, `Cargo.lock` points mirador-core at the local path: run `off` before committing (CI rejects a `Cargo.lock` without the GitHub source). To take up a change to the engine, merge it there, change every mirador-core `rev` in `Cargo.toml` to the merged commit, and run `cargo update -p mirador-core -p imap-proto`.
 
-This fork builds the engine from [its own copy](https://github.com/metalcated/mirador-core), at the commit in the `[patch]` at the end of `Cargo.toml`, whatever tag the entries name. When a Mirador release brings a newer tag, merge that tag into the fork's core, move the `rev` to the merged commit, and run `cargo update -p mirador-core`.
+Mirador started as a copy of Nimbra, and still takes up its releases: [Releases of Nimbra](upstream.md) has how.
 
 ## Layout
 
 The mail engine (providers, MIME, discovery, the encrypted store, sending, contacts, signatures, snooze) is not in
 this repo: it is [mirador-core](https://github.com/metalcated/mirador-core), which the iOS app runs too. Cargo takes it from
-GitHub at a release tag (or from `../core`, with [`scripts/local-core.sh on`](#working-on-the-engine)); `crate::mail`, `crate::gmail` and the rest are its
+GitHub at the commit in `Cargo.toml` (or from `../core`, with [`scripts/local-core.sh on`](#working-on-the-engine)); `crate::mail`, `crate::gmail` and the rest are its
 modules, brought in by name in `src/main.rs`. Changes to how mail is fetched, kept or sent go there.
 
 **The Mac app** (`src/`, GPUI):
@@ -101,7 +101,7 @@ Code that differs between macOS, Windows and other systems sits behind one modul
 
 ## Sidebar glass
 
-The sidebar, and the slim one left of it, are see-through: the theme's colour at **Settings › Appearance › Sidebar opacity** (`theme::sidebar_alpha`) over whatever is behind the window, which shows as it is. Nothing is blurred, tinted or drawn under it. Mirador's own look, the desktop picture blurred in a layer of its own (`src/wallpaper.rs`), tinted the sidebar in bands of every colour the picture has; that file is kept unused, so that its releases still merge. On a Mac the main window is always see-through (`ui::main_window_background`) and the panes draw their own solid colour. On Linux it is while the sidebar is, on Wayland where the desktop can blur what is behind windows, though no blur is asked for; elsewhere the sidebar is solid. With **Sidebar transparency** off, or the opacity at 100%, it is solid on every system (`display_prefs::opaque_sidebar` decides for all of them). On Windows the window can't be see-through (`GPUI_DISABLE_DIRECT_COMPOSITION`, for WebView2), so `src/wallpaper_windows.rs` stands in for it: each monitor's desktop picture, blurred once, small and without its colours, laid over the sidebar's colour where the picture is on screen, as faintly as the opacity leaves, and drawn again as the window moves.
+The sidebar, and the slim one left of it, are see-through: the theme's colour at **Settings › Appearance › Sidebar opacity** (`theme::sidebar_alpha`) over whatever is behind the window, which shows as it is. Nothing is blurred, tinted or drawn under it. Nimbra's look, the desktop picture blurred in a layer of its own (`src/wallpaper.rs`), tinted the sidebar in bands of every colour the picture has; that file is kept unused, so that Nimbra's releases still merge. On a Mac the main window is always see-through (`ui::main_window_background`) and the panes draw their own solid colour. On Linux it is while the sidebar is, on Wayland where the desktop can blur what is behind windows, though no blur is asked for; elsewhere the sidebar is solid. With **Sidebar transparency** off, or the opacity at 100%, it is solid on every system (`display_prefs::opaque_sidebar` decides for all of them). On Windows the window can't be see-through (`GPUI_DISABLE_DIRECT_COMPOSITION`, for WebView2), so `src/wallpaper_windows.rs` stands in for it: each monitor's desktop picture, blurred once, small and without its colours, laid over the sidebar's colour where the picture is on screen, as faintly as the opacity leaves, and drawn again as the window moves.
 
 ## App icon
 

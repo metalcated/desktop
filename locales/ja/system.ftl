@@ -99,7 +99,8 @@ system-mail-app-failed = Miradorをデフォルトのメールアプリにでき
 system-taskbar-unread = 未読{ $n }件
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
-system-about-credits = © 2026 Luan Gjokaj. MiradorはGNU General Public License v3.0以降のフリーソフトウェアであり、一切の保証はありません。ソースコードは下のリンクにあります。GPUIをはじめ、それぞれのライセンスに基づくオープンソースのライブラリで作られています。
+system-about-based-on = Nimbra（© 2026 Luan Gjokaj）をもとに作られています。
+system-about-credits = MiradorはGNU General Public License v3.0以降のフリーソフトウェアであり、一切の保証はありません。ソースコードは下のリンクにあります。GPUIをはじめ、それぞれのライセンスに基づくオープンソースのライブラリで作られています。
 system-about-source-code = ソースコード
 system-about-license = ライセンス
 system-about-changelog = 変更履歴

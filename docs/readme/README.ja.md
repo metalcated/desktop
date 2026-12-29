@@ -25,6 +25,8 @@
     どの操作もキー1つ。メールはあなたのコンピュータに保存され、頼んでいないものは何も入っていません。
   </p>
 
+  <p><a href="https://github.com/nimbra-mail/desktop">Nimbra</a>（© 2026 Luan Gjokaj）をもとに作られています。</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12以降" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10および11" />
@@ -32,7 +34,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0ライセンス" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -42,8 +43,7 @@
     <a href="#keys">キー操作</a> ·
     <a href="#privacy">プライバシー</a> ·
     <a href="../../docs/guide.md">ガイド</a> ·
-    <a href="../../CONTRIBUTING.md">コントリビュート</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">コントリビュート</a>
   </p>
 </div>
 
@@ -201,7 +201,7 @@
 
 | アカウント | Miradorの接続方法 |
 | --- | --- |
-| Gmail、Google Workspace | GoogleによるMiradorの審査中は、[アプリパスワード](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail)でIMAPとSMTPを使用。以前にGoogleでサインインしたアカウントは引き続きGmail APIを使用 |
+| Gmail、Google Workspace | [アプリパスワード](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail)でIMAPとSMTPを使用。以前にGoogleでサインインしたアカウントは引き続きGmail APIを使用 |
 | Outlook.com、Hotmail、Microsoft 365 | IMAPとSMTP、Microsoftでサインイン（OAuth、XOAUTH2） |
 | Fastmail、Stalwart、任意のJMAPサーバー | JMAP、APIトークンまたはパスワードで |
 | iCloud、Yahoo、Zoho、その他すべて | IMAPとSMTP、パスワードまたはアプリパスワードで |
@@ -212,15 +212,7 @@
 
 ## インストール
 
-- **Mac**（macOS 12以降）：[`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases)、または`brew install --cask nimbra-mail/tap/nimbra`
-- **Windows**（10および11）：[`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest)。Windowsが不明な発行元について警告することがあります：**詳細情報**を選び、**実行**を選んでください。
-- **Linux**（Ubuntu 24.04以降、Debian、x86_64およびarm64）：`sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40以降、openSUSE Tumbleweed：**`sudo dnf install ./mirador-<version>-1.<arch>.rpm`（openSUSEでは`zypper install`）
-- **Arch、Manjaro、EndeavourOS、Arch Linux ARM：**[github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases)の手順でMiradorのリポジトリを一度追加し、`sudo pacman -Syu mirador-bin`を実行します。または、リリースの`PKGBUILD`をダウンロードして`makepkg -si`を実行します。
-- **どのディストリビューションでも、インストール不要：**リリースのAppImage（`mirador-<version>-linux-<arch>.AppImage`、WPE WebKit内蔵）を`chmod +x`で実行可能にして起動します。glibc 2.35以降が必要です（Ubuntu 22.04、Debian 12、Fedora 36以降）。
-- **または**リリースのtarballを使い、`./install.sh`を実行します（`~/.local`にインストール、root不要）。
-
-MiradorはMacとWindowsでは自動でアップデートされ、Linuxではシステムのアップデートで更新されます：.debと.rpmはMiradorのリポジトリを追加し（apt、dnf、zypper）、Archでは`pacman -Syu`で新しいバージョンが届き、AppImageとtarball版のMiradorは自動でアップデートされます。Linuxのパッケージとリポジトリはすべて鍵`DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`で署名されています。現在はアルファ版なので、粗い部分もあります。Gmail、Microsoft、IMAP、JMAPについては[メールの接続](../../docs/accounts.md)、新機能は[CHANGELOG.md](../../CHANGELOG.md)、自分でビルドする方法は[Miradorの開発](../../docs/development.md)をご覧ください。
+Miradorのダウンロード版はまだなく、自分でビルドします。現在はアルファ版なので、粗い部分もあります。Gmail、Microsoft、IMAP、JMAPについては[メールの接続](../../docs/accounts.md)、新機能は[CHANGELOG.md](../../CHANGELOG.md)、自分でビルドする方法は[Miradorの開発](../../docs/development.md)をご覧ください。
 
 <a id="keys"></a>
 
@@ -261,7 +253,7 @@ MiradorはMacとWindowsでは自動でアップデートされ、Linuxではシ�
 
 ## コントリビュート
 
-バグ修正は歓迎します。大きな変更の場合は、まずディスカッションを始めてください。実行方法と良い変更の条件は[CONTRIBUTING.md](../../CONTRIBUTING.md)に、翻訳の手伝い方は[翻訳](../../CONTRIBUTING.md#translations)にあります。セキュリティの問題を見つけたら、非公開で報告してください：[SECURITY.md](../../SECURITY.md)をご覧ください。質問やアイデアは[Discord](https://github.com/metalcated/mirador-desktop)でどうぞ。
+バグ修正は歓迎します。大きな変更の場合は、まずディスカッションを始めてください。実行方法と良い変更の条件は[CONTRIBUTING.md](../../CONTRIBUTING.md)に、翻訳の手伝い方は[翻訳](../../CONTRIBUTING.md#translations)にあります。セキュリティの問題を見つけたら、非公開で報告してください：[SECURITY.md](../../SECURITY.md)をご覧ください。質問やアイデアは[GitHub](https://github.com/metalcated/mirador-desktop)でどうぞ。
 
 ## ライセンス
 

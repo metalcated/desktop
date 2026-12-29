@@ -7,16 +7,27 @@
 const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
 const LICENSE: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
 const CHANGELOG: &str = "https://github.com/metalcated/mirador-desktop/blob/main/CHANGELOG.md";
+/// The app Mirador is made from, credited here and in Settings › About.
+// nimbra:keep
+pub const MADE_FROM: &str = "https://github.com/nimbra-mail/desktop";
+const MADE_FROM_NAME: &str = "Nimbra";
+// nimbra:end
 
-/// The paragraph under the version, and the links after it (label, address).
+/// What is under the version (the app Mirador is made from, then its license), and the
+/// links after it (label, address).
 fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
-    let text = t!("system-about-credits").to_string();
+    let text = format!(
+        "{}\n\n{}",
+        t!("system-about-based-on"),
+        t!("system-about-credits")
+    );
     (
         text,
         vec![
             (t!("system-about-source-code"), SOURCE),
             (t!("system-about-license"), LICENSE),
             (t!("system-about-changelog"), CHANGELOG),
+            (MADE_FROM_NAME.into(), MADE_FROM),
         ],
     )
 }
@@ -141,7 +152,12 @@ mod tests {
             .iter()
             .map(|(start, length, _)| String::from_utf16(&units[*start..start + length]).unwrap())
             .collect();
-        assert_eq!(labels, ["Source code", "License", "Changelog"]);
-        assert!(text.starts_with("© 2026 Luan Gjokaj."));
+        assert_eq!(
+            labels,
+            ["Source code", "License", "Changelog", MADE_FROM_NAME]
+        );
+        assert!(
+            text.starts_with("Based on Nimbra, © 2026 Luan Gjokaj.\n\nMirador is free software")
+        );
     }
 }

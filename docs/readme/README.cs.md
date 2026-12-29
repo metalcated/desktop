@@ -26,6 +26,8 @@
     Každá akce je jedna klávesa, tvoje pošta zůstává ve tvém počítači a najdeš v něm jen to, co potřebuješ.
   </p>
 
+  <p>Založeno na aplikaci <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 nebo novější" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 a 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="Licence GPL-3.0" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">Klávesy</a> ·
     <a href="#privacy">Soukromí</a> ·
     <a href="../../docs/guide.md">Průvodce</a> ·
-    <a href="../../CONTRIBUTING.md">Přispívání</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Přispívání</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@ Chceš víc? [Projdi si motivy komunity](https://themes.nimbra.me/), nebo sdíle
 
 | Účet | Jak se Mirador připojuje |
 | --- | --- |
-| Gmail, Google Workspace | IMAP a SMTP s [heslem aplikace](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail), dokud Google Mirador prověřuje; účty, které se dřív přihlásily přes Google, dál používají Gmail API |
+| Gmail, Google Workspace | IMAP a SMTP s [heslem aplikace](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); účty, které se dřív přihlásily přes Google, dál používají Gmail API |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP a SMTP, s přihlášením přes Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, jakýkoli server JMAP | JMAP, s tokenem API nebo heslem |
 | iCloud, Yahoo, Zoho, jakýkoli jiný | IMAP a SMTP, s heslem nebo heslem aplikace |
@@ -213,15 +213,7 @@ Nová pošta dorazí hned tam, kde to server podporuje (IMAP IDLE, JMAP push), a
 
 ## Instalace
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases) nebo `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 a 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows může varovat před neznámým vydavatelem: zvol **Další informace** a pak **Přesto spustit**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 a arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (na openSUSE `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** jednou přidej repozitář Miradoru, jak ukazuje [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases), a pak `sudo pacman -Syu mirador-bin`. Nebo si stáhni `PKGBUILD` z vydání a spusť `makepkg -si`.
-- **Jakákoli distribuce, nic k instalaci:** AppImage z vydání (`mirador-<version>-linux-<arch>.AppImage`, s WPE WebKit uvnitř): nastav mu `chmod +x` a spusť ho. Potřebuje glibc 2.35 nebo novější (Ubuntu 22.04, Debian 12, Fedora 36 a novější).
-- **Nebo** tarball z vydání a pak `./install.sh` (do `~/.local`, bez roota).
-
-Mirador se sama aktualizuje na Macu a ve Windows, na Linuxu s aktualizacemi systému: balíčky .deb a .rpm přidají repozitář Miradoru (apt, dnf, zypper), na Archu přináší nové verze `pacman -Syu` a Mirador z AppImage i z tarballu se aktualizuje sama. Každý linuxový balíček i repozitář je podepsaný klíčem `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Je ve verzi alfa: počítej s nedodělky. [Připojení pošty](../../docs/accounts.md) pokrývá Gmail, Microsoft, IMAP a JMAP, v [CHANGELOG.md](../../CHANGELOG.md) najdeš novinky a [Vývoj Miradoru](../../docs/development.md) popisuje, jak si ji sestavit.
+Mirador zatím nejde stáhnout: sestavíš si ho ze zdrojového kódu. Je ve verzi alfa: počítej s nedodělky. [Připojení pošty](../../docs/accounts.md) pokrývá Gmail, Microsoft, IMAP a JMAP, v [CHANGELOG.md](../../CHANGELOG.md) najdeš novinky a [Vývoj Miradoru](../../docs/development.md) popisuje, jak na to.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Každou klávesu můžeš změnit v **Nastavení › Zkratky**. Celý seznam je 
 
 ## Přispívání
 
-Opravy chyb jsou vítány; u čehokoli většího nejdřív založ diskusi. [CONTRIBUTING.md](../../CONTRIBUTING.md) popisuje, jak projekt spustit a jak vypadá dobrá změna, a [Překlady](../../CONTRIBUTING.md#translations), jak pomoct s překladem. Bezpečnostní problém? Nahlas ho soukromě: viz [SECURITY.md](../../SECURITY.md). Dotazy nebo nápady? Ozvi se nám na [Discordu](https://github.com/metalcated/mirador-desktop).
+Opravy chyb jsou vítány; u čehokoli většího nejdřív založ diskusi. [CONTRIBUTING.md](../../CONTRIBUTING.md) popisuje, jak projekt spustit a jak vypadá dobrá změna, a [Překlady](../../CONTRIBUTING.md#translations), jak pomoct s překladem. Bezpečnostní problém? Nahlas ho soukromě: viz [SECURITY.md](../../SECURITY.md). Dotazy nebo nápady? Ozvi se nám na [GitHubu](https://github.com/metalcated/mirador-desktop).
 
 ## Licence
 

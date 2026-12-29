@@ -26,6 +26,8 @@
     每個動作只要一個鍵，你的郵件留在你的電腦上，裡面沒有任何你沒要求的東西。
   </p>
 
+  <p>以 <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>（© 2026 Luan Gjokaj）為基礎。</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 或以上版本" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 和 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0 授權" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">快速鍵</a> ·
     <a href="#privacy">隱私權</a> ·
     <a href="../../docs/guide.md">指南</a> ·
-    <a href="../../CONTRIBUTING.md">參與貢獻</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">參與貢獻</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@
 
 | 帳號 | Mirador 如何連線 |
 | --- | --- |
-| Gmail、Google Workspace | 在 Google 審核 Mirador 期間，透過[應用程式密碼](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail)使用 IMAP 和 SMTP；之前已用 Google 登入的帳號會繼續使用 Gmail API |
+| Gmail、Google Workspace | 透過[應用程式密碼](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail)使用 IMAP 和 SMTP；之前已用 Google 登入的帳號會繼續使用 Gmail API |
 | Outlook.com、Hotmail、Microsoft 365 | IMAP 和 SMTP，以 Microsoft 登入（OAuth、XOAUTH2） |
 | Fastmail、Stalwart、任何 JMAP 伺服器 | JMAP，使用 API 權杖或密碼 |
 | iCloud、Yahoo、Zoho 及其他 | IMAP 和 SMTP，使用密碼或應用程式密碼 |
@@ -213,15 +213,7 @@
 
 ## 安裝
 
-- **Mac**（macOS 12+）：[`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases)，或 `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows**（10 和 11）：[`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest)。Windows 可能會警告發行者不明：選擇**其他資訊**，再選擇**仍要執行**。
-- **Linux**（Ubuntu 24.04+、Debian；x86_64 和 arm64）：`sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+、openSUSE Tumbleweed：**`sudo dnf install ./mirador-<version>-1.<arch>.rpm`（openSUSE 上用 `zypper install`）
-- **Arch、Manjaro、EndeavourOS、Arch Linux ARM：**依 [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases) 上的說明加入一次 Mirador 的軟體庫，然後執行 `sudo pacman -Syu mirador-bin`。也可以下載該版本的 `PKGBUILD`，再執行 `makepkg -si`。
-- **任何發行版，無需安裝：**該版本的 AppImage（`mirador-<version>-linux-<arch>.AppImage`，內含 WPE WebKit）：用 `chmod +x` 設為可執行後直接執行。需要 glibc 2.35 或更新版本（Ubuntu 22.04、Debian 12、Fedora 36 及更新版本）。
-- **或**下載該版本的 tar 壓縮檔，再執行 `./install.sh`（安裝到 `~/.local`，無需 root）。
-
-Mirador 在 Mac 和 Windows 上會自動更新，在 Linux 上則隨系統更新：.deb 和 .rpm 套件會加入 Mirador 的軟體庫（apt、dnf、zypper），Arch 上透過 `pacman -Syu` 取得新版本，AppImage 和從 tar 壓縮檔安裝的 Mirador 會自動更新。所有 Linux 套件和軟體庫都使用金鑰 `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` 簽署。目前處於 Alpha 階段：難免有些粗糙。[連線你的郵件](../../docs/accounts.md)介紹了 Gmail、Microsoft、IMAP 和 JMAP，[CHANGELOG.md](../../CHANGELOG.md) 列出了新功能，[開發 Mirador](../../docs/development.md) 說明了如何自行建置。
+Mirador 還沒有可下載的版本，需要自行建置。目前處於 Alpha 階段：難免有些粗糙。[連線你的郵件](../../docs/accounts.md)介紹了 Gmail、Microsoft、IMAP 和 JMAP，[CHANGELOG.md](../../CHANGELOG.md) 列出了新功能，[開發 Mirador](../../docs/development.md) 說明了如何自行建置。
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Mirador 在 Mac 和 Windows 上會自動更新，在 Linux 上則隨系統更新
 
 ## 參與貢獻
 
-歡迎修正錯誤；較大的改動請先發起討論。[CONTRIBUTING.md](../../CONTRIBUTING.md) 說明了如何執行專案以及好的改動是什麼樣子，[翻譯](../../CONTRIBUTING.md#translations)說明了如何協助翻譯。發現安全性問題？請私下回報：請見 [SECURITY.md](../../SECURITY.md)。有問題或想法？到 [Discord](https://github.com/metalcated/mirador-desktop) 跟我們聊聊。
+歡迎修正錯誤；較大的改動請先發起討論。[CONTRIBUTING.md](../../CONTRIBUTING.md) 說明了如何執行專案以及好的改動是什麼樣子，[翻譯](../../CONTRIBUTING.md#translations)說明了如何協助翻譯。發現安全性問題？請私下回報：請見 [SECURITY.md](../../SECURITY.md)。有問題或想法？到 [GitHub](https://github.com/metalcated/mirador-desktop) 跟我們聊聊。
 
 ## 授權
 

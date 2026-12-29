@@ -26,6 +26,8 @@
     Jokainen toiminto on yksi näppäin, sähköpostisi pysyy tietokoneellasi, eikä siinä ole mitään, mitä et ole pyytänyt.
   </p>
 
+  <p>Perustuu sovellukseen <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 tai uudempi" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 ja 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0-lisenssi" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">Näppäimet</a> ·
     <a href="#privacy">Yksityisyys</a> ·
     <a href="../../docs/guide.md">Opas</a> ·
-    <a href="../../CONTRIBUTING.md">Osallistu</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Osallistu</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@ Haluatko lisää? [Selaa yhteisön teemoja](https://themes.nimbra.me/) tai jaa o
 
 | Tili | Miten Mirador yhdistää |
 | --- | --- |
-| Gmail, Google Workspace | IMAP ja SMTP [sovellussalasanalla](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) sillä aikaa, kun Google tarkastaa Miradoria; tilit, jotka ovat jo kirjautuneet Googlella, käyttävät edelleen Gmail API:a |
+| Gmail, Google Workspace | IMAP ja SMTP [sovellussalasanalla](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); tilit, jotka ovat jo kirjautuneet Googlella, käyttävät edelleen Gmail API:a |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP ja SMTP, kirjautuminen Microsoftilla (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, mikä tahansa JMAP-palvelin | JMAP, API-tunnuksella tai salasanalla |
 | iCloud, Yahoo, Zoho, mikä tahansa muu | IMAP ja SMTP, salasanalla tai sovellussalasanalla |
@@ -213,15 +213,7 @@ Uusi posti saapuu heti, jos palvelin tukee sitä (IMAP IDLE, JMAP push), ja vain
 
 ## Asennus
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases) tai `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 ja 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows voi varoittaa tuntemattomasta julkaisijasta: valitse **Lisätietoja** ja sitten **Suorita silti**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 ja arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (openSUSEssa `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** lisää Miradorin pakettivarasto kerran sivun [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases) ohjeen mukaan, sitten `sudo pacman -Syu mirador-bin`. Tai lataa julkaisun `PKGBUILD` ja aja sitten `makepkg -si`.
-- **Mikä tahansa jakelu, ei mitään asennettavaa:** julkaisun AppImage (`mirador-<version>-linux-<arch>.AppImage`, WPE WebKit mukana): tee siitä suoritettava komennolla `chmod +x` ja käynnistä se. Vaatii glibc 2.35:n tai uudemman (Ubuntu 22.04, Debian 12, Fedora 36 ja uudemmat).
-- **Tai** julkaisun tar-paketti ja sitten `./install.sh` (hakemistoon `~/.local`, ilman root-oikeuksia).
-
-Mirador päivittää itsensä Macilla ja Windowsissa, Linuxissa järjestelmän päivitysten mukana: .deb- ja .rpm-paketit lisäävät Miradorin pakettivaraston (apt, dnf, zypper), Archissa uudet versiot tulevat komennolla `pacman -Syu`, ja AppImagen ja tar-paketin Mirador päivittää itsensä. Jokainen Linux-paketti ja -pakettivarasto on allekirjoitettu avaimella `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../../docs/accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [Miradorin kehittäminen](../../docs/development.md) neuvoo, miten rakennat sen itse.
+Miradoria ei voi vielä ladata: rakennat sen itse. Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../../docs/accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [Miradorin kehittäminen](../../docs/development.md) neuvoo, miten rakennat sen itse.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Kaikki yksityiskohdat telemetriatapahtumaa myöten löydät sivulta [Yksityisyys
 
 ## Osallistu
 
-Virheenkorjaukset ovat tervetulleita; isompia muutoksia varten aloita ensin keskustelu. [CONTRIBUTING.md](../../CONTRIBUTING.md) kertoo, miten ajat sitä ja millainen on hyvä muutos, ja [Käännökset](../../CONTRIBUTING.md#translations), miten voit auttaa kääntämisessä. Löysitkö tietoturvaongelman? Ilmoita siitä yksityisesti: katso [SECURITY.md](../../SECURITY.md). Kysyttävää tai ideoita? Juttele kanssamme [Discordissa](https://github.com/metalcated/mirador-desktop).
+Virheenkorjaukset ovat tervetulleita; isompia muutoksia varten aloita ensin keskustelu. [CONTRIBUTING.md](../../CONTRIBUTING.md) kertoo, miten ajat sitä ja millainen on hyvä muutos, ja [Käännökset](../../CONTRIBUTING.md#translations), miten voit auttaa kääntämisessä. Löysitkö tietoturvaongelman? Ilmoita siitä yksityisesti: katso [SECURITY.md](../../SECURITY.md). Kysyttävää tai ideoita? Juttele kanssamme [GitHubissa](https://github.com/metalcated/mirador-desktop).
 
 ## Lisenssi
 

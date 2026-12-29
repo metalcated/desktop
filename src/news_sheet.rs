@@ -28,7 +28,7 @@ impl Mirador {
     /// the next launch asks instead.
     pub(super) fn watch_news(&mut self, cx: &mut Context<Self>) {
         self.news_prefs = news::count_launch();
-        if !self.news_prefs.due() {
+        if !news::offered() || !self.news_prefs.due() {
             return;
         }
         cx.spawn(async move |this, cx| {

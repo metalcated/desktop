@@ -26,6 +26,8 @@
     Her işlem tek tuş, postalarınız bilgisayarınızda kalır ve içinde istemediğiniz hiçbir şey yoktur.
   </p>
 
+  <p><a href="https://github.com/nimbra-mail/desktop">Nimbra</a> (© 2026 Luan Gjokaj) temel alınarak hazırlanmıştır.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 veya üstü" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 ve 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0 lisansı" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">Tuşlar</a> ·
     <a href="#privacy">Gizlilik</a> ·
     <a href="../../docs/guide.md">Kılavuz</a> ·
-    <a href="../../CONTRIBUTING.md">Katkıda bulunma</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Katkıda bulunma</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@ Daha fazlasını mı istiyorsunuz? [Topluluk temalarına göz atın](https://the
 
 | Hesap | Mirador nasıl bağlanır |
 | --- | --- |
-| Gmail, Google Workspace | Google Mirador’u incelerken bir [uygulama parolası](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) ile IMAP ve SMTP; daha önce Google ile oturum açmış hesaplar Gmail API’yi kullanmaya devam eder |
+| Gmail, Google Workspace | bir [uygulama parolası](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) ile IMAP ve SMTP; daha önce Google ile oturum açmış hesaplar Gmail API’yi kullanmaya devam eder |
 | Outlook.com, Hotmail, Microsoft 365 | Microsoft ile oturum açarak IMAP ve SMTP (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, herhangi bir JMAP sunucusu | API belirteci veya parola ile JMAP |
 | iCloud, Yahoo, Zoho, diğerleri | Parola veya uygulama parolası ile IMAP ve SMTP |
@@ -213,15 +213,7 @@ Sunucu desteklediğinde yeni postalar anında gelir (IMAP IDLE, JMAP push) ve ya
 
 ## Kurulum
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases) veya `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 ve 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows bilinmeyen bir yayımcı konusunda uyarabilir: önce **Ek bilgi**, ardından **Yine de çalıştır** seçeneğini seçin.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 ve arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (openSUSE’de `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** Mirador’un deposunu [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases) sayfasında gösterildiği gibi bir kez ekleyin, ardından `sudo pacman -Syu mirador-bin`. Ya da sürümün `PKGBUILD` dosyasını indirip `makepkg -si` çalıştırın.
-- **Herhangi bir dağıtım, kurulum gerekmeden:** sürümün AppImage dosyası (`mirador-<version>-linux-<arch>.AppImage`, içinde WPE WebKit ile): `chmod +x` ile çalıştırılabilir yapıp açın. glibc 2.35 veya üstü gerekir (Ubuntu 22.04, Debian 12, Fedora 36 ve sonrası).
-- **Ya da** sürümün tar arşivi, ardından `./install.sh` (`~/.local` içine kurar, root gerekmez).
-
-Mirador, Mac ve Windows’ta kendini günceller, Linux’ta ise sistem güncellemeleriyle güncellenir: .deb ve .rpm paketleri Mirador’un deposunu ekler (apt, dnf, zypper), Arch’ta yeni sürümler `pacman -Syu` ile gelir, AppImage ve tar arşivinden kurulan Mirador ise kendini günceller. Tüm Linux paketleri ve depoları `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` anahtarıyla imzalanır. Mirador alfa aşamasındadır: pürüzler bekleyin. [Postanızı bağlama](../../docs/accounts.md) Gmail, Microsoft, IMAP ve JMAP’i anlatır, [CHANGELOG.md](../../CHANGELOG.md) yenilikleri içerir, [Mirador’u geliştirme](../../docs/development.md) ise uygulamayı kendiniz nasıl derleyeceğinizi gösterir.
+Mirador henüz indirilemiyor: uygulamayı kendiniz derlersiniz. Mirador alfa aşamasındadır: pürüzler bekleyin. [Postanızı bağlama](../../docs/accounts.md) Gmail, Microsoft, IMAP ve JMAP’i anlatır, [CHANGELOG.md](../../CHANGELOG.md) yenilikleri içerir, [Mirador’u geliştirme](../../docs/development.md) ise uygulamayı kendiniz nasıl derleyeceğinizi gösterir.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Telemetri olayı dahil her ayrıntı [Gizlilik ve güvenlik](../../docs/privacy.
 
 ## Katkıda bulunma
 
-Hata düzeltmeleri memnuniyetle karşılanır; daha büyük şeyler için önce bir tartışma başlatın. [CONTRIBUTING.md](../../CONTRIBUTING.md) nasıl çalıştırılacağını ve iyi bir değişikliğin neye benzediğini, [Çeviriler](../../CONTRIBUTING.md#translations) ise çeviriye nasıl yardım edebileceğinizi anlatır. Bir güvenlik sorunu mu buldunuz? Gizli olarak bildirin: [SECURITY.md](../../SECURITY.md) dosyasına bakın. Sorularınız veya fikirleriniz mi var? [Discord](https://github.com/metalcated/mirador-desktop)’da bizimle konuşun.
+Hata düzeltmeleri memnuniyetle karşılanır; daha büyük şeyler için önce bir tartışma başlatın. [CONTRIBUTING.md](../../CONTRIBUTING.md) nasıl çalıştırılacağını ve iyi bir değişikliğin neye benzediğini, [Çeviriler](../../CONTRIBUTING.md#translations) ise çeviriye nasıl yardım edebileceğinizi anlatır. Bir güvenlik sorunu mu buldunuz? Gizli olarak bildirin: [SECURITY.md](../../SECURITY.md) dosyasına bakın. Sorularınız veya fikirleriniz mi var? [GitHub](https://github.com/metalcated/mirador-desktop)’da bizimle konuşun.
 
 ## Lisans
 

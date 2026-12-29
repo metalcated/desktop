@@ -7,10 +7,12 @@
 //! `news.json` in the data folder. It is marked as shown the moment it appears, so it never
 //! appears by itself again, whatever the answer. Settings › About opens it at any time.
 //!
+//! Mirador has no newsletter of its own yet, so it is off (`ENDPOINT`): it never asks, and
+//! Settings › About has no button for it.
+//!
 //! Nothing is sent unless someone says yes: then the address they chose, and only that,
-//! goes to github.com/metalcated/mirador-desktop, which adds it to the newsletter list (the website's
-//! `app/api/subscribe`). Test copies and screenshots (`window_frame::kept`) never count a
-//! launch, so they never ask by themselves.
+//! goes to `ENDPOINT`, which adds it to the newsletter list. Test copies and screenshots
+//! (`window_frame::kept`) never count a launch, so they never ask by themselves.
 
 use std::time::Duration;
 
@@ -24,7 +26,9 @@ pub const WAIT: Duration = Duration::from_secs(60);
 /// background, another sheet open, a message being written, no account yet).
 pub const RETRY: Duration = Duration::from_secs(10);
 
-const ENDPOINT: &str = "https://nimbra.me/api/subscribe";
+/// Where an address goes: a server of our own that takes `{"email": …}`. `None` while there
+/// is no newsletter; an address here turns all of it on.
+const ENDPOINT: Option<&str> = None;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -112,32 +116,40 @@ pub fn valid(email: &str) -> bool {
 pub enum Failure {
     /// The address was refused as not one.
     Refused,
-    /// github.com/metalcated/mirador-desktop could not be reached, or could not take it right now.
+    /// The server could not be reached, or could not take it right now.
     Unreachable,
 }
 
+/// Whether there is a newsletter to ask about.
+pub fn offered() -> bool {
+    endpoint().is_some()
+}
+
 /// Where the address goes. A debug build may send it elsewhere (`MIRADOR_NEWS_URL`, such as
-/// the website running on this computer); a release build only ever sends it to github.com/metalcated/mirador-desktop.
-fn endpoint() -> String {
+/// a server running on this computer); a release build only ever sends it to `ENDPOINT`.
+fn endpoint() -> Option<String> {
     if cfg!(debug_assertions)
         && let Some(url) = std::env::var("MIRADOR_NEWS_URL")
             .ok()
             .filter(|u| !u.trim().is_empty())
     {
-        return url;
+        return Some(url);
     }
-    ENDPOINT.to_string()
+    ENDPOINT.map(str::to_string)
 }
 
 /// Sends `email` to the newsletter list. Network, blocking: call it off the main thread.
 pub fn subscribe(email: &str) -> Result<(), Failure> {
+    let Some(url) = endpoint() else {
+        return Err(Failure::Unreachable);
+    };
     let agent = crate::http::agent(
         crate::http::settings()
             .timeout_global(Some(Duration::from_secs(15)))
             .build(),
     );
     match agent
-        .post(&endpoint())
+        .post(&url)
         .send_json(serde_json::json!({ "email": email }))
     {
         Ok(_) => Ok(()),

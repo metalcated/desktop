@@ -62,8 +62,8 @@ accounts-jmap-body = Sign in with your password. Where your provider makes app p
 # address's domain; $name: the server. Its button is accounts-certificate-use-host.
 accounts-jmap-foreign = The JMAP server listed for { $asked } is { $name }, which belongs to another organization. Someone may be posing as your provider to get your password. Continue with that server only if your provider gave it to you.
 accounts-make-api-token = Make an API token
-accounts-google-review-title = Google is still reviewing Mirador
-accounts-google-review-body = Until then, add Gmail with an app password. It takes a minute and needs 2-Step Verification on.
+accounts-google-review-title = Add Gmail with an app password
+accounts-google-review-body = It takes a minute and needs 2-Step Verification on.
 accounts-make-app-password = Make an app password
 accounts-make-app-specific-password = Make an app-specific password
 accounts-step-by-step = Step by step

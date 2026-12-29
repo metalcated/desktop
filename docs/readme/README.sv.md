@@ -26,6 +26,8 @@
     Varje åtgärd är en tangent, din e-post stannar på din dator och det finns inget i den som du inte har bett om.
   </p>
 
+  <p>Bygger på <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 eller senare" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 och 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0-licens" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">Tangenter</a> ·
     <a href="#privacy">Integritet</a> ·
     <a href="../../docs/guide.md">Guide</a> ·
-    <a href="../../CONTRIBUTING.md">Bidra</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Bidra</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@ Vill du ha fler? [Bläddra bland teman från communityn](https://themes.nimbra.m
 
 | Konto | Så ansluter Mirador |
 | --- | --- |
-| Gmail, Google Workspace | IMAP och SMTP med ett [applösenord](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) medan Google granskar Mirador; konton som redan har loggat in med Google behåller Gmail API:et |
+| Gmail, Google Workspace | IMAP och SMTP med ett [applösenord](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); konton som redan har loggat in med Google behåller Gmail API:et |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP och SMTP, inloggad med Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, alla JMAP-servrar | JMAP, med en API-token eller lösenordet |
 | iCloud, Yahoo, Zoho, alla andra | IMAP och SMTP, med lösenordet eller ett applösenord |
@@ -213,15 +213,7 @@ Ny e-post kommer direkt där servern stöder det (IMAP IDLE, JMAP push), och bar
 
 ## Installera
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases), eller `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 och 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows kan varna för en okänd utgivare: välj **Mer information** och sedan **Kör ändå**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 och arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (`zypper install` på openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** lägg till Miradors paketförråd en gång, som [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases) visar, och kör sedan `sudo pacman -Syu mirador-bin`. Eller ladda ner versionens `PKGBUILD` och kör `makepkg -si`.
-- **Vilken distribution som helst, inget att installera:** versionens AppImage (`mirador-<version>-linux-<arch>.AppImage`, med WPE WebKit inuti): gör den körbar med `chmod +x` och starta den. Kräver glibc 2.35 eller senare (Ubuntu 22.04, Debian 12, Fedora 36 och senare).
-- **Eller** versionens tarball, och sedan `./install.sh` (till `~/.local`, utan root).
-
-Mirador uppdaterar sig själv på Mac och Windows, och via systemets uppdateringar på Linux: .deb- och .rpm-paketen lägger till Miradors paketförråd (apt, dnf, zypper), på Arch kommer nya versioner med `pacman -Syu`, och AppImage-versionen och Mirador från tarballen uppdaterar sig själva. Alla Linux-paket och paketförråd är signerade med nyckeln `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Den är i alfa: räkna med skavanker. [Anslut din e-post](../../docs/accounts.md) täcker Gmail, Microsoft, IMAP och JMAP, i [CHANGELOG.md](../../CHANGELOG.md) står det som är nytt, och [Utveckla Mirador](../../docs/development.md) visar hur du bygger den själv.
+Mirador går inte att ladda ner ännu: du bygger den själv. Den är i alfa: räkna med skavanker. [Anslut din e-post](../../docs/accounts.md) täcker Gmail, Microsoft, IMAP och JMAP, i [CHANGELOG.md](../../CHANGELOG.md) står det som är nytt, och [Utveckla Mirador](../../docs/development.md) visar hur du bygger den själv.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Alla detaljer, även telemetrihändelsen, finns i [Integritet och säkerhet](../
 
 ## Bidra
 
-Buggfixar är välkomna; för något större, starta en diskussion först. I [CONTRIBUTING.md](../../CONTRIBUTING.md) står hur du kör den och hur en bra ändring ser ut, och i [Översättningar](../../CONTRIBUTING.md#translations) hur du kan hjälpa till att översätta. Hittat ett säkerhetsproblem? Rapportera det privat: se [SECURITY.md](../../SECURITY.md). Frågor eller idéer? Prata med oss på [Discord](https://github.com/metalcated/mirador-desktop).
+Buggfixar är välkomna; för något större, starta en diskussion först. I [CONTRIBUTING.md](../../CONTRIBUTING.md) står hur du kör den och hur en bra ändring ser ut, och i [Översättningar](../../CONTRIBUTING.md#translations) hur du kan hjälpa till att översätta. Hittat ett säkerhetsproblem? Rapportera det privat: se [SECURITY.md](../../SECURITY.md). Frågor eller idéer? Prata med oss på [GitHub](https://github.com/metalcated/mirador-desktop).
 
 ## Licens
 

@@ -25,6 +25,8 @@
     Every action is one key, your mail stays on your computer, and there is nothing in it you didn’t ask for.
   </p>
 
+  <p>Based on <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 or newer" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 and 11" />
@@ -32,7 +34,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0 license" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -42,8 +43,7 @@
     <a href="#keys">Keys</a> ·
     <a href="#privacy">Privacy</a> ·
     <a href="docs/guide.md">Guide</a> ·
-    <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="CONTRIBUTING.md">Contributing</a>
   </p>
 </div>
 
@@ -199,7 +199,7 @@ Looking for more? [Browse the community themes](https://themes.nimbra.me/), or s
 
 | Account | How Mirador connects |
 | --- | --- |
-| Gmail, Google Workspace | IMAP and SMTP with an [app password](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) while Google reviews Mirador; accounts that signed in with Google before keep the Gmail API |
+| Gmail, Google Workspace | IMAP and SMTP with an [app password](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); accounts that signed in with Google before keep the Gmail API |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP and SMTP, signed in with Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, any JMAP server | JMAP, with an API token or the password |
 | iCloud, Yahoo, Zoho, any other | IMAP and SMTP, with the password or an app password |
@@ -208,15 +208,7 @@ New mail arrives at once where the server supports it (IMAP IDLE, JMAP push), an
 
 ## Install
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases), or `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 and 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows may warn about an unknown publisher: choose **More info**, then **Run anyway**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 and arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (`zypper install` on openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** add Mirador's repository once, as [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases) shows, then `sudo pacman -Syu mirador-bin`. Or download the release's `PKGBUILD`, then `makepkg -si`.
-- **Any distribution, nothing to install:** the release's AppImage (`mirador-<version>-linux-<arch>.AppImage`, WPE WebKit inside): `chmod +x` it and run it. Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and later).
-- **Or** the release's tarball, then `./install.sh` (into `~/.local`, no root).
-
-Mirador updates itself on the Mac and Windows, and with the system's updates on Linux: the .deb and the .rpm add Mirador's repository (apt, dnf, zypper), on Arch `pacman -Syu` brings new versions, and the AppImage and the tarball's Mirador update themselves. Every Linux package and repository is signed with the key `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. It is in alpha: expect rough edges. [Connecting your mail](docs/accounts.md) covers Gmail, Microsoft, IMAP and JMAP, [CHANGELOG.md](CHANGELOG.md) has what's new, and [Developing Mirador](docs/development.md) has how to build it yourself.
+There are no downloads of Mirador yet: you build it yourself. It is in alpha: expect rough edges. [Connecting your mail](docs/accounts.md) covers Gmail, Microsoft, IMAP and JMAP, [CHANGELOG.md](CHANGELOG.md) has what's new, and [Developing Mirador](docs/development.md) has how to build it yourself.
 
 ## Keys
 
@@ -253,8 +245,12 @@ Every key can be changed in **Settings › Shortcuts**. The full list is in [doc
 
 ## Contributing
 
-Bug fixes are welcome; for anything bigger, start a discussion first. [CONTRIBUTING.md](CONTRIBUTING.md) has how to run it and what a good change looks like, and [Translations](CONTRIBUTING.md#translations) how to help translate. Found a security problem? Report it privately: see [SECURITY.md](SECURITY.md). Questions or ideas? Talk to us on [Discord](https://github.com/metalcated/mirador-desktop).
+Bug fixes are welcome; for anything bigger, start a discussion first. [CONTRIBUTING.md](CONTRIBUTING.md) has how to run it and what a good change looks like, and [Translations](CONTRIBUTING.md#translations) how to help translate. Found a security problem? Report it privately: see [SECURITY.md](SECURITY.md). Questions or ideas? Talk to us on [GitHub](https://github.com/metalcated/mirador-desktop).
+
+## Credits
+
+Mirador is a spin-off of [Nimbra](https://github.com/nimbra-mail/desktop), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own, and the Nimbra project has no part in it.
 
 ## License
 
-Mirador is free software, licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)), with an additional permission for app stores ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)): anyone may ship Mirador or a fork through the App Store, Google Play or the Microsoft Store, as long as its source stays available under the same license. Versions released before this change were MIT ([docs/license-history/MIT-LICENSE.txt](docs/license-history/MIT-LICENSE.txt)).
+Mirador is free software, licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)), with an additional permission for app stores ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)): anyone may ship Mirador or a fork through the App Store, Google Play or the Microsoft Store, as long as its source stays available under the same license. Versions of Nimbra released before this change were MIT ([docs/license-history/MIT-LICENSE.txt](docs/license-history/MIT-LICENSE.txt)).

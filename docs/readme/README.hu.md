@@ -26,6 +26,8 @@
     Minden művelet egyetlen billentyű, a levelei a számítógépén maradnak, és nincs benne semmi, amit nem kért.
   </p>
 
+  <p>Az alapja a <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 vagy újabb" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 és 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0-licenc" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">Billentyűk</a> ·
     <a href="#privacy">Adatvédelem</a> ·
     <a href="../../docs/guide.md">Útmutató</a> ·
-    <a href="../../CONTRIBUTING.md">Közreműködés</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Közreműködés</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@ Többet szeretne? [Böngésszen a közösségi témák között](https://themes.
 
 | Fiók | Hogyan kapcsolódik a Mirador |
 | --- | --- |
-| Gmail, Google Workspace | IMAP és SMTP [alkalmazásjelszóval](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail), amíg a Google ellenőrzi a Miradort; a korábban Google-fiókkal bejelentkezett fiókok továbbra is a Gmail API-t használják |
+| Gmail, Google Workspace | IMAP és SMTP [alkalmazásjelszóval](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); a korábban Google-fiókkal bejelentkezett fiókok továbbra is a Gmail API-t használják |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP és SMTP, Microsoft-bejelentkezéssel (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, bármely JMAP-szerver | JMAP, API-tokennel vagy jelszóval |
 | iCloud, Yahoo, Zoho, bármely más | IMAP és SMTP, jelszóval vagy alkalmazásjelszóval |
@@ -213,15 +213,7 @@ Az új levelek azonnal megérkeznek, ahol a szerver támogatja (IMAP IDLE, JMAP 
 
 ## Telepítés
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases) vagy `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 és 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). A Windows figyelmeztethet ismeretlen közzétevőre: válassza a **További információ**, majd a **Futtatás mindenképp** lehetőséget.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 és arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (openSUSE-on `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** adja hozzá egyszer a Mirador tárolóját a [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases) oldalon látható módon, majd `sudo pacman -Syu mirador-bin`. Vagy töltse le a kiadás `PKGBUILD` fájlját, majd `makepkg -si`.
-- **Bármely disztribúció, telepítés nélkül:** a kiadás AppImage-fájlja (`mirador-<version>-linux-<arch>.AppImage`, benne a WPE WebKittel): tegye futtathatóvá a `chmod +x` paranccsal, és indítsa el. A glibc 2.35-ös vagy újabb verziója kell hozzá (Ubuntu 22.04, Debian 12, Fedora 36 és újabbak).
-- **Vagy** a kiadás tar-archívuma, majd `./install.sh` (a `~/.local` mappába, root nélkül).
-
-A Mirador Macen és Windowson magától frissül, Linuxon pedig a rendszerfrissítésekkel: a .deb és az .rpm csomag hozzáadja a Mirador tárolóját (apt, dnf, zypper), Archon a `pacman -Syu` hozza az új verziókat, az AppImage és a tar-archívumból telepített Mirador pedig magától frissül. Minden Linux-csomag és -tároló a `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` kulccsal van aláírva. A Mirador alfa állapotban van: számítson egyenetlenségekre. [A levelezés csatlakoztatása](../../docs/accounts.md) a Gmailt, a Microsoftot, az IMAP-ot és a JMAP-ot tárgyalja, a [CHANGELOG.md](../../CHANGELOG.md) az újdonságokat sorolja fel, [A Mirador fejlesztése](../../docs/development.md) pedig azt, hogyan építheti meg saját maga.
+A Mirador még nem tölthető le: saját magának kell megépítenie. A Mirador alfa állapotban van: számítson egyenetlenségekre. [A levelezés csatlakoztatása](../../docs/accounts.md) a Gmailt, a Microsoftot, az IMAP-ot és a JMAP-ot tárgyalja, a [CHANGELOG.md](../../CHANGELOG.md) az újdonságokat sorolja fel, [A Mirador fejlesztése](../../docs/development.md) pedig azt, hogyan építheti meg saját maga.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Minden részletet, a telemetriai eseményt is, az [Adatvédelem és biztonság](
 
 ## Közreműködés
 
-A hibajavításokat szívesen fogadjuk; bármi nagyobb előtt először indítson beszélgetést. A [CONTRIBUTING.md](../../CONTRIBUTING.md) leírja, hogyan futtathatja, és milyen a jó változtatás, a [Fordítások](../../CONTRIBUTING.md#translations) pedig azt, hogyan segíthet a fordításban. Biztonsági problémát talált? Jelentse bizalmasan: lásd [SECURITY.md](../../SECURITY.md). Kérdése vagy ötlete van? Beszélgessen velünk a [Discordon](https://github.com/metalcated/mirador-desktop).
+A hibajavításokat szívesen fogadjuk; bármi nagyobb előtt először indítson beszélgetést. A [CONTRIBUTING.md](../../CONTRIBUTING.md) leírja, hogyan futtathatja, és milyen a jó változtatás, a [Fordítások](../../CONTRIBUTING.md#translations) pedig azt, hogyan segíthet a fordításban. Biztonsági problémát talált? Jelentse bizalmasan: lásd [SECURITY.md](../../SECURITY.md). Kérdése vagy ötlete van? Beszélgessen velünk a [GitHubon](https://github.com/metalcated/mirador-desktop).
 
 ## Licenc
 

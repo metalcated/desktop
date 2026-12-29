@@ -26,6 +26,8 @@
     모든 동작은 키 하나로, 메일은 내 컴퓨터에 머물고, 요청하지 않은 것은 하나도 들어 있지 않습니다.
   </p>
 
+  <p><a href="https://github.com/nimbra-mail/desktop">Nimbra</a>(© 2026 Luan Gjokaj)를 기반으로 만들었습니다.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 이상" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 및 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0 라이선스" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">단축키</a> ·
     <a href="#privacy">개인정보 보호</a> ·
     <a href="../../docs/guide.md">가이드</a> ·
-    <a href="../../CONTRIBUTING.md">기여하기</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">기여하기</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@
 
 | 계정 | Mirador의 연결 방식 |
 | --- | --- |
-| Gmail, Google Workspace | Google이 Mirador를 검토하는 동안 [앱 암호](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail)로 IMAP 및 SMTP 사용. 이전에 Google로 로그인한 계정은 계속 Gmail API 사용 |
+| Gmail, Google Workspace | [앱 암호](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail)로 IMAP 및 SMTP 사용. 이전에 Google로 로그인한 계정은 계속 Gmail API 사용 |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP 및 SMTP, Microsoft로 로그인(OAuth, XOAUTH2) |
 | Fastmail, Stalwart, 모든 JMAP 서버 | JMAP, API 토큰 또는 암호 사용 |
 | iCloud, Yahoo, Zoho, 그 밖의 모든 서비스 | IMAP 및 SMTP, 암호 또는 앱 암호 사용 |
@@ -213,15 +213,7 @@
 
 ## 설치
 
-- **Mac**(macOS 12 이상): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases) 또는 `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows**(10 및 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows가 알 수 없는 게시자에 대해 경고할 수 있습니다. **추가 정보**를 누른 다음 **실행**을 누르세요.
-- **Linux**(Ubuntu 24.04 이상, Debian, x86_64 및 arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40 이상, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm`(openSUSE에서는 `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases)에 나온 대로 Mirador 저장소를 한 번 추가한 다음 `sudo pacman -Syu mirador-bin`을 실행하세요. 또는 릴리스의 `PKGBUILD`를 내려받아 `makepkg -si`를 실행하세요.
-- **어떤 배포판이든, 설치 없이:** 릴리스의 AppImage(`mirador-<version>-linux-<arch>.AppImage`, WPE WebKit 내장): `chmod +x`로 실행 권한을 준 다음 실행하세요. glibc 2.35 이상이 필요합니다(Ubuntu 22.04, Debian 12, Fedora 36 이상).
-- **또는** 릴리스의 tarball을 받은 다음 `./install.sh`(`~/.local`에 설치, root 불필요).
-
-Mirador는 Mac과 Windows에서는 스스로 업데이트되고, Linux에서는 시스템 업데이트로 업데이트됩니다. .deb와 .rpm은 Mirador 저장소를 추가하고(apt, dnf, zypper), Arch에서는 `pacman -Syu`로 새 버전을 받으며, AppImage와 tarball로 설치한 Mirador는 스스로 업데이트됩니다. 모든 Linux 패키지와 저장소는 `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5` 키로 서명됩니다. 알파 단계이므로 다듬어지지 않은 부분이 있을 수 있습니다. Gmail, Microsoft, IMAP, JMAP 연결은 [메일 연결하기](../../docs/accounts.md)에서, 새로운 내용은 [CHANGELOG.md](../../CHANGELOG.md)에서, 직접 빌드하는 방법은 [Mirador 개발하기](../../docs/development.md)에서 확인하세요.
+Mirador는 아직 내려받을 수 없으며 직접 빌드해야 합니다. 알파 단계이므로 다듬어지지 않은 부분이 있을 수 있습니다. Gmail, Microsoft, IMAP, JMAP 연결은 [메일 연결하기](../../docs/accounts.md)에서, 새로운 내용은 [CHANGELOG.md](../../CHANGELOG.md)에서, 직접 빌드하는 방법은 [Mirador 개발하기](../../docs/development.md)에서 확인하세요.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Mirador는 Mac과 Windows에서는 스스로 업데이트되고, Linux에서는 
 
 ## 기여하기
 
-버그 수정은 언제든 환영합니다. 더 큰 변경이라면 먼저 토론을 시작해 주세요. 실행 방법과 좋은 변경의 기준은 [CONTRIBUTING.md](../../CONTRIBUTING.md)에, 번역을 돕는 방법은 [번역](../../CONTRIBUTING.md#translations)에 있습니다. 보안 문제를 발견하셨나요? 비공개로 알려 주세요. [SECURITY.md](../../SECURITY.md)를 참고하세요. 질문이나 아이디어가 있다면 [Discord](https://github.com/metalcated/mirador-desktop)에서 이야기해 주세요.
+버그 수정은 언제든 환영합니다. 더 큰 변경이라면 먼저 토론을 시작해 주세요. 실행 방법과 좋은 변경의 기준은 [CONTRIBUTING.md](../../CONTRIBUTING.md)에, 번역을 돕는 방법은 [번역](../../CONTRIBUTING.md#translations)에 있습니다. 보안 문제를 발견하셨나요? 비공개로 알려 주세요. [SECURITY.md](../../SECURITY.md)를 참고하세요. 질문이나 아이디어가 있다면 [GitHub](https://github.com/metalcated/mirador-desktop)에서 이야기해 주세요.
 
 ## 라이선스
 

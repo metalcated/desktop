@@ -254,8 +254,8 @@ mod tests {
             let offered = super::offered(book.sources(), book.calendars());
             offered[0].mark.clone()
         };
-        assert_eq!(marks("ann@outlook.com", false), "Uca0xLu2tWGvpUHsFqQrBg");
-        assert_eq!(marks("ann@gmail.com", true), "76nzQaTwMqAtadADN3NQrg");
+        assert_eq!(marks("ann@outlook.com", false), "5D4VkPrFwuV8DuMgJENC6A");
+        assert_eq!(marks("ann@gmail.com", true), "MxouuPEPg1WNJsPmZmSTIg");
     }
 
     #[test]

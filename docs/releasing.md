@@ -235,7 +235,7 @@ It prints the workflow, the commit and the tag the file came from. The same work
 Mirador-0.2.0.dmg` also shows Apple's notarization, and `SHA256SUMS.txt` in each release lists every file's checksum.
 
 The mail engine, [mirador-core](https://github.com/metalcated/mirador-core), is part of the same build: `Cargo.lock` pins it
-to a release tag of that repo, or a merged commit by its hash between core releases (CI rejects anything else), so the
+to a merged commit of that repo, or a release tag (CI rejects anything else), so the
 commit a download names also fixes the engine's source.
 
 Releases made before the workflow (0.x up to the first built on GitHub) were built on the maintainer's Mac and have no
@@ -276,7 +276,7 @@ prefer the workflow.
 
 The build (`scripts/build-macos-release.sh`, the same the workflow runs) makes `Mirador.app`
 (`scripts/bundle-macos.sh`), signs, notarizes and staples it, packs `Mirador-<version>.dmg` (`scripts/dmg-macos.sh`: it
-opens on the Inbox zero sky, `assets/dmg/background.png` and `@2x`, laid out by `scripts/dmg-settings.py` with
+opens on flat violet, `assets/dmg/background.png` and `@2x`, laid out by `scripts/dmg-settings.py` with
 [dmgbuild](https://dmgbuild.readthedocs.io), installed once into `~/.cache/mirador`, by the versions and hashes in
 `scripts/dmg-requirements.txt`), signs, notarizes and staples that
 too, and checks both with Gatekeeper; then the same for Intel Macs (`MIRADOR_MAC_TARGET=x86_64-apple-darwin`, with

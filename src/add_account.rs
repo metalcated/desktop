@@ -38,12 +38,11 @@ fn next_attempt() -> u64 {
 
 pub(super) use crate::ui::{GOOGLE_LOGO, microsoft_logo};
 
-/// Whether a new Gmail account signs in with Google in the browser. Off while Google
-/// reviews Mirador: until then Google lets at most 100 people ever grant it access, and
-/// that cap is nearly used up, so new Gmail accounts are added with an app password
-/// instead (`docs/accounts.md`, Gmail while Google reviews Mirador). Accounts that signed
-/// in with Google before keep doing so, and can still choose it. Turn it on once Google
-/// has verified Mirador.
+/// Whether a new Gmail account signs in with Google in the browser. Off until Google has
+/// reviewed Mirador: before that it lets at most 100 people ever grant it access, so new
+/// Gmail accounts are added with an app password instead (`docs/accounts.md`, Gmail with
+/// an app password). Accounts that signed in with Google before keep doing so, and can
+/// still choose it.
 pub(super) const GOOGLE_SIGN_IN_FOR_NEW: bool = false;
 
 /// The narrowest a server's host field gets before its port and security wrap under it.

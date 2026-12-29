@@ -127,47 +127,47 @@ impl SettingsWindow {
             .flex_wrap()
             .items_center()
             .gap(dp(8.))
-            .child(
-                button(
-                    t,
-                    ButtonKind::Primary,
-                    &setting!(
-                        Diagnostics,
-                        "diagnostics-email",
-                        "settings-diagnostics-email",
-                        keywords = ["diagnostics", "report"]
+            .when_some(diagnostics::SUPPORT, |d, support| {
+                d.child(
+                    button(
+                        t,
+                        ButtonKind::Primary,
+                        &setting!(
+                            Diagnostics,
+                            "diagnostics-email",
+                            "settings-diagnostics-email",
+                            keywords = ["diagnostics", "report"],
+                            available = |_| diagnostics::SUPPORT.is_some()
+                        )
+                        .label(),
+                        None,
                     )
-                    .label(),
-                    None,
+                    .id("diagnostics-email")
+                    .debug_selector(|| "diagnostics-email".into())
+                    .map(|b| setting_button(b, "diagnostics-email"))
+                    .stop(self.stops.get("diagnostics-email", cx), t)
+                    .press_soft()
+                    .when(!ready, |b| b.aria_disabled(true).opacity(0.6))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let Some((_, report)) = &this.diagnostics else {
+                            return;
+                        };
+                        let report = report.text.clone();
+                        let sent = this
+                            .owner
+                            .update(cx, |n, cx| n.email_diagnostics(report, cx));
+                        if sent.is_ok() {
+                            // Once the app's update is over: its window is the app's.
+                            cx.defer(diagnostics::show_main);
+                        }
+                        this.diagnostics_note = Some(match sent {
+                            Ok(()) => t!("settings-diagnostics-emailed", address = support),
+                            Err(why) => why,
+                        });
+                        cx.notify();
+                    })),
                 )
-                .id("diagnostics-email")
-                .debug_selector(|| "diagnostics-email".into())
-                .map(|b| setting_button(b, "diagnostics-email"))
-                .stop(self.stops.get("diagnostics-email", cx), t)
-                .press_soft()
-                .when(!ready, |b| b.aria_disabled(true).opacity(0.6))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let Some((_, report)) = &this.diagnostics else {
-                        return;
-                    };
-                    let report = report.text.clone();
-                    let sent = this
-                        .owner
-                        .update(cx, |n, cx| n.email_diagnostics(report, cx));
-                    if sent.is_ok() {
-                        // Once the app's update is over: its window is the app's.
-                        cx.defer(diagnostics::show_main);
-                    }
-                    this.diagnostics_note = Some(match sent {
-                        Ok(()) => t!(
-                            "settings-diagnostics-emailed",
-                            address = diagnostics::SUPPORT
-                        ),
-                        Err(why) => why,
-                    });
-                    cx.notify();
-                })),
-            )
+            })
             .child(
                 copied_mark(
                     button(
@@ -197,10 +197,8 @@ impl SettingsWindow {
                     };
                     let text = report.text.clone();
                     this.copy_text("diagnostics-copy", text, cx);
-                    this.diagnostics_note = Some(t!(
-                        "settings-diagnostics-copied",
-                        address = diagnostics::SUPPORT
-                    ));
+                    this.diagnostics_note = diagnostics::SUPPORT
+                        .map(|support| t!("settings-diagnostics-copied", address = support));
                     cx.notify();
                 })),
             );

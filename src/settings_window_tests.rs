@@ -2676,7 +2676,6 @@ fn diagnostics_fits_and_lines_up_at_every_width() {
             "diagnostics-clear".into(),
             "diagnostics-wrap".into(),
             "diagnostics-actions".into(),
-            "diagnostics-email".into(),
             "diagnostics-copy".into(),
         ];
         inside.extend((0..4).map(|i| format!("diagnostics-fact-{i}")));
@@ -2974,7 +2973,6 @@ fn diagnostics_opens_without_a_jump_and_refreshes_in_place() {
         "diagnostics-accounts-header",
         "diagnostics-accounts",
         "diagnostics-actions",
-        "diagnostics-email",
         "diagnostics-copy",
     ];
     // One frame drawn, nothing else run: the log is not read yet.

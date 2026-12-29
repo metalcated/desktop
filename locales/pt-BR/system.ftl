@@ -99,7 +99,8 @@ system-mail-app-failed = Não foi possível tornar o Mirador o app de e-mail pad
 system-taskbar-unread = { $n } não lidas
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
-system-about-credits = © 2026 Luan Gjokaj. O Mirador é software livre sob a GNU General Public License v3.0 ou posterior, SEM NENHUMA GARANTIA. O código-fonte está no link abaixo. Ele é feito com o GPUI e outras bibliotecas de código aberto, cada uma sob sua própria licença.
+system-about-based-on = Baseado no Nimbra, © 2026 Luan Gjokaj.
+system-about-credits = O Mirador é software livre sob a GNU General Public License v3.0 ou posterior, SEM NENHUMA GARANTIA. O código-fonte está no link abaixo. Ele é feito com o GPUI e outras bibliotecas de código aberto, cada uma sob sua própria licença.
 system-about-source-code = Código-fonte
 system-about-license = Licença
 system-about-changelog = Novidades

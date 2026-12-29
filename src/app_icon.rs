@@ -451,7 +451,18 @@ fn load() -> Option<String> {
     let bytes = std::fs::read(path()?).ok()?;
     serde_json::from_slice::<Kept>(&bytes)
         .ok()
-        .map(|kept| kept.icon)
+        .map(|kept| renamed(kept.icon))
+}
+
+/// A choice as it is called now: the three of the app's own envelope were named after Nimbra
+/// before the app was renamed.
+fn renamed(key: String) -> String {
+    // nimbra:keep
+    match key.strip_prefix("nimbra") {
+        Some(rest @ ("" | "-light" | "-dark")) => format!("{DEFAULT}{rest}"),
+        _ => key,
+    }
+    // nimbra:end
 }
 
 /// The choice to keep: the last pick wins, whichever save finishes last.

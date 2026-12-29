@@ -26,6 +26,8 @@
     Çdo veprim është një tast, posta juaj mbetet në kompjuterin tuaj dhe nuk ka asgjë që nuk e keni kërkuar.
   </p>
 
+  <p>Bazuar në <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 ose më i ri" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 dhe 11" />
@@ -33,7 +35,6 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="Licenca GPL-3.0" /></a>
-    <a href="https://github.com/metalcated/mirador-desktop"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -43,8 +44,7 @@
     <a href="#keys">Tastet</a> ·
     <a href="#privacy">Privatësia</a> ·
     <a href="../../docs/guide.md">Udhëzuesi</a> ·
-    <a href="../../CONTRIBUTING.md">Kontributi</a> ·
-    <a href="https://github.com/metalcated/mirador-desktop">Discord</a>
+    <a href="../../CONTRIBUTING.md">Kontributi</a>
   </p>
 </div>
 
@@ -202,7 +202,7 @@ Doni më shumë? [Shfletoni temat nga komuniteti](https://themes.nimbra.me/) ose
 
 | Llogaria | Si lidhet Mirador |
 | --- | --- |
-| Gmail, Google Workspace | IMAP dhe SMTP me një [fjalëkalim aplikacioni](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail) ndërsa Google e shqyrton Mirador-in; llogaritë që janë futur më parë me Google e mbajnë Gmail API-n |
+| Gmail, Google Workspace | IMAP dhe SMTP me një [fjalëkalim aplikacioni](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); llogaritë që janë futur më parë me Google e mbajnë Gmail API-n |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP dhe SMTP, me hyrje përmes Microsoft (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, çdo server JMAP | JMAP, me një token API ose me fjalëkalimin |
 | iCloud, Yahoo, Zoho, çdo tjetër | IMAP dhe SMTP, me fjalëkalimin ose me një fjalëkalim aplikacioni |
@@ -213,15 +213,7 @@ Posta e re mbërrin menjëherë kur serveri e mbështet (IMAP IDLE, JMAP push), 
 
 ## Instalimi
 
-- **Mac** (macOS 12+): [`Mirador.dmg`](https://github.com/metalcated/mirador-desktop/releases), ose `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 dhe 11): [`Mirador-Setup.exe`](https://github.com/metalcated/mirador-desktop/releases/latest). Windows mund t’ju paralajmërojë për një botues të panjohur: zgjidhni **Më shumë informacion**, pastaj **Ekzekuto gjithsesi**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 dhe arm64): `sudo apt install ./mirador_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./mirador-<version>-1.<arch>.rpm` (`zypper install` në openSUSE)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** shtoni një herë repozitorin e Mirador-it, siç tregon [github.com/metalcated/mirador-desktop/releases](https://github.com/metalcated/mirador-desktop/releases), pastaj `sudo pacman -Syu mirador-bin`. Ose shkarkoni `PKGBUILD` e versionit, pastaj `makepkg -si`.
-- **Çdo shpërndarje, pa instaluar asgjë:** AppImage e versionit (`mirador-<version>-linux-<arch>.AppImage`, me WPE WebKit brenda): jepini `chmod +x` dhe hapeni. Kërkon glibc 2.35 ose më të ri (Ubuntu 22.04, Debian 12, Fedora 36 e më vonë).
-- **Ose** arkivi tar i versionit, pastaj `./install.sh` (në `~/.local`, pa root).
-
-Mirador përditësohet vetë në Mac dhe Windows, dhe në Linux me përditësimet e sistemit: .deb dhe .rpm shtojnë repozitorin e Mirador-it (apt, dnf, zypper), në Arch versionet e reja vijnë me `pacman -Syu`, ndërsa AppImage dhe Mirador nga arkivi tar përditësohen vetë. Çdo paketë dhe repozitor për Linux është nënshkruar me çelësin `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Është në fazën alfa: prisni disa mangësi. [Lidhja e postës suaj](../../docs/accounts.md) mbulon Gmail, Microsoft, IMAP dhe JMAP, [CHANGELOG.md](../../CHANGELOG.md) tregon çfarë ka të re, dhe [Zhvillimi i Mirador-it](../../docs/development.md) shpjegon si ta ndërtoni vetë.
+Mirador-i nuk mund të shkarkohet ende: e ndërtoni vetë. Është në fazën alfa: prisni disa mangësi. [Lidhja e postës suaj](../../docs/accounts.md) mbulon Gmail, Microsoft, IMAP dhe JMAP, [CHANGELOG.md](../../CHANGELOG.md) tregon çfarë ka të re, dhe [Zhvillimi i Mirador-it](../../docs/development.md) shpjegon si ta ndërtoni vetë.
 
 <a id="keys"></a>
 
@@ -262,7 +254,7 @@ Mirador përditësohet vetë në Mac dhe Windows, dhe në Linux me përditësime
 
 ## Kontributi
 
-Rregullimet e gabimeve janë të mirëpritura; për diçka më të madhe, nisni fillimisht një diskutim. [CONTRIBUTING.md](../../CONTRIBUTING.md) tregon si ta ekzekutoni dhe si duket një ndryshim i mirë, ndërsa [Përkthimet](../../CONTRIBUTING.md#translations) si të ndihmoni me përkthimin. Gjetët një problem sigurie? Raportojeni privatisht: shihni [SECURITY.md](../../SECURITY.md). Pyetje apo ide? Flisni me ne në [Discord](https://github.com/metalcated/mirador-desktop).
+Rregullimet e gabimeve janë të mirëpritura; për diçka më të madhe, nisni fillimisht një diskutim. [CONTRIBUTING.md](../../CONTRIBUTING.md) tregon si ta ekzekutoni dhe si duket një ndryshim i mirë, ndërsa [Përkthimet](../../CONTRIBUTING.md#translations) si të ndihmoni me përkthimin. Gjetët një problem sigurie? Raportojeni privatisht: shihni [SECURITY.md](../../SECURITY.md). Pyetje apo ide? Flisni me ne në [GitHub](https://github.com/metalcated/mirador-desktop).
 
 ## Licenca
 

@@ -120,11 +120,24 @@ actions-menu-print-conversation = Print conversation
 actions-menu-print = Print
 # Colours the initials of the message's sender, on all their mail.
 actions-menu-avatar-color = Avatar color
-# Opens the inbox categories (People, Notifications, Newsletters, or Important and Other) for the message's sender, on an account whose inbox Nimbra sorts on the device.
+# Opens the inbox categories (People, Notifications, Newsletters, or Focused and Other) for the message's sender, on an account whose inbox Nimbra sorts on the device.
 actions-menu-always-show-in = Always show in…
 # The first of those choices: the category their mail says, as Nimbra sorts it.
 actions-menu-category-automatic = Automatic
 actions-menu-filter-like-this = Filter messages like this
+# A conversation's right-click menu, where the inbox is divided into Focused and Other: puts all mail of its sender in that half, now and from now on. Then what is said once it is done; { $name } is the sender (the first of { $n }).
+actions-menu-always-focused = Always show in Focused
+actions-menu-always-other = Always show in Other
+actions-always-in-focused =
+    { $n ->
+        [one] Mail from { $name } always shows in Focused now.
+       *[other] Mail from these { $n } senders always shows in Focused now.
+    }
+actions-always-in-other =
+    { $n ->
+        [one] Mail from { $name } always shows in Other now.
+       *[other] Mail from these { $n } senders always shows in Other now.
+    }
 # The sections of a conversation's right-click menu, each named in small on the line over it.
 # Reply, Reply all, Forward and the like.
 actions-menu-section-respond = Respond

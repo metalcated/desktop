@@ -306,12 +306,15 @@ settings-scrollbars = Show scroll bars
 settings-scrollbars-detail = A bar beside every list and email that scrolls, to see where you are and drag to move.
 settings-app-icon = App Icon
 settings-inbox-type = Inbox Type
-# An account's inbox categories (Accounts › an account): none, People / Notifications / Newsletters, or Important / Other.
+# An account's inbox categories (Accounts › an account): none, People / Notifications / Newsletters, or Focused / Other.
 settings-inbox-categories-off = Off
 settings-inbox-categories-categories = Categories
-settings-inbox-categories-important-other = Important & Other
+settings-inbox-categories-important-other = Focused & Other
 settings-inbox-default = Default
 settings-inbox-starred-first = Starred first
+# A switch for every account at once, under the pictures of the Inbox Type. An account's own page can still say otherwise.
+settings-focused-inbox = Focused inbox
+settings-focused-inbox-detail = Splits every inbox into two tabs: Focused for people and mail about you, Other for newsletters, offers and mailing lists.
 settings-reading-pane = Reading Pane
 settings-pane-right = Right of list
 settings-pane-no-split = No split
@@ -938,14 +941,14 @@ settings-account-avatar-color = Avatar color
 settings-account-avatar-color-detail = Behind your initials wherever there is no photo, on your mail too.
 # A picker on each account's page. Gmail's categories are its own; another account's inbox is sorted on this device.
 settings-inbox-categories = Inbox categories
-settings-inbox-categories-detail = Categories (People, Notifications, Newsletters) or Important and Other.
+settings-inbox-categories-detail = Categories (People, Notifications, Newsletters) or Focused and Other. Focused inbox, in Appearance, sets it for every account.
 # A switch on a Gmail account's page, under Inbox categories. Primary is Gmail's own category.
 settings-gmail-sorting = Sort on Gmail too
 settings-gmail-sorting-detail = Moves automated mail out of Primary in Gmail itself, and lets you pick where a sender's mail goes.
 # A switch on an account's page, shown while its inbox categories are on. Its detail line names the categories that still notify.
 settings-important-only = Notify only for important mail
 settings-important-only-categories = Only People and Notifications.
-settings-important-only-important = Only Important.
+settings-important-only-important = Only Focused.
 settings-mailbox-behaviors = Mailbox behaviors
 settings-mailbox-behavior = Mailbox behavior
 settings-mailbox-archive = Archive

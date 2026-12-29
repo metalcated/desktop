@@ -5201,6 +5201,30 @@ impl SettingsWindow {
             cx,
             pick_look(|look, i| look.starred_first = i == 1),
         );
+        let focused = self.owner.read(cx).settings.focused_inbox;
+        let focused_setting = setting!(
+            Appearance,
+            "focused-inbox",
+            "settings-focused-inbox",
+            "settings-focused-inbox-detail",
+            keywords = [
+                "other",
+                "important",
+                "newsletters",
+                "promotions",
+                "outlook",
+                "categories"
+            ]
+        );
+        let focused_row = self.setting_row(t, focused_setting, |id| {
+            switch(t, id, focused)
+                .stop(self.stops.get(id, cx).round(10.5), t)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.owner
+                        .update(cx, |n, cx| n.set_focused_inbox(!focused, cx));
+                    cx.notify();
+                }))
+        });
         let pane_tiles = self.picture_tiles(
             t,
             "reading-pane",
@@ -5646,7 +5670,7 @@ impl SettingsWindow {
                     )
                     .label(),
                 ),
-                vec![inbox_tiles],
+                vec![inbox_tiles, focused_row],
             ),
             group(
                 t,
@@ -7714,7 +7738,7 @@ impl SettingsWindow {
     }
 
     /// How the account's inbox is divided (`Settings::inbox_categories`): not, into People,
-    /// Notifications and Newsletters, or into Important and Other. Told to its connection,
+    /// Notifications and Newsletters, or into Focused and Other. Told to its connection,
     /// which sorts it on this device when the server has no categories. With a mailbox open
     /// that goes, its inbox opens.
     fn categories_choice(
@@ -7750,23 +7774,7 @@ impl SettingsWindow {
                 this.owner.update(cx, |n, cx| {
                     n.settings.inbox_categories.insert(id.clone(), style);
                     n.save_settings(cx);
-                    n.sorting_changed(&id);
-                    let open = n.mailbox;
-                    if super::mailbox::in_split(open.base())
-                        && open.base() != View::Inbox
-                        && !n.shown_split().contains(&open.base())
-                    {
-                        let inbox = if open.is_every() {
-                            View::ALL_INBOXES
-                        } else {
-                            View::Inbox
-                        };
-                        n.select_mailbox(inbox, cx);
-                    }
-                    if open.is_every() || id == n.account_id {
-                        n.reload(cx);
-                    }
-                    cx.notify();
+                    n.inbox_categories_changed(std::slice::from_ref(&id), cx);
                 });
             },
         )

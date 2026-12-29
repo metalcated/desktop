@@ -1,0 +1,388 @@
+//! Focused and Other in the window: which mail each tab has, where Inbox goes, what the
+//! switch in Settings does to what is on screen, and a sender put in one of them for good
+//! (in GPUI's test app, with servers in memory, as `app_tests`).
+
+use super::super::a11y_tests::{A11yTree, press, redraw, screen_reader_on};
+use super::super::app_tests::{launched_after, launched_with, rows, wait};
+use super::super::menus::RowAction;
+use super::*;
+use nimbra_core::sorting::Category;
+use nimbra_core::testing::Fake;
+
+const FOCUSED: View = View::Priority;
+const ALL_FOCUSED: View = View::every(View::Priority);
+const ALL_OTHER: View = View::every(View::Other);
+
+/// An inbox with one of each: written by a person, an alert, a newsletter, a mailing list
+/// and one in no category, newest first, the person's and the newsletter unread.
+fn mixed(email: &str, name: &str) -> Arc<Fake> {
+    let fake = Fake::new(email);
+    let now = chrono::Utc::now().timestamp_millis();
+    let each: [(&str, &[&str]); 5] = [
+        ("person", &["INBOX", "UNREAD", "CATEGORY_PERSONAL"]),
+        ("alert", &["INBOX", "CATEGORY_UPDATES"]),
+        ("news", &["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"]),
+        ("list", &["INBOX", "CATEGORY_FORUMS"]),
+        ("plain", &["INBOX"]),
+    ];
+    for (i, (kind, labels)) in each.into_iter().enumerate() {
+        let id = format!("{name}{kind}");
+        let mut row = Fake::thread(&id, labels, now - (i as i64 + 1) * 60_000);
+        let from = mail::Person {
+            name: format!("The {kind}"),
+            address: format!("{kind}@{name}senders.example"),
+        };
+        row.people = vec![mail::Met {
+            from,
+            ..Default::default()
+        }];
+        fake.add(row);
+    }
+    fake
+}
+
+fn on(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> View {
+    nimbra.read_with(cx, |n, _| n.mailbox)
+}
+
+fn go(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, view: View) {
+    nimbra.update(cx, |n, cx| n.select_mailbox(view, cx));
+    cx.run_until_parked();
+}
+
+fn switch(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, on: bool) {
+    nimbra.update(cx, |n, cx| n.set_focused_inbox(on, cx));
+    cx.run_until_parked();
+}
+
+/// The switch was turned on in an earlier run.
+fn switched_on() {
+    let mut settings = crate::settings::load();
+    settings.set_focused_inbox(true);
+    crate::settings::save(&settings).expect("the tests' settings");
+    crate::settings::flush();
+}
+
+#[test]
+fn the_switch_divides_the_inbox_on_screen_and_joins_it_again() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let whole = ["person*", "alert", "news*", "list", "plain"];
+    assert_eq!(rows(&nimbra, cx), whole);
+    assert!(!nimbra.read_with(cx, |n, _| n.focus_tabs()));
+
+    switch(&nimbra, cx, true);
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    // What is in no category is in Focused: nothing is in neither tab.
+    assert_eq!(rows(&nimbra, cx), ["person*", "alert", "plain"]);
+    assert!(fake.sorts.load(std::sync::atomic::Ordering::SeqCst));
+    nimbra.update(cx, |n, cx| n.show_focus_tab(View::Other, cx));
+    cx.run_until_parked();
+    assert_eq!(on(&nimbra, cx), View::Other);
+    assert_eq!(rows(&nimbra, cx), ["news*", "list"]);
+
+    // Inbox, from Other and from anywhere else, is Focused; both are Inbox in the sidebar.
+    for from in [View::Other, View::Starred] {
+        go(&nimbra, cx, from);
+        go(&nimbra, cx, View::Inbox);
+        assert_eq!(on(&nimbra, cx), FOCUSED, "from {from:?}");
+    }
+    for tab in TABS {
+        go(&nimbra, cx, tab);
+        nimbra.read_with(cx, |n, _| {
+            assert!(n.shows_mailbox(View::Inbox), "{tab:?}");
+            let sidebar = n.sidebar_now().rows();
+            assert!(sidebar.contains(&SidebarRow::Mailbox(View::Inbox)));
+            assert!(!sidebar.contains(&SidebarRow::Mailbox(tab)));
+        });
+    }
+
+    // From Other: the whole inbox again, nothing lost.
+    switch(&nimbra, cx, false);
+    assert_eq!(on(&nimbra, cx), View::Inbox);
+    assert_eq!(rows(&nimbra, cx), whole);
+    assert!(!fake.sorts.load(std::sync::atomic::Ordering::SeqCst));
+}
+
+#[test]
+fn a_mailbox_that_is_no_inbox_stays_open_through_the_switch() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    go(&nimbra, cx, View::Starred);
+    for on_now in [true, false] {
+        switch(&nimbra, cx, on_now);
+        assert_eq!(on(&nimbra, cx), View::Starred);
+    }
+}
+
+#[test]
+fn all_inboxes_has_the_tabs_once_every_account_has() {
+    let (work, home) = (
+        mixed("me@work.example", "w-"),
+        mixed("me@home.example", "h-"),
+    );
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work, home]);
+    wait(cx, Duration::from_secs(5));
+    go(&nimbra, cx, View::ALL_INBOXES);
+    assert_eq!(on(&nimbra, cx), View::ALL_INBOXES);
+    assert_eq!(rows(&nimbra, cx).len(), 10);
+
+    switch(&nimbra, cx, true);
+    assert_eq!(on(&nimbra, cx), ALL_FOCUSED);
+    let mut listed = rows(&nimbra, cx);
+    listed.sort();
+    let focused = [
+        "h-alert",
+        "h-person*",
+        "h-plain",
+        "w-alert",
+        "w-person*",
+        "w-plain",
+    ];
+    assert_eq!(listed, focused);
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.shows_mailbox(View::ALL_INBOXES));
+        assert_eq!(n.focus_tab_unread(FOCUSED), 2);
+        assert_eq!(n.focus_tab_unread(View::Other), 2);
+        // The sidebar's number is the whole inbox's.
+        assert_eq!(n.every_sum(View::ALL_INBOXES), Some((4, false)));
+        assert!(n.all_inboxes_whole_in(ALL_FOCUSED));
+    });
+    go(&nimbra, cx, ALL_OTHER);
+    let mut listed = rows(&nimbra, cx);
+    listed.sort();
+    assert_eq!(listed, ["h-list", "h-news*", "w-list", "w-news*"]);
+
+    // An account opened by its row, and All inboxes again.
+    nimbra.update(cx, |n, cx| n.pick_account(ids[1].clone(), cx));
+    wait(cx, Duration::from_secs(1));
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    assert_eq!(rows(&nimbra, cx), ["h-person*", "h-alert", "h-plain"]);
+    go(&nimbra, cx, View::ALL_INBOXES);
+    assert_eq!(on(&nimbra, cx), ALL_FOCUSED);
+
+    // One account set apart: All inboxes is one list, with all of both accounts' mail.
+    nimbra.update(cx, |n, cx| {
+        n.settings
+            .inbox_categories
+            .insert(ids[0].clone(), CategoryStyle::Off);
+        n.inbox_categories_changed(&ids[..1], cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(on(&nimbra, cx), View::ALL_INBOXES);
+    assert_eq!(rows(&nimbra, cx).len(), 10);
+}
+
+/// A settings backup with the switch on divides the inbox on screen at once, and one with it
+/// off joins it again: both sort it from then on, or no longer.
+#[test]
+fn an_imported_backup_brings_the_switch() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let file = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+        let bytes = nimbra.read_with(cx, |n, _| n.backup_file(&HashMap::new()).expect("exported"));
+        nimbra_core::backup::Backup::read(&bytes).expect("a backup")
+    };
+    let off = file(&nimbra, cx);
+    switch(&nimbra, cx, true);
+    let halved = file(&nimbra, cx);
+    let sorts = || fake.sorts.load(std::sync::atomic::Ordering::SeqCst);
+
+    nimbra.update(cx, |n, cx| n.import_backup(&off, cx));
+    cx.run_until_parked();
+    assert_eq!(on(&nimbra, cx), View::Inbox);
+    assert_eq!(rows(&nimbra, cx).len(), 5);
+    assert!(!sorts());
+
+    nimbra.update(cx, |n, cx| n.import_backup(&halved, cx));
+    cx.run_until_parked();
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    assert_eq!(rows(&nimbra, cx), ["person*", "alert", "plain"]);
+    assert!(sorts());
+}
+
+#[test]
+fn a_launch_opens_on_focused_wherever_the_inbox_was_left() {
+    for left in [View::Inbox, View::Priority, View::Other] {
+        let fake = mixed("me@example.com", "");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) = launched_after(&mut app, &[fake], |ids| {
+            switched_on();
+            let place = crate::place::Place::of(&ids[0], left, None).expect("a place");
+            crate::place::save(place);
+        });
+        assert_eq!(on(&nimbra, cx), FOCUSED, "left on {left:?}");
+        assert_eq!(rows(&nimbra, cx), ["person*", "alert", "plain"]);
+    }
+    // All inboxes the same.
+    for left in [View::ALL_INBOXES, ALL_OTHER] {
+        let (work, home) = (
+            mixed("me@work.example", "w-"),
+            mixed("me@home.example", "h-"),
+        );
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) = launched_after(&mut app, &[work, home], |ids| {
+            switched_on();
+            let place = crate::place::Place::of(&ids[0], left, None).expect("a place");
+            crate::place::save(place);
+        });
+        wait(cx, Duration::from_secs(5));
+        assert_eq!(on(&nimbra, cx), ALL_FOCUSED, "left on {left:?}");
+        assert_eq!(rows(&nimbra, cx).len(), 6);
+    }
+    // Any other mailbox is where it was left.
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_after(&mut app, &[fake], |ids| {
+        switched_on();
+        let place = crate::place::Place::of(&ids[0], View::Sent, None).expect("a place");
+        crate::place::save(place);
+    });
+    assert_eq!(on(&nimbra, cx), View::Sent);
+}
+
+#[test]
+fn a_notification_opens_the_tab_its_mail_is_in() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) =
+        launched_after(&mut app, std::slice::from_ref(&fake), |_| switched_on());
+    let open = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, id: &str| {
+        nimbra.update(cx, |n, cx| n.open_thread(id.to_string(), cx));
+        cx.run_until_parked();
+        let shown = nimbra.read_with(cx, |n, _| n.mails[n.selected].id.clone());
+        assert_eq!(shown.as_deref(), Some(id));
+    };
+    // One not listed yet, nor seen since: found by asking for it.
+    open(&nimbra, cx, "news");
+    assert_eq!(on(&nimbra, cx), View::Other);
+    open(&nimbra, cx, "person");
+    assert_eq!(on(&nimbra, cx), FOCUSED);
+    go(&nimbra, cx, View::Starred);
+    open(&nimbra, cx, "list");
+    assert_eq!(on(&nimbra, cx), View::Other);
+    // It stays where the mail is.
+    open(&nimbra, cx, "news");
+    assert_eq!(on(&nimbra, cx), View::Other);
+}
+
+/// What the row menu offers for these rows, by thread id.
+fn offered(
+    nimbra: &Entity<Nimbra>,
+    cx: &mut gpui::VisualTestContext,
+    ids: &[&str],
+) -> Option<View> {
+    nimbra.read_with(cx, |n, _| {
+        let at = |id: &&str| n.mails.iter().position(|m| m.id.as_deref() == Some(*id));
+        let rows: Vec<usize> = ids.iter().map(|id| at(id).expect("listed")).collect();
+        n.focus_choice(&rows)
+    })
+}
+
+#[test]
+fn a_sender_is_put_in_the_other_tab_from_the_row_menu() {
+    let fake = mixed("me@example.com", "");
+    // Two people in one conversation: whose mail it would be about isn't clear.
+    let mut two = Fake::thread("two", &["INBOX", "CATEGORY_PERSONAL"], 1_000);
+    let someone = |address: &str| mail::Met {
+        from: mail::Person {
+            name: String::new(),
+            address: address.into(),
+        },
+        ..Default::default()
+    };
+    two.people = vec![someone("ana@a.example"), someone("ben@b.example")];
+    fake.add(two);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    assert_eq!(offered(&nimbra, cx, &["person"]), None, "not divided");
+    switch(&nimbra, cx, true);
+    assert_eq!(offered(&nimbra, cx, &["person"]), Some(View::Other));
+    assert_eq!(
+        offered(&nimbra, cx, &["person", "alert"]),
+        Some(View::Other)
+    );
+    assert_eq!(offered(&nimbra, cx, &["two"]), None);
+    assert_eq!(offered(&nimbra, cx, &["person", "two"]), None);
+
+    nimbra.update(cx, |n, cx| {
+        let row = n
+            .mails
+            .iter()
+            .position(|m| m.id.as_deref() == Some("alert"));
+        n.row_action(row.expect("listed"), RowAction::AlwaysOther, cx);
+    });
+    cx.run_until_parked();
+    let chosen = |fake: &Fake| fake.chosen.lock().unwrap().clone();
+    let alert = ("alert@senders.example".to_string(), Some(Category::Forums));
+    assert_eq!(chosen(&fake), std::slice::from_ref(&alert));
+    let said = nimbra
+        .read_with(cx, |n, _| n.notice.clone())
+        .unwrap_or_default();
+    assert!(
+        said.contains("The alert") && said.contains("Other"),
+        "{said}"
+    );
+
+    go(&nimbra, cx, View::Other);
+    assert_eq!(offered(&nimbra, cx, &["news", "list"]), Some(FOCUSED));
+    nimbra.update(cx, |n, cx| n.always_show_in(&[0, 1], FOCUSED, cx));
+    cx.run_until_parked();
+    let news = ("news@senders.example".to_string(), Some(Category::Updates));
+    let list = ("list@senders.example".to_string(), Some(Category::Updates));
+    assert_eq!(chosen(&fake), [alert, news, list]);
+}
+
+#[test]
+fn the_tabs_are_drawn_pressed_and_said() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_after(&mut app, &[fake], |_| switched_on());
+    screen_reader_on(cx);
+    let tree = A11yTree::of(cx);
+    let (focused, other) = (t!("app-view-focused"), t!("app-view-other"));
+    assert_eq!(tree.expect("Tab", &focused).selected(), Some(true));
+    assert_eq!(tree.expect("Tab", &other).selected(), Some(false));
+    assert!(tree.find("Tab", &t!("list-filter-all")).is_none());
+    press(cx, &tree.expect("Tab", &other));
+    redraw(cx);
+    let tree = A11yTree::of(cx);
+    assert_eq!(on(&nimbra, cx), View::Other);
+    assert_eq!(tree.expect("Tab", &other).selected(), Some(true));
+
+    // Unread beside them, on and off.
+    press(cx, &tree.expect("Button", &t!("list-filter-unread")));
+    redraw(cx);
+    assert_eq!(rows(&nimbra, cx), ["news*"]);
+    let tree = A11yTree::of(cx);
+    press(cx, &tree.expect("Button", &t!("list-filter-unread")));
+    redraw(cx);
+    assert_eq!(rows(&nimbra, cx), ["news*", "list"]);
+}
+
+#[test]
+fn the_tabs_keep_their_words_in_the_narrowest_list() {
+    let fake = mixed("me@example.com", "");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_after(&mut app, &[fake], |_| switched_on());
+    nimbra.update(cx, |n, cx| {
+        let room = list::LIST_MIN - 1. - list::LIST_LEFT - list::LIST_RIGHT;
+        for (unread, counted) in [(0, true), (7, true), (4_321, false)] {
+            // More than a page of each: the server's numbers are shown.
+            n.next_pages.insert(FOCUSED, "1".into());
+            for id in ["CATEGORY_PERSONAL", "CATEGORY_PROMOTIONS"] {
+                n.counts.insert(id.into(), (unread, unread));
+            }
+            let look = n.tabs_look(room, None, cx);
+            let fit = list::HeaderFit::new(room, look.switch(), None);
+            assert!(fit.labels, "{unread} unread: words, not icons");
+            if counted {
+                assert!(look.counted, "{unread} unread fits");
+            }
+        }
+    });
+}

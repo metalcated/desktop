@@ -293,6 +293,8 @@ impl Nimbra {
     }
 
     fn switch_mailbox(&mut self, view: View, now: bool, cx: &mut Context<Self>) {
+        // An inbox divided in two opens on its Focused tab (`focus`).
+        let view = self.inbox_home(view);
         if view.is_every() {
             self.leave_unconnected(cx);
         }
@@ -347,7 +349,7 @@ impl Nimbra {
         if view.is_every() {
             self.refresh_every_labels();
         }
-        if view == View::ALL_INBOXES
+        if view == self.inbox_home(View::ALL_INBOXES)
             && self.cache.get(&view).is_some_and(Vec::is_empty)
             && self.inbox_has_mail()
         {
@@ -512,11 +514,9 @@ impl Nimbra {
             Some(raw) => self.deduplicate_rows(view, raw),
             None => (Vec::new(), 0),
         };
-        if view == View::ALL_INBOXES {
-            self.duplicate_unread_overlap = overlap;
-        }
         self.mails = mails;
         self.done = vec![false; self.mails.len()];
+        self.keep_overlap(view, overlap);
         self.forget_undo();
         self.undo_in_place = None;
         self.undo_nested = None;
@@ -817,6 +817,8 @@ impl Nimbra {
         self.relisted.clear();
         self.all_inboxes_whole = false;
         self.all_inboxes_reached = false;
+        self.tabs_whole.clear();
+        self.tabs_reached.clear();
         self.all_next.clear();
         self.every_reached.clear();
         self.shifted.clear();
@@ -842,6 +844,14 @@ impl Nimbra {
     /// being checked, it is checked once more after that (`keep_up`), however many times
     /// it was asked meanwhile.
     pub(super) fn refresh(&mut self, cx: &mut Context<Self>) {
+        // The inbox was divided in two meanwhile, or no longer is (`focus`): it is opened,
+        // which checks it, instead.
+        if let Some(inbox) = self.inbox_now() {
+            self.select_mailbox(inbox, cx);
+            if self.mailbox == inbox || self.opening.is_some() {
+                return;
+            }
+        }
         self.more_failed.remove(&self.mailbox);
         if self.in_scheduled() {
             self.reread_scheduled(cx);
@@ -1228,6 +1238,7 @@ impl Nimbra {
                 .restore_place
                 .as_ref()
                 .and_then(|place| first_view(place, &self.account_id))
+                .map(|view| focus::starts_as(&self.settings, &self.account_id, view))
                 .filter(|view| !in_split(*view) || self.shown_split().contains(view))
         {
             self.restore_place = None;
@@ -1235,6 +1246,9 @@ impl Nimbra {
                 self.mailbox = view;
                 self.arrival = None;
             }
+        }
+        if self.mails.is_empty() {
+            self.mailbox = self.inbox_home(self.mailbox);
         }
         let view = self.mailbox;
         let generation = self.account_gen;
@@ -1544,10 +1558,12 @@ impl Nimbra {
         };
         // Every account's category that none of them lists any more: All inboxes instead.
         let view = view.map(|view| {
+            let half = focus::TABS.contains(&view.base()) && !self.inbox_divided(true);
             let gone = view.is_every()
                 && in_split(view.base())
-                && !self.split_of(true).contains(&view.base());
-            if gone { View::ALL_INBOXES } else { view }
+                && (half || !self.split_of(true).contains(&view.base()));
+            let view = if gone { View::ALL_INBOXES } else { view };
+            focus::starts_as(&self.settings, &self.account_id, view)
         });
         // An inbox category the account no longer lists (`shown_split`): not opened.
         let listed =
@@ -1882,7 +1898,8 @@ impl Nimbra {
             self.known_labels(&account, &thread)
                 .unwrap_or_else(|| vec!["INBOX".to_string()])
         };
-        let go = notification_view(self.mailbox, &self.account_id, &account, &labels);
+        let go = notification_view(self.mailbox, &self.account_id, &account, &labels)
+            .map(|inbox| self.inbox_holding(inbox, &labels));
         if let Some(view) = go {
             self.select_mailbox_now(view, cx);
         }
@@ -1955,6 +1972,12 @@ impl Nimbra {
                     .is_some_and(|w| w.account == wanted.account && w.id == wanted.id);
                 if !still || !summary.labels.iter().any(|l| l == "INBOX") {
                     return;
+                }
+                // In the inbox's other tab: that one, which it opens in.
+                let tab = this.inbox_holding(this.sidebar_view(this.mailbox), &summary.labels);
+                if this.focus_tabs() && tab != this.mailbox {
+                    this.select_mailbox_now(tab, cx);
+                    this.open_when_listed = Some(wanted.clone());
                 }
                 this.arrived(&wanted.account, vec![Mail::from_summary(summary)], cx);
                 if this.open_listed(&wanted.account, &wanted.id, cx) {
@@ -2035,7 +2058,7 @@ impl Nimbra {
             }
         }
         let here = lists(self.mailbox);
-        if self.mailbox != View::ALL_INBOXES {
+        if !self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         if !here || self.status != Status::Ready {
@@ -3149,7 +3172,7 @@ impl Nimbra {
                 .position(|l| l.name.to_lowercase() == name)
             {
                 Some(index) => self.mailbox = View::every(View::Label(index)),
-                None => self.mailbox = View::ALL_INBOXES,
+                None => self.mailbox = self.inbox_home(View::ALL_INBOXES),
             }
         }
     }
@@ -3446,6 +3469,7 @@ impl Nimbra {
         let mut answering = HashSet::new();
         let mut fresh = HashSet::new();
         let mut counted = Vec::new();
+        let mut inboxes: HashMap<String, u32> = HashMap::new();
         let mut refilled = Vec::new();
         listing.saved.retain(|id, _| self.is_on(id));
         for (id, mut result) in results {
@@ -3481,6 +3505,9 @@ impl Nimbra {
             parts.push((
                 id.clone(),
                 result.map(|(part, counts, _)| {
+                    if let Some((unread, _)) = counts.get("INBOX") {
+                        inboxes.insert(id.clone(), *unread);
+                    }
                     // Not over a change made here since it was asked.
                     if self.tally.fresh(&id, listing.stamp) && !counts.is_empty() {
                         crate::tally::keep(
@@ -3541,16 +3568,29 @@ impl Nimbra {
         if !done && !listing.listed && rows.is_empty() {
             return true;
         }
-        let inbox = view == View::ALL_INBOXES;
+        let inbox = self.all_inboxes_view(view);
         if inbox {
+            // A tab has no count of its own: the inbox's, from the sidebar's.
+            let unread = if view == View::ALL_INBOXES {
+                unread
+            } else {
+                inboxes
+            };
             let stamp = listing.stamp;
             let fresh: Vec<_> = unread
                 .into_iter()
                 .filter(|(id, _)| self.tally.fresh(id, stamp))
                 .collect();
             self.account_unread.extend(fresh);
-            self.all_inboxes_reached = listing.failed == 0
+            let reached = listing.failed == 0
                 && listing.asked.len() >= self.settings.space_accounts().count();
+            if view == View::ALL_INBOXES {
+                self.all_inboxes_reached = reached;
+            } else if reached {
+                self.tabs_reached.insert(view);
+            } else {
+                self.tabs_reached.remove(&view);
+            }
         }
         // Connected since the accounts were asked: the next check, already owed, has them.
         let since: HashSet<String> = self
@@ -5264,6 +5304,10 @@ impl Nimbra {
     pub(super) fn set_all_pages(&mut self, view: View, pages: HashMap<String, String>) {
         if view == View::ALL_INBOXES {
             self.all_inboxes_whole = self.all_inboxes_reached && pages.is_empty();
+        } else if self.tabs_reached.contains(&view) && pages.is_empty() {
+            self.tabs_whole.insert(view);
+        } else {
+            self.tabs_whole.remove(&view);
         }
         if pages.is_empty() {
             self.next_pages.remove(&view);

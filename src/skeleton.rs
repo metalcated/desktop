@@ -123,14 +123,22 @@ impl Nimbra {
         // All and Unread as the list draws them (`list`): an icon and a word each, in the
         // app's language and as wide as there, All on the active look; Unread without its
         // count, not known yet.
+        // Focused and Other, words alone, where the inbox is divided (`focus`).
+        let tabs = self.focus_tabs();
         let filter = |name, label: String| {
-            let width = 9. + 16. + 6. + text_width(&label, 13.5, crate::theme::SANS, cx) + 9.;
+            let icon = if tabs { 0. } else { 16. + 6. };
+            let width = 9. + icon + text_width(&label, 13.5, crate::theme::SANS, cx) + 9.;
             (name, label, width)
         };
-        let options = [
-            filter("inbox", t!("list-filter-all").to_string()),
-            filter("mail-dot", t!("list-filter-unread").to_string()),
-        ];
+        let options = if tabs {
+            super::focus::TABS.map(|tab| filter("", self.title(tab).to_string()))
+        } else {
+            [
+                filter("inbox", t!("list-filter-all").to_string()),
+                filter("mail-dot", t!("list-filter-unread").to_string()),
+            ]
+        };
+        let shown = usize::from(tabs && self.mailbox.base() == View::Other);
         let switch_w = options.iter().map(|(_, _, w)| w).sum::<f32>() + 2.;
         let width = self.list_w();
         let room = width - 1. - LIST_LEFT - LIST_RIGHT;
@@ -145,7 +153,7 @@ impl Nimbra {
                         .into_iter()
                         .enumerate()
                         .map(|(i, (name, label, width))| {
-                            let active = i == 0;
+                            let active = i == shown;
                             let color = if active { t.text } else { t.text2 };
                             div()
                                 .flex()
@@ -160,7 +168,7 @@ impl Nimbra {
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(color)
                                 .when(active, |d| d.bg(t.selected))
-                                .child(icon(name, 16., color))
+                                .when(!tabs, |d| d.child(icon(name, 16., color)))
                                 .child(label)
                         }),
                 );

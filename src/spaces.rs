@@ -106,6 +106,7 @@ pub fn space_bindings() -> Vec<gpui::KeyBinding> {
 pub(super) struct SpaceLists {
     pub(super) lists: Vec<(View, Vec<Mail>)>,
     pub(super) all_inboxes_whole: bool,
+    pub(super) tabs_whole: HashSet<View>,
 }
 
 /// Whether `account`'s mail belongs in every account's mailboxes on screen: it is in the
@@ -399,6 +400,7 @@ impl Nimbra {
             SpaceLists {
                 lists: every.into_iter().collect(),
                 all_inboxes_whole: self.all_inboxes_whole,
+                tabs_whole: std::mem::take(&mut self.tabs_whole),
             },
         );
         // Each account's next pages and reach in them: listed again with the lists.
@@ -410,6 +412,7 @@ impl Nimbra {
         self.space_rows_stale = true;
         let kept = self.space_lists.remove(id).unwrap_or_default();
         self.all_inboxes_whole = kept.all_inboxes_whole;
+        self.tabs_whole = kept.tabs_whole;
         self.cache.extend(kept.lists);
         // Every account's labels are this Space's accounts' now.
         self.merge_every_labels();

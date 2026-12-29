@@ -45,6 +45,13 @@ pub(super) struct LeftView {
     initials: SharedString,
 }
 
+impl LeftView {
+    /// The mailbox it was left on.
+    pub(super) fn mailbox(&self) -> View {
+        self.mailbox
+    }
+}
+
 /// A browser can finish after the account has been removed. The empty ID is
 /// also a valid legacy Gmail account, so comparing account IDs alone is unsafe.
 struct BrowserLogin {
@@ -655,12 +662,10 @@ impl Nimbra {
         self.leave_out_gone(&mut mails);
         self.cache.insert(mailbox, mails.clone());
         let (mails, overlap) = self.deduplicate_rows(mailbox, mails);
-        if mailbox == View::ALL_INBOXES {
-            self.duplicate_unread_overlap = overlap;
-        }
         self.mailbox = mailbox;
         self.done = vec![false; mails.len()];
         self.mails = mails;
+        self.keep_overlap(mailbox, overlap);
         // Its conversation gone with its account: no other opens in its place.
         let gone = |(_, of): &(String, String)| !self.is_on(of);
         self.reader_idle = left.reader_idle || left.open.as_ref().is_some_and(gone);
@@ -1181,6 +1186,7 @@ impl Nimbra {
             Vec::new()
         };
         let all_inboxes_whole = self.all_inboxes_whole;
+        let tabs_whole = self.tabs_whole.clone();
         // While it was shown its count was kept in `counts`: hand that on, or the sidebar
         // and the Dock go back to the number from before it was shown.
         if listed(&self.account_id) && self.counts.contains_key("INBOX") {
@@ -1264,7 +1270,7 @@ impl Nimbra {
         self.prefetching = false;
         self.loading_more = false;
         self.body_failed.clear();
-        self.mailbox = View::Inbox;
+        self.mailbox = self.inbox_home(View::Inbox);
         self.mails.clear();
         self.done.clear();
         self.forget_undo();
@@ -1336,6 +1342,8 @@ impl Nimbra {
         for (view, mails) in every {
             if view == View::ALL_INBOXES {
                 self.all_inboxes_whole = all_inboxes_whole;
+            } else if tabs_whole.contains(&view) {
+                self.tabs_whole.insert(view);
             }
             self.cache.insert(view, mails);
         }
@@ -1353,8 +1361,10 @@ impl Nimbra {
         let unread = self.account_unread.get(id).is_some_and(|n| *n > 0);
         let listed = self
             .cache
-            .get(&View::ALL_INBOXES)
-            .is_some_and(|mails| mails.iter().any(|mail| mail.account.as_deref() == Some(id)));
+            .iter()
+            .filter(|(view, _)| self.all_inboxes_view(**view))
+            .flat_map(|(_, mails)| mails)
+            .any(|mail| mail.account.as_deref() == Some(id));
         unread || listed
     }
 
@@ -1843,9 +1853,7 @@ impl Nimbra {
             self.unsnooze_answered(&fresh);
         }
         let (fresh, overlap) = self.deduplicate_rows(self.mailbox, fresh);
-        if self.mailbox == View::ALL_INBOXES {
-            self.duplicate_unread_overlap = overlap;
-        } else if !self.look.deduplicate_mail {
+        if !self.look.deduplicate_mail {
             self.duplicate_unread_overlap = 0;
         }
         // Everything kept by position follows its thread into the new list.
@@ -1887,6 +1895,7 @@ impl Nimbra {
         for i in &self.history {
             self.done[*i] = true;
         }
+        self.keep_overlap(self.mailbox, overlap);
         // Discarded drafts stay hidden while their delete is on its way, and until the
         // listing no longer has them.
         // Only in Drafts: a reply's draft has its conversation's id (`leave_out_hidden_drafts`).

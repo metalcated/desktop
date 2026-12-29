@@ -213,7 +213,7 @@ impl Nimbra {
             self.change_unlisted(&flag.mail, &flag.account, back, cx);
             return;
         };
-        if self.mailbox == View::ALL_INBOXES && !self.mails[row].duplicates.is_empty() {
+        if self.all_inboxes_view(self.mailbox) && !self.mails[row].duplicates.is_empty() {
             self.refresh_duplicate_overlap();
         }
     }
@@ -683,7 +683,7 @@ impl Nimbra {
                 .collect(),
             over,
         });
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         leaving.extend(gone);
@@ -1156,7 +1156,7 @@ impl Nimbra {
                 self.change_copy(&copy.mail, inverse, cx);
             }
         }
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
     }

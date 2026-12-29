@@ -35,7 +35,7 @@ macro_rules! alternate {
 }
 
 /// Every icon, the default first, in the order Settings shows them.
-pub const CHOICES: [Choice; 24] = [
+pub const CHOICES: [Choice; 16] = [
     Choice {
         key: DEFAULT,
         png: None,
@@ -51,24 +51,16 @@ pub const CHOICES: [Choice; 24] = [
     alternate!("ink"),
     alternate!("coast"),
     alternate!("fern"),
-    alternate!("lookout"),
-    alternate!("lookout-night"),
+    alternate!("cloud"),
+    alternate!("rose"),
     alternate!("horizon"),
     alternate!("horizon-night"),
-    alternate!("tower"),
-    alternate!("tower-night"),
-    alternate!("beacon"),
-    alternate!("beacon-night"),
-    alternate!("summit"),
-    alternate!("summit-night"),
     alternate!("letter"),
     alternate!("letter-dark"),
     alternate!("outline"),
     alternate!("outline-dark"),
     alternate!("swift"),
     alternate!("swift-dark"),
-    alternate!("cloud"),
-    alternate!("rose"),
 ];
 
 pub const DEFAULT: &str = "nimbra";
@@ -557,7 +549,7 @@ mod tests {
     #[test]
     fn an_unknown_key_is_no_choice() {
         assert!(find("no-such-icon").is_none());
-        assert_eq!(find("lookout-night").map(|c| c.key), Some("lookout-night"));
+        assert_eq!(find("horizon-night").map(|c| c.key), Some("horizon-night"));
     }
 
     #[test]
@@ -566,7 +558,7 @@ mod tests {
             assert!(find(gone).is_none());
             assert_eq!(kept(gone).key, DEFAULT);
         }
-        assert_eq!(kept("lookout").key, "lookout");
+        assert_eq!(kept("horizon").key, "horizon");
         assert_eq!(kept(DEFAULT).key, DEFAULT);
         // Finder was given the old picture: it is cleared.
         assert_eq!(

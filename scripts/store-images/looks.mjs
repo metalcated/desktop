@@ -1,9 +1,9 @@
 // The looks. "Envelope" is `flapped` for screens and `letter` for artwork, with `ink` for dark mode.
-import { NAME, TAGLINE, TONES, INK, PAPER, envelope, tile, open, layer, phone, windowed, headline, page, at, rounded } from './art.mjs';
+import { NAME, TAGLINE, TONES, INK, PAPER, envelope, icon, open, layer, phone, windowed, headline, page, at, rounded } from './art.mjs';
 
-/** The tile and the name; in the middle of `w` when one is given. */
-export const wordmark = (x, y, size, color, tone = TONES.violet, z = 3, w = 0) => `
-<div style="position:absolute;left:${x}px;top:${y}px;z-index:${z};${w ? `width:${w}px;justify-content:center;` : ''}display:flex;align-items:center;gap:${size * 0.34}px;font:600 ${size}px/1 Geist;letter-spacing:${-size * 0.035}px;color:${color}">${tile(size * 1.35, tone)}<span>${NAME}</span></div>`;
+/** The icon and the name; in the middle of `w` when one is given. */
+export const wordmark = (x, y, size, color, w = 0, z = 3) => `
+<div style="position:absolute;left:${x}px;top:${y}px;z-index:${z};${w ? `width:${w}px;justify-content:center;` : ''}display:flex;align-items:center;gap:${size * 0.34}px;font:600 ${size}px/1 Geist;letter-spacing:${-size * 0.035}px;color:${color}">${icon(size * 1.35)}<span>${NAME}</span></div>`;
 
 /** A letter for pictures that may not show a device: a sheet with a heading and lines. */
 export const sheet = (x, y, w, h, tone, z = 1) => {
@@ -77,7 +77,7 @@ export const ink = {
     return page(w, h, INK, `${seam(w, h, h * 0.42, h * 0.86, tone, w * 0.036)}${headline(text, w * 0.1, h * 0.075, w * 0.8, w * 0.042, PAPER)}${frame(shot, x, h * top, ww, { edge: tone.base, line: w * 0.0022, mode: 'dark' })}`);
   },
   feature(w, h, tone = TONES.violet) {
-    return page(w, h, INK, `${wordmark(w * 0.065, h * 0.285, h * 0.115, PAPER, tone)}
+    return page(w, h, INK, `${wordmark(w * 0.065, h * 0.285, h * 0.115, PAPER)}
     ${headline(TAGLINE, w * 0.065, h * 0.485, w * 0.42, h * 0.105, PAPER, { align: 'left', weight: 500 })}
     <div style="position:absolute;left:${w * 0.54}px;top:${h * 0.2}px">${envelope(w * 0.4, { body: tone.base, seam: INK, fold: tone.lite })}</div>`);
   },

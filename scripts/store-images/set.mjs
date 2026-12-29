@@ -1,6 +1,6 @@
 // The full set in one look (looks.mjs): every picture the stores and GitHub take, at their sizes.
 // Sizes and rules as the stores' own pages gave them on 2026-12-29; README.md has the links.
-import { NAME, TAGLINE, TONES as T, INK, PAPER, envelope, tile, open, layer, phone, tablet, windowed, headline, page, at, screen } from './art.mjs';
+import { NAME, TAGLINE, TONES as T, INK, PAPER, icon, open, layer, phone, tablet, windowed, headline, page, at, screen } from './art.mjs';
 import { flapped, ink, letter, sheet, wordmark } from './looks.mjs';
 
 /** The phone's pictures, in the order they go up. Each shows light and dark at once; `dark` ones are dark alone. */
@@ -61,7 +61,7 @@ function cover(w, h, { size, nameTop, sheetTop, seam, line = '', tone = T.violet
 }
 /** Name, line and envelope side by side: wide cards. */
 const card = (w, h, line = TAGLINE, tone = T.violet) => letter.feature(w, h, tone, line);
-const flatIcon = (size) => page(size, size, T.violet.base, `<div style="position:absolute;left:${size * 0.17}px;top:${size * 0.2686}px">${envelope(size * 0.66, { body: PAPER, seam: T.violet.base, fold: '#CDC5F6' })}</div>`);
+const storeIcon = (size) => page(size, size, T.violet.base, icon(size, false));
 const inline = (text, x, y, w, size) => headline(text, x, y, w, size, INK);
 
 export const SET = [
@@ -79,18 +79,18 @@ export const SET = [
   ...each(PHONE, 'google/phone', 1440, 2560, (p) => lookOf(p).phone(1440, 2560, p)),
   ...each(PLAIN('tablet10', ['inbox', 'month']), 'google/tablet', 2560, 1440, (p) => plain(p.shot, 2560, 1440)),
   { file: 'google/banner-1024x500.png', w: 1024, h: 500, html: card(1024, 500) },
-  { file: 'google/icon-512.png', w: 512, h: 512, max: 1024 * 1024, html: flatIcon(512) },
+  { file: 'google/icon-512.png', w: 512, h: 512, max: 1024 * 1024, html: storeIcon(512) },
   // Microsoft Store: plain screens, artwork with the name in the top two thirds, a hero without words.
   ...each(PLAIN('wide', ['inbox', 'calendar', 'palette']), 'microsoft/screens', 3840, 2160, (p) => plain(p.shot, 3840, 2160)),
   { file: 'microsoft/poster-1440x2160.png', w: 1440, h: 2160, html: cover(1440, 2160, { size: 270, nameTop: 210, sheetTop: 640, seam: 1450 }) },
   { file: 'microsoft/box-2160x2160.png', w: 2160, h: 2160, html: cover(2160, 2160, { size: 330, nameTop: 170, sheetTop: 610, seam: 1440, wide: 0.86, flap: 0.2 }) },
   { file: 'microsoft/hero-3840x2160.png', w: 3840, h: 2160, html: win(3840, 2160, { cx: 1920, top: 190, ww: 2200, seam: 1430, shot: 'desktop-calendar', tone: T.coral }) },
-  { file: 'microsoft/tile-300x300.png', w: 300, h: 300, html: flatIcon(300) },
+  { file: 'microsoft/tile-300x300.png', w: 300, h: 300, html: storeIcon(300) },
   // GitHub: the picture on each repository's front page, and the card shown when it is shared.
   { file: 'github/desktop-light.png', w: 2960, h: 1840, html: flapped.mac(2960, 1840, { ...DESK[0], mode: 'light' }) },
   { file: 'github/desktop-dark.png', w: 2960, h: 1840, html: ink.mac(2960, 1840, { ...DESK[3], text: TAGLINE }) },
-  { file: 'github/ios.png', w: 3200, h: 1800, html: trio(3200, 1800, { cx: 1600, top: 590, pw: 640, seam: 1610, words: wordmark(0, 130, 130, INK, T.violet, 3, 3200) + inline('For iPhone and iPad.', 300, 380, 2600, 110) }) },
-  { file: 'github/android.png', w: 3200, h: 1800, html: trio(3200, 1800, { cx: 1600, top: 590, pw: 640, seam: 1610, tone: T.fern, words: wordmark(0, 130, 130, INK, T.violet, 3, 3200) + inline('For Android phones and tablets.', 300, 380, 2600, 110) }) },
+  { file: 'github/ios.png', w: 3200, h: 1800, html: trio(3200, 1800, { cx: 1600, top: 590, pw: 640, seam: 1610, words: wordmark(0, 130, 130, INK, 3200) + inline('For iPhone and iPad.', 300, 380, 2600, 110) }) },
+  { file: 'github/android.png', w: 3200, h: 1800, html: trio(3200, 1800, { cx: 1600, top: 590, pw: 640, seam: 1610, tone: T.fern, words: wordmark(0, 130, 130, INK, 3200) + inline('For Android phones and tablets.', 300, 380, 2600, 110) }) },
   { file: 'github/share-desktop-1280x640.png', w: 1280, h: 640, html: card(1280, 640) },
   { file: 'github/share-ios-1280x640.png', w: 1280, h: 640, html: card(1280, 640, 'Mail and calendar for iPhone and iPad.', T.coast) },
   { file: 'github/share-android-1280x640.png', w: 1280, h: 640, html: card(1280, 640, 'Mail and calendar for Android.', T.fern) },

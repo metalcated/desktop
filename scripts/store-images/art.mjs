@@ -1,5 +1,5 @@
 // The drawing kit for Mirador's store and promo pictures. Everything is one solid colour next
-// to another: no gradients, no shadows, no blur (render.mjs refuses a page that has any).
+// to another: no gradients, no shadows, no blur (draw.mjs refuses a page that has any).
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -48,10 +48,15 @@ export const envelope = (size, { body = PAPER, seam = TONES.violet.base, fold = 
 <path d="M164 756 L415 528.5 M860 756 L609 528.5" stroke="${fold}" stroke-width="16" stroke-linecap="round" fill="none"/>
 <path d="M144 306 L462 567 Q512 606 562 567 L880 306" fill="none" stroke="${seam}" stroke-width="44" stroke-linejoin="round"/></g></svg>`;
 
-/** The app's tile: the envelope on its own colour, cut to a rounded square. */
-export const tile = (size, tone = TONES.violet) => `
-<div style="width:${size}px;height:${size}px;border-radius:${size * 0.225}px;background:${tone.base};display:grid;place-items:center">
-${envelope(size * 0.66, { body: PAPER, seam: tone.base, fold: tone.tint })}</div>`;
+/** The app's own icon, Sealed, as scripts/app-icons.py draws it: the one shaded thing in a picture, so it goes in as an image. */
+const sealed = () => {
+  const art = readFileSync(path.join(root, 'assets/app-icon-source/envelope.svg'), 'utf8');
+  const back = '<linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B7CFF"/><stop offset="1" stop-color="#4A34C9"/></linearGradient>';
+  const svg = art.replace('<defs>', `<defs>${back}`).replace('</defs>', '</defs><rect width="1024" height="1024" fill="url(#back)"/>');
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+};
+/** That icon at `size`; square where a store rounds it, or cut to the app's rounded tile. */
+export const icon = (size, round = true) => `<img src="${sealed()}" style="width:${size}px;height:${size}px;display:block;border-radius:${round ? size * 0.225 : 0}px">`;
 
 const absolute = (x, y, w, h, extra = '') => `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}`;
 export const at = absolute;

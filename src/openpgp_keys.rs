@@ -1,5 +1,5 @@
 //! OpenPGP in the app, beside S/MIME (`certificates`): each account's own key (read from
-//! the keychain once, off the main thread), the people's public keys Nimbra has (the
+//! the keychain once, off the main thread), the people's public keys Mirador has (the
 //! engine's key book), which standard new mail uses for an account that has both a
 //! certificate and a key, and what the reader and the composer show of them.
 //!
@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use gpui::{AnyElement, Context, SharedString, prelude::*};
 
-use super::Nimbra;
+use super::Mirador;
 use crate::a11y::Accessible;
 use crate::openpgp::{self, Fingerprint, KeyInfo, KeyOrigin, KnownKey, Trust};
 use crate::smime::{Protection, Scheme, Security};
@@ -24,7 +24,7 @@ pub(super) struct OpenPgp {
     /// People's public keys (`openpgp::book`), read off the main thread and again after
     /// each change.
     book: Vec<KnownKey>,
-    /// Sample mail (`NIMBRA_DEMO`): nothing goes to the keychain or the book.
+    /// Sample mail (`MIRADOR_DEMO`): nothing goes to the keychain or the book.
     sample: bool,
     /// Keys attached to messages (`reading::attachment_key`) being added, or added, this
     /// run: their Add key is gone.
@@ -45,7 +45,7 @@ impl OpenPgp {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// What `read_openpgp` found, now shown.
     pub(super) fn openpgp_read(&mut self, (keys, book): Read) {
         self.openpgp.keys = keys;
@@ -337,7 +337,7 @@ impl Nimbra {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Under a message with an OpenPGP key attached (`application/pgp-keys`): a note
     /// saying so, with Add key, which puts it in the book (`KeyOrigin::Attached`), so mail
     /// to its owner can be encrypted. Only for an account with a key, as nothing else of
@@ -532,7 +532,7 @@ pub(super) struct WantedKeys {
     pub(super) asked_domains: bool,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Why an OpenPGP message can't go as it asks: no key for its account here, or
     /// recipients without one (named, with Find key under them). Blocking (disk; small).
     pub(super) fn openpgp_problem(

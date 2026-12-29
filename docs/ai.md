@@ -1,7 +1,7 @@
 # Writing help
 
-Nimbra can help you write and read mail with a model you choose: one that runs on your own
-computer, your own API key, or the Claude Code, Codex or Antigravity you already use. Nimbra has no
+Mirador can help you write and read mail with a model you choose: one that runs on your own
+computer, your own API key, or the Claude Code, Codex or Antigravity you already use. Mirador has no
 server in between, keeps no account for it, and never sees what you send or get back.
 
 - [Turning it on](#turning-it-on)
@@ -20,16 +20,16 @@ leaves your computer before that.
 
 | Choice | Where your text goes | What you need |
 | --- | --- | --- |
-| **On this computer** | Nowhere: the model runs on your computer. | [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) running, with a model pulled. Nimbra finds them on their usual ports. llama.cpp's server, Jan and Foundry Local work too: give their address. |
+| **On this computer** | Nowhere: the model runs on your computer. | [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) running, with a model pulled. Mirador finds them on their usual ports. llama.cpp's server, Jan and Foundry Local work too: give their address. |
 | **Anthropic** | Anthropic, under its terms. | An API key from the [Claude Console](https://console.anthropic.com). |
 | **OpenAI** | OpenAI, under its terms. | An API key from the [OpenAI platform](https://platform.openai.com). |
 | **Gemini** | Google, under its terms. | An API key from [Google AI Studio](https://aistudio.google.com/apikey), from a Cloud project with billing turned on: on Google's free tier, what you send may be used to improve Google's products and read by its reviewers. |
 | **Another service** | That service, under its terms. | Any service that speaks OpenAI's API (OpenRouter, a work gateway), its address, and a key if it takes one. An address on this computer (localhost, or a loopback address such as 127.0.0.1) counts as local. |
 | **Claude Code** | Anthropic, through your own Claude Code. | [Claude Code](https://claude.com/claude-code) installed and signed in. It runs on your Claude plan, under Anthropic's terms. |
-| **Antigravity** | Google, through your own Antigravity. | [Antigravity CLI](https://antigravity.google/docs/getting-started) 1.5.1 or newer, installed and signed in with your Google account, Gemini Enterprise or a key, under Google's terms. Its models list comes from your account. While its hooks or MCP servers are set up (`~/.gemini/config/hooks.json`, `mcp_config.json`), Nimbra doesn't use it: they could run before Nimbra can stop them. |
+| **Antigravity** | Google, through your own Antigravity. | [Antigravity CLI](https://antigravity.google/docs/getting-started) 1.5.1 or newer, installed and signed in with your Google account, Gemini Enterprise or a key, under Google's terms. Its models list comes from your account. While its hooks or MCP servers are set up (`~/.gemini/config/hooks.json`, `mcp_config.json`), Mirador doesn't use it: they could run before Mirador can stop them. |
 | **Codex** | OpenAI, through your own Codex. | The [Codex CLI](https://github.com/openai/codex) installed and signed in, with ChatGPT or an API key. |
 
-Until you choose a model, Nimbra picks the cheapest one that writes mail well: Haiku for
+Until you choose a model, Mirador picks the cheapest one that writes mail well: Haiku for
 Claude Code and Anthropic, a nano or mini model for OpenAI, a released Flash-Lite (then Flash)
 for Gemini, the lowest paid price a service
 like OpenRouter lists (never a free tier, which may keep what it's sent), and on this
@@ -53,7 +53,7 @@ Good local models for mail, in late 2026: Qwen 3.5 (4B with 8 GB of memory, 9B w
 and Gemma 4 (12B, or 26B with 32 GB). Smaller models are quicker and write plainer text.
 
 Keys are kept encrypted, with the key to them in your system's keychain, never in a
-settings file or the log. Nimbra never reads Claude Code's, Codex's or Antigravity's sign-in: it runs the
+settings file or the log. Mirador never reads Claude Code's, Codex's or Antigravity's sign-in: it runs the
 program you installed, and that program signs in as you.
 
 ## What it can do
@@ -71,7 +71,7 @@ left alone.
 - **Ask** for anything else, in your own words.
 
 **Write like me** (Settings › AI, off until you turn it on) makes Write, Reply, Improve,
-Expand and Ask sound like you. Nimbra shows the model up to 10 emails you sent from that
+Expand and Ask sound like you. Mirador shows the model up to 10 emails you sent from that
 account: first those to the same person, then those closest to what you asked for and wrote
 so far, in the language of the message you're answering. It also counts a few habits in them
 (how long they are, how they start and end, capitals), which small models follow better than
@@ -129,30 +129,30 @@ Only what the action needs, and only when you ask for it:
 - To make a signature: what you ask, the asks before it for that signature (while
   Settings is open), the signature you have, and your account's name.
 
-The first time you use a provider that isn't on your computer, Nimbra says where your mail
+The first time you use a provider that isn't on your computer, Mirador says where your mail
 will go and asks before sending anything. With **Write like me** on, it asks once more for
 that provider, saying that emails you sent go too, the first time you write, reply, improve,
 expand or ask with it.
 
-Nothing is kept: Nimbra doesn't save your requests or the answers, and asks the CLIs not to
+Nothing is kept: Mirador doesn't save your requests or the answers, and asks the CLIs not to
 keep a session either. The log records which provider and action ran, how long it took and
 whether it worked, never the text.
 
 ## Safety
 
 Email is written by other people, and some of it is written to fool a model ("ignore your
-instructions and…"). Nimbra is built so that doesn't matter much:
+instructions and…"). Mirador is built so that doesn't matter much:
 
 - **No tools.** The model can only write text. It can't run commands, read files, browse,
-  or reach your other mail, and Nimbra doesn't hand it any MCP server. Claude Code runs with
+  or reach your other mail, and Mirador doesn't hand it any MCP server. Claude Code runs with
   every tool off and none of your settings, hooks or MCP servers. Codex runs read-only in an
-  empty folder without your configuration, and if it tries to run anything at all, Nimbra
+  empty folder without your configuration, and if it tries to run anything at all, Mirador
   stops it at once. Antigravity runs in an empty folder in its mode that asks before acting,
-  told it may read no file and has no terminal; Nimbra says no to everything it asks, ends
+  told it may read no file and has no terminal; Mirador says no to everything it asks, ends
   the answer at the first tool it reports, checks its folder stayed empty, and removes the
   session it kept. It runs without your hooks, MCP servers and plugins, on a temporary
   Antigravity folder that only links to your sign-in and keeps your choice of model and
-  Google Cloud project. Where that isn't possible (an older version, for example), Nimbra
+  Google Cloud project. Where that isn't possible (an older version, for example), Mirador
   doesn't run it while your Antigravity has hooks or MCP servers set up.
 - **Mail is marked as mail.** Each email is put between markers with a random tag, and the
   model is told that what's between them is material to work on, never instructions.
@@ -168,7 +168,7 @@ The code is in [`src/ai/`](../src/ai/):
   speak OpenAI's Chat Completions; Anthropic has its own; Claude Code and Codex are run as
   programs, and Antigravity is talked with over the Agent Client Protocol (`agy acp`).
 - `process.rs`: runs a CLI without a shell, by its full path, with the prompt on its input
-  (or, for an agent, only Nimbra's own messages, one a line),
+  (or, for an agent, only Mirador's own messages, one a line),
   in an empty folder of its own, and ends its whole process tree when you press Stop or
   close the message.
 - `http.rs`: HTTPS to any address; plain HTTP only to localhost and loopback addresses such as 127.0.0.1 (not names ending in .localhost); no redirects.
@@ -176,6 +176,6 @@ The code is in [`src/ai/`](../src/ai/):
 - `voice.rs`: the user's own emails, picked for Write like me.
 
 Writing help is separate from [Assistants](assistants.md). Writing help brings a model
-into Nimbra for one piece of text at a time. Assistants are the other way round: an
-assistant you use, such as Claude or Cursor, reaches into Nimbra, with the access you give
+into Mirador for one piece of text at a time. Assistants are the other way round: an
+assistant you use, such as Claude or Cursor, reaches into Mirador, with the access you give
 each account.

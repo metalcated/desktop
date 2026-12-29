@@ -1,6 +1,6 @@
-//! Settings › Accounts › Set up your phone: a QR code that Nimbra on a phone scans to get
+//! Settings › Accounts › Set up your phone: a QR code that Mirador on a phone scans to get
 //! the accounts that are here, signed in, over the local network
-//! (`nimbra_core::phone_setup`). The code alone gives nothing: once a phone scanned it, the
+//! (`mirador_core::phone_setup`). The code alone gives nothing: once a phone scanned it, the
 //! dialog asks whether to send, with a number that phone shows too, and only a yes reads the
 //! passwords and sends. An account that signs in on Google's page goes without its sign-in,
 //! which belongs to this app alone. What the phone has already is not sent again.
@@ -13,7 +13,7 @@ use std::rc::Rc;
 use super::*;
 use anyhow::Context as _;
 use gpui::Role;
-use nimbra_core::phone_setup::{self, Hello, Offer, OfferState, OnPhone, PairedPhone, Pairing};
+use mirador_core::phone_setup::{self, Hello, Offer, OfferState, OnPhone, PairedPhone, Pairing};
 use phones::{Item, items_for};
 use qrcodegen::{QrCode, QrCodeEcc};
 
@@ -269,7 +269,7 @@ enum Action {
 
 /// The sample data's dialog: a code that goes nowhere, in this state.
 fn sample(state: OfferState) -> Stage {
-    let drawn = Drawn::of("Nimbra's sample data has no accounts to send to a phone.");
+    let drawn = Drawn::of("Mirador's sample data has no accounts to send to a phone.");
     drawn.map_or(Stage::Failed, |drawn| {
         Stage::Code(Box::new(Code {
             offer: None,
@@ -421,7 +421,7 @@ impl SettingsWindow {
                         true
                     }
                     Err(error) => {
-                        eprintln!("nimbra: no code for a phone: {error:#}");
+                        eprintln!("mirador: no code for a phone: {error:#}");
                         sheet.stage = Stage::Failed;
                         false
                     }
@@ -559,7 +559,7 @@ impl SettingsWindow {
                     let (settings, mut sign_ins, went) = make()?;
                     // Its accounts go all the same: the next scan pairs it.
                     let pairing = pair(known.as_deref(), port).inspect_err(|error| {
-                        eprintln!("nimbra: the phone could not be paired: {error:#}");
+                        eprintln!("mirador: the phone could not be paired: {error:#}");
                     });
                     sign_ins.pairing = pairing.ok();
                     let sent = sign_ins.pairing.as_ref().map(|pairing| Sent {

@@ -1,6 +1,6 @@
 //! Waiting on the accounts' servers to say something changed (`mail::Provider::
 //! wait_for_change`: IMAP IDLE, JMAP push), and which of the accounts not shown are waited
-//! on (`Nimbra::watch_other_accounts`).
+//! on (`Mirador::watch_other_accounts`).
 
 use super::*;
 use futures::FutureExt as _;
@@ -72,7 +72,7 @@ impl ServerWaits {
 fn on_a_thread(client: Arc<mail::Client>, slice: Duration) -> LocalBoxFuture<'static, Waited> {
     let (said, answer) = futures::channel::oneshot::channel();
     let spawned = std::thread::Builder::new()
-        .name("nimbra-mail-wait".into())
+        .name("mirador-mail-wait".into())
         .spawn(move || {
             let began = std::time::Instant::now();
             let changed = client.wait_for_change(slice);
@@ -145,7 +145,7 @@ pub(super) enum Away {
     Checked(String),
 }
 
-/// The accounts not shown whose servers are waited on (`Nimbra::listen_away`).
+/// The accounts not shown whose servers are waited on (`Mirador::listen_away`).
 #[derive(Default)]
 pub(super) struct Listening {
     on: HashMap<String, (Arc<mail::Client>, gpui::Task<()>)>,
@@ -169,7 +169,7 @@ impl Listening {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Waits on the servers of the accounts not shown, `MOST` with the shown one: first
     /// those whose connection for it is open already, then as they are in Settings. Only
     /// once an account's feed has a place to be read from (`notify_feeds`).
@@ -200,8 +200,8 @@ impl Nimbra {
             .collect();
         next.sort_by_key(|(_, client)| !self.server_waits.open(client));
         // No longer than a check is apart: switched to, its loop takes up the same wait.
-        let slice = nimbra_core::watching::check_interval(self.settings.check_every)
-            .min(nimbra_core::watching::SLICE);
+        let slice = mirador_core::watching::check_interval(self.settings.check_every)
+            .min(mirador_core::watching::SLICE);
         for (id, client) in next.into_iter().take(free) {
             let wait = self
                 .server_waits
@@ -220,7 +220,7 @@ impl Nimbra {
 mod tests {
     use super::super::app_tests::{OneApp, launched_with, server_with, wait};
     use super::*;
-    use nimbra_core::testing::Fake;
+    use mirador_core::testing::Fake;
     use std::cell::RefCell;
     use std::sync::atomic::Ordering;
 
@@ -262,7 +262,7 @@ mod tests {
         OneApp,
         Vec<Arc<Fake>>,
         Vec<String>,
-        Entity<Nimbra>,
+        Entity<Mirador>,
         &'a mut gpui::VisualTestContext,
     ) {
         let servers: Vec<Arc<Fake>> = (0..count)
@@ -272,10 +272,10 @@ mod tests {
             known.clear();
             known.extend(able.iter().map(|&at| (key(&servers[at]), false)));
         });
-        let (one, ids, nimbra, cx) = launched_with(app, &servers);
+        let (one, ids, mirador, cx) = launched_with(app, &servers);
         cx.run_until_parked();
         wait(cx, Duration::from_secs(3));
-        (one, servers, ids, nimbra, cx)
+        (one, servers, ids, mirador, cx)
     }
 
     /// A message comes in, and the server says so.
@@ -288,8 +288,8 @@ mod tests {
         server.changed.store(true, Ordering::SeqCst);
     }
 
-    fn feed(nimbra: &Entity<Nimbra>, cx: &gpui::VisualTestContext, id: &str) -> Option<String> {
-        nimbra.read_with(cx, |n, _| n.notify_feeds.get(id).cloned())
+    fn feed(mirador: &Entity<Mirador>, cx: &gpui::VisualTestContext, id: &str) -> Option<String> {
+        mirador.read_with(cx, |n, _| n.notify_feeds.get(id).cloned())
     }
 
     /// Far less than the time between two checks.
@@ -298,30 +298,30 @@ mod tests {
     #[test]
     fn mail_for_an_account_not_shown_is_told_as_it_comes() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, servers, ids, nimbra, cx) = launched(&mut app, 3, &[1]);
+        let (_one, servers, ids, mirador, cx) = launched(&mut app, 3, &[1]);
         arrives(&servers[1], "new1");
         arrives(&servers[2], "new2");
         wait(cx, SOON);
-        assert_eq!(feed(&nimbra, cx, &ids[1]).as_deref(), Some("new1"));
-        let unread = nimbra.read_with(cx, |n, _| n.account_unread.get(&ids[1]).copied());
+        assert_eq!(feed(&mirador, cx, &ids[1]).as_deref(), Some("new1"));
+        let unread = mirador.read_with(cx, |n, _| n.account_unread.get(&ids[1]).copied());
         assert_eq!(unread, Some(1));
         // One whose server cannot say is read on the timer, as before.
-        assert_ne!(feed(&nimbra, cx, &ids[2]).as_deref(), Some("new2"));
-        let every = nimbra.read_with(cx, |n, _| {
-            nimbra_core::watching::check_interval(n.settings.check_every)
+        assert_ne!(feed(&mirador, cx, &ids[2]).as_deref(), Some("new2"));
+        let every = mirador.read_with(cx, |n, _| {
+            mirador_core::watching::check_interval(n.settings.check_every)
         });
         wait(cx, every);
-        assert_eq!(feed(&nimbra, cx, &ids[2]).as_deref(), Some("new2"));
+        assert_eq!(feed(&mirador, cx, &ids[2]).as_deref(), Some("new2"));
         // And the first goes on being waited on.
         arrives(&servers[1], "new3");
         wait(cx, SOON);
-        assert_eq!(feed(&nimbra, cx, &ids[1]).as_deref(), Some("new3"));
+        assert_eq!(feed(&mirador, cx, &ids[1]).as_deref(), Some("new3"));
     }
 
     #[test]
     fn a_change_during_a_check_is_looked_at_after_it() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, servers, ids, nimbra, cx) = launched(&mut app, 2, &[1]);
+        let (_one, servers, ids, mirador, cx) = launched(&mut app, 2, &[1]);
         // A check held up by the changes it has to send first.
         let (held, release) = crate::store::Store::temp_held();
         let mut outbox = Outbox::default();
@@ -329,7 +329,7 @@ mod tests {
             .changes
             .push(("t1".into(), mail::Change::Archive.into()));
         held.save("outbox", &outbox).unwrap();
-        nimbra.update(cx, |n, _| {
+        mirador.update(cx, |n, _| {
             n.other_stores.insert(ids[1].clone(), held.clone());
             n.away_waiting.insert(ids[1].clone());
         });
@@ -338,7 +338,7 @@ mod tests {
         // The server says something changed again while that check is on.
         servers[1].changed.store(true, Ordering::SeqCst);
         wait(cx, SOON);
-        assert_ne!(feed(&nimbra, cx, &ids[1]).as_deref(), Some("new1"));
+        assert_ne!(feed(&mirador, cx, &ids[1]).as_deref(), Some("new1"));
         release.send(()).unwrap();
         assert!(crate::store::flush_store(
             &held,
@@ -348,16 +348,16 @@ mod tests {
         while !servers[1].changes.lock().unwrap().latest.is_empty() {
             assert!(cx.executor().tick(), "the check reads the feed");
         }
-        assert_ne!(feed(&nimbra, cx, &ids[1]).as_deref(), Some("new1"));
+        assert_ne!(feed(&mirador, cx, &ids[1]).as_deref(), Some("new1"));
         servers[1].changes.lock().unwrap().latest = "new2".into();
         wait(cx, SOON);
-        assert_eq!(feed(&nimbra, cx, &ids[1]).as_deref(), Some("new2"));
+        assert_eq!(feed(&mirador, cx, &ids[1]).as_deref(), Some("new2"));
     }
 
     #[test]
     fn five_accounts_are_listened_to_and_the_rest_checked_on_the_timer() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, servers, ids, nimbra, cx) = launched(&mut app, 7, &[0, 1, 2, 3, 4, 5, 6]);
+        let (_one, servers, ids, mirador, cx) = launched(&mut app, 7, &[0, 1, 2, 3, 4, 5, 6]);
         // The one shown, and the first four of the others whose check ended: in any order.
         let five = waited_on(cx, &servers);
         assert_eq!(five.len(), MOST);
@@ -365,7 +365,7 @@ mod tests {
         let left = (0..servers.len()).find(|at| !five.contains(at)).unwrap();
         arrives(&servers[left], "new");
         wait(cx, Duration::from_secs(60));
-        assert_eq!(feed(&nimbra, cx, &ids[left]).as_deref(), Some("new"));
+        assert_eq!(feed(&mirador, cx, &ids[left]).as_deref(), Some("new"));
         // The same five, slice after slice.
         assert_eq!(waited_on(cx, &servers), five);
     }
@@ -381,11 +381,11 @@ mod tests {
     #[test]
     fn a_change_around_a_switch_is_seen_by_the_loop_that_has_the_account_now() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, servers, ids, nimbra, cx) = launched(&mut app, 2, &[0, 1]);
+        let (_one, servers, ids, mirador, cx) = launched(&mut app, 2, &[0, 1]);
         assert_eq!(waited_on(cx, &servers), [0, 1]);
         let mut round = 0;
         for shown in [1, 0, 1] {
-            nimbra.update(cx, |n, cx| {
+            mirador.update(cx, |n, cx| {
                 n.go_to_row(SidebarRow::Account(ids[shown].clone()), cx)
             });
             cx.run_until_parked();
@@ -394,7 +394,7 @@ mod tests {
                 let thread = format!("new{round}");
                 arrives(&servers[at], &thread);
                 wait(cx, SOON);
-                assert_eq!(feed(&nimbra, cx, &ids[at]), Some(thread), "{shown} {at}");
+                assert_eq!(feed(&mirador, cx, &ids[at]), Some(thread), "{shown} {at}");
             }
         }
     }
@@ -402,9 +402,9 @@ mod tests {
     #[test]
     fn a_signed_out_account_is_waited_on_no_more() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, servers, ids, nimbra, cx) = launched(&mut app, 3, &[1, 2]);
+        let (_one, servers, ids, mirador, cx) = launched(&mut app, 3, &[1, 2]);
         assert_eq!(waited_on(cx, &servers), [1, 2]);
-        nimbra.update(cx, |n, _| n.others.remove(&ids[1]));
+        mirador.update(cx, |n, _| n.others.remove(&ids[1]));
         wait(cx, Duration::from_secs(60));
         assert_eq!(waited_on(cx, &servers), [2]);
     }

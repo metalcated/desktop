@@ -1,20 +1,20 @@
-//! Updates on Linux. The .deb adds Nimbra's signed APT repository (nimbra.me/apt), and the
-//! .rpm its DNF repository (nimbra.me/rpm), so the system installs new versions; Nimbra only
+//! Updates on Linux. The .deb adds Mirador's signed APT repository (nimbra.me/apt), and the
+//! .rpm its DNF repository (nimbra.me/rpm), so the system installs new versions; Mirador only
 //! asks it to. The check reads the same feed as the
 //! Mac's for the newest version, and when there is one the window offers it. Asked to,
 //! PackageKit (what GNOME Software and KDE Discover use) refreshes the package lists and
 //! installs that version from the repository, only if its signature is trusted; the desktop
-//! asks for the administrator's password itself. The new Nimbra is then in /usr/bin, and a
+//! asks for the administrator's password itself. The new Mirador is then in /usr/bin, and a
 //! restart opens it. A version Software Updater installed meanwhile is offered the same way.
 //!
-//! The tarball's Nimbra (installed by its install.sh into ~/.local, or run where it was
-//! unpacked) updates itself, as Nimbra does on Windows. It reads its own feed, the Linux
+//! The tarball's Mirador (installed by its install.sh into ~/.local, or run where it was
+//! unpacked) updates itself, as Mirador does on Windows. It reads its own feed, the Linux
 //! release's `latest-tarball-<machine>.json`: the newest version, its tarball for this machine,
-//! the tarball's SHA-256, and Nimbra's Ed25519 signature of that machine, version and
+//! the tarball's SHA-256, and Mirador's Ed25519 signature of that machine, version and
 //! checksum (made in `.github/workflows/linux.yml`, checked with the key in `update.rs`). A
 //! tarball that fails either check is never kept. A checked one's binary and its WPE WebKit
-//! (`lib/nimbra`, where the binary looks for it) are unpacked into ~/.cache/nimbra/update,
-//! and once Nimbra quits both take the old ones' place together (`SWAP_TARBALL`): a step
+//! (`lib/mirador`, where the binary looks for it) are unpacked into ~/.cache/mirador/update,
+//! and once Mirador quits both take the old ones' place together (`SWAP_TARBALL`): a step
 //! that fails puts the old pair back, so a binary never runs with another version's WPE.
 //!
 //! Releases no longer publish `latest-linux-<machine>.json`, the feed 0.1.65 and older read:
@@ -24,7 +24,7 @@
 //! The AppImage updates itself the same way, from `latest-appimage-<machine>.json`: the new
 //! AppImage, checked as the tarball is (its signed text names it an AppImage, so neither can
 //! pass for the other), waits in the update folder and takes the old file's place, under its
-//! name, once Nimbra quits.
+//! name, once Mirador quits.
 //!
 //! Other copies (Arch's package, which pacman updates, a build of one's own) are
 //! left to their own way (`bundle`).
@@ -40,8 +40,8 @@ use super::{
     Manifest, Progress, Reporter, Stage, UPDATE_KEY, download, newer, report, signed_with, work_dir,
 };
 
-/// Where the .deb and the .rpm install Nimbra.
-const INSTALLED: &str = "/usr/bin/nimbra";
+/// Where the .deb and the .rpm install Mirador.
+const INSTALLED: &str = "/usr/bin/mirador";
 
 /// PackageKit's names, flags and codes (pk-enum.h).
 const PACKAGEKIT: &str = "org.freedesktop.PackageKit";
@@ -54,26 +54,27 @@ const ONLY_TRUSTED: u64 = 1 << 1;
 const EXIT_SUCCESS: u32 = 1;
 
 /// Where the tarball's feeds are: each release's own, for each machine, from the newest.
-const TARBALL_FEEDS: &str = "https://github.com/nimbra-mail/desktop/releases/latest/download/";
+const TARBALL_FEEDS: &str =
+    "https://github.com/metalcated/mirador-desktop/releases/latest/download/";
 /// In the update folder: the checked binary and its WPE WebKit (as in the tarball, under
 /// `bin` and `lib`), or the AppImage, and the file with its version.
-const BINARY: &str = "bin/nimbra";
-const WPE: &str = "lib/nimbra";
+const BINARY: &str = "bin/mirador";
+const WPE: &str = "lib/mirador";
 /// The app's icons and metainfo, as install.sh puts them under `<prefix>/share`. An update
 /// brings them too, so a new icon reaches the launcher (`SWAP_TARBALL`).
 const ICONS: &str = "share/icons/hicolor";
 const METAINFO: &str = "share/metainfo";
-const APPIMAGE: &str = "nimbra.AppImage";
+const APPIMAGE: &str = "mirador.AppImage";
 const VERSION: &str = "version";
 
-/// How this Nimbra was installed, which says how it updates.
+/// How this Mirador was installed, which says how it updates.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Install {
     /// The .deb's or the .rpm's, in /usr/bin: the system installs its updates.
     Package,
-    /// The tarball's, in a folder this person can write to: Nimbra replaces it itself.
+    /// The tarball's, in a folder this person can write to: Mirador replaces it itself.
     Tarball,
-    /// An AppImage in a folder this person can write to: Nimbra replaces the file itself.
+    /// An AppImage in a folder this person can write to: Mirador replaces the file itself.
     AppImage,
 }
 
@@ -87,7 +88,7 @@ impl Install {
     }
 }
 
-/// How the Nimbra at `exe` was installed, if it updates at all.
+/// How the Mirador at `exe` was installed, if it updates at all.
 fn install_of(exe: &Path) -> Option<Install> {
     if crate::program::appimage().is_some_and(|file| file == exe) {
         return exe
@@ -115,20 +116,20 @@ fn can_write(folder: &Path) -> bool {
     unsafe { libc::access(path.as_ptr(), libc::W_OK) == 0 }
 }
 
-/// The installed Nimbra this process runs from: the .deb's, the .rpm's, the tarball's, or
+/// The installed Mirador this process runs from: the .deb's, the .rpm's, the tarball's, or
 /// the AppImage file.
 pub fn bundle() -> Option<PathBuf> {
     let exe = crate::program::path().ok()?.canonicalize().ok()?;
     install_of(&exe).map(|_| exe)
 }
 
-/// Whether the system installs updates for the Nimbra at `install` (the .deb's, the
-/// .rpm's), rather than Nimbra itself (the tarball's).
+/// Whether the system installs updates for the Mirador at `install` (the .deb's, the
+/// .rpm's), rather than Mirador itself (the tarball's).
 pub(super) fn by_the_system(install: &Path) -> bool {
     install_of(install) == Some(Install::Package)
 }
 
-/// The feed for the Nimbra at `install`: the build's (the Mac's, read for the newest version
+/// The feed for the Mirador at `install`: the build's (the Mac's, read for the newest version
 /// only) for the .deb and the .rpm; the Linux release's own for this machine for the
 /// tarball, which has its download.
 pub(super) fn feed(build: &str, install: &Path) -> String {
@@ -149,7 +150,7 @@ pub(super) fn feed(build: &str, install: &Path) -> String {
 /// checksum, so a genuine tarball can't be passed off as another version or machine's.
 fn signed_text(machine: &str, version: &str, sha256: &str) -> String {
     format!(
-        "nimbra-linux-update\nmachine={machine}\nversion={version}\nsha256={}\n",
+        "mirador-linux-update\nmachine={machine}\nversion={version}\nsha256={}\n",
         sha256.to_ascii_lowercase()
     )
 }
@@ -157,13 +158,13 @@ fn signed_text(machine: &str, version: &str, sha256: &str) -> String {
 /// What the release signs for the AppImage: as for the tarball, and that it is an AppImage.
 fn appimage_signed_text(machine: &str, version: &str, sha256: &str) -> String {
     format!(
-        "nimbra-linux-update\nkind=appimage\nmachine={machine}\nversion={version}\nsha256={}\n",
+        "mirador-linux-update\nkind=appimage\nmachine={machine}\nversion={version}\nsha256={}\n",
         sha256.to_ascii_lowercase()
     )
 }
 
 /// Downloads this install's update into `work`: the tarball's binary, or the AppImage,
-/// each kept only if it is the one Nimbra released for this version and machine.
+/// each kept only if it is the one Mirador released for this version and machine.
 pub(super) fn fetch_and_unpack(
     agent: &ureq::Agent,
     manifest: &Manifest,
@@ -175,7 +176,7 @@ pub(super) fn fetch_and_unpack(
     }
     let machine = std::env::consts::ARCH;
     let version = &manifest.version;
-    let top = format!("nimbra-{version}-linux-{machine}");
+    let top = format!("mirador-{version}-linux-{machine}");
     if !manifest.url.ends_with(&format!("/v{version}/{top}.tar.gz")) {
         bail!("{}", t!("system-update-error-not-ours"));
     }
@@ -184,7 +185,7 @@ pub(super) fn fetch_and_unpack(
         bail!("{}", t!("system-update-error-not-signed"));
     }
     let bytes = download(agent, manifest, reporter)?;
-    let tarball = work.join("nimbra.tar.gz");
+    let tarball = work.join("mirador.tar.gz");
     std::fs::write(&tarball, &bytes).with_context(|| t!("system-update-error-saving"))?;
     // Its binary and its WPE WebKit, checked above with the rest of the tarball; nothing of
     // an update unpacked before.
@@ -248,7 +249,7 @@ fn untar(tarball: &Path, work: &Path, top: &str, paths: &[&str]) -> std::io::Res
 }
 
 /// Downloads the AppImage for this machine into `work`, and keeps it only if it is the one
-/// Nimbra released for this version and machine.
+/// Mirador released for this version and machine.
 fn fetch_appimage(
     agent: &ureq::Agent,
     manifest: &Manifest,
@@ -258,7 +259,7 @@ fn fetch_appimage(
     let machine = std::env::consts::ARCH;
     let version = &manifest.version;
     if !manifest.url.ends_with(&format!(
-        "/v{version}/nimbra-{version}-linux-{machine}.AppImage"
+        "/v{version}/mirador-{version}-linux-{machine}.AppImage"
     )) {
         bail!("{}", t!("system-update-error-not-ours"));
     }
@@ -293,7 +294,7 @@ fn staged_binary(install: Install) -> Option<String> {
 }
 
 /// The version that opens with a restart, when it is newer than this one: for the .deb and
-/// the .rpm, the one the system has installed (by Nimbra's update or by Software Updater);
+/// the .rpm, the one the system has installed (by Mirador's update or by Software Updater);
 /// for the tarball, the one waiting in the update folder.
 pub fn staged() -> Option<String> {
     match install_of(&bundle()?)? {
@@ -311,9 +312,9 @@ pub fn staged() -> Option<String> {
 fn installed_version() -> Option<String> {
     query(
         "dpkg-query",
-        &["--show", "--showformat=${Version}", "nimbra"],
+        &["--show", "--showformat=${Version}", "mirador"],
     )
-    .or_else(|| query("rpm", &["--query", "--queryformat=%{VERSION}", "nimbra"]))
+    .or_else(|| query("rpm", &["--query", "--queryformat=%{VERSION}", "mirador"]))
 }
 
 /// What `program` prints, trimmed, when it succeeds and prints something.
@@ -328,7 +329,7 @@ fn query(program: &str, args: &[&str]) -> Option<String> {
     (output.status.success() && !version.is_empty()).then_some(version)
 }
 
-/// Once this process has quit, opens the installed Nimbra again if `relaunch`. For the .deb
+/// Once this process has quit, opens the installed Mirador again if `relaunch`. For the .deb
 /// and the .rpm the system has already put it in place; the tarball's is put in place here.
 pub fn install_on_quit(relaunch: bool) {
     let Some(exe) = bundle() else {
@@ -350,7 +351,7 @@ exec "$app"
     let _ = Command::new("/bin/sh")
         .arg("-c")
         .arg(script)
-        .arg("nimbra-update")
+        .arg("mirador-update")
         .arg(std::process::id().to_string())
         .arg(INSTALLED)
         .stdin(Stdio::null())
@@ -359,7 +360,7 @@ exec "$app"
         .spawn();
 }
 
-/// Installs `version` from Nimbra's package source through PackageKit, saying how far it
+/// Installs `version` from Mirador's package source through PackageKit, saying how far it
 /// has got in `reporter`. Blocking: run off the main thread. The desktop asks for the
 /// password; refused, it is an error.
 pub fn install(version: &str, reporter: &Reporter) -> Result<()> {
@@ -382,14 +383,14 @@ fi
 exit 0
 "#;
 
-/// Puts the tarball's update waiting in folder `$2` (`bin/nimbra`, and `lib/nimbra` when it
+/// Puts the tarball's update waiting in folder `$2` (`bin/mirador`, and `lib/mirador` when it
 /// carries WPE WebKit) in the place of the binary at `$3` and of its WPE WebKit beside it
-/// (`../lib/nimbra`, where it looks for it), once process `$1` has quit. Opens it if `$4`
+/// (`../lib/mirador`, where it looks for it), once process `$1` has quit. Opens it if `$4`
 /// is 1.
 ///
 /// The binary and its WPE WebKit must stay a pair. Both are first copied beside the old ones
 /// (`*.new`), which a failure removes again, leaving the install as it was. Then three
-/// renames: the old folder aside (`nimbra.old`), the new one in, the new binary over the old.
+/// renames: the old folder aside (`mirador.old`), the new one in, the new binary over the old.
 /// A rename that fails undoes the ones before it; the old folder goes only once all three
 /// are done.
 ///
@@ -403,39 +404,39 @@ pid="$1"; work="$2"; exe="$3"; relaunch="$4"
 while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
 lib="$(dirname "$(dirname "$exe")")/lib"
 wpe=""
-[ -d "$work/lib/nimbra" ] && wpe=1
-rm -rf "$exe.new" "$lib/nimbra.new" "$lib/nimbra.old"
-clean() { rm -rf "$exe.new" "$lib/nimbra.new"; }
+[ -d "$work/lib/mirador" ] && wpe=1
+rm -rf "$exe.new" "$lib/mirador.new" "$lib/mirador.old"
+clean() { rm -rf "$exe.new" "$lib/mirador.new"; }
 done=""
-if [ -n "$wpe" ] && ! { mkdir -p "$lib" && cp -a "$work/lib/nimbra" "$lib/nimbra.new"; }; then
+if [ -n "$wpe" ] && ! { mkdir -p "$lib" && cp -a "$work/lib/mirador" "$lib/mirador.new"; }; then
   clean
-elif ! { cp "$work/bin/nimbra" "$exe.new" && chmod 755 "$exe.new"; }; then
+elif ! { cp "$work/bin/mirador" "$exe.new" && chmod 755 "$exe.new"; }; then
   clean
 elif [ -z "$wpe" ]; then
   if mv -f "$exe.new" "$exe"; then done=1; else clean; fi
 else
   aside=""
-  if [ -e "$lib/nimbra" ]; then
-    if mv "$lib/nimbra" "$lib/nimbra.old"; then aside=1; else aside=failed; fi
+  if [ -e "$lib/mirador" ]; then
+    if mv "$lib/mirador" "$lib/mirador.old"; then aside=1; else aside=failed; fi
   fi
   if [ "$aside" = failed ]; then
     clean
-  elif ! mv "$lib/nimbra.new" "$lib/nimbra"; then
-    [ -z "$aside" ] || mv "$lib/nimbra.old" "$lib/nimbra"
+  elif ! mv "$lib/mirador.new" "$lib/mirador"; then
+    [ -z "$aside" ] || mv "$lib/mirador.old" "$lib/mirador"
     clean
   elif ! mv -f "$exe.new" "$exe"; then
-    rm -rf "$lib/nimbra"
-    [ -z "$aside" ] || mv "$lib/nimbra.old" "$lib/nimbra"
+    rm -rf "$lib/mirador"
+    [ -z "$aside" ] || mv "$lib/mirador.old" "$lib/mirador"
     clean
   else
-    rm -rf "$lib/nimbra.old"
+    rm -rf "$lib/mirador.old"
     done=1
   fi
 fi
 if [ -n "$done" ] && [ -d "$work/share" ]; then
   share="$(dirname "$(dirname "$exe")")/share"
-  for new in "$work"/share/icons/hicolor/*/apps/com.riangle.nimbra.png \
-    "$work"/share/metainfo/com.riangle.nimbra.metainfo.xml; do
+  for new in "$work"/share/icons/hicolor/*/apps/dev.metalcated.mirador.png \
+    "$work"/share/metainfo/dev.metalcated.mirador.metainfo.xml; do
     [ -f "$new" ] || continue
     old="$share/${new#"$work/share/"}"
     [ -f "$old" ] || continue
@@ -476,7 +477,7 @@ fn swap(script: &str, pid: u32, new: &Path, exe: &Path, relaunch: bool) -> Comma
     command
         .arg("-c")
         .arg(script)
-        .arg("nimbra-update")
+        .arg("mirador-update")
         .arg(pid.to_string())
         .arg(new)
         .arg(exe)
@@ -507,7 +508,7 @@ fn install_reporting(version: &str, reporter: &Reporter) -> Result<()> {
     // zbus's async API, each step driven on this thread (`zbus::block_on`).
     let bus = zbus::block_on(Connection::system())
         .with_context(|| t!("system-update-error-reaching-system"))?;
-    // The update for Nimbra, after the package lists are read again: the version asked
+    // The update for Mirador, after the package lists are read again: the version asked
     // for, from the package source. A refresh that isn't forced keeps lists the system
     // thinks are fresh (dnf, for up to 48 hours), which may not have it yet: forced once
     // more before it is said not to be there.
@@ -558,11 +559,11 @@ fn install_reporting(version: &str, reporter: &Reporter) -> Result<()> {
     Ok(())
 }
 
-/// Whether a PackageKit package id ("name;version;arch;data") is Nimbra at `version`. An
+/// Whether a PackageKit package id ("name;version;arch;data") is Mirador at `version`. An
 /// .rpm's id carries its release number too ("0.1.28-1").
 fn update_matches(id: &str, version: &str) -> bool {
     let mut parts = id.split(';');
-    parts.next() == Some("nimbra")
+    parts.next() == Some("mirador")
         && parts.next().is_some_and(|v| {
             v == version
                 || v.strip_prefix(version)
@@ -671,7 +672,7 @@ mod tests {
 
     /// A folder of its own under the system's temporary one, empty.
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("nimbra-swap-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mirador-swap-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -698,17 +699,20 @@ mod tests {
     /// waiting for it (`<root>/work`), the new pair, with WPE WebKit when `wpe`.
     fn installed_and_waiting(root: &Path, wpe: bool) -> (PathBuf, PathBuf) {
         let (install, work) = (root.join("install"), root.join("work"));
-        put(&install.join("bin/nimbra"), "old binary");
-        put(&install.join("lib/nimbra/libWPEWebKit-2.0.so.1"), "old wpe");
+        put(&install.join("bin/mirador"), "old binary");
         put(
-            &install.join("lib/nimbra/wpe-webkit-2.0/WPEWebProcess"),
+            &install.join("lib/mirador/libWPEWebKit-2.0.so.1"),
+            "old wpe",
+        );
+        put(
+            &install.join("lib/mirador/wpe-webkit-2.0/WPEWebProcess"),
             "old process",
         );
-        put(&work.join("bin/nimbra"), "new binary");
+        put(&work.join("bin/mirador"), "new binary");
         if wpe {
-            put(&work.join("lib/nimbra/libWPEWebKit-2.0.so.1"), "new wpe");
+            put(&work.join("lib/mirador/libWPEWebKit-2.0.so.1"), "new wpe");
         }
-        (install.join("bin/nimbra"), work)
+        (install.join("bin/mirador"), work)
     }
 
     fn run_swap(work: &Path, exe: &Path) {
@@ -737,11 +741,11 @@ mod tests {
         run_swap(&work, &exe);
         let lib = root.join("install/lib");
         assert_eq!(read(&exe), "new binary");
-        assert_eq!(read(&lib.join("nimbra/libWPEWebKit-2.0.so.1")), "new wpe");
+        assert_eq!(read(&lib.join("mirador/libWPEWebKit-2.0.so.1")), "new wpe");
         // The old folder is gone whole, not merged into.
-        assert!(!lib.join("nimbra/wpe-webkit-2.0").exists());
-        assert!(!lib.join("nimbra.old").exists() && !lib.join("nimbra.new").exists());
-        assert!(!root.join("install/bin/nimbra.new").exists());
+        assert!(!lib.join("mirador/wpe-webkit-2.0").exists());
+        assert!(!lib.join("mirador.old").exists() && !lib.join("mirador.new").exists());
+        assert!(!root.join("install/bin/mirador.new").exists());
         assert!(!work.join("bin").exists() && !work.join("lib").exists());
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -751,14 +755,14 @@ mod tests {
         let root = scratch("icons");
         let (exe, work) = installed_and_waiting(&root, true);
         let share = root.join("install/share");
-        let icon = "icons/hicolor/256x256/apps/com.riangle.nimbra.png";
-        let metainfo = "metainfo/com.riangle.nimbra.metainfo.xml";
+        let icon = "icons/hicolor/256x256/apps/dev.metalcated.mirador.png";
+        let metainfo = "metainfo/dev.metalcated.mirador.metainfo.xml";
         put(&share.join(icon), "old icon");
         put(&share.join(metainfo), "old metainfo");
         put(&work.join("share").join(icon), "new icon");
         put(&work.join("share").join(metainfo), "new metainfo");
         // A size the install never had is not added.
-        let unknown = "icons/hicolor/1024x1024/apps/com.riangle.nimbra.png";
+        let unknown = "icons/hicolor/1024x1024/apps/dev.metalcated.mirador.png";
         put(&work.join("share").join(unknown), "new big icon");
         run_swap(&work, &exe);
         assert_eq!(read(&exe), "new binary");
@@ -777,7 +781,7 @@ mod tests {
         run_swap(&work, &exe);
         assert_eq!(read(&exe), "new binary");
         assert_eq!(
-            read(&root.join("install/lib/nimbra/libWPEWebKit-2.0.so.1")),
+            read(&root.join("install/lib/mirador/libWPEWebKit-2.0.so.1")),
             "old wpe"
         );
         let _ = std::fs::remove_dir_all(&root);
@@ -795,10 +799,10 @@ mod tests {
         run_swap(&work, &exe);
         read_only(&lib, false);
         assert_eq!(read(&exe), "old binary");
-        assert_eq!(read(&lib.join("nimbra/libWPEWebKit-2.0.so.1")), "old wpe");
-        assert!(!lib.join("nimbra.new").exists() && !lib.join("nimbra.old").exists());
+        assert_eq!(read(&lib.join("mirador/libWPEWebKit-2.0.so.1")), "old wpe");
+        assert!(!lib.join("mirador.new").exists() && !lib.join("mirador.old").exists());
         // Still waiting, for the next quit.
-        assert_eq!(read(&work.join("bin/nimbra")), "new binary");
+        assert_eq!(read(&work.join("bin/mirador")), "new binary");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -814,26 +818,26 @@ mod tests {
         run_swap(&work, &exe);
         read_only(&bin, false);
         assert_eq!(read(&exe), "old binary");
-        assert_eq!(read(&lib.join("nimbra/libWPEWebKit-2.0.so.1")), "old wpe");
-        assert!(lib.join("nimbra/wpe-webkit-2.0/WPEWebProcess").exists());
-        assert!(!lib.join("nimbra.new").exists() && !lib.join("nimbra.old").exists());
+        assert_eq!(read(&lib.join("mirador/libWPEWebKit-2.0.so.1")), "old wpe");
+        assert!(lib.join("mirador/wpe-webkit-2.0/WPEWebProcess").exists());
+        assert!(!lib.join("mirador.new").exists() && !lib.join("mirador.old").exists());
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
-    fn only_nimbra_at_that_version_is_the_update() {
+    fn only_mirador_at_that_version_is_the_update() {
         assert!(update_matches(
-            "nimbra;0.1.28;arm64;nimbra.me_apt",
+            "mirador;0.1.28;arm64;nimbra.me_apt",
             "0.1.28"
         ));
-        assert!(update_matches("nimbra;0.1.28;amd64;", "0.1.28"));
-        assert!(!update_matches("nimbra;0.1.27;arm64;", "0.1.28"));
-        assert!(!update_matches("nimbra-tools;0.1.28;arm64;", "0.1.28"));
-        assert!(!update_matches("other;nimbra;0.1.28", "0.1.28"));
+        assert!(update_matches("mirador;0.1.28;amd64;", "0.1.28"));
+        assert!(!update_matches("mirador;0.1.27;arm64;", "0.1.28"));
+        assert!(!update_matches("mirador-tools;0.1.28;arm64;", "0.1.28"));
+        assert!(!update_matches("other;mirador;0.1.28", "0.1.28"));
     }
 
     #[test]
-    fn only_nimbras_signature_for_this_machine_version_and_file_is_taken() {
+    fn only_miradors_signature_for_this_machine_version_and_file_is_taken() {
         use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
         use base64::Engine as _;
         const SHA: &str = "d0d8030a50fa031a48be09b83a7d431be96e9d6581c54e85a04cc4da604fc81a";
@@ -858,7 +862,7 @@ mod tests {
             &sign(&theirs, "x86_64", "0.1.60")
         ));
         // A Windows signature for the same version and checksum is not a Linux one.
-        let windows = format!("nimbra-windows-update\nversion=0.1.60\nsha256={SHA}\n");
+        let windows = format!("mirador-windows-update\nversion=0.1.60\nsha256={SHA}\n");
         let windows =
             base64::engine::general_purpose::STANDARD.encode(ours.sign(windows.as_bytes()));
         assert!(!check("x86_64", "0.1.60", &windows));
@@ -889,16 +893,16 @@ mod tests {
     #[test]
     fn copies_a_system_keeps_are_not_replaced() {
         for path in [
-            "/usr/local/bin/nimbra",
-            "/nix/store/abc-nimbra/bin/nimbra",
-            "/snap/nimbra/1/bin/nimbra",
+            "/usr/local/bin/mirador",
+            "/nix/store/abc-mirador/bin/mirador",
+            "/snap/mirador/1/bin/mirador",
         ] {
             assert_eq!(install_of(Path::new(path)), None, "{path}");
         }
         // Where its tarball is unpacked, in a folder this process can write to.
-        let folder = std::env::temp_dir().join(format!("nimbra-test-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("mirador-test-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        assert_eq!(install_of(&folder.join("nimbra")), Some(Install::Tarball));
+        assert_eq!(install_of(&folder.join("mirador")), Some(Install::Tarball));
         let _ = std::fs::remove_dir_all(&folder);
     }
 
@@ -908,7 +912,10 @@ mod tests {
     #[test]
     fn the_tarball_reads_a_feed_old_updaters_never_do() {
         let folder = scratch("feed");
-        let feed = feed("https://nimbra.me/latest.json", &folder.join("nimbra"));
+        let feed = feed(
+            "https://github.com/metalcated/mirador-desktoplatest.json",
+            &folder.join("mirador"),
+        );
         let name = format!("latest-tarball-{}.json", std::env::consts::ARCH);
         assert_eq!(feed, format!("{TARBALL_FEEDS}{name}"));
         let workflow = include_str!("../.github/workflows/linux.yml");
@@ -919,9 +926,12 @@ mod tests {
 
     #[test]
     fn an_rpm_update_names_its_release_too() {
-        assert!(update_matches("nimbra;0.1.28-1;x86_64;nimbra", "0.1.28"));
-        assert!(!update_matches("nimbra;0.1.28-;x86_64;nimbra", "0.1.28"));
-        assert!(!update_matches("nimbra;0.1.2-1;x86_64;nimbra", "0.1.28"));
-        assert!(!update_matches("nimbra;0.1.281-1;x86_64;nimbra", "0.1.28"));
+        assert!(update_matches("mirador;0.1.28-1;x86_64;mirador", "0.1.28"));
+        assert!(!update_matches("mirador;0.1.28-;x86_64;mirador", "0.1.28"));
+        assert!(!update_matches("mirador;0.1.2-1;x86_64;mirador", "0.1.28"));
+        assert!(!update_matches(
+            "mirador;0.1.281-1;x86_64;mirador",
+            "0.1.28"
+        ));
     }
 }

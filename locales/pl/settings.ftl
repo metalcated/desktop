@@ -35,7 +35,7 @@ settings-search-empty = Brak pasujących ustawień
 
 # Settings › Diagnostics
 
-settings-diagnostics-detail = Raport o tym, jak działa Nimbra, pomocny przy problemie takim jak konto, które nie kończy się wczytywać. Powstaje na tym komputerze i nigdzie nie trafia, dopóki go nie wyślesz lub nie skopiujesz. Adresy, hasła i logowania są ukryte i nie ma w nim żadnej twojej poczty.
+settings-diagnostics-detail = Raport o tym, jak działa Mirador, pomocny przy problemie takim jak konto, które nie kończy się wczytywać. Powstaje na tym komputerze i nigdzie nie trafia, dopóki go nie wyślesz lub nie skopiujesz. Adresy, hasła i logowania są ukryte i nie ma w nim żadnej twojej poczty.
 settings-diagnostics-making = Tworzenie raportu…
 settings-diagnostics-email = Wyślij do pomocy technicznej
 # { $address } is support's email address.
@@ -46,7 +46,7 @@ settings-diagnostics-log = Pokaż plik dziennika
 settings-diagnostics-refresh = Odśwież
 # The page's explanation, and under it, beside a lock, what is never in the report
 # (settings-diagnostics-detail, in two).
-settings-diagnostics-intro = Raport o tym, jak działa Nimbra, pomocny przy problemie takim jak konto, które nie kończy się wczytywać. Powstaje na tym komputerze i nigdzie nie trafia, dopóki go nie wyślesz lub nie skopiujesz.
+settings-diagnostics-intro = Raport o tym, jak działa Mirador, pomocny przy problemie takim jak konto, które nie kończy się wczytywać. Powstaje na tym komputerze i nigdzie nie trafia, dopóki go nie wyślesz lub nie skopiujesz.
 settings-diagnostics-private = Adresy, hasła i logowania są ukryte i nie ma w nim żadnej twojej poczty.
 # The summary card: when the report was made, and the mailbox shown with its state.
 settings-diagnostics-made = Raport utworzony
@@ -121,7 +121,7 @@ settings-diagnostics-wrap = Zawijaj wiersze
 # Clear log, in the log's title, and the question it asks first.
 settings-diagnostics-clear = Wyczyść dziennik
 settings-diagnostics-clear-title = Wyczyścić dziennik?
-settings-diagnostics-clear-detail = Dziennik Nimbry na tym komputerze zostanie opróżniony, a nowe wiersze zaczną się od teraz. Tego nie można cofnąć.
+settings-diagnostics-clear-detail = Dziennik Miradora na tym komputerze zostanie opróżniony, a nowe wiersze zaczną się od teraz. Tego nie można cofnąć.
 settings-diagnostics-clear-confirm = Wyczyść
 settings-diagnostics-clear-failed = Nie udało się wyczyścić dziennika.
 
@@ -138,19 +138,19 @@ settings-blocked-unblock = Odblokuj
 # Beside "Blocked senders" when no one is blocked (else the number).
 settings-blocked-count-none = Brak
 
-# A notice when the system refused to make Nimbra the default mail app.
+# A notice when the system refused to make Mirador the default mail app.
 settings-mail-app-not-made =
     { $os ->
-        [macos] macOS nie ustawił Nimbry jako domyślnej aplikacji pocztowej. Spróbuj ponownie za chwilę.
-        [windows] Windows nie ustawił Nimbry jako domyślnej aplikacji pocztowej. Spróbuj ponownie za chwilę.
-       *[linux] Twój system nie ustawił Nimbry jako domyślnej aplikacji pocztowej. Spróbuj ponownie za chwilę.
+        [macos] macOS nie ustawił Miradora jako domyślnej aplikacji pocztowej. Spróbuj ponownie za chwilę.
+        [windows] Windows nie ustawił Miradora jako domyślnej aplikacji pocztowej. Spróbuj ponownie za chwilę.
+       *[linux] Twój system nie ustawił Miradora jako domyślnej aplikacji pocztowej. Spróbuj ponownie za chwilę.
     }
 
 # The dialog before removing an account.
 settings-sign-out = Wyloguj się
 # { $email } is the account's address.
 settings-sign-out-title = Wylogować się z { $email }?
-settings-sign-out-detail = Nimbra wyloguje się z niego i usunie jego pocztę i twoje notatki do niej zapisane na tym { -device }. Poczta na serwerze i twoje pozostałe konta pozostaną bez zmian.
+settings-sign-out-detail = Mirador wyloguje się z niego i usunie jego pocztę i twoje notatki do niej zapisane na tym { -device }. Poczta na serwerze i twoje pozostałe konta pozostaną bez zmian.
 # Under it, when the account still has something waiting; { $n } is how many.
 settings-sign-out-unsent =
     { $n ->
@@ -173,7 +173,7 @@ settings-sign-out-scheduled =
         [many] { $n } zaplanowanych wiadomości nie zostanie wysłanych. Pozostaną w wersjach roboczych.
        *[other] { $n } zaplanowanej wiadomości nie zostanie wysłane. Pozostaną w wersjach roboczych.
     }
-# The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
+# The switch beside each account in Settings › Accounts: off, Mirador stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Wyłącz konto
 settings-account-turn-on = Włącz konto
@@ -182,7 +182,7 @@ settings-account-last-on = Co najmniej jedno konto pozostaje włączone
 
 # Settings › General
 
-settings-login = Otwieraj Nimbrę po zalogowaniu
+settings-login = Otwieraj Mirador po zalogowaniu
 settings-check-every = Sprawdzaj nową pocztę
 # The choices of how often to check: "10 s", "1 min".
 settings-seconds = { $n } s
@@ -196,32 +196,32 @@ settings-save-ask = Pytaj za każdym razem
 settings-save-choose = Wybierz
 # { $folder } is the folder's name.
 settings-save-ask-detail = Pyta przy każdym pliku, zaczynając od folderu { $folder }.
-# Nimbra's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
+# Mirador's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
 settings-tray =
     { $os ->
-        [macos] Pokazuj Nimbrę na pasku menu
-       *[other] Trzymaj Nimbrę w zasobniku systemowym
+        [macos] Pokazuj Mirador na pasku menu
+       *[other] Trzymaj Mirador w zasobniku systemowym
     }
 settings-tray-detail =
     { $os ->
-        [macos] Z ikony na pasku menu otworzysz Nimbrę, sprawdzisz pocztę lub ją zakończysz.
-       *[other] Po zamknięciu okna Nimbra działa dalej w zasobniku systemowym, sprawdza pocztę i powiadamia cię. Zakończysz ją z menu ikony.
+        [macos] Z ikony na pasku menu otworzysz Mirador, sprawdzisz pocztę lub go zakończysz.
+       *[other] Po zamknięciu okna Mirador działa dalej w zasobniku systemowym, sprawdza pocztę i powiadamia cię. Zakończysz go z menu ikony.
     }
 # Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
-settings-tray-none = Pozwól Nimbrze działać w tle
-settings-tray-none-detail = Po zamknięciu okna Nimbra działa dalej, sprawdza pocztę i powiadamia cię. Otwórz Nimbrę ponownie, aby przywrócić okno, lub naciśnij w nim { -mod }Q, aby ją zakończyć.
+settings-tray-none = Pozwól Miradorowi działać w tle
+settings-tray-none-detail = Po zamknięciu okna Mirador działa dalej, sprawdza pocztę i powiadamia cię. Otwórz Mirador ponownie, aby przywrócić okno, lub naciśnij w nim { -mod }Q, aby go zakończyć.
 settings-auto-update = Uaktualniaj automatycznie
-# What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
-# Windows' on Nimbra's GitHub releases, Linux's package source).
+# What the update check does: where it looks differs (the Mac's feed is on GitHubie,
+# Windows' on Mirador's GitHub releases, Linux's package source).
 settings-auto-update-detail =
     { $os ->
-        [macos] Co kilka godzin sprawdza nową wersję na nimbra.me, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
-        [windows] Co kilka godzin sprawdza nową wersję w wydaniach Nimbry na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
-       *[linux] Co kilka godzin sprawdza nową wersję na nimbra.me i ją proponuje. Twój system instaluje ją ze źródła pakietów Nimbry, a potem uruchamiasz ją ponownie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
+        [macos] Co kilka godzin sprawdza nową wersję na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
+        [windows] Co kilka godzin sprawdza nową wersję w wydaniach Miradora na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
+       *[linux] Co kilka godzin sprawdza nową wersję na GitHubie i ją proponuje. Twój system instaluje ją ze źródła pakietów Miradora, a potem uruchamiasz ją ponownie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
     }
 settings-mail-app = Domyślna aplikacja pocztowa
 settings-mail-app-make-default = Ustaw jako domyślną
-settings-mail-app-windows = Otwiera Ustawienia systemu Windows, gdzie wybierzesz Nimbrę dla poczty.
+settings-mail-app-windows = Otwiera Ustawienia systemu Windows, gdzie wybierzesz Mirador dla poczty.
 
 # Settings › Accounts
 
@@ -243,7 +243,7 @@ settings-account-photo-google = Pokaż zdjęcie z Google
 settings-account-photo-google-detail = Zezwól raz w przeglądarce na dostęp do podstawowego profilu, na tym samym koncie.
 settings-account-photo-allow = Zezwól
 settings-account-photo-letter = Litera zamiast zdjęcia?
-settings-account-photo-letter-detail = Google daje ten obraz każdej aplikacji. Twoje zdjęcie wymaga włączenia People API w projekcie Google Cloud Nimbry.
+settings-account-photo-letter-detail = Google daje ten obraz każdej aplikacji. Twoje zdjęcie wymaga włączenia People API w projekcie Google Cloud Miradora.
 settings-account-photo-check-again = Sprawdź ponownie
 settings-account-photo-none = Google nie ma zdjęcia dla tego konta
 settings-account-photo-none-detail = Jeśli zdjęcie jest ustawione, administrator Workspace może je ukrywać przed aplikacjami.
@@ -256,7 +256,7 @@ settings-theme-light = Jasny
 settings-theme-dark = Ciemny
 settings-colors = Kolory
 # The sets of colours' names.
-settings-colors-nimbra = Nimbra
+settings-colors-mirador = Mirador
 settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
@@ -302,7 +302,7 @@ settings-custom-hex-detail = Kolor hex lub jeden z tych
 settings-custom-low-contrast = Część tekstu może być trudna do odczytania na tle
 settings-custom-send = Wyślij
 settings-interface-size = Rozmiar interfejsu
-settings-interface-size-detail = Wszystko w oknach Nimbry ({ -alt }{ -mod }+ i { -alt }{ -mod }−)
+settings-interface-size-detail = Wszystko w oknach Miradora ({ -alt }{ -mod }+ i { -alt }{ -mod }−)
 settings-follow-text-size = Używaj rozmiaru tekstu systemu
 settings-follow-text-size-detail = Rozmiar interfejsu rośnie wraz z rozmiarem tekstu ustawionym w ustawieniach dostępności systemu
 settings-text-size = Rozmiar tekstu poczty
@@ -373,10 +373,10 @@ settings-text-size-named = Rozmiar tekstu: { $size }
 settings-text-size-back-to-default = Przywróć domyślny
 
 # The app icons' names (Settings › Appearance › App Icon).
-settings-app-icon-nimbra = Automatyczna
-settings-app-icon-nimbra-light = Sealed jasna
-settings-app-icon-nimbra-dark = Sealed ciemna
-settings-app-icon-detail = Widoczna { -dock }, także gdy Nimbra jest zamknięta.
+settings-app-icon-mirador = Automatyczna
+settings-app-icon-mirador-light = Sealed jasna
+settings-app-icon-mirador-dark = Sealed ciemna
+settings-app-icon-detail = Widoczna { -dock }, także gdy Mirador jest zamknięty.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures
 
@@ -459,13 +459,13 @@ settings-addresses-default-detail = Od niego zaczynają się nowe wiadomości, n
 settings-addresses-remove = Usuń adres
 settings-addresses-unaligned = Gmail wysyła z niego przez własne serwery, więc niektórzy odbiorcy mogą uznać to za spam. W Gmailu wysyłaj go przez jego własny serwer SMTP albo dodaj Gmaila do rekordów SPF i DKIM jego domeny.
 settings-addresses-add-gmail = Dodaj adres
-settings-addresses-add-gmail-detail = Gmail najpierw sprawdza, czy jest twój. Nimbra go pobierze, gdy będzie gotowy.
+settings-addresses-add-gmail-detail = Gmail najpierw sprawdza, czy jest twój. Mirador go pobierze, gdy będzie gotowy.
 settings-addresses-open-gmail = Otwórz ustawienia Gmaila
 settings-addresses-add = Dodaj
 # Under the card of addresses.
 settings-addresses-caption-gmail = Pochodzą z ustawienia „Wyślij jako” w Gmailu i są z nim zgodne. Gmail wysyła z adresu dopiero wtedy, gdy zostanie tam potwierdzony.
-settings-addresses-caption-jmap = Najpierw dodaj adres jako tożsamość w ustawieniach dostawcy. Nimbra go pobierze, gdy będzie gotowy, i wyśle z wpisanego adresu tylko wtedy, gdy obejmuje go jakaś tożsamość.
-settings-addresses-caption-other = Najpierw skonfiguruj adres u swojego dostawcy poczty. Nimbra wysyła z niego przez serwer tego konta, a serwer, który go nie zna, może odrzucić wiadomość lub wysłać ją z twojego własnego adresu.
+settings-addresses-caption-jmap = Najpierw dodaj adres jako tożsamość w ustawieniach dostawcy. Mirador go pobierze, gdy będzie gotowy, i wyśle z wpisanego adresu tylko wtedy, gdy obejmuje go jakaś tożsamość.
+settings-addresses-caption-other = Najpierw skonfiguruj adres u swojego dostawcy poczty. Mirador wysyła z niego przez serwer tego konta, a serwer, który go nie zna, może odrzucić wiadomość lub wysłać ją z twojego własnego adresu.
 # Why an address typed in could not be added.
 settings-addresses-not-an-address = To nie jest adres e-mail.
 settings-addresses-own-address = To jest własny adres tego konta.
@@ -490,7 +490,7 @@ settings-signature-limit = { $n ->
        *[other] Konto może mieć { $n } podpisu.
     }
 settings-signature-new = Nowy podpis
-settings-signature-sent-with = Wysłano z Nimbra
+settings-signature-sent-with = Wysłano z Mirador
 # Beside the default signature, and its badge.
 settings-signature-default = Domyślny
 settings-signature-make-default = Ustaw jako domyślny
@@ -538,7 +538,7 @@ settings-signature-picture-prompt = Wybierz
 # Why the file chosen could not be the picture.
 settings-signature-picture-unreadable = Nie udało się odczytać pliku.
 settings-signature-picture-too-large = Ten plik ma ponad 10 MB. Wybierz mniejszy.
-settings-signature-picture-not-picture = Nimbra nie może użyć tego pliku. Wybierz obraz PNG, JPEG, GIF albo WebP.
+settings-signature-picture-not-picture = Mirador nie może użyć tego pliku. Wybierz obraz PNG, JPEG, GIF albo WebP.
 settings-signature-picture-too-detailed = Ten obraz jest zbyt szczegółowy jak na podpis. Najlepiej sprawdzi się prostsze logo.
 settings-signature-picture-not-saved = Nie udało się zapisać obrazu na tym { -device }.
 
@@ -549,7 +549,7 @@ settings-signature-delete-detail = Nowe wiadomości nie będą mogły go używa�
 settings-signature-delete-confirm = Usuń
 
 # Settings › Shortcuts
-# { $preset } is a set of keys to start from, named after an app: Nimbra, Gmail, Apple
+# { $preset } is a set of keys to start from, named after an app: Mirador, Gmail, Apple
 # Mail or Outlook.
 
 settings-shortcuts-keys-like = Klawisze jak w
@@ -595,37 +595,37 @@ settings-notify = Powiadamiaj o nowej poczcie
 settings-mute-new-mail = Wycisz powiadomienia o nowych wiadomościach
 settings-mute-spaces = Wycisz przestrzenie
 # Under a switch the system's settings keep from working.
-settings-notifications-blocked = Wyłączone dla Nimbry w { -notification-settings }.
+settings-notifications-blocked = Wyłączone dla Miradora w { -notification-settings }.
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = Wyślij test
 settings-notification-testing = Czekam na system…
 settings-notification-failed = Nie można wysłać powiadomienia. Sprawdź ustawienia systemowe.
 settings-guide-ask = Pozwól na powiadomienia o nowej poczcie
-settings-guide-ask-detail = { -device } zapyta, czy Nimbra może wysyłać Ci powiadomienia.
+settings-guide-ask-detail = { -device } zapyta, czy Mirador może wysyłać Ci powiadomienia.
 settings-guide-allow = Poproś o zgodę
 settings-guide-prompt = Czekam na zgodę
 settings-guide-prompt-detail = Wybierz „Pozwól” w prośbie systemu { -os }.
 settings-guide-checking = Sprawdzanie ustawień powiadomień…
-settings-guide-bundle = Otwórz Nimbra.app, aby skonfigurować powiadomienia.
+settings-guide-bundle = Otwórz Mirador.app, aby skonfigurować powiadomienia.
 settings-guide-unavailable = Brak dostępu do ustawień powiadomień
-settings-guide-manual = Otwórz Ustawienia systemowe › Powiadomienia › Nimbra, a potem wróć tutaj.
-settings-guide-blocked = Powiadomienia Nimbry są wyłączone na tym urządzeniu ({ -device })
+settings-guide-manual = Otwórz Ustawienia systemowe › Powiadomienia › Mirador, a potem wróć tutaj.
+settings-guide-blocked = Powiadomienia Miradora są wyłączone na tym urządzeniu ({ -device })
 settings-guide-still-blocked = Powiadomienia są nadal wyłączone w Ustawieniach systemowych
 settings-guide-still-quiet = Banery są nadal wyłączone w Ustawieniach systemowych
-settings-guide-allow-detail = W Ustawieniach systemowych › Powiadomienia › Nimbra włącz „Pozwalaj na powiadomienia”. Wróć tutaj, aby przetestować.
+settings-guide-allow-detail = W Ustawieniach systemowych › Powiadomienia › Mirador włącz „Pozwalaj na powiadomienia”. Wróć tutaj, aby przetestować.
 settings-guide-quiet = Banery są wyłączone
-settings-guide-banner-detail = W Ustawieniach systemowych › Powiadomienia › Nimbra wybierz „Banery” lub „Alerty”. Wróć tutaj, aby przetestować.
+settings-guide-banner-detail = W Ustawieniach systemowych › Powiadomienia › Mirador wybierz „Banery” lub „Alerty”. Wróć tutaj, aby przetestować.
 settings-guide-open = Otwórz Ustawienia systemowe
 settings-guide-check = Sprawdź ponownie
 settings-guide-ready = Powiadomienia są dozwolone
-settings-guide-sample = To jest testowe powiadomienie z Nimbry.
+settings-guide-sample = To jest testowe powiadomienie z Miradora.
 settings-guide-test-detail = Wyślij testowy baner bez używania Twojej poczty.
 settings-guide-confirm = Czy widzisz testowy baner?
 settings-guide-seen = Tak, widzę
 settings-guide-not-seen = Nie
 settings-guide-done = Powiadomienia działają
 settings-guide-missing = Sprawdź Skupienie i banery
-settings-guide-focus = W Centrum sterowania sprawdź, czy tryb skupienia nie wycisza Nimbry. W Ustawieniach systemowych › Powiadomienia › Nimbra wybierz „Banery” lub „Alerty”. Potem spróbuj ponownie.
+settings-guide-focus = W Centrum sterowania sprawdź, czy tryb skupienia nie wycisza Miradora. W Ustawieniach systemowych › Powiadomienia › Mirador wybierz „Banery” lub „Alerty”. Potem spróbuj ponownie.
 settings-notify-about = Powiadamiaj o
 settings-notify-inbox = Odebrane
 settings-notify-all-folders = Wszystkie foldery
@@ -635,10 +635,10 @@ settings-sound-hear = Posłuchaj
 settings-notification-pictures = Pokazuj zdjęcia nadawców
 settings-notification-buttons = Przyciski powiadomień
 settings-badge = Plakietka na ikonie aplikacji
-# macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
+# macOS: the unread count beside Mirador's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = Pokazuj liczbę nieprzeczytanych na pasku menu
-settings-menu-bar-count-off = Aby tego użyć, włącz Pokazuj Nimbrę na pasku menu w sekcji Ogólne.
+settings-menu-bar-count-off = Aby tego użyć, włącz Pokazuj Mirador na pasku menu w sekcji Ogólne.
 settings-badge-counts = Liczby na plakietce
 settings-badge-spaces = Przestrzenie na plakietce
 
@@ -672,7 +672,7 @@ settings-keep-years =
 settings-keep-everything = Zawsze
 settings-clear = Wyczyść pocztę przechowywaną na tym { -device }
 settings-clear-detail = Twoja poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie.
-settings-clear-detail-contacts = Twoja poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie. To, co Nimbra przechowuje z Kontaktów Apple, też zostanie usunięte, a Kontakty Apple zostaną wyłączone.
+settings-clear-detail-contacts = Twoja poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie. To, co Mirador przechowuje z Kontaktów Apple, też zostanie usunięte, a Kontakty Apple zostaną wyłączone.
 settings-clear-button = Wyczyść
 # Privacy's Clear: every account's mail.
 settings-clear-all-button = Wyczyść wszystko
@@ -697,14 +697,14 @@ settings-messages =
        *[other] { $count } wiadomości
     }
 # The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
-settings-storage-nimbra = Nimbra · { $size }
+settings-storage-mirador = Mirador · { $size }
 settings-storage-this-account = To konto · { $size }
 settings-storage-other-accounts = Inne konta · { $size }
 settings-storage-other-apps = Inne aplikacje · { $size }
 settings-storage-free = Wolne · { $free } z { $total }
 settings-usage-counts = Anonimowe statystyki użycia
-settings-usage-counts-detail = Każde uruchomienie wysyła jedno zliczenie z wersją aplikacji i systemu { -os }: bez ID, bez adresu, nic o twojej poczcie. Dzięki temu wiemy, ile osób używa Nimbry.
-# What Nimbra does to keep mail private, under the settings.
+settings-usage-counts-detail = Każde uruchomienie wysyła jedno zliczenie z wersją aplikacji i systemu { -os }: bez ID, bez adresu, nic o twojej poczcie. Dzięki temu wiemy, ile osób używa Miradora.
+# What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Szyfrowanie na dysku
 settings-fact-encrypted-detail =
     { $os ->
@@ -720,7 +720,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = Hasła i logowania nigdy nie są zapisywane w pliku.
 settings-fact-scopes = Tylko to, co potrzebne
-settings-fact-scopes-detail = Nimbra prosi o odczyt, porządkowanie i wysyłanie. O trwałe usuwanie pyta raz.
+settings-fact-scopes-detail = Mirador prosi o odczyt, porządkowanie i wysyłanie. O trwałe usuwanie pyta raz.
 settings-fact-safe = Bezpieczne wyświetlanie poczty
 settings-fact-safe-detail = Skrypty nigdy się nie uruchamiają, a linki otwierają się w przeglądarce. O zdalnych obrazach, które mogą zdradzić nadawcom, że ich wiadomość została otwarta, decydujesz w Ustawienia › Czytanie.
 settings-shortcuts-how = Kliknij skrót, aby go zmienić. Esc anuluje.
@@ -752,7 +752,7 @@ settings-shortcuts-fixed = { $key } to { $name } i nie można tego zmienić.
 
 # Settings › About
 
-# { $version } is Nimbra's version ("1.2.0").
+# { $version } is Mirador's version ("1.2.0").
 settings-about-version = Wersja { $version }
 # { $status } is what the last check for a new version found.
 settings-about-version-status = Wersja { $version } · { $status }
@@ -763,7 +763,7 @@ settings-about-check = Sprawdź uaktualnienia
 settings-about-checking = Sprawdzanie…
 settings-about-website = Odwiedź witrynę
 # Opens the newsletter question again.
-settings-about-news = Otrzymuj nowości o Nimbrze
+settings-about-news = Otrzymuj nowości o Miradorze
 settings-about-privacy = Prywatność
 settings-about-terms = Warunki
 
@@ -819,7 +819,7 @@ settings-mailbox-use-spam = Użyj jako Spam
 settings-account-sign-in = Logowanie
 settings-account-change-servers = Zmień serwery
 # { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
-settings-account-servers-detail = Przychodzący { $incoming }, wychodzący { $outgoing }. Zmień je lub hasło: Nimbra sprawdzi je przed zapisaniem.
+settings-account-servers-detail = Przychodzący { $incoming }, wychodzący { $outgoing }. Zmień je lub hasło: Mirador sprawdzi je przed zapisaniem.
 settings-account-token-detail = Loguje się tokenem API z Fastmail. Utwórz nowy, jeśli stary przestał działać.
 settings-account-password-detail = Loguje się hasłem lub kluczem API.
 settings-account-sign-in-microsoft = Loguje się przez Microsoft w przeglądarce.
@@ -829,7 +829,7 @@ settings-account-sign-in-google = Loguje się przez Google w przeglądarce.
 settings-account-shared = Udostępnione skrzynki
 settings-account-shared-detail = Skrzynki, do których masz pełny dostęp w Microsoft 365, na przykład support@. Są widoczne na pasku bocznym w sekcji Udostępnione.
 settings-account-shared-add = Dodaj
-# On the Add button while Nimbra checks with Microsoft that the mailbox can be opened.
+# On the Add button while Mirador checks with Microsoft that the mailbox can be opened.
 settings-account-shared-checking = Sprawdzanie…
 settings-account-shared-remove = Usuń udostępnioną skrzynkę
 # The group title above the account's mail on this device.
@@ -842,13 +842,13 @@ settings-account-clear = Wyczyść pocztę tego konta
 # { $size } is how much it frees, such as "1.2 GB".
 settings-account-clear-detail = Zwalnia około { $size }. Poczta zostaje na serwerze i w razie potrzeby zostanie pobrana ponownie. Konto pozostaje zalogowane.
 
-## Assistants: apps like Claude or Cursor that use Nimbra through MCP.
+## Assistants: apps like Claude or Cursor that use Mirador through MCP.
 
 settings-assistants-loading = Wczytywanie…
-settings-assistants-on = Pozwól asystentom używać Nimbry
+settings-assistants-on = Pozwól asystentom używać Miradora
 settings-assistants-on-detail = Claude, Cursor i inne aplikacje obsługujące MCP mają dostęp do kont, na które zezwolisz poniżej. Nic nie jest udostępniane, dopóki nie wybierzesz poziomu dla konta.
 settings-assistants-accounts = Konta
-settings-assistants-live = Teraz korzystają z Nimbry
+settings-assistants-live = Teraz korzystają z Miradora
 settings-assistants-off = Wyłączone
 settings-assistants-read = Odczyt
 settings-assistants-triage = Porządkowanie
@@ -858,7 +858,7 @@ settings-assistants-off-detail = Asystenci nie widzą tego konta.
 settings-assistants-read-detail = Asystenci mogą wyszukiwać i czytać jego pocztę oraz załączniki.
 settings-assistants-triage-detail = Także archiwizować, przenosić do kosza, oznaczać gwiazdką lub etykietą i oznaczać pocztę jako przeczytaną lub nieprzeczytaną.
 settings-assistants-drafts-detail = Także pisać wersje robocze. Są one tylko zapisywane w Wersjach roboczych.
-settings-assistants-send-detail = Także prosić o wysłanie wersji roboczej. Nimbra pokazuje ci każdą wiadomość i wysyła ją tylko po twoim „tak”.
+settings-assistants-send-detail = Także prosić o wysłanie wersji roboczej. Mirador pokazuje ci każdą wiadomość i wysyła ją tylko po twoim „tak”.
 # Settings › Assistants MCP: which files on this computer assistants may attach to their drafts.
 settings-assistants-files = Pliki na tym { -device }
 settings-assistants-files-label = Dołączanie do wersji roboczych
@@ -874,15 +874,15 @@ settings-assistants-files-any-warning = Asystent może dołączyć do wersji rob
 # The button of the system's folder picker.
 settings-assistants-files-choose = Zezwól
 settings-assistants-connect-title = Połącz asystenta
-settings-assistants-claude-code = Uruchom to raz w terminalu, aby dodać Nimbrę do Claude Code.
+settings-assistants-claude-code = Uruchom to raz w terminalu, aby dodać Mirador do Claude Code.
 settings-assistants-copy = Kopiuj
 settings-assistants-copied = Skopiowano. Wklej to tam, gdzie prosi o to asystent.
 settings-assistants-connect = Połącz
 settings-assistants-disconnect = Rozłącz
-settings-assistants-connected = Aplikacja { $name } jest połączona z Nimbrą.
-settings-assistants-not-connected = Dodaje Nimbrę do ustawień aplikacji { $name }.
+settings-assistants-connected = Aplikacja { $name } jest połączona z Miradorem.
+settings-assistants-not-connected = Dodaje Mirador do ustawień aplikacji { $name }.
 settings-assistants-not-installed = Aplikacja { $name } nie jest jeszcze skonfigurowana na tym komputerze.
-settings-assistants-restart-app = Połączono. Uruchom aplikację ponownie, aby zobaczyć w niej Nimbrę.
+settings-assistants-restart-app = Połączono. Uruchom aplikację ponownie, aby zobaczyć w niej Mirador.
 settings-assistants-removed = Rozłączono.
 settings-assistants-status-connected = Połączono
 settings-assistants-status-ready = Nie połączono
@@ -920,9 +920,9 @@ settings-assistants-was-refused = Odmówiono
 settings-assistants-failed = Nie powiodło się
 settings-assistants-facts = Prywatność i bezpieczeństwo
 settings-assistants-fact-provider-title = Twoja poczta trafia do dostawcy asystenta
-settings-assistants-fact-provider = Poczta, którą czyta asystent, jest przetwarzana na warunkach tego dostawcy. Nimbra nigdy nie używa twojej poczty do trenowania.
+settings-assistants-fact-provider = Poczta, którą czyta asystent, jest przetwarzana na warunkach tego dostawcy. Mirador nigdy nie używa twojej poczty do trenowania.
 settings-assistants-fact-send-title = Zatwierdzasz każdą wiadomość
-settings-assistants-fact-send = Nic nie zostanie wysłane bez twojego „tak” w Nimbrze, a przez kilka sekund po wysłaniu nadal możesz to cofnąć.
+settings-assistants-fact-send = Nic nie zostanie wysłane bez twojego „tak” w Miradorze, a przez kilka sekund po wysłaniu nadal możesz to cofnąć.
 settings-assistants-fact-never-title = Niektóre rzeczy pozostają niedostępne
 settings-assistants-fact-never = Asystenci nigdy nie mogą trwale usunąć poczty, zmienić ustawień ani zobaczyć twoich danych logowania. Filtr mogą dodać lub usunąć tylko za twoją zgodą.
 settings-assistants-fact-injection-title = Poczta może zawierać polecenia
@@ -939,7 +939,7 @@ settings-smime-import-prompt = Importuj
 settings-smime-import-button = Importuj
 settings-smime-cancel = Anuluj
 settings-smime-password = Hasło do { $file }
-settings-smime-password-detail = Hasło, z którym wyeksportowano plik. Nimbra zapisuje certyfikat do { -secrets }, nigdy nie przechowuje pliku ani jego hasła.
+settings-smime-password-detail = Hasło, z którym wyeksportowano plik. Mirador zapisuje certyfikat do { -secrets }, nigdy nie przechowuje pliku ani jego hasła.
 settings-smime-password-placeholder = Hasło
 settings-smime-issued = Wystawca: { $issuer }, ważny do { $date }
 settings-smime-remove = Usuń
@@ -948,7 +948,7 @@ settings-smime-remove-detail = Poczta zaszyfrowana dla tego certyfikatu nie otwo
 settings-smime-sign = Podpisuj nowe wiadomości
 settings-smime-sign-detail = Odbiorcy widzą, że wiadomość jest od ciebie i nie została zmieniona.
 settings-smime-encrypt = Szyfruj nowe wiadomości
-settings-smime-encrypt-detail = Tylko odbiorcy z certyfikatem mogą je przeczytać. Nimbra ma certyfikat odbiorcy, gdy ten wyśle ci podpisaną wiadomość.
+settings-smime-encrypt-detail = Tylko odbiorcy z certyfikatem mogą je przeczytać. Mirador ma certyfikat odbiorcy, gdy ten wyśle ci podpisaną wiadomość.
 settings-smime-unreadable = Nie udało się odczytać tego pliku.
 settings-smime-wrong-password = To hasło nie otwiera pliku.
 settings-smime-no-key = Plik zawiera certyfikat, ale nie zawiera klucza prywatnego. Wyeksportuj go ponownie razem z kluczem.
@@ -966,7 +966,7 @@ settings-openpgp-import-prompt = Importuj
 settings-openpgp-import-button = Importuj
 settings-openpgp-cancel = Anuluj
 settings-openpgp-passphrase = Hasło do { $file }
-settings-openpgp-passphrase-detail = Ten klucz jest chroniony hasłem. Nimbra pyta o nie raz i zapisuje klucz do { -secrets }, nigdy nie przechowuje pliku ani jego hasła.
+settings-openpgp-passphrase-detail = Ten klucz jest chroniony hasłem. Mirador pyta o nie raz i zapisuje klucz do { -secrets }, nigdy nie przechowuje pliku ani jego hasła.
 settings-openpgp-passphrase-placeholder = Hasło
 settings-openpgp-fingerprint = Odcisk { $fingerprint }
 settings-openpgp-details = { $algorithm }, utworzony { $created }
@@ -991,7 +991,7 @@ settings-openpgp-scheme-detail = To konto ma certyfikat S/MIME i klucz OpenPGP. 
 settings-openpgp-sign = Podpisuj nowe wiadomości przez OpenPGP
 settings-openpgp-sign-detail = Odbiorcy widzą, że wiadomość jest od ciebie i nie została zmieniona.
 settings-openpgp-encrypt = Szyfruj nowe wiadomości przez OpenPGP
-settings-openpgp-encrypt-detail = Mogą je przeczytać tylko odbiorcy, których klucz OpenPGP ma Nimbra.
+settings-openpgp-encrypt-detail = Mogą je przeczytać tylko odbiorcy, których klucz OpenPGP ma Mirador.
 settings-openpgp-unreadable = Ten plik nie jest kluczem OpenPGP.
 settings-openpgp-wrong-passphrase = To hasło nie odblokowuje klucza.
 settings-openpgp-no-secret = To jest klucz publiczny. Zaimportuj klucz tajny, aby podpisywać i czytać zaszyfrowaną pocztę.
@@ -1000,10 +1000,10 @@ settings-openpgp-unusable = Ten klucz wygasł, został unieważniony albo nie da
 settings-openpgp-keychain = Nie udało się zapisać klucza do { -secrets }.
 settings-openpgp-not-created = Nie udało się utworzyć klucza: { $error }
 settings-openpgp-people = Klucze OpenPGP innych osób
-settings-openpgp-people-detail = Klucze, którymi Nimbra szyfruje pocztę do innych osób i sprawdza ich podpisy.
+settings-openpgp-people-detail = Klucze, którymi Mirador szyfruje pocztę do innych osób i sprawdza ich podpisy.
 settings-openpgp-people-import-title = Zaimportuj klucz publiczny
 settings-openpgp-people-empty = Nie ma jeszcze kluczy
-settings-openpgp-people-empty-detail = Nimbra dodaje klucz, gdy go zaimportujesz, znajdziesz podczas pisania albo dodasz z wiadomości.
+settings-openpgp-people-empty-detail = Mirador dodaje klucz, gdy go zaimportujesz, znajdziesz podczas pisania albo dodasz z wiadomości.
 settings-openpgp-people-added =
     { $count ->
         [one] Dodano { $count } klucz.
@@ -1025,7 +1025,7 @@ settings-openpgp-verify-ask = Porównaj ten odcisk z { $address }
 settings-openpgp-verify-detail = Poproś tę osobę, aby odczytała ci swój, osobiście albo podczas rozmowy. Oznacz go jako zweryfikowany tylko wtedy, gdy każda grupa się zgadza.
 settings-openpgp-mark-verified = Oznacz jako zweryfikowany
 settings-openpgp-remove-key-ask = Usunąć klucz dla { $address }?
-settings-openpgp-remove-key-detail = Poczty do { $address } nie da się zaszyfrować, dopóki Nimbra znów nie będzie mieć klucza dla tego adresu.
+settings-openpgp-remove-key-detail = Poczty do { $address } nie da się zaszyfrować, dopóki Mirador znów nie będzie mieć klucza dla tego adresu.
 settings-notes = Notatki
 settings-row-notes = Pokazuj notatki na liście
 settings-row-notes-detail = Pokazuje każdą notatkę pod jej e-mailem na liście.
@@ -1036,7 +1036,7 @@ settings-note-color-detail = Dla notatek na liście i w otwartych e-mailach.
 settings-filters-what = Porządkuj nową pocztę, gdy przychodzi.
 settings-filters-none = Brak filtrów
 settings-filters-how = Aby utworzyć filtr, wybierz Filtruj podobne wiadomości w menu ⋯ wiadomości lub Nowy filtr.
-settings-filters-when = Filtry porządkują nową pocztę automatycznie. Poczta, która przyjdzie, gdy Nimbra jest zamknięta, zostanie uporządkowana przy następnym uruchomieniu Nimbry. Filtry są przechowywane na tym komputerze.
+settings-filters-when = Filtry porządkują nową pocztę automatycznie. Poczta, która przyjdzie, gdy Mirador jest zamknięty, zostanie uporządkowana przy następnym uruchomieniu Miradora. Filtry są przechowywane na tym komputerze.
 settings-filter-new = Nowy filtr
 settings-filter-edit = Edytuj filtr
 settings-filter-edit-button = Edytuj

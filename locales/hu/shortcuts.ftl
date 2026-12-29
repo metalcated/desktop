@@ -84,7 +84,7 @@ shortcuts-action-print = Beszélgetés nyomtatása
 shortcuts-action-print-message = Ez az üzenet nyomtatása
 shortcuts-action-close-window = Ablak bezárása
 shortcuts-action-minimise = Kis méret
-shortcuts-action-hide-app = Nimbra elrejtése
+shortcuts-action-hide-app = Mirador elrejtése
 
 # What a key that cannot be changed does, in the prompt when a new shortcut takes it:
 # "⌘Q is { name }, which can't be changed."
@@ -102,7 +102,7 @@ shortcuts-fixed-text-bigger = Nagyobb betűk
 shortcuts-fixed-text-smaller = Kisebb betűk
 shortcuts-fixed-text-default = Alapértelmezett betűméret
 shortcuts-fixed-quit = Kilépés
-shortcuts-fixed-hide-app = Nimbra elrejtése
+shortcuts-fixed-hide-app = Mirador elrejtése
 shortcuts-fixed-hide-others = A többi elrejtése
 shortcuts-fixed-minimize = Kis méret
 shortcuts-fixed-open-settings = Beállítások

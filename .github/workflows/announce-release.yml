@@ -82,7 +82,7 @@ jobs:
           else
             echo "announce=true" >> "$GITHUB_OUTPUT"
           fi
-      # nimbra.me/release-notes caches the GitHub releases for a few minutes: wait so the
+      # github.com/metalcated/mirador-desktop/releases caches the GitHub releases for a few minutes: wait so the
       # link's anchor exists when people click it.
       - name: Wait for the website cache to refresh
         if: steps.release.outputs.announce == 'true'
@@ -122,12 +122,12 @@ jobs:
             | (.body | parts(4000)) as $parts
             | range(0; [$parts | length, 1] | max) as $i
             | {
-                username: "Nimbra",
-                avatar_url: "https://nimbra.me/icons/android-chrome-512x512.png",
+                username: "Mirador",
+                avatar_url: "https://raw.githubusercontent.com/metalcated/mirador-desktop/main/.github/assets/icon-light.png",
                 embeds: [
                   (if $i == 0 then {
-                    title: "Nimbra \($tag) is out",
-                    url: "https://nimbra.me/release-notes#\($tag)"
+                    title: "Mirador \($tag) is out",
+                    url: "https://github.com/metalcated/mirador-desktop/releases#\($tag)"
                   } else {} end)
                   + (if $parts[$i] then {description: $parts[$i]} else {} end)
                   + {color: 9133302}

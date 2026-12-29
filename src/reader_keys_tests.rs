@@ -13,24 +13,24 @@ fn conversation(
     app: &mut gpui::TestAppContext,
 ) -> (
     crate::app::app_tests::OneApp,
-    Entity<Nimbra>,
+    Entity<Mirador>,
     &mut gpui::VisualTestContext,
 ) {
-    let fake = nimbra_core::testing::Fake::new("me@example.com");
+    let fake = mirador_core::testing::Fake::new("me@example.com");
     fake.add_message("t1", "m1", &["INBOX"], 1_000);
     fake.add_message("t1", "m2", &["INBOX"], 2_000);
-    fake.add(nimbra_core::testing::Fake::thread("t2", &["INBOX"], 500));
-    let (one, _ids, nimbra, cx) = launched_with(app, &[fake]);
+    fake.add(mirador_core::testing::Fake::thread("t2", &["INBOX"], 500));
+    let (one, _ids, mirador, cx) = launched_with(app, &[fake]);
     screen_reader_on(cx);
     open_the_top(cx);
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let m = &mut n.mails[n.selected];
         m.body = rich::from_html(
             "<p>See <a href=\"https://example.com/agenda\">the agenda</a> and \
              <a href=\"https://example.com/map\">the map</a>.</p>",
         )
         .into();
-        m.header.attachments = vec![nimbra_core::mail::Attachment {
+        m.header.attachments = vec![mirador_core::mail::Attachment {
             message_id: "m2".into(),
             attachment_id: "a1".into(),
             name: "plan.pdf".into(),
@@ -41,7 +41,7 @@ fn conversation(
         cx.notify();
     });
     redraw(cx);
-    (one, nimbra, cx)
+    (one, mirador, cx)
 }
 
 /// `key` pressed and let go: GPUI presses a focused control as Return or Space comes back
@@ -68,22 +68,22 @@ fn focused(cx: &mut gpui::VisualTestContext) -> String {
 }
 
 /// Whether the window's own node has the keys (the list's place).
-fn on_window(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> bool {
-    let focus = nimbra.read_with(cx, |n, _| n.focus.clone());
+fn on_window(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> bool {
+    let focus = mirador.read_with(cx, |n, _| n.focus.clone());
     cx.update(|window, _| focus.is_focused(window))
 }
 
 /// Tab from the list, then Tab until the keys are back on the window: what they stopped
 /// on, in order.
 fn walk(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut gpui::VisualTestContext,
     key: &'static str,
 ) -> Vec<String> {
     let mut stops = Vec::new();
     for _ in 0..60 {
         stroke(cx, key);
-        if on_window(nimbra, cx) {
+        if on_window(mirador, cx) {
             return stops;
         }
         stops.push(focused(cx));
@@ -112,15 +112,15 @@ fn place(stops: &[String], part: &str) -> usize {
 #[test]
 fn tab_walks_the_conversation_in_reading_order_and_back_to_the_list() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
+    let (_one, mirador, cx) = conversation(&mut app);
     // The reader scrolled to its top, so the walk starts at the first stop.
-    nimbra.update(cx, |n, _| {
+    mirador.update(cx, |n, _| {
         n.reader_scroll.set_offset(gpui::Point::default())
     });
     redraw(cx);
-    assert!(on_window(&nimbra, cx));
+    assert!(on_window(&mirador, cx));
 
-    let forward = walk(&nimbra, cx, "tab");
+    let forward = walk(&mirador, cx, "tab");
     // The folded message, then the open one's header and buttons, its links in the order
     // they are read, then its file.
     // Expand all, beside the subject, comes first.
@@ -160,7 +160,7 @@ fn tab_walks_the_conversation_in_reading_order_and_back_to_the_list() {
     assert!(!forward.iter().any(|s| s == "mark-done"), "{forward:?}");
 
     // Shift-Tab: the same stops the other way.
-    let back = walk(&nimbra, cx, "shift-tab");
+    let back = walk(&mirador, cx, "shift-tab");
     let mut reversed = forward.clone();
     reversed.reverse();
     assert_eq!(back, reversed);
@@ -169,7 +169,7 @@ fn tab_walks_the_conversation_in_reading_order_and_back_to_the_list() {
 #[test]
 fn a_link_is_followed_with_return_and_the_window_s_return_stays_off() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
+    let (_one, mirador, cx) = conversation(&mut app);
     to(cx, "\"link\"");
     let tree = A11yTree::of(cx);
     let link = tree.focused().expect("the link has the keys");
@@ -179,78 +179,81 @@ fn a_link_is_followed_with_return_and_the_window_s_return_stays_off() {
         Some("the agenda".into())
     );
 
-    let full = nimbra.read_with(cx, |n, _| n.focus_restore.is_some());
+    let full = mirador.read_with(cx, |n, _| n.focus_restore.is_some());
     stroke(cx, "enter");
     assert_eq!(
         cx.opened_url().as_deref(),
         Some("https://example.com/agenda")
     );
     // Not the full view Return opens from the list.
-    assert_eq!(nimbra.read_with(cx, |n, _| n.focus_restore.is_some()), full);
+    assert_eq!(
+        mirador.read_with(cx, |n, _| n.focus_restore.is_some()),
+        full
+    );
     assert!(focused(cx).contains("\"link\""));
 }
 
 #[test]
 fn return_on_a_folded_message_opens_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
-    nimbra.update(cx, |n, _| {
+    let (_one, mirador, cx) = conversation(&mut app);
+    mirador.update(cx, |n, _| {
         n.reader_scroll.set_offset(gpui::Point::default())
     });
     redraw(cx);
     to(cx, "\"earlier\"");
-    assert!(!nimbra.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
+    assert!(!mirador.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
     stroke(cx, "enter");
-    assert!(nimbra.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
+    assert!(mirador.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
 }
 
 #[test]
 fn esc_gives_the_keys_back_and_j_still_moves_on() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
+    let (_one, mirador, cx) = conversation(&mut app);
     stroke(cx, "tab");
-    assert!(!on_window(&nimbra, cx));
+    assert!(!on_window(&mirador, cx));
     // Esc: back to the list, the thread still open.
-    let open = nimbra.read_with(cx, |n, _| n.selected);
+    let open = mirador.read_with(cx, |n, _| n.selected);
     stroke(cx, "escape");
-    assert!(on_window(&nimbra, cx));
+    assert!(on_window(&mirador, cx));
     assert_eq!(
-        nimbra.read_with(cx, |n, _| (n.selected, n.reader_waits())),
+        mirador.read_with(cx, |n, _| (n.selected, n.reader_waits())),
         (open, false)
     );
 
     // J with a stop holding the keys: the next thread, and the keys back on the window.
     stroke(cx, "tab");
-    assert!(!on_window(&nimbra, cx));
+    assert!(!on_window(&mirador, cx));
     stroke(cx, "j");
-    assert_eq!(nimbra.read_with(cx, |n, _| n.selected), open + 1);
+    assert_eq!(mirador.read_with(cx, |n, _| n.selected), open + 1);
     redraw(cx);
-    assert!(on_window(&nimbra, cx));
+    assert!(on_window(&mirador, cx));
     // And the list's keys work there: K goes back.
     stroke(cx, "k");
-    assert_eq!(nimbra.read_with(cx, |n, _| n.selected), open);
+    assert_eq!(mirador.read_with(cx, |n, _| n.selected), open);
 }
 
 #[test]
 fn space_on_a_button_presses_it_and_not_the_page() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
-    nimbra.update(cx, |n, _| {
+    let (_one, mirador, cx) = conversation(&mut app);
+    mirador.update(cx, |n, _| {
         n.reader_scroll.set_offset(gpui::Point::default())
     });
     redraw(cx);
     to(cx, "\"earlier\"");
     stroke(cx, "space");
-    assert!(nimbra.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
+    assert!(mirador.read_with(cx, |n, _| n.mails[n.selected].earlier[0].expanded));
 }
 
 #[test]
 fn a_message_window_walks_its_conversation_too() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
+    let (_one, mirador, cx) = conversation(&mut app);
     cx.simulate_keystrokes("o");
     cx.run_until_parked();
-    let handle = nimbra
+    let handle = mirador
         .read_with(cx, |n, _| n.message_windows.last().copied())
         .expect("the thread opens in a window of its own");
     let mut window = gpui::VisualTestContext::from_window(handle.into(), &cx.cx);
@@ -311,7 +314,7 @@ fn the_reader_s_keys_leave_the_others_alone() {
     for path in [
         &["Mail Sidebar"][..],
         &["Mail", "TextInput"],
-        &["Mail", "NimbraEmail"],
+        &["Mail", "MiradorEmail"],
         &["Composer"],
     ] {
         assert!(
@@ -331,14 +334,14 @@ fn the_reader_s_keys_leave_the_others_alone() {
     // On a link: Return follows it, Space pages the message as a browser does.
     let link = &["Mail", "ReaderStop ReaderLink"][..];
     assert_eq!(bound(link, "enter")[0], "reader_keys::PressLink");
-    assert_eq!(bound(link, "space"), ["nimbra::PageDown"]);
+    assert_eq!(bound(link, "space"), ["mirador::PageDown"]);
     // And the list's keys are as they were, there too.
     for path in [&["Mail"][..], button, link] {
-        assert_eq!(bound(path, "j"), ["nimbra::Next"], "{path:?}");
-        assert_eq!(bound(path, "e"), ["nimbra::MarkDone"], "{path:?}");
+        assert_eq!(bound(path, "j"), ["mirador::Next"], "{path:?}");
+        assert_eq!(bound(path, "e"), ["mirador::MarkDone"], "{path:?}");
     }
-    assert_eq!(bound(&["Mail"], "enter"), ["nimbra::Confirm"]);
-    assert_eq!(bound(&["Mail"], "space"), ["nimbra::PageDown"]);
+    assert_eq!(bound(&["Mail"], "enter"), ["mirador::Confirm"]);
+    assert_eq!(bound(&["Mail"], "space"), ["mirador::PageDown"]);
 }
 
 #[test]
@@ -358,7 +361,15 @@ fn an_email_s_links_are_taken_from_its_page_only_as_web_and_mail_links_within_li
         ["mailto:ana@example.com", "Ana", 0, 40, 30, 16, 1],
         ["javascript:alert(1)", "Run", 0, 60, 30, 16, 2],
         ["data:text/html,hi", "Data", 0, 80, 30, 16, 3],
-        ["https://nimbrapage.localhost/page", "Own", 0, 90, 30, 16, 4],
+        [
+            "https://miradorpage.localhost/page",
+            "Own",
+            0,
+            90,
+            30,
+            16,
+            4
+        ],
         ["https://example.com/b", long, 0, 100, 30, 16, 5],
         ["https://example.com/c", "Hidden", 0, 120, 0, 16, 6],
         ["https://example.com/d", "Far", 0, 1e300, 30, 16, 7],
@@ -413,9 +424,9 @@ fn the_page_rings_a_link_from_numbers_alone() {
 }
 
 /// Puts `text` as the open conversation's note; gives back its key.
-fn noted(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, text: &str) -> ThreadKey {
+fn noted(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext, text: &str) -> ThreadKey {
     crate::notes::load();
-    let key = nimbra.read_with(cx, |n, _| n.thread_key(&n.mails[n.selected]));
+    let key = mirador.read_with(cx, |n, _| n.thread_key(&n.mails[n.selected]));
     crate::notes::set(&key.1, &key.0, text, "");
     redraw(cx);
     key
@@ -424,8 +435,8 @@ fn noted(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, text: &str) 
 #[test]
 fn tab_walks_the_note_being_written_and_return_presses_its_buttons() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
-    let key = noted(&nimbra, cx, "Call back");
+    let (_one, mirador, cx) = conversation(&mut app);
+    let key = noted(&mirador, cx, "Call back");
     let kept = || crate::notes::get(&key.1, &key.0).map(|n| n.text);
 
     stroke(cx, "n");
@@ -451,14 +462,14 @@ fn tab_walks_the_note_being_written_and_return_presses_its_buttons() {
     stroke(cx, "tab");
     stroke(cx, "enter");
     assert_eq!(kept().as_deref(), Some("Call back today"));
-    assert!(on_window(&nimbra, cx));
+    assert!(on_window(&mirador, cx));
 
     // Esc on a button lets the note go, as in the field.
     stroke(cx, "n");
     stroke(cx, "tab");
     stroke(cx, "escape");
-    assert!(nimbra.read_with(cx, |n, _| n.note_edits.is_empty()));
-    assert!(on_window(&nimbra, cx));
+    assert!(mirador.read_with(cx, |n, _| n.note_edits.is_empty()));
+    assert!(on_window(&mirador, cx));
 
     // Space on the trash deletes it.
     stroke(cx, "n");
@@ -467,15 +478,15 @@ fn tab_walks_the_note_being_written_and_return_presses_its_buttons() {
     }
     stroke(cx, "space");
     assert_eq!(kept(), None);
-    assert!(on_window(&nimbra, cx));
+    assert!(on_window(&mirador, cx));
 }
 
 #[test]
 fn a_note_is_read_out_and_its_links_and_edit_button_are_stops() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
+    let (_one, mirador, cx) = conversation(&mut app);
     let text = "Ask Ana\nsee https://example.com/note then https://example.com/two";
-    noted(&nimbra, cx, text);
+    noted(&mirador, cx, text);
     let tree = A11yTree::of(cx);
     tree.expect("Note", text);
     assert!(
@@ -485,26 +496,26 @@ fn a_note_is_read_out_and_its_links_and_edit_button_are_stops() {
         "the row says its note: {}",
         tree.dump()
     );
-    let stops = walk(&nimbra, cx, "tab");
+    let stops = walk(&mirador, cx, "tab");
     let edit = place(&stops, "note-edit");
     assert!(stops[edit + 1].contains("note-link"), "{stops:?}");
     assert!(stops[edit + 2].contains("note-link"), "{stops:?}");
     to(cx, "note-edit");
     stroke(cx, "enter");
-    assert_eq!(nimbra.read_with(cx, |n, _| n.note_edits.len()), 1);
+    assert_eq!(mirador.read_with(cx, |n, _| n.note_edits.len()), 1);
 }
 
 #[test]
 fn a_note_not_saved_stays_with_its_conversation() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
+    let (_one, mirador, cx) = conversation(&mut app);
     crate::notes::load();
-    let (row, other) = nimbra.read_with(cx, |n, _| {
+    let (row, other) = mirador.read_with(cx, |n, _| {
         let other = (0..n.mails.len()).find(|&i| i != n.selected);
         (n.selected, other.expect("another conversation"))
     });
     let go = |cx: &mut gpui::VisualTestContext, to: usize| {
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.open(to);
             n.open_selected(cx);
         });
@@ -520,14 +531,14 @@ fn a_note_not_saved_stays_with_its_conversation() {
     // Untouched, it goes.
     stroke(cx, "n");
     go(cx, other);
-    assert!(nimbra.read_with(cx, |n, _| n.note_edits.is_empty()));
+    assert!(mirador.read_with(cx, |n, _| n.note_edits.is_empty()));
     go(cx, row);
 
     stroke(cx, "n");
     cx.simulate_input("half a thought");
     go(cx, other);
     assert_eq!(typed(cx), None, "not on another conversation");
-    assert!(on_window(&nimbra, cx), "the keys are the list's again");
+    assert!(on_window(&mirador, cx), "the keys are the list's again");
     go(cx, row);
     assert_eq!(typed(cx).as_deref(), Some("half a thought"));
     // N goes on with it, and Esc in it lets it go.
@@ -538,7 +549,7 @@ fn a_note_not_saved_stays_with_its_conversation() {
 
     // Typed in a window of its own that closes: here again.
     stroke(cx, "o");
-    let window = nimbra
+    let window = mirador
         .read_with(cx, |n, _| n.message_windows.last().copied())
         .expect("a window of its own");
     let mut own = gpui::VisualTestContext::from_window(window.into(), &cx.cx);
@@ -560,23 +571,23 @@ fn a_note_not_saved_stays_with_its_conversation() {
 fn a_selection_held_at_the_conversations_edge_scrolls_it() {
     use gpui::{Modifiers, MouseButton, point, px};
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = conversation(&mut app);
+    let (_one, mirador, cx) = conversation(&mut app);
     let text: String = (0..80)
         .map(|n| format!("<p>Paragraph {n} of a long email.</p>"))
         .collect();
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.mails[n.selected].body = rich::from_html(&text).into();
         cx.notify();
     });
     redraw(cx);
-    let scroll = nimbra.read_with(cx, |n, _| n.reader_scroll.clone());
+    let scroll = mirador.read_with(cx, |n, _| n.reader_scroll.clone());
     scroll.set_offset(gpui::Point::default());
     redraw(cx);
     let (view, none) = (scroll.bounds(), Modifiers::none());
     assert!(scroll.max_offset().y > px(600.), "more text than fits");
     // The text's block nearest `y`, as last drawn: a place to press.
     let line = |cx: &mut gpui::VisualTestContext, y: gpui::Pixels| {
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             let layouts = n.reader_layouts.borrow();
             let near = |l: &gpui::TextLayout| f32::from((l.bounds().center().y - y).abs());
             let (_, layout) = layouts
@@ -587,7 +598,7 @@ fn a_selection_held_at_the_conversations_edge_scrolls_it() {
         })
     };
     let head = |cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             n.reader_selection.as_ref().expect("a selection").head
         })
     };
@@ -620,7 +631,7 @@ fn a_selection_held_at_the_conversations_edge_scrolls_it() {
     }
     frames(cx, 2);
     assert_eq!(scroll.offset().y, -scroll.max_offset().y);
-    assert!(!nimbra.read_with(cx, |n, _| n.reader_drag.1), "over");
+    assert!(!mirador.read_with(cx, |n, _| n.reader_drag.1), "over");
     // And back up, until it is let go.
     let above = point(middle.x, view.top() - px(10.));
     cx.simulate_mouse_move(above, MouseButton::Left, none);

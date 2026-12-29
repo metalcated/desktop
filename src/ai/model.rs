@@ -51,7 +51,7 @@ impl Cancel {
 pub enum AiError {
     /// No provider chosen, or the chosen one is missing a model or a key.
     NotSetUp,
-    /// The endpoint isn't one Nimbra will talk to (plain HTTP to another machine, a bad URL).
+    /// The endpoint isn't one Mirador will talk to (plain HTTP to another machine, a bad URL).
     BadEndpoint,
     /// Nothing answered at the address (Ollama or LM Studio not running, offline).
     Unreachable,
@@ -67,15 +67,15 @@ pub enum AiError {
     Provider,
     /// The answer couldn't be read.
     BadAnswer,
-    /// The CLI isn't installed where Nimbra looks.
+    /// The CLI isn't installed where Mirador looks.
     CliMissing,
     /// The CLI is installed but not signed in.
     CliSignedOut,
-    /// The CLI tried to use a tool, which Nimbra never allows; it was stopped.
+    /// The CLI tried to use a tool, which Mirador never allows; it was stopped.
     ToolRefused,
-    /// The CLI is older than the first version Nimbra can talk with.
+    /// The CLI is older than the first version Mirador can talk with.
     CliOutdated,
-    /// The CLI has hooks or MCP servers set up, which could run before Nimbra can stop them.
+    /// The CLI has hooks or MCP servers set up, which could run before Mirador can stop them.
     CliExtras,
     /// No answer in time.
     TimedOut,

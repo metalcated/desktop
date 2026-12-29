@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use super::{Nimbra, Tab, keys_stop};
+use super::{Mirador, Tab, keys_stop};
 use crate::app::labels::search_fold;
 use crate::i18n::{self, Language};
 use gpui::{ElementId, SharedString};
@@ -19,17 +19,17 @@ pub(super) struct SettingMeta {
     pub(super) detail: Option<&'static str>,
     /// English synonyms, matched in every language (English is always searched too).
     pub(super) keywords: &'static [&'static str],
-    pub(super) target_id: Option<fn(&Nimbra) -> ElementId>,
-    pub(super) available: Option<fn(&Nimbra) -> bool>,
+    pub(super) target_id: Option<fn(&Mirador) -> ElementId>,
+    pub(super) available: Option<fn(&Mirador) -> bool>,
 }
 
 impl SettingMeta {
-    pub(super) fn target(&self, n: &Nimbra) -> ElementId {
+    pub(super) fn target(&self, n: &Mirador) -> ElementId {
         self.target_id
             .map_or_else(|| self.id.into(), |target| target(n))
     }
 
-    pub(super) fn is_available(&self, n: &Nimbra) -> bool {
+    pub(super) fn is_available(&self, n: &Mirador) -> bool {
         // An account form owns its page until it is completed or dismissed.
         if self.tab == Tab::Accounts
             && n.account_sheet

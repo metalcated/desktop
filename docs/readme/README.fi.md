@@ -1,10 +1,10 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/icon-dark.png" />
-    <img src="../../.github/assets/icon-light.png" alt="Nimbra" width="128" height="128" />
+    <img src="../../.github/assets/icon-light.png" alt="Mirador" width="128" height="128" />
   </picture>
 
-  <h1>Nimbra</h1>
+  <h1>Mirador</h1>
 
   <p>
     <a href="../../README.md">English</a> ·
@@ -26,6 +26,8 @@
     Jokainen toiminto on yksi näppäin, sähköpostisi pysyy tietokoneellasi, eikä siinä ole mitään, mitä et ole pyytänyt.
   </p>
 
+  <p>Perustuu sovellukseen <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 tai uudempi" />
     <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4?style=flat" alt="Windows 10 ja 11" />
@@ -33,25 +35,23 @@
     <img src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat&logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/UI-GPUI-8b7cff?style=flat" alt="GPUI" />
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0-lisenssi" /></a>
-    <a href="https://nimbra.me/discord"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
-    <a href="https://nimbra.me"><strong>nimbra.me</strong></a> ·
+    <a href="https://github.com/metalcated/mirador-desktop"><strong>github.com/metalcated/mirador-desktop</strong></a> ·
     <a href="#features">Ominaisuudet</a> ·
     <a href="#install">Asennus</a> ·
     <a href="#keys">Näppäimet</a> ·
     <a href="#privacy">Yksityisyys</a> ·
     <a href="../../docs/guide.md">Opas</a> ·
-    <a href="../../CONTRIBUTING.md">Osallistu</a> ·
-    <a href="https://nimbra.me/discord">Discord</a>
+    <a href="../../CONTRIBUTING.md">Osallistu</a>
   </p>
 </div>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/showcase-dark.png" />
-    <img src="../../.github/assets/showcase-light.png" alt="Nimbran ikkuna: sivupalkki, jossa ovat jaetut saapuneet, postilaatikot ja tunnisteet, ketjujen luettelo ja avattu sähköposti." width="100%" />
+    <img src="../../.github/assets/showcase-light.png" alt="Miradorin ikkuna: sivupalkki, jossa ovat jaetut saapuneet, postilaatikot ja tunnisteet, ketjujen luettelo ja avattu sähköposti." width="100%" />
   </picture>
 </p>
 
@@ -62,21 +62,21 @@
 - **Luonnostaan nopea.** Natiivi Rust GPU:lla, ei Electronia.
 - **Yksi näppäin kaikkeen.** `E` valmis, `H` torkuta, `R` vastaa, `⌘K` kaikki toiminnot.
 - **Kaikki tilit, yhdet saapuneet.** Gmail, Microsoft, IMAP ja JMAP, yksi haku.
-- **[Tilat](https://nimbra.me/spaces).** Työ, Henkilökohtainen ja muita, kullakin omat saapuneet.
+- **[Tilat](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Työ, Henkilökohtainen ja muita, kullakin omat saapuneet.
 - **Jaetut saapuneet.** Ensisijainen, Päivitykset, Tarjoukset, Sosiaalinen.
 - **Torkutus, muistutukset,** lähetyksen kumoaminen ja myöhemmin lähettäminen.
 - **Yksityinen.** Postisi pysyy koneellasi, salattuna, myös ilman verkkoa.
-- **[Kirjoitusapu](https://nimbra.me/ai).** Valitsemallasi mallilla, pois päältä kunnes haluat.
-- **[Avustajat](https://nimbra.me/assistants).** Claude, Cursor tai MCP-sovellus, sallimillasi tileillä.
-- **Vaaleat ja tummat [teemat](https://nimbra.me/themes),** ja lisäksi [yhteisön teemat](https://themes.nimbra.me/).
+- **[Kirjoitusapu](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Valitsemallasi mallilla, pois päältä kunnes haluat.
+- **[Avustajat](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor tai MCP-sovellus, sallimillasi tileillä.
+- **Vaaleat ja tummat [teemat](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** ja lisäksi [yhteisön teemat](https://themes.nimbra.me/).
 - **Puhuu kieltäsi,** järjestelmäsi kieltä.
-- **[Saavutettava kaikille](https://nimbra.me/accessibility).** Ruudunlukijat ja näppäimistö, kaikkialla.
+- **[Saavutettava kaikille](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Ruudunlukijat ja näppäimistö, kaikkialla.
 
 [Kaikki, mitä se osaa](../../docs/guide.md#features)
 
 ## Teemat
 
-Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamallasi tavalla: lukuruudun viereen tai koko ikkunan levyiseksi, kolmella tiheydellä. Kaikki kohdassa Asetukset › Ulkoasu. [Kokeile niitä kaikkia osoitteessa nimbra.me/themes](https://nimbra.me/themes).
+Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamallasi tavalla: lukuruudun viereen tai koko ikkunan levyiseksi, kolmella tiheydellä. Kaikki kohdassa Asetukset › Ulkoasu. [Kokeile niitä kaikkia osoitteessa github.com/metalcated/mirador-desktopthemes](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).
 
 ### Asettelut
 
@@ -105,20 +105,20 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
 
 <table>
   <tr>
-    <th>Nimbra</th>
+    <th>Mirador</th>
     <th>Mono</th>
   </tr>
   <tr>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="Nimbra Nimbra-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="Mirador Mirador-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="Nimbra Mono-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="Mirador Mono-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
   </tr>
@@ -130,13 +130,13 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/one-light.webp" alt="Nimbra One-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/one-light.webp" alt="Mirador One-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="Nimbra Nord-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="Mirador Nord-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
   </tr>
@@ -148,13 +148,13 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="Nimbra JetBrains-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="Mirador JetBrains-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="Nimbra Meridian-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="Mirador Meridian-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
   </tr>
@@ -166,13 +166,13 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="Nimbra Catppuccin-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="Mirador Catppuccin-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Nimbra Tokyo Night -väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Mirador Tokyo Night -väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
   </tr>
@@ -184,13 +184,13 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="Nimbra Gruvbox-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="Mirador Gruvbox-väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
-        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Nimbra Rosé Pine -väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
+        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Mirador Rosé Pine -väreissä: sivupalkki, luettelo ja avattu uutiskirje." width="100%" />
       </picture>
     </td>
   </tr>
@@ -200,9 +200,9 @@ Haluatko lisää? [Selaa yhteisön teemoja](https://themes.nimbra.me/) tai jaa o
 
 ## Tilit
 
-| Tili | Miten Nimbra yhdistää |
+| Tili | Miten Mirador yhdistää |
 | --- | --- |
-| Gmail, Google Workspace | IMAP ja SMTP [sovellussalasanalla](https://nimbra.me/help/app-passwords#gmail) sillä aikaa, kun Google tarkastaa Nimbraa; tilit, jotka ovat jo kirjautuneet Googlella, käyttävät edelleen Gmail API:a |
+| Gmail, Google Workspace | IMAP ja SMTP [sovellussalasanalla](https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail); tilit, jotka ovat jo kirjautuneet Googlella, käyttävät edelleen Gmail API:a |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP ja SMTP, kirjautuminen Microsoftilla (OAuth, XOAUTH2) |
 | Fastmail, Stalwart, mikä tahansa JMAP-palvelin | JMAP, API-tunnuksella tai salasanalla |
 | iCloud, Yahoo, Zoho, mikä tahansa muu | IMAP ja SMTP, salasanalla tai sovellussalasanalla |
@@ -213,15 +213,7 @@ Uusi posti saapuu heti, jos palvelin tukee sitä (IMAP IDLE, JMAP push), ja vain
 
 ## Asennus
 
-- **Mac** (macOS 12+): [`Nimbra.dmg`](https://nimbra.me/download) tai `brew install --cask nimbra-mail/tap/nimbra`
-- **Windows** (10 ja 11): [`Nimbra-Setup.exe`](https://github.com/nimbra-mail/desktop/releases/latest). Windows voi varoittaa tuntemattomasta julkaisijasta: valitse **Lisätietoja** ja sitten **Suorita silti**.
-- **Linux** (Ubuntu 24.04+, Debian; x86_64 ja arm64): `sudo apt install ./nimbra_<version>_<arch>.deb`
-- **Fedora 40+, openSUSE Tumbleweed:** `sudo dnf install ./nimbra-<version>-1.<arch>.rpm` (openSUSEssa `zypper install`)
-- **Arch, Manjaro, EndeavourOS, Arch Linux ARM:** lisää Nimbran pakettivarasto kerran sivun [nimbra.me/downloads](https://nimbra.me/downloads) ohjeen mukaan, sitten `sudo pacman -Syu nimbra-bin`. Tai lataa julkaisun `PKGBUILD` ja aja sitten `makepkg -si`.
-- **Mikä tahansa jakelu, ei mitään asennettavaa:** julkaisun AppImage (`nimbra-<version>-linux-<arch>.AppImage`, WPE WebKit mukana): tee siitä suoritettava komennolla `chmod +x` ja käynnistä se. Vaatii glibc 2.35:n tai uudemman (Ubuntu 22.04, Debian 12, Fedora 36 ja uudemmat).
-- **Tai** julkaisun tar-paketti ja sitten `./install.sh` (hakemistoon `~/.local`, ilman root-oikeuksia).
-
-Nimbra päivittää itsensä Macilla ja Windowsissa, Linuxissa järjestelmän päivitysten mukana: .deb- ja .rpm-paketit lisäävät Nimbran pakettivaraston (apt, dnf, zypper), Archissa uudet versiot tulevat komennolla `pacman -Syu`, ja AppImagen ja tar-paketin Nimbra päivittää itsensä. Jokainen Linux-paketti ja -pakettivarasto on allekirjoitettu avaimella `DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`. Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../../docs/accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [Nimbran kehittäminen](../../docs/development.md) neuvoo, miten rakennat sen itse.
+Miradoria ei voi vielä ladata: rakennat sen itse. Se on alfavaiheessa: varaudu keskeneräisyyksiin. [Sähköpostin yhdistäminen](../../docs/accounts.md) kertoo Gmailista, Microsoftista, IMAPista ja JMAPista, [CHANGELOG.md](../../CHANGELOG.md) kertoo, mitä on uutta, ja [Miradorin kehittäminen](../../docs/development.md) neuvoo, miten rakennat sen itse.
 
 <a id="keys"></a>
 
@@ -243,27 +235,27 @@ Jokaisen näppäimen voi vaihtaa kohdassa **Asetukset › Pikanäppäimet**. Kok
 
 ## Yksityisyys
 
-- **Ei Nimbran palvelinta.** Nimbra on yhteydessä suoraan sähköpostipalvelimiisi.
+- **Ei Miradorin palvelinta.** Mirador on yhteydessä suoraan sähköpostipalvelimiisi.
 - **Tallennettu salattuna,** ja kirjautumiset ja avain ovat Avainnipussa (Windowsissa Tunnistetietojen hallinnassa, Linuxissa kirjautumisavainnipussa).
 - **Lukittu sähköposti:** ei skriptejä, ei mitään etäsisältöä kuvia lukuun ottamatta, ja lukunäkymässä kuvat vain pyynnöstäsi.
 - **Avustajat vain kun itse haluat.** Oletuksena pois päältä ja vain paikallisesti; avustajan lukema posti menee sen palveluntarjoajalle.
-- **Vain nimettömät käyttömäärät:** kuinka moni tietokone avaa Nimbran päivittäin, sekä sovelluksen ja järjestelmän versio. Ei mitään sinusta tai sähköposteistasi. Poista se käytöstä kohdassa **Asetukset › Yksityisyys ja suojaus**; [`src/usage.rs`](../../src/usage.rs) on koko koodi.
+- **Vain nimettömät käyttömäärät:** kuinka moni tietokone avaa Miradorin päivittäin, sekä sovelluksen ja järjestelmän versio. Ei mitään sinusta tai sähköposteistasi. Poista se käytöstä kohdassa **Asetukset › Yksityisyys ja suojaus**; [`src/usage.rs`](../../src/usage.rs) on koko koodi.
 
 Kaikki yksityiskohdat telemetriatapahtumaa myöten löydät sivulta [Yksityisyys ja suojaus](../../docs/privacy.md).
 
 ## Dokumentaatio
 
-- [Nimbran käyttö](../../docs/guide.md): lukeminen, järjestäminen, torkutus, estäminen, kirjoittaminen
+- [Miradorin käyttö](../../docs/guide.md): lukeminen, järjestäminen, torkutus, estäminen, kirjoittaminen
 - [Pikanäppäimet](../../docs/keys.md)
 - [Sähköpostin yhdistäminen](../../docs/accounts.md)
 - [Yksityisyys ja suojaus](../../docs/privacy.md)
 - [Avustajat (MCP)](../../docs/assistants.md)
-- [Nimbran kehittäminen](../../docs/development.md) ja [testaus](../../docs/testing.md)
+- [Miradorin kehittäminen](../../docs/development.md) ja [testaus](../../docs/testing.md)
 
 ## Osallistu
 
-Virheenkorjaukset ovat tervetulleita; isompia muutoksia varten aloita ensin keskustelu. [CONTRIBUTING.md](../../CONTRIBUTING.md) kertoo, miten ajat sitä ja millainen on hyvä muutos, ja [Käännökset](../../CONTRIBUTING.md#translations), miten voit auttaa kääntämisessä. Löysitkö tietoturvaongelman? Ilmoita siitä yksityisesti: katso [SECURITY.md](../../SECURITY.md). Kysyttävää tai ideoita? Juttele kanssamme [Discordissa](https://nimbra.me/discord).
+Virheenkorjaukset ovat tervetulleita; isompia muutoksia varten aloita ensin keskustelu. [CONTRIBUTING.md](../../CONTRIBUTING.md) kertoo, miten ajat sitä ja millainen on hyvä muutos, ja [Käännökset](../../CONTRIBUTING.md#translations), miten voit auttaa kääntämisessä. Löysitkö tietoturvaongelman? Ilmoita siitä yksityisesti: katso [SECURITY.md](../../SECURITY.md). Kysyttävää tai ideoita? Juttele kanssamme [GitHubissa](https://github.com/metalcated/mirador-desktop).
 
 ## Lisenssi
 
-Nimbra on vapaa ohjelmisto, jonka lisenssi on GNU General Public License v3.0 tai uudempi ([LICENSE](../../LICENSE)), ja sovelluskaupoille on lisälupa ([APP_STORE_EXCEPTION.md](../../APP_STORE_EXCEPTION.md)): kuka tahansa saa jakaa Nimbraa tai sen haaraa App Storen, Google Playn tai Microsoft Storen kautta, kunhan lähdekoodi pysyy saatavilla samalla lisenssillä. Ennen tätä muutosta julkaistut versiot olivat MIT-lisenssillä ([../license-history/MIT-LICENSE.txt](../license-history/MIT-LICENSE.txt)).
+Mirador on vapaa ohjelmisto, jonka lisenssi on GNU General Public License v3.0 tai uudempi ([LICENSE](../../LICENSE)), ja sovelluskaupoille on lisälupa ([APP_STORE_EXCEPTION.md](../../APP_STORE_EXCEPTION.md)): kuka tahansa saa jakaa Miradoria tai sen haaraa App Storen, Google Playn tai Microsoft Storen kautta, kunhan lähdekoodi pysyy saatavilla samalla lisenssillä. Ennen tätä muutosta julkaistut versiot olivat MIT-lisenssillä ([../license-history/MIT-LICENSE.txt](../license-history/MIT-LICENSE.txt)).

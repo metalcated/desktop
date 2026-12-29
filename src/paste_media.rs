@@ -1,6 +1,6 @@
 //! Pasted images and files in the composer: reading clipboard files or images, converting
 //! non-web image formats (such as macOS TIFF) to PNG, and mapping inline images between
-//! lightweight editor placeholders (`nimbra-img:<id>`) and `data:` URLs so typing never
+//! lightweight editor placeholders (`mirador-img:<id>`) and `data:` URLs so typing never
 //! ships megabytes of base64 over the editor's IPC channel.
 
 use std::collections::{HashMap, HashSet};
@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use nimbra_core::mail;
-use nimbra_core::rich::{ImageKind, sniff};
+use mirador_core::mail;
+use mirador_core::rich::{ImageKind, sniff};
 
 /// Prefix of the lightweight image placeholder kept inside the editor's IPC messages.
-pub const REF_PREFIX: &str = "nimbra-img:";
+pub const REF_PREFIX: &str = "mirador-img:";
 
 /// One inline image held by an open composer, ready to display or send.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,7 +22,7 @@ pub struct InlineImage {
     pub mime: &'static str,
     /// Decoded byte length (what is sent in the MIME part).
     pub bytes: usize,
-    /// `data:image/<kind>;base64,...` ready for `<img>` and `nimbra-core::mail::Outgoing`.
+    /// `data:image/<kind>;base64,...` ready for `<img>` and `mirador-core::mail::Outgoing`.
     pub data_uri: String,
     /// The file it was read from (pasted or dropped files): its alt text to begin with.
     pub name: Option<String>,
@@ -233,7 +233,7 @@ fn in_img_tag(html: &str, at: usize) -> bool {
             .is_some_and(|lt| html[lt..at].starts_with("<img") && !html[lt..at].contains('>'))
 }
 
-/// The next `src="nimbra-img:<id>"` of an `<img>` at or after `from`: where the
+/// The next `src="mirador-img:<id>"` of an `<img>` at or after `from`: where the
 /// placeholder (after `src="`) starts, and its id. A placeholder typed as text never
 /// matches.
 fn next_placeholder(html: &str, from: usize) -> Option<(usize, &str)> {
@@ -257,8 +257,8 @@ fn next_placeholder(html: &str, from: usize) -> Option<(usize, &str)> {
 }
 
 /// Moves any `src="data:image/<kind>;base64,..."` images in `html` into `store` and
-/// replaces their `src` with lightweight `nimbra-img:<id>` references plus a matching
-/// `data-nimbra-img="<id>"` marker for the editor page.
+/// replaces their `src` with lightweight `mirador-img:<id>` references plus a matching
+/// `data-mirador-img="<id>"` marker for the editor page.
 pub fn ingest_data_images(html: &str, store: &mut HashMap<String, InlineImage>) -> String {
     const PREFIX: &str = "src=\"data:image/";
     if !html.contains(PREFIX) {
@@ -301,7 +301,7 @@ pub fn ingest_data_images(html: &str, store: &mut HashMap<String, InlineImage>) 
         if let Some(id) = id {
             out.push_str(&html[pos..at]);
             out.push_str(&format!(
-                "src=\"{REF_PREFIX}{id}\" data-nimbra-img=\"{id}\""
+                "src=\"{REF_PREFIX}{id}\" data-mirador-img=\"{id}\""
             ));
             pos = value_end + 1;
         }
@@ -310,10 +310,10 @@ pub fn ingest_data_images(html: &str, store: &mut HashMap<String, InlineImage>) 
     out
 }
 
-/// Expands `nimbra-img:<id>` references in `html` back into `data:image/...;base64,...`
-/// URLs for draft saving and sending, and drops editor-only `data-nimbra-img` attributes.
+/// Expands `mirador-img:<id>` references in `html` back into `data:image/...;base64,...`
+/// URLs for draft saving and sending, and drops editor-only `data-mirador-img` attributes.
 pub fn expand_inline_images(html: &str, store: &HashMap<String, InlineImage>) -> String {
-    if !html.contains(REF_PREFIX) && !html.contains("data-nimbra-img=") {
+    if !html.contains(REF_PREFIX) && !html.contains("data-mirador-img=") {
         return html.to_string();
     }
     let mut out = String::with_capacity(html.len());
@@ -332,9 +332,9 @@ pub fn expand_inline_images(html: &str, store: &HashMap<String, InlineImage>) ->
     strip_marker_attrs(&out)
 }
 
-/// Drops the editor-only ` data-nimbra-img="<id>"` attributes of `<img>` tags.
+/// Drops the editor-only ` data-mirador-img="<id>"` attributes of `<img>` tags.
 fn strip_marker_attrs(html: &str) -> String {
-    const MARKER: &str = " data-nimbra-img=\"";
+    const MARKER: &str = " data-mirador-img=\"";
     if !html.contains(MARKER) {
         return html.to_string();
     }
@@ -670,7 +670,7 @@ mod tests {
 
         let expanded = expand_inline_images(&compact, &store);
         assert_eq!(expanded, original);
-        assert!(!expanded.contains("data-nimbra-img"));
+        assert!(!expanded.contains("data-mirador-img"));
 
         // After the user deletes the image from the editor, size drops to 0.
         assert_eq!(referenced_image_bytes("<p>Hello</p>", &store), 0);
@@ -687,7 +687,7 @@ mod tests {
 
     #[test]
     fn split_pasted_paths_separates_image_files_from_attachments_and_dirs() {
-        let dir = std::env::temp_dir().join(format!("nimbra-paste-test-{}", new_image_id()));
+        let dir = std::env::temp_dir().join(format!("mirador-paste-test-{}", new_image_id()));
         let sub = dir.join("folder");
         std::fs::create_dir_all(&sub).unwrap();
         let img = dir.join("shot.png");
@@ -750,7 +750,7 @@ mod tests {
             &mut store,
         );
         let id = store.keys().next().unwrap().clone();
-        let typed = format!("<p>src=\"nimbra-img:{id}\" data-nimbra-img=\"{id}\"</p>");
+        let typed = format!("<p>src=\"mirador-img:{id}\" data-mirador-img=\"{id}\"</p>");
         assert_eq!(referenced_image_bytes(&typed, &store), 0);
         assert!(!has_inline_images(&typed));
         assert_eq!(expand_inline_images(&typed, &store), typed);

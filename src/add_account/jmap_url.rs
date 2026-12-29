@@ -1,6 +1,6 @@
 //! The JMAP server a user types in manual setup: a host name, `host:port`, an origin or a
 //! whole session URL, made into an HTTPS URL (`/.well-known/jmap` when no path is given).
-//! Finding the server from the address is `nimbra_core::jmap::discover`'s.
+//! Finding the server from the address is `mirador_core::jmap::discover`'s.
 
 /// Fastmail's JMAP session URL.
 pub(super) const FASTMAIL_SESSION: &str = "https://api.fastmail.com/jmap/session";

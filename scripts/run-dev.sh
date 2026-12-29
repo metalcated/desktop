@@ -5,5 +5,5 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/gpui-patch.sh sync
 cargo build
-./scripts/sign-macos.sh target/debug/nimbra
-exec target/debug/nimbra "$@"
+./scripts/sign-macos.sh target/debug/mirador
+exec target/debug/mirador "$@"

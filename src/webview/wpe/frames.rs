@@ -14,7 +14,7 @@ use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 use super::TILE;
 
 /// What WebKit drew of a view that the main thread has not taken yet: its size in device
-/// pixels, the tag of the scroll it was drawn at (`nimbra_wpe_view_scroll_to`), and the
+/// pixels, the tag of the scroll it was drawn at (`mirador_wpe_view_scroll_to`), and the
 /// newest pixels of each tile changed since (every tile when `full`): its index, its rows,
 /// and its BGRA bytes.
 #[derive(Debug, Default, PartialEq)]

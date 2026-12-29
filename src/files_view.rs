@@ -9,8 +9,8 @@
 
 use super::*;
 use crate::when::Age;
-use nimbra_core::mail::FileKind;
-use nimbra_core::mailstore::{FileFilter, FileFrom, FileSender, KeptFile, MailStore};
+use mirador_core::mail::FileKind;
+use mirador_core::mailstore::{FileFilter, FileFrom, FileSender, KeptFile, MailStore};
 
 /// How many files a page lists; scrolling to the end lists that many more.
 const FILES_PAGE: usize = 200;
@@ -290,7 +290,7 @@ fn read(
         .iter()
         .filter_map(|(account, db)| {
             each(account, db)
-                .inspect_err(|error| eprintln!("nimbra: could not list the kept files: {error:#}"))
+                .inspect_err(|error| eprintln!("mirador: could not list the kept files: {error:#}"))
                 .ok()
         })
         .collect();
@@ -375,7 +375,7 @@ fn sample_from(file: &KeptFile, from: &Option<FileFrom>) -> bool {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether Files is shown.
     pub(super) fn in_files(&self) -> bool {
         self.mailbox.base() == View::Files
@@ -474,7 +474,7 @@ impl Nimbra {
         let asked = Asked::now(self.changes_seen());
         let stamp = self.tally.stamp();
         let generation = self.account_gen;
-        let count_ids = nimbra_core::listing::count_ids(self.labels.iter().map(|l| l.id.as_str()));
+        let count_ids = mirador_core::listing::count_ids(self.labels.iter().map(|l| l.id.as_str()));
         let mut looks = Vec::new();
         for (account, db) in self.files_sources() {
             let account = account.unwrap_or_else(|| self.account_id.clone());
@@ -494,7 +494,7 @@ impl Nimbra {
             );
             looks.push(async move {
                 let look = within_unless(&executor, stop, move || {
-                    use nimbra_core::mailstore::{Step, backfill_step, sync};
+                    use mirador_core::mailstore::{Step, backfill_step, sync};
                     let counts = if here {
                         sync(&*client, &db, &count_ids)?.counts
                     } else {
@@ -1098,7 +1098,7 @@ impl Nimbra {
                 let result = within(cx.background_executor(), move || {
                     let bytes = reading::download_attachment(&*client, &att)?;
                     // Given up on meanwhile: said as failed, so not saved either.
-                    nimbra_core::quota::go_on()?;
+                    mirador_core::quota::go_on()?;
                     reading::save_new(&dir, &as_named, &bytes)
                 })
                 .await;

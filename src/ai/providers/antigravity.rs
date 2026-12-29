@@ -1,5 +1,5 @@
 //! The user's own installed Antigravity CLI (`agy acp`), Google's agent, signed in by them
-//! (their Google account, Gemini Enterprise or a key). Nimbra never reads its sign-in.
+//! (their Google account, Gemini Enterprise or a key). Mirador never reads its sign-in.
 //! Talked with over the Agent Client Protocol: JSON-RPC, a message a line.
 //!
 //! Antigravity has tools of its own that can't be turned off by name, so, as with Codex, it
@@ -58,7 +58,7 @@ pub struct Antigravity {
     pub folder: Option<PathBuf>,
 }
 
-/// The arguments, all Nimbra's own: the mail goes in the prompt message, never here.
+/// The arguments, all Mirador's own: the mail goes in the prompt message, never here.
 /// `clean` is the Antigravity folder to use instead of the user's.
 fn args(clean: Option<&str>) -> Vec<String> {
     let mut args = vec!["acp".into()];
@@ -81,7 +81,7 @@ fn env() -> Vec<(&'static str, &'static str)> {
         (
             "BROWSER",
             if cfg!(windows) {
-                "nimbra-no-browser"
+                "mirador-no-browser"
             } else {
                 "false"
             },
@@ -579,8 +579,8 @@ impl Conversation for Acp<'_> {
                     "terminal": false,
                 },
                 "clientInfo": {
-                    "name": "nimbra",
-                    "title": "Nimbra",
+                    "name": "mirador",
+                    "title": "Mirador",
                     "version": env!("CARGO_PKG_VERSION"),
                 },
             }),
@@ -612,7 +612,7 @@ impl Conversation for Acp<'_> {
                     _ => json!({
                         "jsonrpc": "2.0",
                         "id": id,
-                        "error": { "code": -32601, "message": "Nimbra gives no tools and asks nothing." },
+                        "error": { "code": -32601, "message": "Mirador gives no tools and asks nothing." },
                     }),
                 };
                 say(answer.to_string());
@@ -847,7 +847,7 @@ mod tests {
             let mut random = [0u8; 8];
             getrandom::fill(&mut random).unwrap();
             let name: String = random.iter().map(|b| format!("{b:02x}")).collect();
-            let dir = std::env::temp_dir().join(format!("nimbra-agy-test-{name}"));
+            let dir = std::env::temp_dir().join(format!("mirador-agy-test-{name}"));
             let app = dir.join("gemini/antigravity-acp");
             std::fs::create_dir_all(app.join("conversations")).unwrap();
             let program = dir.join("agy");
@@ -982,7 +982,7 @@ done
         assert_eq!(caps["fs"]["readTextFile"], false);
         assert_eq!(caps["terminal"], false);
         let new = &asked[1]["params"];
-        assert!(new["cwd"].as_str().unwrap().contains("nimbra-ai-"));
+        assert!(new["cwd"].as_str().unwrap().contains("mirador-ai-"));
         assert_eq!(new["mcpServers"], json!([]));
         assert_eq!(asked[2]["params"]["value"], "gemini-3.5-flash-lite");
         assert_eq!(asked[3]["params"]["configId"], "thinking_level");
@@ -1123,7 +1123,7 @@ done
         let args = agent.read("args.log");
         assert_eq!(args.lines().count(), 1);
         let clean = args.split_whitespace().nth(2).unwrap();
-        assert!(clean.contains("nimbra-ai-"));
+        assert!(clean.contains("mirador-ai-"));
         assert!(!Path::new(clean).exists(), "removed after");
         assert_eq!(
             std::fs::read_to_string(&token).unwrap(),

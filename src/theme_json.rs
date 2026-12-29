@@ -26,7 +26,7 @@ pub struct Pasted {
 /// Why a text is no theme.
 #[derive(Debug, PartialEq)]
 pub enum NotATheme {
-    /// Not JSON, or without a single colour Nimbra knows.
+    /// Not JSON, or without a single colour Mirador knows.
     NoColors,
     /// `field` (`dark.accent`) is no `#rrggbb`.
     BadColor { field: String, value: String },
@@ -56,8 +56,8 @@ pub fn copy(colors: ThemeColors, custom: Option<&CustomColors>) -> String {
 }
 
 /// The theme in `text`, with whatever is around its braces left out (a message's code
-/// fence). A colour it lacks, or a whole side, is Nimbra's own (`theme::custom_hexes`), so
-/// a theme looks the same whoever pastes it; a field Nimbra doesn't know is passed over.
+/// fence). A colour it lacks, or a whole side, is Mirador's own (`theme::custom_hexes`), so
+/// a theme looks the same whoever pastes it; a field Mirador doesn't know is passed over.
 pub fn read(text: &str) -> Result<Pasted, NotATheme> {
     let json = text
         .find('{')
@@ -166,7 +166,7 @@ mod tests {
     }
 
     #[test]
-    fn a_theme_is_read_out_of_a_message_and_what_it_lacks_is_nimbras() {
+    fn a_theme_is_read_out_of_a_message_and_what_it_lacks_is_miradors() {
         let read = read(
             "Try this:\n```json\n{\"name\": \" Night\\n \", \"by\": \"me\", \"dark\": \
              {\"background\": \"#ABC\", \"accent\": \"112233\", \"glow\": 3, \"star\": \"\"}}\n```",
@@ -175,9 +175,9 @@ mod tests {
         assert_eq!(read.name.as_deref(), Some("Night"));
         assert_eq!(read.colors.light, CustomPalette::default());
         let hexes = custom_hexes(&read.colors.dark, true);
-        let nimbra = preset_hexes(ThemeColors::Nimbra, true);
+        let mirador = preset_hexes(ThemeColors::Mirador, true);
         assert_eq!((hexes[0], hexes[4]), (0xaabbcc, 0x112233));
-        assert_eq!((hexes[1], hexes[6]), (nimbra[1], nimbra[6]));
+        assert_eq!((hexes[1], hexes[6]), (mirador[1], mirador[6]));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! How much room Nimbra's mail takes on this device, for Settings: each account's size on
+//! How much room Mirador's mail takes on this device, for Settings: each account's size on
 //! disk and what its mail database keeps, and the size and free space of the drive the
 //! mail is on. Measured off the main thread (`measure`), and drawn as a bar of shares
 //! (`Shares`).
@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use nimbra_core::mailstore::{KeptMail, MailStore};
+use mirador_core::mailstore::{KeptMail, MailStore};
 
 use crate::store::Store;
 
@@ -67,7 +67,7 @@ const SETTLE: Duration = Duration::from_secs(10);
 pub fn measure(accounts: Vec<AccountFiles>) -> Usage {
     let deadline = Instant::now() + SETTLE;
     // One writer saves every record store: waiting for it once covers them all.
-    nimbra_core::store::flush(deadline);
+    mirador_core::store::flush(deadline);
     let mut usage = Usage::default();
     for (id, store, db) in accounts {
         if let Some(db) = &db {
@@ -283,7 +283,7 @@ mod tests {
 
     #[test]
     fn the_drive_is_found_from_a_folder_not_made_yet() {
-        let missing = std::env::temp_dir().join("nimbra-no-such-folder/inside");
+        let missing = std::env::temp_dir().join("mirador-no-such-folder/inside");
         let drive = drive(&missing).expect("the temporary folder's drive");
         assert!(drive.total > 0 && drive.free <= drive.total);
     }

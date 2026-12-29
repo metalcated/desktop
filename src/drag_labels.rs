@@ -1,7 +1,7 @@
 //! Labels and folders dragged among the sidebar's: onto the middle of another, one goes
 //! inside it (a rename on the server, with Undo); onto the edge of one beside it, it takes
 //! a place above or below (the sidebar's order, kept here); onto their section's title, it
-//! goes back to the top. Where it would go shows as it is dragged (`Nimbra::drop_mark`).
+//! goes back to the top. Where it would go shows as it is dragged (`Mirador::drop_mark`).
 
 use super::*;
 use gpui::{Bounds, Pixels, px};
@@ -78,7 +78,7 @@ impl Onto {
     }
 }
 
-/// What Undo takes back after a label was dropped in another (`Nimbra::undo_nested`): its
+/// What Undo takes back after a label was dropped in another (`Mirador::undo_nested`): its
 /// name now, the one it had, and the accounts it was renamed in.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Nested {
@@ -118,7 +118,7 @@ fn name_inside(
     (!taken).then_some(new)
 }
 
-impl Nimbra {
+impl Mirador {
     /// The whole name of the label `view`: the shown account's, or every account's by it.
     pub(super) fn label_name_of(&self, view: View) -> Option<&str> {
         let View::Label(index) = view.base() else {
@@ -410,19 +410,19 @@ mod tests {
     fn the_top_is_inside_the_inbox_only_while_every_folder_is() {
         let mut app = gpui::TestAppContext::single();
         let servers = [crate::app::app_tests::server_with("me@example.com", "t1")];
-        let (_one, _, nimbra, cx) = crate::app::app_tests::launched_with(&mut app, &servers);
+        let (_one, _, mirador, cx) = crate::app::app_tests::launched_with(&mut app, &servers);
         let label = |name: &str| mail::Label::new(name, name);
-        nimbra.update(cx, |nimbra, _| {
-            nimbra.labels = ["INBOX/Work", "INBOX/Work/Old"].map(label).to_vec();
-            let old = nimbra.nested_name(View::Label(1), None);
+        mirador.update(cx, |mirador, _| {
+            mirador.labels = ["INBOX/Work", "INBOX/Work/Old"].map(label).to_vec();
+            let old = mirador.nested_name(View::Label(1), None);
             assert_eq!(old.as_deref(), Some("INBOX/Old"));
             // One beside the inbox: the top is there, for those inside it too.
-            nimbra.labels = ["Clients", "Clients/Acme", "INBOX/Work"]
+            mirador.labels = ["Clients", "Clients/Acme", "INBOX/Work"]
                 .map(label)
                 .to_vec();
-            let acme = nimbra.nested_name(View::Label(1), None);
+            let acme = mirador.nested_name(View::Label(1), None);
             assert_eq!(acme.as_deref(), Some("Acme"));
-            let work = nimbra.nested_name(View::Label(2), None);
+            let work = mirador.nested_name(View::Label(2), None);
             assert_eq!(work.as_deref(), Some("Work"));
         });
     }

@@ -1,14 +1,14 @@
 # The app is the root package; the calendar engine and the signature designer are crates of
 # their own beside it. All are checked by a plain `cargo test` and `cargo clippy`.
 [workspace]
-members = ["crates/nimbra-calendar", "crates/nimbra-signature"]
-default-members = [".", "crates/nimbra-calendar", "crates/nimbra-signature"]
+members = ["crates/mirador-calendar", "crates/mirador-signature"]
+default-members = [".", "crates/mirador-calendar", "crates/mirador-signature"]
 exclude = ["third_party"]
 
 [package]
-name = "nimbra"
-# `src/bin/nimbra-mcp.rs` is the assistants' helper; `cargo run` runs the app.
-default-run = "nimbra"
+name = "mirador"
+# `src/bin/mirador-mcp.rs` is the assistants' helper; `cargo run` runs the app.
+default-run = "mirador"
 version = "0.1.88"
 edition = "2024"
 # GPUI 0.3 follows the latest stable Rust.
@@ -18,18 +18,19 @@ rust-version = "1.100"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-# The mail engine, shared with the iOS app (github.com/nimbra-mail/core), pinned to a
-# release tag. To build against a local checkout in ../core instead, run
+# The mail engine, shared with the iOS app (github.com/metalcated/mirador-core), pinned to a
+# commit (move both `rev` lines, and imap-proto's at the end, to take up a change to it).
+# To build against a local checkout in ../core instead, run
 # `scripts/local-core.sh on` (a gitignored Cargo patch; see docs/development.md).
-nimbra-core = { git = "https://github.com/nimbra-mail/core", tag = "v0.1.132" }
+mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0" }
 # The calendar engine, without any UI or network of its own (`src/calendar/` runs it), so the
 # iOS and Android apps can build it too.
-nimbra-calendar = { path = "crates/nimbra-calendar" }
+mirador-calendar = { path = "crates/mirador-calendar" }
 # The signature designer, without any UI (`src/settings_signature_design.rs` draws it).
-nimbra-signature = { path = "crates/nimbra-signature" }
+mirador-signature = { path = "crates/mirador-signature" }
 anyhow = "1.0.105"
 base64 = "0.23"
-# With month and day names in each language Nimbra speaks, for dates off macOS (`when.rs`).
+# With month and day names in each language Mirador speaks, for dates off macOS (`when.rs`).
 chrono = { version = "0.4.45", features = ["unstable-locales"] }
 # The tree `scraper` parses into, to cut a reply's quoted history out of an email
 # (`src/quoted.rs`).
@@ -37,7 +38,7 @@ ego-tree = "0.11"
 futures = "0.3"
 getrandom = "0.4"
 # On Linux GPUI draws through Wayland in a Wayland session and through X11 in an X11 one
-# (NIMBRA_X11=1 holds it to X11, through XWayland; `src/session.rs`).
+# (MIRADOR_X11=1 holds it to X11, through XWayland; `src/session.rs`).
 gpui = { version = "0.3.0", default-features = false, features = ["font-kit", "windows-manifest", "wayland", "x11"] }
 # Already built for GPUI's actions: collect searchable settings at their row definitions.
 inventory = "0.3"
@@ -51,7 +52,7 @@ image = { version = "0.25", default-features = false, features = ["png", "tiff",
 # Already built for gpui: an invitation's time in its zone (`src/invite.rs`), from the
 # system's time zone database (bundled on Windows).
 jiff = "0.2"
-# GPUI's log, printed with NIMBRA_LOG set (`src/logging.rs`).
+# GPUI's log, printed with MIRADOR_LOG set (`src/logging.rs`).
 log = "0.4"
 # Translations (`src/i18n.rs`): Fluent messages from `locales/<id>/*.ftl`, the system's
 # preferred languages, and the locale ids both are named by.
@@ -59,7 +60,7 @@ fluent-bundle = "0.16"
 sys-locale = "0.3"
 unic-langid = { version = "0.9", features = ["macros"] }
 raw-window-handle = "0.6"
-# The MCP server assistants reach Nimbra through (`src/mcp/`), on its own thread: the
+# The MCP server assistants reach Mirador through (`src/mcp/`), on its own thread: the
 # official Rust SDK, pinned to a minor version (it moves fast), with no transport but a byte
 # stream, and the runtime it needs.
 rmcp = { version = "~3.15", default-features = false, features = ["server", "macros", "schemars", "transport-async-rw"] }
@@ -76,19 +77,19 @@ unicode-segmentation = "1.13.3"
 unicode-normalization = "0.1.26"
 # HTTPS for updates and the launch count (`src/http.rs`), on the engine's TLS settings
 # through ureq's `unversioned` transport API, which may change in a minor release: pinned
-# to one. Without ureq's own TLS; rustls at the version nimbra-core builds.
+# to one. Without ureq's own TLS; rustls at the version mirador-core builds.
 ureq = { version = "~3.6", default-features = false, features = ["json", "gzip"] }
 rustls = { version = "0.23", default-features = false, features = ["std"] }
 url = "2.5.9"
 
 [dev-dependencies]
-nimbra-calendar = { path = "crates/nimbra-calendar", features = ["testing"] }
+mirador-calendar = { path = "crates/mirador-calendar", features = ["testing"] }
 # An MCP client, to test the assistants' server end to end (`src/mcp/tests.rs`).
 rmcp = { version = "~3.15", default-features = false, features = ["client", "server", "macros", "schemars", "transport-async-rw"] }
 # Reads the translations' syntax, to check every language's messages against English's.
 fluent-syntax = "0.12"
 # The same engine with its test helpers (temporary stores), for the app's own tests.
-nimbra-core = { git = "https://github.com/nimbra-mail/core", tag = "v0.1.132", features = ["test-support"] }
+mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0", features = ["test-support"] }
 # GPUI's test app and windows (`TestAppContext`), to drive the app's views in tests.
 gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
 
@@ -102,7 +103,7 @@ objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace"] }
 objc2-contacts = { version = "0.3.2", default-features = false, features = ["std", "block2", "CNContact", "CNContactFetchRequest", "CNContactFormatter", "CNContactStore", "CNFetchRequest", "CNLabeledValue"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSError", "NSNotification", "NSObject", "NSOperation", "NSString", "NSThread", "NSURL", "NSValue"] }
-# The assistants' server checks that whoever connects is Nimbra's own helper, by its code
+# The assistants' server checks that whoever connects is Mirador's own helper, by its code
 # signature (`mcp/peer.rs`), at the versions already built for the keychain.
 security-framework = "3.7"
 core-foundation = "0.10"
@@ -111,16 +112,16 @@ objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std"
 
 # The same versions wry uses, for what it does not pass on (see `webview.rs`).
 [target.'cfg(target_os = "windows")'.dependencies]
-# `hold_main_thread_tasks` (Nimbra's patch, patches/gpui.patch), for the editor's WebView2.
+# `hold_main_thread_tasks` (Mirador's patch, patches/gpui.patch), for the editor's WebView2.
 gpui_platform_windows = "0.3.0"
 webview2-com = "0.39"
-# Checks that an update is Nimbra's (src/update_windows.rs): Ed25519 from the aws-lc that
-# rustls (in nimbra-core) already builds.
+# Checks that an update is Mirador's (src/update_windows.rs): Ed25519 from the aws-lc that
+# rustls (in mirador-core) already builds.
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 # Unpacks a portable copy's update, the release's zip (src/update_windows.rs); already
 # built for ureq and the image crates.
 flate2 = "1"
-# The macro that makes Nimbra's COM class for toast clicks (`#[implement]`, in
+# The macro that makes Mirador's COM class for toast clicks (`#[implement]`, in
 # src/notify_windows.rs) names this crate itself; the same version `windows` uses.
 windows-core = "0.62"
 windows = { version = "0.62", features = [
@@ -152,7 +153,7 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
-# The encrypted store's SQLCipher (in nimbra-core) takes its crypto from OpenSSL on
+# The encrypted store's SQLCipher (in mirador-core) takes its crypto from OpenSSL on
 # Windows, where there is no CommonCrypto. `vendored-openssl` builds OpenSSL with it (it
 # needs Perl and the MSVC tools, as on GitHub's Windows runners); without it, OPENSSL_DIR
 # says where an installed one is.
@@ -171,16 +172,16 @@ ashpd = { version = "0.14", default-features = false, features = [
 # The printed pages' pictures, compressed in the PDF (`src/print_linux/pdf.rs`); already
 # built for the image crates.
 flate2 = "1"
-# Checks that the tarball's update is Nimbra's (src/update_linux.rs): Ed25519 from the
-# aws-lc that rustls (in nimbra-core) already builds.
+# Checks that the tarball's update is Mirador's (src/update_linux.rs): Ed25519 from the
+# aws-lc that rustls (in mirador-core) already builds.
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
-# The AT-SPI adapter GPUI's windows use (Nimbra's patch, patches/gpui.patch): a web view's
+# The AT-SPI adapter GPUI's windows use (Mirador's patch, patches/gpui.patch): a web view's
 # page, in its web process, listed under the view's node for screen readers
 # (`set_embedded_child`, src/webview/wpe/mod.rs).
 accesskit_unix = "0.22.1"
 gio = "0.22"
 glib = "0.22"
-# The GPU the display server draws with (`compositor_gpu`, Nimbra's patch), for WebKit's
+# The GPU the display server draws with (`compositor_gpu`, Mirador's patch), for WebKit's
 # (`src/webview/wpe/gpu.rs`).
 gpui_platform_linux = "0.3.0"
 libc = "0.2"
@@ -210,14 +211,14 @@ debug = "line-tables-only"
 
 # A smaller app: the binary without its symbol table, optimised as one unit across crates.
 # 76 MB to 50 MB on an M-series Mac; a clean release build takes about 8 minutes instead
-# of 3.5. A crash report then names addresses, not Nimbra's functions (no dSYM is kept).
+# of 3.5. A crash report then names addresses, not Mirador's functions (no dSYM is kept).
 [profile.release]
 strip = true
 lto = "fat"
 codegen-units = 1
 
 # GPUI 0.3.0, accesskit_unix 0.22.1, accesskit_atspi_common 0.19.1 and cosmic-text 0.19.0 with
-# Nimbra's patch (patches/gpui.patch says what it changes and why): the crates it changes come
+# Mirador's patch (patches/gpui.patch says what it changes and why): the crates it changes come
 # from third_party/gpui, which is not in the repo: `scripts/gpui-patch.sh sync` makes it from
 # the published crates and the patch (run-dev.sh, bundle-macos.sh and CI do this for you). Drop
 # each once a GPUI, AccessKit or cosmic-text release has its part.
@@ -234,15 +235,7 @@ accesskit_atspi_common = { path = "third_party/gpui/accesskit_atspi_common" }
 cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # imap-proto 0.16.7 with the NIL transfer encoding iCloud sends accepted, the PREVIEW fetch
 # attribute (RFC 8970) read, NAMESPACE (RFC 2342) parsed and a BODYSTRUCTURE nested more
-# than 32 levels deep refused, from nimbra-core (its vendor/imap-proto/NIMBRA.md). Keep its
-# rev on nimbra-core's tag's commit. Drop it once the imap crate uses an imap-proto that
+# than 32 levels deep refused, from mirador-core (its vendor/imap-proto/MIRADOR.md). Keep its
+# rev on the engine's own (mirador-core, above). Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "2ce345d3e1ee867be9f683c13f6e660e06b9f70b" }
-
-# This fork's own mail engine: the release named above plus the fork's changes, from
-# github.com/metalcated/core, by commit. The tag lines above stay as Nimbra has them, so its
-# releases merge cleanly. Cargo uses this one whatever tag they name: when a release brings
-# a newer tag, merge that tag into the fork's core too and move this rev, or the app is built
-# with an older engine than it asks for. Drop it once Nimbra's engine has the fork's changes.
-[patch."https://github.com/nimbra-mail/core"]
-nimbra-core = { git = "https://github.com/metalcated/core", rev = "10ee0475ef4189ecf244c482d57ebc2c6d04d706" }
+imap-proto = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0" }

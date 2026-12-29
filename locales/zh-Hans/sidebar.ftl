@@ -72,12 +72,12 @@ sidebar-demo-accounts = 工作 · 3 个账户
 sidebar-update-restart = 重新启动
 sidebar-update-install = 更新
 # $version is the new version's number, such as 1.4.0.
-sidebar-update-ready = Nimbra { $version } 已就绪
-sidebar-update-available = Nimbra { $version } 现已推出
-sidebar-update-restart-detail = 重新启动 Nimbra 以完成更新
+sidebar-update-ready = Mirador { $version } 已就绪
+sidebar-update-available = Mirador { $version } 现已推出
+sidebar-update-restart-detail = 重新启动 Mirador 以完成更新
 sidebar-update-install-detail = 安装更新
 # $version is the version just installed.
-sidebar-just-updated = Nimbra 已更新到 { $version }
+sidebar-just-updated = Mirador 已更新到 { $version }
 sidebar-read-changelog = 阅读更新日志
 sidebar-open-release-notes = 打开发布说明
 sidebar-dismiss = 关闭

@@ -5,7 +5,7 @@ accounts-convert-wait = Viimeistele ensin luonnokset ja odottavat muutokset.
 accounts-convert-later = Poista ensin ajastetut ja torkutetut viestit.
 accounts-convert-failed = Vaihto ei onnistunut. IMAP on ennallaan.
 accounts-convert-busy = Edellinen vaihto on vielä kesken. Yritä hetken päästä uudelleen.
-accounts-convert-restart = Käynnistä Nimbra uudelleen, jotta edellinen vaihto valmistuu, ja yritä sitten uudestaan.
+accounts-convert-restart = Käynnistä Mirador uudelleen, jotta edellinen vaihto valmistuu, ja yritä sitten uudestaan.
 accounts-convert-save = Vaihto keskeytyi. IMAP-tiedot säilytettiin.
 accounts-check-jmap = Tarkista JMAP-tuki
 accounts-checking-jmap = Tarkistetaan JMAP-tukea…
@@ -14,16 +14,16 @@ accounts-jmap-unreachable = Palvelimeen ei saatu yhteyttä JMAP-tuen tarkistamis
 accounts-jmap-found = Tämä palvelin tarjoaa myös JMAPin.
 accounts-protocol = Protokolla
 
-accounts-no-microsoft = Tämä tili kirjautuu Microsoftilla, jota ei ole määritetty tässä { -device } (NIMBRA_MICROSOFT_CLIENT_ID).
+accounts-no-microsoft = Tämä tili kirjautuu Microsoftilla, jota ei ole määritetty tässä { -device } (MIRADOR_MICROSOFT_CLIENT_ID).
 accounts-google-not-set-up = Gmail-tilin lisääminen vaatii ensin Google-kirjautumisen määrittämisen.
 accounts-sign-in-other = Kirjaudu toiselle tilille selaimessa.
 # { $error } is what went wrong, as the engine or server said it.
 accounts-not-added = Tiliä ei lisätty: { $error }
-accounts-already-there = Tili on jo Nimbrassa.
-accounts-picture-not-yet = Nimbra ei voi vielä tallentaa kuvaa tälle tilille. Yritä hetken päästä uudelleen.
+accounts-already-there = Tili on jo Miradorissa.
+accounts-picture-not-yet = Mirador ei voi vielä tallentaa kuvaa tälle tilille. Yritä hetken päästä uudelleen.
 # The button of the file picker for an account’s picture.
 accounts-choose = Valitse
-accounts-continues-in-browser = Nimbra jatkaa pääikkunassaan ja selaimessasi.
+accounts-continues-in-browser = Mirador jatkaa pääikkunassaan ja selaimessasi.
 accounts-allow-profile = Salli profiilisi käyttö selaimessa ja palaa sitten.
 accounts-photo-not-added = Kuvaa ei lisätty: { $error }
 accounts-allow-deletion = Salli pysyvä poistaminen selaimessa ja palaa sitten.
@@ -37,8 +37,8 @@ accounts-turned-off = { $email } on pois päältä. Laita se takaisin päälle k
 accounts-still-sending-off = Tältä tililtä lähetetään vielä viestiä. Laita se pois päältä uudelleen hetken päästä.
 accounts-signed-out-other = Kirjauduit ulos tililtä. Sen viestejä ei enää säilytetä tässä { -device }.
 accounts-signed-out = Kirjauduit ulos. Tässä { -device } säilytetyt viestit poistettiin.
-accounts-picture-not-opened = Nimbra ei voinut avata tiedostoa. Valitse toinen kuva.
-accounts-picture-not-read = Nimbra ei voinut lukea tiedostoa. Valitse toinen kuva.
+accounts-picture-not-opened = Mirador ei voinut avata tiedostoa. Valitse toinen kuva.
+accounts-picture-not-read = Mirador ei voinut lukea tiedostoa. Valitse toinen kuva.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 
@@ -53,15 +53,15 @@ accounts-add-account = Lisää tili
 accounts-card-google = Gmail ja Google Workspace. Kirjaudu Googlen sivulla.
 accounts-card-google-app-password = Gmail Google-tilisi sovellussalasanalla.
 accounts-card-microsoft = Outlook.com, Hotmail ja Microsoft 365. Kirjaudu Microsoftin sivulla.
-accounts-card-other = Fastmail, iCloud, Zoho tai oma verkkotunnuksesi. Nimbra löytää palvelimet.
+accounts-card-other = Fastmail, iCloud, Zoho tai oma verkkotunnuksesi. Mirador löytää palvelimet.
 accounts-fastmail-title = Fastmail kirjautuu API-tunnuksella
-accounts-fastmail-body = Luo sellainen Fastmailin asetuksissa ja anna sille pääsy kohtiin Mail ja Email submission, jotta Nimbra voi lähettää viestejä. Salasanasi pysyy Fastmaililla.
+accounts-fastmail-body = Luo sellainen Fastmailin asetuksissa ja anna sille pääsy kohtiin Mail ja Email submission, jotta Mirador voi lähettää viestejä. Salasanasi pysyy Fastmaililla.
 accounts-jmap-title = Tällä palvelimella on JMAP
 accounts-jmap-body = Kirjaudu salasanallasi. Jos palveluntarjoajasi tarjoaa sovellussalasanoja tai API-avaimia, myös ne toimivat.
 accounts-jmap-foreign = Osoitteelle { $asked } ilmoitettu JMAP-palvelin on { $name }, joka kuuluu toiselle organisaatiolle. Joku saattaa esiintyä palveluntarjoajanasi saadakseen salasanasi. Jatka sillä palvelimella vain, jos palveluntarjoajasi on antanut sen sinulle.
 accounts-make-api-token = Luo API-tunnus
-accounts-google-review-title = Google tarkistaa vielä Nimbraa
-accounts-google-review-body = Siihen asti lisää Gmail sovellussalasanalla. Se vie minuutin ja vaatii, että kaksivaiheinen vahvistus on käytössä.
+accounts-google-review-title = Lisää Gmail sovellussalasanalla
+accounts-google-review-body = Se vie minuutin ja vaatii, että kaksivaiheinen vahvistus on käytössä.
 accounts-make-app-password = Luo sovellussalasana
 accounts-make-app-specific-password = Luo sovelluskohtainen salasana
 accounts-step-by-step = Vaihe vaiheelta
@@ -124,22 +124,22 @@ accounts-kept-password = Tallessa { $os ->
 
 ## What went wrong while adding an account.
 
-accounts-servers-not-found = Nimbra ei löytänyt tämän tilin palvelimia. Tarkista ne yllä.
+accounts-servers-not-found = Mirador ei löytänyt tämän tilin palvelimia. Tarkista ne yllä.
 accounts-whole-address = Kirjoita koko sähköpostiosoitteesi.
 accounts-paste-token = Liitä API-tunnus.
 accounts-type-password = Kirjoita tilin salasana.
 accounts-smtp-login-missing = Kirjoita lähtevän postin palvelimen käyttäjänimi ja salasana.
 accounts-smtp-login-refused = Lähtevän postin (SMTP) palvelin ei hyväksynyt käyttäjänimeään ja salasanaansa.
 # { $provider } is a provider’s name, such as Yahoo.
-accounts-oauth-missing = Palvelun { $provider } tilit vaativat palvelun oman kirjautumisen, jota Nimbrassa ei vielä ole.
+accounts-oauth-missing = Palvelun { $provider } tilit vaativat palvelun oman kirjautumisen, jota Miradorissa ei vielä ole.
 accounts-microsoft-off = Microsoft-kirjautuminen ei ole käytössä tässä esiversiossa.
 accounts-microsoft-unreachable = Microsoftin sähköpostipalvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.
-accounts-no-jmap = Nimbra ei löytänyt tälle osoitteelle JMAP-palvelinta. Tarkista osoite tai lisää se salasanalla kohdassa Muu osoite.
-accounts-jmap-not-found = Nimbra ei löytänyt tälle osoitteelle JMAP-palvelinta. Kirjoita sen osoite yllä tai vaihda IMAPiin.
+accounts-no-jmap = Mirador ei löytänyt tälle osoitteelle JMAP-palvelinta. Tarkista osoite tai lisää se salasanalla kohdassa Muu osoite.
+accounts-jmap-not-found = Mirador ei löytänyt tälle osoitteelle JMAP-palvelinta. Kirjoita sen osoite yllä tai vaihda IMAPiin.
 accounts-jmap-server-missing = Kirjoita JMAP-palvelimen osoite.
 accounts-jmap-server-https = JMAP-palvelimen on käytettävä HTTPS:ää.
 accounts-jmap-server-invalid = Tämä ei ole kelvollinen JMAP-palvelimen osoite.
-accounts-google-app-password-only = Kirjoita Google-tilisi sovellussalasana. Nimbra ei vielä voi käyttää Google-kirjautumista uusille tileille.
+accounts-google-app-password-only = Kirjoita Google-tilisi sovellussalasana. Mirador ei vielä voi käyttää Google-kirjautumista uusille tileille.
 accounts-server-unreachable = Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.
 accounts-icloud-custom-domain = iCloud kirjaa oman verkkotunnuksesi osoitteen sisään iCloud-osoitteellasi, ei tällä. Kirjoita se alle käyttäjänimeksi (se päättyy @icloud.com, @me.com tai @mac.com) ja käytä sovelluskohtaista salasanaa osoitteesta account.apple.com.
 accounts-use-app-password-google = Käytä Google-tilisi sovellussalasanaa, älä Google-salasanaasi.
@@ -166,11 +166,11 @@ accounts-port-number = { $which ->
         [incoming] Saapuvan postin portti on numero, kuten 993 tai 465.
        *[outgoing] Lähtevän postin portti on numero, kuten 993 tai 465.
     }
-accounts-already-with-google = Osoite on jo Nimbrassa Google-kirjautumisella.
+accounts-already-with-google = Osoite on jo Miradorissa Google-kirjautumisella.
 # The certificate a server showed is for another name: { $name } is a name it is for, that works. { $which } is "incoming" (IMAP) or "outgoing" (SMTP).
 accounts-certificate-other-name = { $which ->
-        [incoming] Saapuvan postin (IMAP) palvelimen varmenne on toiselle nimelle: { $name }. Nimbra voi käyttää sitä nimeä ja tarkistaa varmenteen tavalliseen tapaan.
-       *[outgoing] Lähtevän postin (SMTP) palvelimen varmenne on toiselle nimelle: { $name }. Nimbra voi käyttää sitä nimeä ja tarkistaa varmenteen tavalliseen tapaan.
+        [incoming] Saapuvan postin (IMAP) palvelimen varmenne on toiselle nimelle: { $name }. Mirador voi käyttää sitä nimeä ja tarkistaa varmenteen tavalliseen tapaan.
+       *[outgoing] Lähtevän postin (SMTP) palvelimen varmenne on toiselle nimelle: { $name }. Mirador voi käyttää sitä nimeä ja tarkistaa varmenteen tavalliseen tapaan.
     }
 # The same, but { $name } is a name of another organisation than the server asked for, { $asked }: its host, or an attacker. The button only fills in the name.
 accounts-certificate-foreign-name = { $which ->

@@ -1,11 +1,11 @@
 // Lets the app, which is Rust, have its widgets drawn again: WidgetKit is Swift alone.
-// Built as Contents/Frameworks/libNimbraWidgets.dylib and called by `src/widgets.rs`.
+// Built as Contents/Frameworks/libMiradorWidgets.dylib and called by `src/widgets.rs`.
 
 import WidgetKit
 
 /// Has macOS draw the widgets of this kind again, or calls `gone` with the kind, from any
 /// thread, when none is on the desktop.
-@_cdecl("nimbra_reload_widgets")
+@_cdecl("mirador_reload_widgets")
 public func reloadWidgets(
     _ kind: UnsafePointer<CChar>, _ gone: @escaping @convention(c) (UnsafePointer<CChar>) -> Void
 ) {

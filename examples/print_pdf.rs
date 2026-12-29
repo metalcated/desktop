@@ -1,9 +1,9 @@
 //! The Linux print path without the app: a print page (`print::document`, as the
 //! `print_sample` test writes them) turned into a PDF by WPE, as `print_linux` does.
 //!
-//! gcc -shared -fPIC src/print_linux/wpe_print.c -o /tmp/libnimbraprint.so \
+//! gcc -shared -fPIC src/print_linux/wpe_print.c -o /tmp/libmiradorprint.so \
 //!   $(pkg-config --cflags --libs wpe-webkit-2.0 wpe-platform-2.0 wpe-platform-headless-2.0)
-//! cargo run --example print_pdf -- /tmp/libnimbraprint.so page.html out.pdf [a4|letter]
+//! cargo run --example print_pdf -- /tmp/libmiradorprint.so page.html out.pdf [a4|letter]
 //!
 //! The shared object is opened at run time, so this example builds without WPE WebKit.
 
@@ -27,7 +27,7 @@ fn main() {
 
     let args: Vec<String> = std::env::args().collect();
     let [_, lib, page, out, rest @ ..] = &args[..] else {
-        eprintln!("usage: print_pdf <libnimbraprint.so> <page.html> <out.pdf> [a4|letter]");
+        eprintln!("usage: print_pdf <libmiradorprint.so> <page.html> <out.pdf> [a4|letter]");
         std::process::exit(2);
     };
     let sheet = match rest.first().map(String::as_str) {
@@ -73,7 +73,7 @@ fn main() {
     let context = unsafe { new_context() } as usize;
     GLIB.get_or_init(|| Glib { context, invoke });
     std::thread::Builder::new()
-        .name("nimbra-wpe".into())
+        .name("mirador-wpe".into())
         .spawn(move || unsafe {
             push(context as *mut c_void);
             run_loop(new_loop(context as *mut c_void, 0));

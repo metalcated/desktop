@@ -64,7 +64,7 @@ pub fn copy(text: String) -> bool {
     };
     let (taken, answer) = mpsc::channel();
     let serving = std::thread::Builder::new()
-        .name("nimbra-clipboard".into())
+        .name("mirador-clipboard".into())
         .spawn(move || {
             // Dropped without an answer when it fails: not taken.
             match way {

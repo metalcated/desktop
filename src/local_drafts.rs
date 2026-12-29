@@ -7,7 +7,7 @@
 use super::composer::Composer;
 use super::outgoing::ToDrafts;
 use super::*;
-use nimbra_core::sending::QueuedMail;
+use mirador_core::sending::QueuedMail;
 
 /// A closed draft its server has not taken yet.
 pub(super) struct LocalDraft {
@@ -99,7 +99,7 @@ fn delete_draft(
     }
 }
 
-impl Nimbra {
+impl Mirador {
     fn job_at(&self, job: &Arc<Job>) -> Option<usize> {
         self.local_drafts
             .iter()

@@ -3,13 +3,13 @@
 
 # The undo pill while a sent message can still be taken back.
 sending-sending = Se trimite…
-sending-recovery-incomplete = Nimbra nu a putut verifica toate mesajele în așteptare. Verificați Trimise și Ciorne înainte de a trimite din nou.
+sending-recovery-incomplete = Mirador nu a putut verifica toate mesajele în așteptare. Verificați Trimise și Ciorne înainte de a trimite din nou.
 sending-sent = Mesaj trimis.
 # { $subject } is the message's subject, shortened.
 sending-sent-waiting = „{ $subject }”, care aștepta, a fost trimis.
-sending-copy-later = Nimbra păstrează o copie și o pune în Trimise când serverul permite.
-sending-copy-unconfirmed = Nimbra nu a putut verifica dacă Trimise are o copie.
-sending-copy-no-sent = Acest cont nu are un dosar Trimise, așa că Nimbra păstrează o copie. Alegeți unul în Setări › Conturi și Nimbra o va pune acolo.
+sending-copy-later = Mirador păstrează o copie și o pune în Trimise când serverul permite.
+sending-copy-unconfirmed = Mirador nu a putut verifica dacă Trimise are o copie.
+sending-copy-no-sent = Acest cont nu are un dosar Trimise, așa că Mirador păstrează o copie. Alegeți unul în Setări › Conturi și Mirador o va pune acolo.
 sending-choose-sent = Alege dosarul Trimise
 
 # Send, while the From address is changing and the files are still being moved.
@@ -67,10 +67,10 @@ sending-called-back =
        *[other] Mesajele nu vor fi trimise. Vor ajunge în Ciorne când revine conexiunea.
     }
 
-# A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
+# A message found unfinished when Mirador opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Un mesaj
 sending-quoted-subject = „{ $subject }”
-sending-quit-writing = { $what } era în curs de scriere când Nimbra s-a închis.
-sending-quit-unscheduled = { $what } nu fusese programat când Nimbra s-a închis.
+sending-quit-writing = { $what } era în curs de scriere când Mirador s-a închis.
+sending-quit-unscheduled = { $what } nu fusese programat când Mirador s-a închis.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Este salvat local și ajunge în Ciorne imediat ce serverul răspunde.

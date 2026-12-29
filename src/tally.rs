@@ -296,7 +296,7 @@ impl Kept {
 
 /// Moves one count, never below zero. A count not known yet stays unknown. What it moved
 /// by, (unread, total): less than asked at zero, nothing for a count not known, so that
-/// Undo takes back no more than this put in (`Nimbra::recount`).
+/// Undo takes back no more than this put in (`Mirador::recount`).
 pub fn shift(counts: &mut Counts, label: &str, unread: i32, total: i32) -> (i32, i32) {
     let Some((u, t)) = counts.get_mut(label) else {
         return (0, 0);

@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::settings::{AccountRef, CategoryStyle, Settings};
-use nimbra_core::sorting::{Category, Rules};
+use mirador_core::sorting::{Category, Rules};
 
 /// The tabs, in the order shown.
 pub(super) const TABS: [View; 2] = [View::Priority, View::Other];
@@ -66,7 +66,7 @@ fn category_in(tab: View) -> Category {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether the inbox on screen, or the one the sidebar would go to, shows as the tabs.
     pub(super) fn inbox_divided(&self, every: bool) -> bool {
         !self.is_demo() && divided(&self.settings, &self.account_id, every)
@@ -254,16 +254,16 @@ impl Nimbra {
                 let began = std::time::Instant::now();
                 let mut moved = 0;
                 for (client, db) in kept {
-                    match nimbra_core::mailstore::sort_again(&*client, &db) {
+                    match mirador_core::mailstore::sort_again(&*client, &db) {
                         Ok(threads) => moved += threads.len(),
                         // The next check does it, when this could not.
                         Err(error) => {
-                            eprintln!("nimbra: the kept inbox was not sorted again: {error:#}")
+                            eprintln!("mirador: the kept inbox was not sorted again: {error:#}")
                         }
                     }
                 }
                 let took = began.elapsed().as_millis();
-                eprintln!("nimbra: inbox sorted again, {moved} threads moved in {took} ms");
+                eprintln!("mirador: inbox sorted again, {moved} threads moved in {took} ms");
             })
             .await;
             this.update(cx, |this, cx| {
@@ -372,7 +372,7 @@ fn number(unread: usize) -> Option<String> {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// How the tabs fit in `room` beside the queue's pill (`pill`, its width with words) and
     /// Compose: with their numbers where they do.
     pub(super) fn tabs_look(&self, room: f32, pill: Option<f32>, cx: &App) -> TabsLook {
@@ -600,7 +600,7 @@ impl Nimbra {
 
     /// Whoever wrote in the thread at `row`, when it is one person or program alone, whose
     /// mail can be put in Focused or Other for good, and which of the two has it now: an
-    /// inbox thread of an account divided so, that Nimbra sorts (`gmail_sorting::sorts`).
+    /// inbox thread of an account divided so, that Mirador sorts (`gmail_sorting::sorts`).
     /// With several people in it, each message's own menu says whose mail goes where.
     fn focus_sender(&self, row: usize) -> Option<(mail::Person, Arc<mail::Client>, View)> {
         let mail = self.mails.get(row)?;

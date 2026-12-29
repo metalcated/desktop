@@ -24,14 +24,14 @@ actions-menu-first-sync-count =
        *[other] { $n }件の会話
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is Mirador's version number.
+actions-menu-version = Mirador { $version }
 actions-menu-restart = 再起動
 actions-menu-update = アップデート
-actions-menu-updating = Nimbra { $version }にアップデート中…
+actions-menu-updating = Mirador { $version }にアップデート中…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size } MB
-actions-menu-checking = Nimbra { $version }を確認中…
+actions-menu-checking = Mirador { $version }を確認中…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = 閉じる
@@ -60,7 +60,7 @@ actions-menu-nowhere = 移動先がまだありません。
 actions-menu-copy = コピー
 actions-menu-open-link = リンクを開く
 actions-menu-copy-link = リンクをコピー
-actions-menu-copy-nimbra-link = Nimbraのリンクをコピー
+actions-menu-copy-mirador-link = Miradorのリンクをコピー
 actions-link-copied = リンクをコピーしました
 actions-address-copied = アドレスをコピーしました
 

@@ -1,7 +1,7 @@
 //! The calendar, beside the mail: month, week, day and agenda views of the calendars on
-//! CalDAV servers, by link and on this device. The engine (`crates/nimbra-calendar`) knows
+//! CalDAV servers, by link and on this device. The engine (`crates/mirador-calendar`) knows
 //! what an event is and how a server is asked; `desk` keeps the calendars and syncs them;
-//! `pane` is the screen, drawn where the list and the reader are (`Nimbra::render_main`).
+//! `pane` is the screen, drawn where the list and the reader are (`Mirador::render_main`).
 //!
 //! - `layout`, `form`, `words`: where events go, what the editor makes, and how it is all
 //!   said; none of them draws.

@@ -5,8 +5,8 @@
 // GPUI owns the input method: it talks to fcitx, IBus or XIM (X11's, with xkb's compose for
 // dead keys) and the compositor's text input (Wayland), and hands the results to the
 // focused element's input handler, the editor's (`src/webview/wpe/editor.rs`). That handler
-// calls `nimbra_wpe_im_*` (glue.c), which land here. WebKit asks the display for a context per
-// view (`nimbra_input_method_context_new`, glue.c's weak hook).
+// calls `mirador_wpe_im_*` (glue.c), which land here. WebKit asks the display for a context per
+// view (`mirador_input_method_context_new`, glue.c's weak hook).
 //
 // Everything runs on WebKit's thread.
 #include <wpe/webkit.h>
@@ -14,34 +14,34 @@
 #include <string.h>
 
 // What the app is told (glue.c, which knows each view's app side).
-void nimbra_wpe_tell_caret(WPEView *view, int x, int y, int width, int height);
-void nimbra_wpe_tell_editable(WPEView *view, int editable);
-void nimbra_wpe_tell_im_reset(WPEView *view);
+void mirador_wpe_tell_caret(WPEView *view, int x, int y, int width, int height);
+void mirador_wpe_tell_editable(WPEView *view, int editable);
+void mirador_wpe_tell_im_reset(WPEView *view);
 
-#define NIMBRA_TYPE_IM (nimbra_im_get_type())
-G_DECLARE_FINAL_TYPE(NimbraIM, nimbra_im, NIMBRA, IM, WPEInputMethodContext)
-struct _NimbraIM {
+#define MIRADOR_TYPE_IM (mirador_im_get_type())
+G_DECLARE_FINAL_TYPE(MiradorIM, mirador_im, MIRADOR, IM, WPEInputMethodContext)
+struct _MiradorIM {
     WPEInputMethodContext parent;
     // What is being composed (UTF-8), and the cursor in it, in characters. NULL when not
     // composing.
     char *preedit;
     guint cursor;
-    // The text the key being sent ends a composition with (`nimbra_im_key_text`): the filter
+    // The text the key being sent ends a composition with (`mirador_im_key_text`): the filter
     // commits it in place of the key's own.
     char *key_text;
 };
-G_DEFINE_FINAL_TYPE(NimbraIM, nimbra_im, WPE_TYPE_INPUT_METHOD_CONTEXT)
+G_DEFINE_FINAL_TYPE(MiradorIM, mirador_im, WPE_TYPE_INPUT_METHOD_CONTEXT)
 
 // The view's context, kept on the view as a weak reference: the view's WebKit page owns the
 // context, which may go first.
-#define VIEW_IM "nimbra-im"
+#define VIEW_IM "mirador-im"
 
-static WPEView *view_of(NimbraIM *self) {
+static WPEView *view_of(MiradorIM *self) {
     return wpe_input_method_context_get_view(WPE_INPUT_METHOD_CONTEXT(self));
 }
 
 static void get_preedit_string(WPEInputMethodContext *context, char **text, GList **underlines, guint *cursor_offset) {
-    NimbraIM *self = NIMBRA_IM(context);
+    MiradorIM *self = MIRADOR_IM(context);
     const char *preedit = self->preedit ? self->preedit : "";
     if (text)
         *text = g_strdup(preedit);
@@ -55,7 +55,7 @@ static void get_preedit_string(WPEInputMethodContext *context, char **text, GLis
 }
 
 // Ends the composition shown, if any, without committing it.
-static void finish_preedit(NimbraIM *self) {
+static void finish_preedit(MiradorIM *self) {
     if (!self->preedit)
         return;
     g_clear_pointer(&self->preedit, g_free);
@@ -66,7 +66,7 @@ static void finish_preedit(NimbraIM *self) {
 
 // Commits `text`: in place of the composition when there is one, which the page then sees
 // end with it (compositionend's data is the text), as browsers do.
-static void commit(NimbraIM *self, const char *text) {
+static void commit(MiradorIM *self, const char *text) {
     gboolean composing = self->preedit != NULL;
     g_clear_pointer(&self->preedit, g_free);
     self->cursor = 0;
@@ -76,7 +76,7 @@ static void commit(NimbraIM *self, const char *text) {
 }
 
 static gboolean filter_key_event(WPEInputMethodContext *context, WPEEvent *event) {
-    NimbraIM *self = NIMBRA_IM(context);
+    MiradorIM *self = MIRADOR_IM(context);
     if (!self->key_text || wpe_event_get_event_type(event) != WPE_EVENT_KEYBOARD_KEY_DOWN)
         return FALSE;
     // This key ends a composition (a dead key's second key): the composition goes, and the
@@ -88,39 +88,39 @@ static gboolean filter_key_event(WPEInputMethodContext *context, WPEEvent *event
     return TRUE;
 }
 
-static void focus_in(WPEInputMethodContext *context) { nimbra_wpe_tell_editable(view_of(NIMBRA_IM(context)), 1); }
+static void focus_in(WPEInputMethodContext *context) { mirador_wpe_tell_editable(view_of(MIRADOR_IM(context)), 1); }
 
 static void focus_out(WPEInputMethodContext *context) {
-    NimbraIM *self = NIMBRA_IM(context);
+    MiradorIM *self = MIRADOR_IM(context);
     g_clear_pointer(&self->preedit, g_free);
     self->cursor = 0;
-    nimbra_wpe_tell_editable(view_of(self), 0);
+    mirador_wpe_tell_editable(view_of(self), 0);
 }
 
 static void set_cursor_area(WPEInputMethodContext *context, int x, int y, int width, int height) {
-    nimbra_wpe_tell_caret(view_of(NIMBRA_IM(context)), x, y, width, height);
+    mirador_wpe_tell_caret(view_of(MIRADOR_IM(context)), x, y, width, height);
 }
 
 static void set_surrounding(WPEInputMethodContext *context, const char *text, guint length, guint cursor,
                             guint selection) {}
 
 static void reset(WPEInputMethodContext *context) {
-    NimbraIM *self = NIMBRA_IM(context);
+    MiradorIM *self = MIRADOR_IM(context);
     if (!self->preedit)
         return;
     g_clear_pointer(&self->preedit, g_free);
     self->cursor = 0;
-    nimbra_wpe_tell_im_reset(view_of(self));
+    mirador_wpe_tell_im_reset(view_of(self));
 }
 
-static void nimbra_im_finalize(GObject *object) {
-    NimbraIM *self = NIMBRA_IM(object);
+static void mirador_im_finalize(GObject *object) {
+    MiradorIM *self = MIRADOR_IM(object);
     g_free(self->preedit);
     g_free(self->key_text);
-    G_OBJECT_CLASS(nimbra_im_parent_class)->finalize(object);
+    G_OBJECT_CLASS(mirador_im_parent_class)->finalize(object);
 }
 
-static void nimbra_im_class_init(NimbraIMClass *klass) {
+static void mirador_im_class_init(MiradorIMClass *klass) {
     WPEInputMethodContextClass *context = WPE_INPUT_METHOD_CONTEXT_CLASS(klass);
     context->get_preedit_string = get_preedit_string;
     context->filter_key_event = filter_key_event;
@@ -129,9 +129,9 @@ static void nimbra_im_class_init(NimbraIMClass *klass) {
     context->set_cursor_area = set_cursor_area;
     context->set_surrounding = set_surrounding;
     context->reset = reset;
-    G_OBJECT_CLASS(klass)->finalize = nimbra_im_finalize;
+    G_OBJECT_CLASS(klass)->finalize = mirador_im_finalize;
 }
-static void nimbra_im_init(NimbraIM *self) {}
+static void mirador_im_init(MiradorIM *self) {}
 
 static void free_weak_ref(gpointer data) {
     g_weak_ref_clear(data);
@@ -139,8 +139,8 @@ static void free_weak_ref(gpointer data) {
 }
 
 // The display's `create_input_method_context` (glue.c).
-WPEInputMethodContext *nimbra_input_method_context_new(WPEDisplay *display, WPEView *view) {
-    NimbraIM *context = g_object_new(NIMBRA_TYPE_IM, "view", view, NULL);
+WPEInputMethodContext *mirador_input_method_context_new(WPEDisplay *display, WPEView *view) {
+    MiradorIM *context = g_object_new(MIRADOR_TYPE_IM, "view", view, NULL);
     GWeakRef *ref = g_new0(GWeakRef, 1);
     g_weak_ref_init(ref, context);
     g_object_set_data_full(G_OBJECT(view), VIEW_IM, ref, free_weak_ref);
@@ -148,15 +148,15 @@ WPEInputMethodContext *nimbra_input_method_context_new(WPEDisplay *display, WPEV
 }
 
 // The view's context, with a reference the caller drops; NULL when it has none.
-static NimbraIM *im_of(WPEView *view) {
+static MiradorIM *im_of(WPEView *view) {
     GWeakRef *ref = view ? g_object_get_data(G_OBJECT(view), VIEW_IM) : NULL;
     return ref ? g_weak_ref_get(ref) : NULL;
 }
 
 // What is being composed, with the cursor in it (characters); "" ends the composition
 // without committing anything.
-void nimbra_im_preedit(WPEView *view, const char *text, guint cursor) {
-    NimbraIM *self = im_of(view);
+void mirador_im_preedit(WPEView *view, const char *text, guint cursor) {
+    MiradorIM *self = im_of(view);
     if (!self)
         return;
     if (!text || !*text) {
@@ -174,8 +174,8 @@ void nimbra_im_preedit(WPEView *view, const char *text, guint cursor) {
 }
 
 // Text the input method has settled on, in place of the composition if there is one.
-void nimbra_im_commit(WPEView *view, const char *text) {
-    NimbraIM *self = im_of(view);
+void mirador_im_commit(WPEView *view, const char *text) {
+    MiradorIM *self = im_of(view);
     if (!self)
         return;
     if (text && *text)
@@ -187,8 +187,8 @@ void nimbra_im_commit(WPEView *view, const char *text) {
 
 // The text the next key-down ends a composition with (see `filter_key_event`); NULL for
 // none. Set just before the key is sent and cleared after.
-void nimbra_im_key_text(WPEView *view, const char *text) {
-    NimbraIM *self = im_of(view);
+void mirador_im_key_text(WPEView *view, const char *text) {
+    MiradorIM *self = im_of(view);
     if (!self)
         return;
     g_free(self->key_text);

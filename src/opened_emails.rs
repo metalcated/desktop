@@ -8,7 +8,7 @@ use crate::eml_files::{self, Unread};
 /// key it is known by.
 type Opened = Result<(Vec<u8>, Mail, String), Unread>;
 
-impl Nimbra {
+impl Mirador {
     /// Opens the `.eml` file at `path` in a window of its own, read and parsed off the main
     /// thread (disk). The same file again brings its window forward. One that is not an
     /// email, or is too big to be one: a notice.
@@ -93,7 +93,7 @@ impl Nimbra {
                         } else {
                             "download failed"
                         };
-                        eprintln!("nimbra: could not open an attached message: {kind}");
+                        eprintln!("mirador: could not open an attached message: {kind}");
                         this.say_failure_in(
                             shown_in,
                             t!("reading-download-failed", error = error_text(&error)),
@@ -124,15 +124,15 @@ impl Nimbra {
                 return;
             }
             Err(Unread::TooBig) => {
-                eprintln!("nimbra: could not open an email: too big");
+                eprintln!("mirador: could not open an email: too big");
                 t!("system-eml-too-big", name = name)
             }
             Err(Unread::Missing) => {
-                eprintln!("nimbra: could not open an email: missing");
+                eprintln!("mirador: could not open an email: missing");
                 t!("system-eml-unreadable", name = name)
             }
             Err(Unread::NotMail) => {
-                eprintln!("nimbra: could not open an email: not one");
+                eprintln!("mirador: could not open an email: not one");
                 t!("system-eml-unreadable", name = name)
             }
         };

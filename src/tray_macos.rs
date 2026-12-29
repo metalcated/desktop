@@ -1,5 +1,5 @@
-//! macOS: Nimbra's icon in the menu bar (`NSStatusItem`), a template image so it follows
-//! the menu bar's colours, with a menu: Open Nimbra, Check for Mail, Quit Nimbra. The Dock
+//! macOS: Mirador's icon in the menu bar (`NSStatusItem`), a template image so it follows
+//! the menu bar's colours, with a menu: Open Mirador, Check for Mail, Quit Mirador. The Dock
 //! icon stays; closing the window hides it, as it always has.
 
 use std::cell::Cell;
@@ -12,7 +12,7 @@ use super::Clicked;
 use crate::integration::{Event, post};
 
 /// The class that hears the menu's items.
-const TARGET: &std::ffi::CStr = c"NimbraTrayTarget";
+const TARGET: &std::ffi::CStr = c"MiradorTrayTarget";
 
 /// The menu's labels, in the app's language.
 pub struct Labels {
@@ -57,9 +57,9 @@ fn target() -> Option<*mut AnyObject> {
         let mut decl = ClassBuilder::new(TARGET, class!(NSObject))?;
         // SAFETY: the signatures match an action's (`-(void)name:(id)sender`).
         unsafe {
-            decl.add_method(sel!(openNimbra:), open as extern "C" fn(_, _, _));
+            decl.add_method(sel!(openMirador:), open as extern "C" fn(_, _, _));
             decl.add_method(sel!(checkMail:), check as extern "C" fn(_, _, _));
-            decl.add_method(sel!(quitNimbra:), quit as extern "C" fn(_, _, _));
+            decl.add_method(sel!(quitMirador:), quit as extern "C" fn(_, _, _));
         }
         decl.register();
     }
@@ -112,15 +112,15 @@ pub fn install(labels: Labels) -> bool {
                 let _: () = msg_send![button, setImage: image];
                 let _: () = msg_send![image, release];
             }
-            let _: () = msg_send![button, setToolTip: ns_string("Nimbra")];
+            let _: () = msg_send![button, setToolTip: ns_string("Mirador")];
         }
         let menu: *mut AnyObject = msg_send![class!(NSMenu), new];
         let empty = ns_string("");
         for (label, action) in [
-            (labels.open.as_str(), Some(sel!(openNimbra:))),
+            (labels.open.as_str(), Some(sel!(openMirador:))),
             (labels.check.as_str(), Some(sel!(checkMail:))),
             ("", None),
-            (labels.quit.as_str(), Some(sel!(quitNimbra:))),
+            (labels.quit.as_str(), Some(sel!(quitMirador:))),
         ] {
             let entry: *mut AnyObject = match action {
                 Some(action) => {
@@ -175,9 +175,9 @@ pub fn set_count(count: u32, unread: &str) {
         let _: () = msg_send![button, setTitle: ns_string(&label)];
         let _: () = msg_send![button, setImagePosition: position];
         let tip = if label.is_empty() {
-            "Nimbra".to_string()
+            "Mirador".to_string()
         } else {
-            format!("Nimbra\n{unread}")
+            format!("Mirador\n{unread}")
         };
         let _: () = msg_send![button, setToolTip: ns_string(&tip)];
     }

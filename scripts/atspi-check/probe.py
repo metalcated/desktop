@@ -16,7 +16,7 @@ never on the desktop's own bus. Commands:
 
 SEL: a path of child indices from the app ("0/2/1"), "id:<accessible id>",
 "name:<regex>", or "role:<role>/name:<regex>" (first match, depth first).
---app NAME picks the application (default: nimbra).
+--app NAME picks the application (default: mirador).
 """
 import argparse, json, os, re, sys, time, warnings
 warnings.filterwarnings("ignore")
@@ -308,7 +308,7 @@ def main():
     ap.add_argument("cmd")
     ap.add_argument("sel", nargs="?")
     ap.add_argument("action", nargs="?")
-    ap.add_argument("--app", default="nimbra")
+    ap.add_argument("--app", default="mirador")
     ap.add_argument("--depth", type=int, default=99)
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--watch", type=float, default=1.5)

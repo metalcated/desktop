@@ -2,8 +2,8 @@
 //! that a design finds its signature again.
 
 use super::*;
-use nimbra_signature::links::Network;
-use nimbra_signature::{Banner, Button, Font, Ground, Layout, Link, Logo, Photo, Shape, Size};
+use mirador_signature::links::Network;
+use mirador_signature::{Banner, Button, Font, Ground, Layout, Link, Logo, Photo, Shape, Size};
 
 fn png(width: u32, height: u32, color: [u8; 4]) -> Vec<u8> {
     let picture = image::RgbaImage::from_fn(width, height, |x, y| {
@@ -150,14 +150,14 @@ fn a_signature_with_the_longest_of_everything_is_kept_whole() {
         &mut details.mobile,
         &mut details.address,
     ] {
-        *detail = long(nimbra_signature::MAX_DETAIL);
+        *detail = long(mirador_signature::MAX_DETAIL);
     }
-    let path = "a".repeat(nimbra_signature::MAX_ADDRESS - 40);
+    let path = "a".repeat(mirador_signature::MAX_ADDRESS - 40);
     details.website = format!("example.com/{}", "a".repeat(100));
-    design.button.label = long(nimbra_signature::MAX_DETAIL);
+    design.button.label = long(mirador_signature::MAX_DETAIL);
     design.button.to = format!("example.com/{path}");
-    design.note = long(nimbra_signature::MAX_NOTE - 8) + "the end.";
-    design.links = (0..nimbra_signature::MAX_LINKS)
+    design.note = long(mirador_signature::MAX_NOTE - 8) + "the end.";
+    design.links = (0..mirador_signature::MAX_LINKS)
         .map(|n| Link {
             network: Network::Website,
             to: format!("example.com/{n}/{path}"),
@@ -197,8 +197,8 @@ fn the_preview_shows_every_picture_before_any_is_kept() {
     let shown = baked.for_display();
     // Photo, logo, banner and four icons.
     assert_eq!(shown.matches("src=\"data:image/").count(), 7, "{shown}");
-    assert!(!shown.contains("nimbra-image"), "no placeholder");
-    assert!(!shown.contains("nimbra-sig:"), "nothing left to look up");
+    assert!(!shown.contains("mirador-image"), "no placeholder");
+    assert!(!shown.contains("mirador-sig:"), "nothing left to look up");
 }
 
 #[test]
@@ -285,7 +285,7 @@ fn a_backup_leaves_out_the_designs_it_has_no_room_for() {
 fn the_file_reads_back_without_the_designs_it_cannot_read() {
     let mut designs = Designs::default();
     designs.keep("a", "<b>A</b>", everything());
-    let path = std::env::temp_dir().join(format!("nimbra-designs-{}.json", std::process::id()));
+    let path = std::env::temp_dir().join(format!("mirador-designs-{}.json", std::process::id()));
     let mut json = serde_json::to_value(&designs).unwrap();
     json["designs"]
         .as_array_mut()

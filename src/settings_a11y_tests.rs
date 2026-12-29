@@ -9,13 +9,13 @@ use gpui::{VisualTestContext, WindowHandle};
 
 /// ⌘, in the app's window: the Settings window, a screen reader connected to it.
 fn open_settings(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
 ) -> (WindowHandle<SettingsWindow>, VisualTestContext) {
     cx.simulate_keystrokes("secondary-,");
     cx.run_until_parked();
-    let settings = nimbra
-        .read_with(cx, |nimbra, _| nimbra.settings_window)
+    let settings = mirador
+        .read_with(cx, |mirador, _| mirador.settings_window)
         .expect("the Settings window opens");
     let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
     screen_reader_on(&mut scx);
@@ -33,8 +33,8 @@ fn show(settings: WindowHandle<SettingsWindow>, scx: &mut VisualTestContext, tab
 #[test]
 fn the_sections_are_tabs_and_each_page_has_its_title_as_a_heading() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     let tree = A11yTree::of(&mut scx);
     let list = tree.expect("TabList", &t!("settings-sections-a11y"));
     let tabs = tree.children(&list);
@@ -88,10 +88,10 @@ fn the_sections_are_tabs_and_each_page_has_its_title_as_a_heading() {
 #[test]
 fn a_switch_is_named_by_its_row_and_says_when_it_flips() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Appearance);
-    let on = nimbra.read_with(cx, |n, _| n.settings.conversations);
+    let on = mirador.read_with(cx, |n, _| n.settings.conversations);
     let state = |on: bool| if on { "True" } else { "False" };
     let tree = A11yTree::of(&mut scx);
     let switch = tree.expect("Switch", &t!("settings-conversations"));
@@ -109,7 +109,7 @@ fn a_switch_is_named_by_its_row_and_says_when_it_flips() {
     // A screen reader's press flips it, and says so.
     press(&mut scx, &switch);
     redraw(&mut scx);
-    assert_eq!(nimbra.read_with(cx, |n, _| n.settings.conversations), !on);
+    assert_eq!(mirador.read_with(cx, |n, _| n.settings.conversations), !on);
     let tree = A11yTree::of(&mut scx);
     assert_eq!(
         tree.expect("Switch", &t!("settings-conversations"))
@@ -121,15 +121,15 @@ fn a_switch_is_named_by_its_row_and_says_when_it_flips() {
 #[test]
 fn greyed_controls_say_they_are_unavailable() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Notifications);
     let tree = A11yTree::of(&mut scx);
     assert!(!tree.expect("Switch", &t!("settings-sound")).disabled());
     // Notifications off: the sound belongs to a notification, so it is greyed.
     press(&mut scx, &tree.expect("Switch", &t!("settings-notify")));
     redraw(&mut scx);
-    assert!(!nimbra.read_with(cx, |n, _| n.settings.notifications));
+    assert!(!mirador.read_with(cx, |n, _| n.settings.notifications));
     let tree = A11yTree::of(&mut scx);
     assert!(tree.expect("Switch", &t!("settings-sound")).disabled());
     let about = tree.expect("RadioGroup", &t!("settings-notify-about"));
@@ -139,8 +139,8 @@ fn greyed_controls_say_they_are_unavailable() {
 #[test]
 fn a_signature_picture_on_the_local_network_says_why_it_is_missing() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Composing);
     let hint = |scx: &mut VisualTestContext, html: &str| {
         settings
@@ -174,8 +174,8 @@ fn a_signature_picture_on_the_local_network_says_why_it_is_missing() {
 #[test]
 fn choices_are_radio_groups_and_lists_say_what_is_picked() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     let tree = A11yTree::of(&mut scx);
     // General › Language: a pop-up list, the language picked its value.
     let language = tree.expect("ComboBox", &t!("settings-language"));
@@ -227,7 +227,7 @@ fn choices_are_radio_groups_and_lists_say_what_is_picked() {
 
     // Mail text size: a slider, by name and by step.
     let slider = tree.expect("Slider", &t!("settings-text-size"));
-    let size = nimbra.read_with(cx, |n, _| n.settings.reader_text);
+    let size = mirador.read_with(cx, |n, _| n.settings.reader_text);
     assert_eq!(slider.numeric_value(), Some(size.index() as f64));
     assert_eq!(
         slider.value(),
@@ -245,17 +245,17 @@ fn choices_are_radio_groups_and_lists_say_what_is_picked() {
 #[test]
 fn controls_scrolled_out_of_view_are_pressed_where_they_are() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
 
     // Appearance › Show conversations.
     show(settings, &mut scx, Tab::Appearance);
-    let on = nimbra.read_with(cx, |n, _| n.settings.conversations);
+    let on = mirador.read_with(cx, |n, _| n.settings.conversations);
     let tree = A11yTree::of(&mut scx);
     let switch = tree.expect("Switch", &t!("settings-conversations"));
     assert!(out_of_view(&mut scx, &switch), "{:?}", switch.bounds());
     press(&mut scx, &switch);
-    assert_eq!(nimbra.read_with(cx, |n, _| n.settings.conversations), !on);
+    assert_eq!(mirador.read_with(cx, |n, _| n.settings.conversations), !on);
 
     // Shortcuts: the last action's keys, pressed, wait for new ones.
     show(settings, &mut scx, Tab::Shortcuts);
@@ -280,10 +280,10 @@ fn controls_scrolled_out_of_view_are_pressed_where_they_are() {
 /// Settings › Diagnostics on the sample report, a screen reader connected, the log and the
 /// accounts shown.
 fn open_diagnostics(
-    nimbra: &Entity<Nimbra>,
+    mirador: &Entity<Mirador>,
     cx: &mut VisualTestContext,
 ) -> (WindowHandle<SettingsWindow>, VisualTestContext) {
-    let (settings, mut scx) = open_settings(nimbra, cx);
+    let (settings, mut scx) = open_settings(mirador, cx);
     settings
         .update(&mut scx, |s, _, cx| {
             s.diagnostics_sample = true;
@@ -303,8 +303,8 @@ fn open_diagnostics(
 fn diagnostics_reads_its_facts_accounts_and_log() {
     use super::super::diagnostics::Facts;
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (_settings, mut scx) = open_diagnostics(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_settings, mut scx) = open_diagnostics(&mirador, cx);
     let tree = A11yTree::of(&mut scx);
     let sample = Facts::sample();
 
@@ -315,10 +315,10 @@ fn diagnostics_reads_its_facts_accounts_and_log() {
     let facts = tree.children(&summary);
     assert_eq!(facts.len(), 4, "{}", tree.dump());
     assert!(facts.iter().all(|f| f.role() == "ListItem"));
-    let nimbra_fact = tree.expect("ListItem", "Nimbra");
-    assert_eq!(nimbra_fact.description(), Some(sample.version.as_str()));
-    assert_eq!(nimbra_fact.position_in_set(), Some(1));
-    assert_eq!(nimbra_fact.size_of_set(), Some(4));
+    let mirador_fact = tree.expect("ListItem", "Mirador");
+    assert_eq!(mirador_fact.description(), Some(sample.version.as_str()));
+    assert_eq!(mirador_fact.position_in_set(), Some(1));
+    assert_eq!(mirador_fact.size_of_set(), Some(4));
     tree.expect("ListItem", &t!("settings-diagnostics-made"));
     // The mailbox's state in words, not its dot's colour alone.
     let mailbox = tree.expect("ListItem", &t!("settings-diagnostics-mailbox"));
@@ -362,7 +362,7 @@ fn diagnostics_reads_its_facts_accounts_and_log() {
     assert!(lines.iter().all(|l| l.role() == "Label"));
     assert_eq!(
         lines[0].label(),
-        Some(crate::a11y::spoken_join(["09:40:58", "nimbra: started, version 1.6.2"]).as_str())
+        Some(crate::a11y::spoken_join(["09:40:58", "mirador: started, version 1.6.2"]).as_str())
     );
 }
 
@@ -372,8 +372,8 @@ fn diagnostics_reads_its_facts_accounts_and_log() {
 fn diagnostics_folds_by_expand_and_collapse() {
     use gpui::AccessibleAction::{Collapse, Expand};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_diagnostics(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_diagnostics(&mirador, cx);
     let fold = |scx: &mut VisualTestContext, id: &str| {
         let tree = A11yTree::of(scx);
         tree.by_element_id(id)
@@ -418,8 +418,8 @@ fn diagnostics_folds_by_expand_and_collapse() {
 #[test]
 fn diagnostics_clear_log_asks_in_an_alert_dialog() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_diagnostics(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_diagnostics(&mirador, cx);
     let tree = A11yTree::of(&mut scx);
     press(
         &mut scx,
@@ -463,7 +463,7 @@ fn diagnostics_clear_log_asks_in_an_alert_dialog() {
 fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
     use crate::quick_actions::{QuickAction, Then, set_current};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
     set_current(vec![QuickAction {
         id: "quick-1".into(),
         name: "File it".into(),
@@ -473,7 +473,7 @@ fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
         then: Then::Move("Away".into()),
         ..Default::default()
     }]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Shortcuts);
     let tree = A11yTree::of(&mut scx);
     tree.expect("Button", &t!("quick-new"));
@@ -513,8 +513,8 @@ fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
 #[test]
 fn the_accounts_leave_the_sidebar_only_while_the_slim_one_is_on() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Appearance);
     let (slim, accounts) = (t!("settings-sidebar-slim"), t!("settings-sidebar-accounts"));
     // Each switch: on or off, and whether it can be changed.
@@ -533,11 +533,11 @@ fn the_accounts_leave_the_sidebar_only_while_the_slim_one_is_on() {
     assert_eq!(now(&mut scx), [(true, true), (true, true)]);
     flip(&mut scx, &accounts);
     assert_eq!(now(&mut scx), [(true, true), (false, true)]);
-    assert!(!nimbra.read_with(cx, |n, _| n.sidebar_prefs.lists_accounts()));
+    assert!(!mirador.read_with(cx, |n, _| n.sidebar_prefs.lists_accounts()));
     // Without the slim sidebar the accounts are in the sidebar, and that can't be changed.
     flip(&mut scx, &slim);
     assert_eq!(now(&mut scx), [(false, true), (true, false)]);
-    nimbra.read_with(cx, |n, _| {
+    mirador.read_with(cx, |n, _| {
         assert!(n.sidebar_prefs.lists_accounts() && !n.sidebar_prefs.accounts)
     });
     flip(&mut scx, &slim);
@@ -549,10 +549,10 @@ fn the_accounts_leave_the_sidebar_only_while_the_slim_one_is_on() {
 #[test]
 fn the_dns_server_is_a_list_and_whether_it_answers_is_said() {
     use super::settings_dns::tests::ANSWER;
-    use nimbra_core::private_net::{NoAnswer, Provider};
+    use mirador_core::private_net::{NoAnswer, Provider};
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Privacy);
     let pick = |provider: Option<Provider>, scx: &mut VisualTestContext| {
         settings
@@ -625,12 +625,12 @@ fn the_dns_server_is_a_list_and_whether_it_answers_is_said() {
 /// put in a tab are there once an inbox is split, each named, and each does what it says.
 #[test]
 fn what_goes_to_other_is_picked_pressed_and_undone() {
-    use nimbra_core::sorting::{Category, Kind, Strength};
+    use mirador_core::sorting::{Category, Kind, Strength};
     let mut app = gpui::TestAppContext::single();
     let fake = server_with("me@work.example", "w1");
     fake.sort_here();
-    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, _, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Appearance);
     let strength = t!("settings-focus-strength");
     let senders = t!("settings-focus-senders");
@@ -690,7 +690,7 @@ fn what_goes_to_other_is_picked_pressed_and_undone() {
     let none = t!("settings-focus-senders-none");
     assert!(A11yTree::of(&mut scx).find("Label", &none).is_some());
     let contacts = fake.contacts().expect("sorts here").clone();
-    use nimbra_core::mail::Provider as _;
+    use mirador_core::mail::Provider as _;
     fake.choose_category("ana@friends.example", Some(Category::Updates));
     fake.choose_category("ben@shop.example", Some(Category::Forums));
     redraw(&mut scx);
@@ -744,8 +744,8 @@ fn focused_and_other_are_turned_on_in_one_place() {
         server_with("me@work.example", "w1"),
         server_with("me@home.example", "h1"),
     ];
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &fakes);
-    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let (_one, ids, mirador, cx) = launched_with(&mut app, &fakes);
+    let (settings, mut scx) = open_settings(&mirador, cx);
     show(settings, &mut scx, Tab::Appearance);
     let every = t!("settings-focused-inbox");
     let on = |tree: &A11yTree, name: &str| tree.expect("Switch", name).toggled() == Some("True");
@@ -756,7 +756,7 @@ fn focused_and_other_are_turned_on_in_one_place() {
         A11yTree::of(scx)
     };
     let styles = |cx: &VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             let halved = |a| n.settings.categories(a) == CategoryStyle::ImportantOther;
             let accounts = n.settings.accounts.iter();
             accounts.map(halved).collect::<Vec<_>>()
@@ -807,5 +807,5 @@ fn focused_and_other_are_turned_on_in_one_place() {
     assert!(!on(&tree, &every));
     assert!(tree.find("Switch", "me@home.example").is_none());
     assert_eq!(styles(&scx), [false, false]);
-    assert!(!nimbra.read_with(cx, |n, _| n.settings.focused_inbox));
+    assert!(!mirador.read_with(cx, |n, _| n.settings.focused_inbox));
 }

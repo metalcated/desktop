@@ -1,22 +1,22 @@
 {
   "manifest_version": "0.3",
-  "name": "nimbra",
-  "display_name": "Nimbra",
+  "name": "mirador",
+  "display_name": "Mirador",
   "version": "@VERSION@",
-  "description": "Search, read, triage and draft your email in Nimbra.",
-  "long_description": "Connects Claude to Nimbra, the email app on this computer. Nimbra serves the tools and keeps your sign-ins: in Nimbra › Settings › Assistants you choose what each account allows (read, triage, drafts or send), and every message is shown to you in Nimbra before it is sent. Nimbra must be installed and running (it starts in the background when needed).",
-  "author": { "name": "Nimbra", "url": "https://nimbra.me" },
-  "homepage": "https://nimbra.me",
-  "repository": { "type": "git", "url": "https://github.com/nimbra-mail/desktop" },
+  "description": "Search, read, triage and draft your email in Mirador.",
+  "long_description": "Connects Claude to Mirador, the email app on this computer. Mirador serves the tools and keeps your sign-ins: in Mirador › Settings › Assistants you choose what each account allows (read, triage, drafts or send), and every message is shown to you in Mirador before it is sent. Mirador must be installed and running (it starts in the background when needed).",
+  "author": { "name": "Mirador", "url": "https://github.com/metalcated/mirador-desktop" },
+  "homepage": "https://github.com/metalcated/mirador-desktop",
+  "repository": { "type": "git", "url": "https://github.com/metalcated/mirador-desktop" },
   "license": "GPL-3.0-or-later",
   "icon": "icon.png",
   "keywords": ["email", "mail", "gmail", "outlook", "imap"],
-  "privacy_policies": ["https://nimbra.me/privacy"],
+  "privacy_policies": ["https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md"],
   "server": {
     "type": "binary",
-    "entry_point": "server/nimbra-mcp",
+    "entry_point": "server/mirador-mcp",
     "mcp_config": {
-      "command": "${__dirname}/server/nimbra-mcp",
+      "command": "${__dirname}/server/mirador-mcp",
       "args": [],
       "env": {}
     }
@@ -27,7 +27,7 @@
     { "name": "list_threads", "description": "A page of a mailbox's threads." },
     { "name": "search_threads", "description": "Searches mail with Gmail-style operators." },
     { "name": "read_thread", "description": "A thread's messages as plain text." },
-    { "name": "get_open", "description": "The email the user has open in Nimbra, and the ones picked in the list." },
+    { "name": "get_open", "description": "The email the user has open in Mirador, and the ones picked in the list." },
     { "name": "list_attachments", "description": "The files attached to a thread." },
     { "name": "get_attachment", "description": "An attachment's content." },
     { "name": "change_threads", "description": "Archives, trashes, stars or marks threads read." },
@@ -35,7 +35,7 @@
     { "name": "create_draft", "description": "Writes a draft (new, reply or forward), with files from mail or small text files." },
     { "name": "update_draft", "description": "Changes a draft the assistant wrote, and its files." },
     { "name": "delete_draft", "description": "Deletes a draft the assistant wrote." },
-    { "name": "send_draft", "description": "Asks the user, in Nimbra, to send a draft." }
+    { "name": "send_draft", "description": "Asks the user, in Mirador, to send a draft." }
   ],
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"]

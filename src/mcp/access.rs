@@ -3,7 +3,7 @@
 //!
 //! The switch is a plain file (`assistants.json`), so a launch with assistants off never
 //! opens anything more. The rest is in an encrypted store of its own (`mcp`), whose key is in
-//! the system's keychain. On macOS the Keychain gives it to Nimbra only: another program
+//! the system's keychain. On macOS the Keychain gives it to Mirador only: another program
 //! running as the user can flip the switch, but can't raise a level, allow itself or
 //! rewrite the log. On Windows (Credential Manager) and Linux (the Secret Service) any
 //! program running as the user can read that key, so there the store keeps assistants'
@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
-use nimbra_core::store::Store;
+use mirador_core::store::Store;
 use serde::{Deserialize, Serialize};
 
 /// What an assistant may do in one account. Each level includes the ones before it.
@@ -28,7 +28,7 @@ pub enum Level {
     Triage,
     /// Also write, change and delete its own drafts.
     Drafts,
-    /// Also send a draft, after the user says yes in Nimbra.
+    /// Also send a draft, after the user says yes in Mirador.
     Send,
 }
 
@@ -112,7 +112,7 @@ impl Access {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Client {
-    /// The app that started the helper, as Nimbra could tell it ("Claude", "Cursor").
+    /// The app that started the helper, as Mirador could tell it ("Claude", "Cursor").
     pub name: String,
     pub allowed: bool,
     /// When the user answered, and when it last connected (ms since 1970).
@@ -275,7 +275,7 @@ pub fn log(entry: Entry) {
         })
     });
     if let Err(error) = saved {
-        eprintln!("nimbra: assistants' log: {error:#}");
+        eprintln!("mirador: assistants' log: {error:#}");
     }
 }
 

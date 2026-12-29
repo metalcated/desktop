@@ -43,7 +43,7 @@ fn replace_imap(
 ) -> bool {
     if upgrade_domain(source).is_none()
         || settings.accounts.iter().any(|entry| entry.id == id)
-        || nimbra_core::accounts::duplicate_of(settings, &source.email, &source.id).is_some()
+        || mirador_core::accounts::duplicate_of(settings, &source.email, &source.id).is_some()
     {
         return false;
     }
@@ -83,7 +83,7 @@ fn replace_imap(
 }
 
 fn check_store(store: &Store) -> Result<(), SharedString> {
-    if !nimbra_core::store::flush(std::time::Instant::now() + std::time::Duration::from_secs(3)) {
+    if !mirador_core::store::flush(std::time::Instant::now() + std::time::Duration::from_secs(3)) {
         return Err(t!("accounts-convert-wait"));
     }
     let names = store.names("");
@@ -92,14 +92,14 @@ fn check_store(store: &Store) -> Result<(), SharedString> {
     }
     for name in names {
         match name.as_str() {
-            nimbra_core::outbox::RECORD
+            mirador_core::outbox::RECORD
                 if !store
                     .load::<Outbox>(&name)
                     .is_some_and(|queue| queue.changes.is_empty() && queue.mail.is_empty()) =>
             {
                 return Err(t!("accounts-convert-wait"));
             }
-            nimbra_core::snooze::LIST | "scheduled"
+            mirador_core::snooze::LIST | "scheduled"
                 if !store
                     .load::<Vec<serde_json::Value>>(&name)
                     .is_some_and(|items| items.is_empty()) =>
@@ -114,7 +114,7 @@ fn check_store(store: &Store) -> Result<(), SharedString> {
 
 fn copy_preferences(old: &Store, fresh: &Store) -> anyhow::Result<()> {
     let names = old.names("");
-    for key in [nimbra_core::accounts::CHOSEN_PHOTO, "contacts", "blocked"] {
+    for key in [mirador_core::accounts::CHOSEN_PHOTO, "contacts", "blocked"] {
         if !names.iter().any(|name| name == key) {
             continue;
         }
@@ -282,7 +282,7 @@ pub(in crate::app) fn finish_interrupted_switch(settings: &Settings) {
         let disk = crate::settings::load();
         let saved: Vec<_> = disk.accounts.iter().map(|a| a.id.as_str()).collect();
         match record.recovery(&kept, &saved) {
-            // Settings changed on disk after launch read them (another Nimbra, or a
+            // Settings changed on disk after launch read them (another Mirador, or a
             // write still landing): nothing is removed and the record stays for the
             // next launch, and until then a switch asks for a restart.
             Recovery::Wait => {
@@ -294,7 +294,7 @@ pub(in crate::app) fn finish_interrupted_switch(settings: &Settings) {
             }
             Recovery::Retire => {}
             Recovery::Forget(id) => {
-                nimbra_core::accounts::forget_secrets_and_mail(id);
+                mirador_core::accounts::forget_secrets_and_mail(id);
                 forget_previews(id);
             }
         }
@@ -322,7 +322,7 @@ impl Drop for Staged {
             let claim = self.claim.clone();
             std::thread::spawn(move || {
                 let _claim = claim;
-                nimbra_core::accounts::forget_secrets_and_mail(&record.new);
+                mirador_core::accounts::forget_secrets_and_mail(&record.new);
                 record.clear();
             });
         }
@@ -360,7 +360,7 @@ impl Staged {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     pub(in crate::app) fn cancel_jmap_conversion(
         &mut self,
         window: gpui::EntityId,
@@ -598,7 +598,7 @@ impl Nimbra {
                 cx.background_spawn(async move {
                     // Closed first: Windows cannot delete a file that is open.
                     drop(store);
-                    nimbra_core::accounts::forget_secrets_and_mail(&record.old);
+                    mirador_core::accounts::forget_secrets_and_mail(&record.old);
                     forget_previews(&record.old);
                     record.clear();
                     drop(staged);
@@ -631,7 +631,7 @@ mod tests {
     fn journal_stays_exclusive_until_the_cleanup_worker_finishes() {
         use super::{JournalError, claim_for_switch};
         let dir = std::env::temp_dir().join(format!(
-            "nimbra-switch-{}",
+            "mirador-switch-{}",
             crate::mail::new_account_id().unwrap()
         ));
         std::fs::create_dir(&dir).unwrap();
@@ -824,7 +824,7 @@ mod tests {
         let contacts = fresh.load::<serde_json::Value>("contacts").unwrap();
         assert_eq!(contacts["people"]["ana@example.org"]["name"], "Ana");
         assert!(contacts.get("sent_scan").is_none());
-        let blocked = nimbra_core::blocking::load(&fresh);
+        let blocked = mirador_core::blocking::load(&fresh);
         assert_eq!(blocked.senders, ["a@example.org"]);
         assert_eq!(blocked.label, None);
         assert_eq!(fresh.load::<Vec<u8>>("chosen-photo").unwrap(), [1, 2, 3]);
@@ -840,7 +840,7 @@ mod tests {
             "sending-unsure",
             "outbox",
             "scheduled",
-            nimbra_core::snooze::LIST,
+            mirador_core::snooze::LIST,
         ] {
             store.save(record, &vec!["pending"]).unwrap();
             assert!(check_store(&store).is_err());
@@ -850,9 +850,9 @@ mod tests {
         store.save("outbox", &Outbox::default()).unwrap();
         store.save("scheduled", &Vec::<String>::new()).unwrap();
         assert!(check_store(&store).is_ok());
-        nimbra_core::outbox::queue(&store, "imap-id", crate::mail::Change::Archive).unwrap();
+        mirador_core::outbox::queue(&store, "imap-id", crate::mail::Change::Archive).unwrap();
         assert!(check_store(&store).is_err());
-        assert_eq!(nimbra_core::outbox::load(&store).changes.len(), 1);
+        assert_eq!(mirador_core::outbox::load(&store).changes.len(), 1);
     }
 
     #[test]

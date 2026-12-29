@@ -1,23 +1,23 @@
-// Nimbra's Dock tile plug-in: keeps the app icon picked in Settings › Appearance › App Icon
-// on the Dock while Nimbra is closed (while it runs, the app sets its own, src/app_icon.rs).
+// Mirador's Dock tile plug-in: keeps the app icon picked in Settings › Appearance › App Icon
+// on the Dock while Mirador is closed (while it runs, the app sets its own, src/app_icon.rs).
 //
-// macOS loads it into the Dock (Info.plist: NSDockTilePlugIn) for a Nimbra kept in the
+// macOS loads it into the Dock (Info.plist: NSDockTilePlugIn) for a Mirador kept in the
 // Dock. It reads the choice the app keeps in its preferences (`DockIcon`, a key such as
 // "horizon-night"), shows that icon from the app's Resources/AppIcons, and shows it again when
-// the app says the choice changed. The default ("nimbra", or nothing) is the bundle's own.
+// the app says the choice changed. The default ("mirador", or nothing) is the bundle's own.
 
 #import <AppKit/AppKit.h>
 
-static NSString *const AppDomain = @"com.riangle.nimbra";
+static NSString *const AppDomain = @"dev.metalcated.mirador";
 static NSString *const ChoiceKey = @"DockIcon";
-static NSString *const ChangedNotification = @"com.riangle.nimbra.DockIconChanged";
+static NSString *const ChangedNotification = @"dev.metalcated.mirador.DockIconChanged";
 
-@interface NimbraDockTile : NSObject <NSDockTilePlugIn>
+@interface MiradorDockTile : NSObject <NSDockTilePlugIn>
 @property(nonatomic, strong) NSDockTile *tile;
 @property(nonatomic, strong) id observer;
 @end
 
-@implementation NimbraDockTile
+@implementation MiradorDockTile
 
 - (void)setDockTile:(NSDockTile *)dockTile {
     if (self.observer) {
@@ -28,7 +28,7 @@ static NSString *const ChangedNotification = @"com.riangle.nimbra.DockIconChange
     if (!dockTile) {
         return;
     }
-    __weak NimbraDockTile *weakSelf = self;
+    __weak MiradorDockTile *weakSelf = self;
     self.observer = [[NSDistributedNotificationCenter defaultCenter]
         addObserverForName:ChangedNotification
                     object:nil
@@ -53,7 +53,7 @@ static NSString *const ChangedNotification = @"com.riangle.nimbra.DockIconChange
         [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyz-"];
     if (key.length == 0 || key.length > 40 ||
         [key rangeOfCharacterFromSet:[allowed invertedSet]].location != NSNotFound ||
-        [key isEqualToString:@"nimbra"]) {
+        [key isEqualToString:@"mirador"]) {
         return nil;
     }
     return key;
@@ -67,7 +67,7 @@ static NSString *const ChangedNotification = @"com.riangle.nimbra.DockIconChange
     NSImage *image = nil;
     NSString *key = [self choice];
     if (key) {
-        // Contents/PlugIns/NimbraDockTile.docktileplugin, up to Contents.
+        // Contents/PlugIns/MiradorDockTile.docktileplugin, up to Contents.
         NSURL *contents = [[[NSBundle bundleForClass:[self class]] bundleURL]
                               URLByDeletingLastPathComponent].URLByDeletingLastPathComponent;
         NSURL *url = [[contents URLByAppendingPathComponent:@"Resources/AppIcons"]

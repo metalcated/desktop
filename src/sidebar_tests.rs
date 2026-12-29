@@ -1,11 +1,11 @@
 //! The sidebar's labels in a window too short for them all: only those in view are made
-//! (`Nimbra::label_in_view`), and nothing shows, scrolls, drags or opens otherwise for it.
+//! (`Mirador::label_in_view`), and nothing shows, scrolls, drags or opens otherwise for it.
 
 use super::super::app_tests::{OneApp, launched_with, server_with};
 use super::super::spaces_tests::launched_in_spaces;
 use super::*;
 use gpui::{Bounds, Modifiers, Pixels, ScrollDelta, ScrollEvent, VisualTestContext, point};
-use nimbra_core::listing::NamedLabel;
+use mirador_core::listing::NamedLabel;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -22,15 +22,15 @@ fn frames(cx: &mut VisualTestContext, n: usize) {
 fn with_labels(
     app: &mut gpui::TestAppContext,
     labels: Vec<mail::Label>,
-) -> (OneApp, Entity<Nimbra>, &mut VisualTestContext) {
-    let (one, _, nimbra, cx) = launched_with(app, &[server_with("me@example.com", "t1")]);
+) -> (OneApp, Entity<Mirador>, &mut VisualTestContext) {
+    let (one, _, mirador, cx) = launched_with(app, &[server_with("me@example.com", "t1")]);
     cx.simulate_resize(gpui::size(px(1200.), px(594.)));
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.labels = labels;
+    mirador.update(cx, |mirador, cx| {
+        mirador.labels = labels;
         cx.notify();
     });
     cx.run_until_parked();
-    (one, nimbra, cx)
+    (one, mirador, cx)
 }
 
 /// `n` labels, every fifth inside the one before it, with unread mail in some.
@@ -56,9 +56,9 @@ fn made(cx: &mut VisualTestContext, n: usize) -> Vec<(usize, Bounds<Pixels>)> {
 }
 
 /// Scrolls the sidebar to `y` from its top, and draws it.
-fn scroll_to(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, y: Pixels) {
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.sidebar_scroll.set_offset(point(px(0.), -y));
+fn scroll_to(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, y: Pixels) {
+    mirador.update(cx, |mirador, cx| {
+        mirador.sidebar_scroll.set_offset(point(px(0.), -y));
         cx.notify();
     });
     cx.run_until_parked();
@@ -81,14 +81,14 @@ fn painted(cx: &mut VisualTestContext, view: Bounds<Pixels>) -> Vec<String> {
 /// Moves the start of every fold under way (sections' and labels') `by` ahead of now
 /// (`ahead`), so it is still folding, or back, so it is over: by the clock the test sets,
 /// not by how long the machine took to get here.
-fn fold_started(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, by: Duration, ahead: bool) {
-    nimbra.update(cx, |nimbra, cx| {
+fn fold_started(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, by: Duration, ahead: bool) {
+    mirador.update(cx, |mirador, cx| {
         let now = std::time::Instant::now();
         let at = if ahead { now + by } else { now - by };
-        for (start, _) in nimbra.folding.values_mut() {
+        for (start, _) in mirador.folding.values_mut() {
             *start = at;
         }
-        for (start, _) in nimbra.label_folding.values_mut() {
+        for (start, _) in mirador.label_folding.values_mut() {
             *start = at;
         }
         cx.notify();
@@ -97,12 +97,12 @@ fn fold_started(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, by: Duratio
 }
 
 /// Makes every label's row whether it shows or not, as while a section folds, or no longer.
-fn make_every_row(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, every: bool) {
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.folding.remove("test");
+fn make_every_row(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, every: bool) {
+    mirador.update(cx, |mirador, cx| {
+        mirador.folding.remove("test");
         if every {
             let later = std::time::Instant::now() + Duration::from_secs(3600);
-            nimbra.folding.insert("test", (later, 0));
+            mirador.folding.insert("test", (later, 0));
         }
         cx.notify();
     });
@@ -113,32 +113,32 @@ fn make_every_row(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, every: bo
 fn the_labels_in_view_are_drawn_as_when_every_one_is_made() {
     const N: usize = 60;
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = with_labels(&mut app, a_tree_of(N));
-    nimbra.update(cx, |nimbra, _| {
+    let (_one, mirador, cx) = with_labels(&mut app, a_tree_of(N));
+    mirador.update(cx, |mirador, _| {
         for i in (0..N).step_by(3) {
-            nimbra.counts.insert(format!("L{i}"), (i as u32 + 1, 200));
+            mirador.counts.insert(format!("L{i}"), (i as u32 + 1, 200));
         }
         // An open label, its pill drawn behind it.
-        nimbra.mailbox = View::Label(30);
+        mirador.mailbox = View::Label(30);
     });
-    let scroll = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.clone());
+    let scroll = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.clone());
     // One row is under the pointer, lit.
     cx.simulate_mouse_move(scroll.bounds().center(), None, Modifiers::none());
     for zoom in [1., 1.1, 1.25, 1.75] {
         crate::ui::set_zoom(zoom);
         // As much of the app in the window at each size.
         cx.simulate_resize(gpui::size(px(1200. * zoom), px(560. * zoom)));
-        scroll_to(&nimbra, cx, px(0.));
+        scroll_to(&mirador, cx, px(0.));
         let end = scroll.max_offset().y;
         assert!(end > px(1000.), "more labels than fit: {end:?}");
         for y in [px(0.), px(333.3), end / 2., end - px(7.), end] {
-            scroll_to(&nimbra, cx, y);
+            scroll_to(&mirador, cx, y);
             let (some, view) = (made(cx, N), scroll.bounds());
             let shown = painted(cx, view);
-            make_every_row(&nimbra, cx, true);
+            make_every_row(&mirador, cx, true);
             let every = made(cx, N);
             assert_eq!(painted(cx, view), shown, "zoom {zoom}, at {y:?}");
-            make_every_row(&nimbra, cx, false);
+            make_every_row(&mirador, cx, false);
             assert_eq!(every.len(), N);
             // Exactly the rows that show, where they are when all are made.
             let in_view: Vec<_> = every
@@ -155,8 +155,8 @@ fn the_labels_in_view_are_drawn_as_when_every_one_is_made() {
 fn a_wheel_brings_labels_into_view_ready_to_open() {
     const N: usize = 60;
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = with_labels(&mut app, a_tree_of(N));
-    let scroll = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.clone());
+    let (_one, mirador, cx) = with_labels(&mut app, a_tree_of(N));
+    let scroll = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.clone());
     let view = scroll.bounds();
     assert_eq!(row_of(cx, View::Label(40)), None, "out of view, not made");
     for _ in 0..12 {
@@ -180,8 +180,8 @@ fn a_wheel_brings_labels_into_view_ready_to_open() {
         .expect("a label at the middle");
     cx.simulate_click(row.center(), Modifiers::none());
     cx.run_until_parked();
-    nimbra.read_with(cx, |nimbra, _| {
-        assert_eq!(nimbra.mailbox, View::Label(label))
+    mirador.read_with(cx, |mirador, _| {
+        assert_eq!(mirador.mailbox, View::Label(label))
     });
 }
 
@@ -189,20 +189,20 @@ fn a_wheel_brings_labels_into_view_ready_to_open() {
 fn the_keys_reach_a_label_out_of_view() {
     const N: usize = 60;
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = with_labels(&mut app, a_tree_of(N));
+    let (_one, mirador, cx) = with_labels(&mut app, a_tree_of(N));
     let far = View::Label(50);
     assert_eq!(row_of(cx, far), None);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.focus_sidebar(cx);
-        let rows = nimbra.sidebar_now().rows();
+    mirador.update(cx, |mirador, cx| {
+        mirador.focus_sidebar(cx);
+        let rows = mirador.sidebar_now().rows();
         let to = SidebarRow::Mailbox(far);
-        nimbra.sidebar_cursor = rows.iter().position(|row| *row == to).expect("its row");
-        nimbra.reveal_cursor.set(true);
+        mirador.sidebar_cursor = rows.iter().position(|row| *row == to).expect("its row");
+        mirador.reveal_cursor.set(true);
         cx.notify();
     });
     cx.run_until_parked();
     frames(cx, 1);
-    let view = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.bounds());
+    let view = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.bounds());
     let row = row_of(cx, far).expect("the row the keys are on");
     assert!(
         row.top() > view.top() && row.bottom() < view.bottom(),
@@ -210,7 +210,7 @@ fn the_keys_reach_a_label_out_of_view() {
     );
     assert_eq!(cx.debug_bounds("sidebar-cursor"), Some(row), "its ring");
     // Scrolled away with the wheel, it stays made: the next key starts from it.
-    scroll_to(&nimbra, cx, px(0.));
+    scroll_to(&mirador, cx, px(0.));
     assert!(row_of(cx, far).is_some());
     let made = made(cx, N);
     assert!(made.len() < N / 2, "only it, and those in view");
@@ -219,10 +219,10 @@ fn the_keys_reach_a_label_out_of_view() {
 #[test]
 fn a_label_scrolled_to_folds_those_inside_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = with_labels(&mut app, a_tree_of(60));
-    let end = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.max_offset().y);
-    scroll_to(&nimbra, cx, end / 2.);
-    let view = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.bounds());
+    let (_one, mirador, cx) = with_labels(&mut app, a_tree_of(60));
+    let end = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.max_offset().y);
+    scroll_to(&mirador, cx, end / 2.);
+    let view = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.bounds());
     let (_, row) = made(cx, 60)
         .into_iter()
         .filter(|(i, _)| i % 5 == 3)
@@ -234,7 +234,7 @@ fn a_label_scrolled_to_folds_those_inside_it() {
         assert!(x < row.right(), "an arrow on the row");
         cx.simulate_click(point(x, row.center().y), Modifiers::none());
         cx.run_until_parked();
-        let folded = nimbra.read_with(cx, |nimbra, _| nimbra.settings.collapsed.clone());
+        let folded = mirador.read_with(cx, |mirador, _| mirador.settings.collapsed.clone());
         if !folded.is_empty() {
             break folded;
         }
@@ -243,16 +243,16 @@ fn a_label_scrolled_to_folds_those_inside_it() {
     assert_eq!(folded.len(), 1);
     // Every row is made while those under it fold, and no more once they have. The fold's
     // start is set here, so a slow machine can't let it end before the rows are counted.
-    fold_started(&nimbra, cx, Duration::from_secs(3600), true);
+    fold_started(&mirador, cx, Duration::from_secs(3600), true);
     assert_eq!(made(cx, 60).len(), 60);
-    fold_started(&nimbra, cx, FOLD * 2, false);
+    fold_started(&mirador, cx, FOLD * 2, false);
     assert!(made(cx, 60).len() < 30);
 }
 
 /// The labels' rows, drawn as when a fold ends once its lines are read and before its rows
 /// are made, and how high they are together.
 struct FoldEnding {
-    nimbra: Entity<Nimbra>,
+    mirador: Entity<Mirador>,
     key: String,
     height: Rc<Cell<Pixels>>,
 }
@@ -260,17 +260,17 @@ struct FoldEnding {
 impl Render for FoldEnding {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let key = self.key.clone();
-        let rows: Vec<AnyElement> = self.nimbra.update(cx, |nimbra, cx| {
+        let rows: Vec<AnyElement> = self.mirador.update(cx, |mirador, cx| {
             let now = std::time::Instant::now();
-            nimbra.settings.collapsed = vec![key.clone()];
-            nimbra.label_folding.insert(key.clone(), (now, 1));
-            let lines = nimbra.label_lines(nimbra.sidebar_now().label_rows());
-            nimbra.label_folding.insert(key, (now - FOLD, 1));
-            let t = nimbra.theme();
+            mirador.settings.collapsed = vec![key.clone()];
+            mirador.label_folding.insert(key.clone(), (now, 1));
+            let lines = mirador.label_lines(mirador.sidebar_now().label_rows());
+            mirador.label_folding.insert(key, (now - FOLD, 1));
+            let t = mirador.theme();
             lines
                 .into_iter()
                 .filter_map(|line| {
-                    nimbra.label_in_view(&t, line, false, false, &None, "labels", 2, cx)
+                    mirador.label_in_view(&t, line, false, false, &None, "labels", 2, cx)
                 })
                 .collect()
         });
@@ -293,15 +293,15 @@ fn labels_folding_away_never_take_their_height_back_as_the_fold_ends() {
     let inside = |i| mail::Label::new(format!("W{i}"), format!("Work/{i:02}"));
     labels.extend((0..10).map(inside));
     labels.push(mail::Label::new("Z", "Zoo"));
-    let (_one, nimbra, cx) = with_labels(&mut app, labels);
-    let key = nimbra.read_with(cx, |nimbra, _| {
-        let mut rows = nimbra.sidebar_now().label_rows().into_iter();
+    let (_one, mirador, cx) = with_labels(&mut app, labels);
+    let key = mirador.read_with(cx, |mirador, _| {
+        let mut rows = mirador.sidebar_now().label_rows().into_iter();
         let parent = rows.find(|row| row.label.parent);
         parent.expect("the label over the others").label.fold_key
     });
     let height = Rc::new(Cell::new(px(0.)));
     let ending = cx.new(|_| FoldEnding {
-        nimbra: nimbra.clone(),
+        mirador: mirador.clone(),
         key,
         height: height.clone(),
     });
@@ -324,10 +324,10 @@ fn a_tag_dropped_on_one_that_was_out_of_view_takes_its_place() {
     const N: usize = 40;
     let mut app = gpui::TestAppContext::single();
     let tags = (0..N).map(|i| mail::Label::tag(format!("T{i}"), format!("Tag {i:02}")));
-    let (_one, nimbra, cx) = with_labels(&mut app, tags.collect());
-    let scroll = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.clone());
+    let (_one, mirador, cx) = with_labels(&mut app, tags.collect());
+    let scroll = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.clone());
     let (view, none) = (scroll.bounds(), Modifiers::none());
-    scroll_to(&nimbra, cx, scroll.max_offset().y / 3.);
+    scroll_to(&mirador, cx, scroll.max_offset().y / 3.);
     assert_eq!(
         row_of(cx, View::Label(N - 1)),
         None,
@@ -363,8 +363,8 @@ fn a_tag_dropped_on_one_that_was_out_of_view_takes_its_place() {
     frames(cx, 2);
     cx.simulate_mouse_up(last, MouseButton::Left, none);
     cx.run_until_parked();
-    let order = nimbra.read_with(cx, |nimbra, _| {
-        let order = nimbra.settings.sidebar_order.values().next().cloned();
+    let order = mirador.read_with(cx, |mirador, _| {
+        let order = mirador.settings.sidebar_order.values().next().cloned();
         order.expect("the tags in a new order")
     });
     assert_eq!(order[N - 1], format!("T{held}"), "{order:?}");
@@ -377,11 +377,11 @@ fn a_tag_dropped_on_one_that_was_out_of_view_takes_its_place() {
         frames(cx, 1);
     }
     frames(cx, 2);
-    let view = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.bounds());
+    let view = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.bounds());
     let shown = painted(cx, view);
     let some = made(cx, N);
     assert!(some.len() < N, "{} rows made", some.len());
-    make_every_row(&nimbra, cx, true);
+    make_every_row(&mirador, cx, true);
     assert_eq!(painted(cx, view), shown);
     let every = made(cx, N);
     assert!(some.iter().all(|row| every.contains(row)));
@@ -391,14 +391,14 @@ fn a_tag_dropped_on_one_that_was_out_of_view_takes_its_place() {
 fn a_folded_section_keeps_only_the_open_label() {
     const N: usize = 60;
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = with_labels(&mut app, a_tree_of(N));
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.mailbox = View::Label(20);
-        nimbra.toggle_fold("labels", cx);
+    let (_one, mirador, cx) = with_labels(&mut app, a_tree_of(N));
+    mirador.update(cx, |mirador, cx| {
+        mirador.mailbox = View::Label(20);
+        mirador.toggle_fold("labels", cx);
     });
-    fold_started(&nimbra, cx, FOLD * 2, false);
-    let scroll = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.clone());
-    scroll_to(&nimbra, cx, scroll.max_offset().y);
+    fold_started(&mirador, cx, FOLD * 2, false);
+    let scroll = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.clone());
+    scroll_to(&mirador, cx, scroll.max_offset().y);
     let rows: Vec<usize> = made(cx, N).into_iter().map(|(i, _)| i).collect();
     assert_eq!(rows, [20]);
 }
@@ -407,33 +407,33 @@ fn a_folded_section_keeps_only_the_open_label() {
 fn a_swipe_shows_the_labels_of_the_space_beside() {
     use crate::swipe::Phase;
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    let (_one, ids, mirador, cx, _work, _home) = launched_in_spaces(&mut app);
     // The Space shown has no label, the one beside it ten.
-    nimbra.update(cx, |nimbra, cx| {
-        assert!(nimbra.every_labels.is_empty());
-        nimbra.account_labels.insert(ids[2].clone(), a_tree_of(10));
+    mirador.update(cx, |mirador, cx| {
+        assert!(mirador.every_labels.is_empty());
+        mirador.account_labels.insert(ids[2].clone(), a_tree_of(10));
         let start = std::time::Instant::now();
-        nimbra.space_step(Phase::Started, 0., 0., start, cx);
+        mirador.space_step(Phase::Started, 0., 0., start, cx);
         for i in 1..=3 {
             let at = start + Duration::from_millis(8 * i);
-            nimbra.space_step(Phase::Moved, 50., 0., at, cx);
+            mirador.space_step(Phase::Moved, 50., 0., at, cx);
         }
-        assert!(nimbra.space_pager.moving());
+        assert!(mirador.space_pager.moving());
         cx.notify();
     });
     cx.run_until_parked();
     assert_eq!(made(cx, 10).len(), 10, "its own, on its page");
-    nimbra.read_with(cx, |nimbra, _| assert!(nimbra.labels.is_empty()));
+    mirador.read_with(cx, |mirador, _| assert!(mirador.labels.is_empty()));
 }
 
 #[test]
 fn all_inboxes_labels_are_made_in_view_too() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, ..) = launched_in_spaces(&mut app);
+    let (_one, ids, mirador, cx, ..) = launched_in_spaces(&mut app);
     cx.simulate_resize(gpui::size(px(1200.), px(560.)));
-    nimbra.update(cx, |nimbra, cx| {
-        assert!(nimbra.every_mode());
-        nimbra.every_labels = (0..60)
+    mirador.update(cx, |mirador, cx| {
+        assert!(mirador.every_mode());
+        mirador.every_labels = (0..60)
             .map(|i| NamedLabel {
                 name: format!("Label {i:02}"),
                 ids: vec![(ids[0].clone(), format!("L{i}"))],
@@ -444,8 +444,8 @@ fn all_inboxes_labels_are_made_in_view_too() {
     cx.run_until_parked();
     let row = |i| View::every(View::Label(i));
     assert_eq!(row_of(cx, row(50)), None);
-    let end = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.max_offset().y);
-    scroll_to(&nimbra, cx, end);
+    let end = mirador.read_with(cx, |mirador, _| mirador.sidebar_scroll.max_offset().y);
+    scroll_to(&mirador, cx, end);
     assert!(row_of(cx, row(59)).is_some());
     assert_eq!(row_of(cx, row(0)), None);
 }

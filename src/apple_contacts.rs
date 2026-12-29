@@ -1,5 +1,5 @@
 //! Apple Contacts in the app: read with the Contacts framework (`crate::system_contacts`)
-//! and handed to the engine's book of them (`nimbra_core::system_contacts::SystemBook`),
+//! and handed to the engine's book of them (`mirador_core::system_contacts::SystemBook`),
 //! for address suggestions, the people search offers, the `apple` source of sender
 //! pictures and the photo on the user's own card as their account's picture.
 //!
@@ -77,7 +77,7 @@ const WAITING: &str = "app-contacts-waiting";
 const NOT_READ: &str = "app-contacts-not-read";
 const READING: &str = "app-contacts-reading";
 
-/// The least time between two reads Nimbra coming to the front starts: changes come from
+/// The least time between two reads Mirador coming to the front starts: changes come from
 /// `observe_changes`, so this only catches one it missed.
 const ACTIVATION_READ: Duration = Duration::from_secs(15 * 60);
 
@@ -159,7 +159,7 @@ impl AppleContacts {
             self.kept = Some(count);
             self.ask()
         } else if count > 0 {
-            // Turned off or refused meanwhile, or access went while Nimbra was closed.
+            // Turned off or refused meanwhile, or access went while Mirador was closed.
             self.stop()
         } else {
             Step::Nothing
@@ -172,7 +172,7 @@ impl AppleContacts {
         self.error = Some(NOT_READ);
     }
 
-    /// Something says the cards may have changed (Nimbra came to the front, Contacts
+    /// Something says the cards may have changed (Mirador came to the front, Contacts
     /// changed, access was just given): a read, or one more after the one underway.
     pub(super) fn ask(&mut self) -> Step {
         if !self.wanted() {
@@ -194,7 +194,7 @@ impl AppleContacts {
         Step::Read
     }
 
-    /// Nimbra came to the front at `now`, with `access` as the system reports it: a change
+    /// Mirador came to the front at `now`, with `access` as the system reports it: a change
     /// of access is taken up, and otherwise a read only if none began lately.
     pub(super) fn activated(&mut self, access: Access, now: Instant) -> Step {
         let step = self.access_is(access);
@@ -405,16 +405,16 @@ fn save_to(path: &std::path::Path) {
         .map_err(std::io::Error::other)
         .and_then(|json| crate::folders::write_whole(path, &json));
     if written.is_err() {
-        eprintln!("nimbra: could not save the Apple Contacts switch");
+        eprintln!("mirador: could not save the Apple Contacts switch");
     }
 }
 
-/// The state a screenshot shows (`NIMBRA_APPLE_CONTACTS`): `off` (the default),
+/// The state a screenshot shows (`MIRADOR_APPLE_CONTACTS`): `off` (the default),
 /// `waiting`, `authorized`, `reading`, `denied` (`denied-off`: turned off since), `failed`
 /// or `restricted`. Sample data
 /// never reads the real Contacts.
 pub(super) fn sample() -> AppleContacts {
-    let state = std::env::var("NIMBRA_APPLE_CONTACTS").unwrap_or_default();
+    let state = std::env::var("MIRADOR_APPLE_CONTACTS").unwrap_or_default();
     let access = match state.as_str() {
         "authorized" | "reading" | "failed" => Access::Authorized,
         "denied" | "denied-off" => Access::Denied,
@@ -450,13 +450,13 @@ fn me_print(cards: &[SystemContact]) -> Option<u64> {
 /// The cards sample data says it keeps.
 const SAMPLE_COUNT: u32 = 1204;
 
-impl Nimbra {
+impl Mirador {
     /// After the first frame: opens the engine's book if the switch is on (what was kept
     /// works at once), then reads Contacts if allowed, or forgets what was kept if not.
     /// Never asks for access.
     pub(super) fn start_apple_contacts(&mut self, cx: &mut Context<Self>) {
         // Someone saved is known to the Screener.
-        nimbra_core::screener::set_saved_contacts(super::screener::is_saved_contact);
+        mirador_core::screener::set_saved_contacts(super::screener::is_saved_contact);
         if self.is_demo() {
             return;
         }
@@ -493,7 +493,7 @@ impl Nimbra {
                     this.apply_apple(step, cx);
                 }
                 Err(error) => {
-                    eprintln!("nimbra: Apple Contacts not opened ({error})");
+                    eprintln!("mirador: Apple Contacts not opened ({error})");
                     this.apple.open_failed();
                     cx.notify();
                 }
@@ -503,7 +503,7 @@ impl Nimbra {
         .detach();
     }
 
-    /// Nimbra came to the front: access may have changed in System Settings
+    /// Mirador came to the front: access may have changed in System Settings
     /// (`AppleContacts::activated`).
     pub(super) fn apple_contacts_activated(&mut self, cx: &mut Context<Self>) {
         if self.is_demo() || !self.apple.on {
@@ -549,7 +549,7 @@ impl Nimbra {
             .detach();
     }
 
-    /// Settings › Privacy & Security › Clear and signing out of the last account: what Nimbra
+    /// Settings › Privacy & Security › Clear and signing out of the last account: what Mirador
     /// keeps from Apple Contacts is deleted, and the switch goes off.
     pub(super) fn reset_apple_contacts(&mut self, cx: &mut Context<Self>) {
         if self.is_demo() {
@@ -604,7 +604,7 @@ impl Nimbra {
                     Ok(Some((taken, me))) => (Some(taken.contacts), taken.changed, Some(me)),
                     Ok(None) => (None, false, None),
                     Err(error) => {
-                        eprintln!("nimbra: Apple Contacts not read ({error})");
+                        eprintln!("mirador: Apple Contacts not read ({error})");
                         (None, false, None)
                     }
                 };
@@ -901,7 +901,7 @@ mod tests {
 
     #[test]
     fn the_account_pictures_are_read_again_only_when_the_own_card_changed() {
-        use nimbra_core::system_contacts::Email;
+        use mirador_core::system_contacts::Email;
         let card = |id: &str, is_me: bool, thumbnail: Option<Vec<u8>>| SystemContact {
             identifier: id.into(),
             emails: vec![Email {
@@ -928,7 +928,7 @@ mod tests {
     #[test]
     fn the_last_switch_set_is_saved_whichever_save_runs_last() {
         let folder =
-            std::env::temp_dir().join(format!("nimbra-apple-switch-{}", std::process::id()));
+            std::env::temp_dir().join(format!("mirador-apple-switch-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("apple-contacts.json");
         remember_on(true);

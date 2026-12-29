@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// The program named `name`, if it is installed where Nimbra looks.
+/// The program named `name`, if it is installed where Mirador looks.
 pub fn find(name: &str, set_by_user: Option<&Path>) -> Option<PathBuf> {
     if let Some(path) = set_by_user {
         return (path.is_absolute() && runnable(path)).then(|| path.to_path_buf());
@@ -111,7 +111,7 @@ fn runnable(path: &Path) -> bool {
 }
 
 /// PATH for the CLI's own process: the folder it's in first (an npm install's `#!/usr/bin/env
-/// node` needs node, which sits beside it), then where Nimbra looked.
+/// node` needs node, which sits beside it), then where Mirador looked.
 pub fn child_path(program: &Path) -> std::ffi::OsString {
     let mut list: Vec<PathBuf> = Vec::new();
     if let Some(parent) = program.parent() {
@@ -133,7 +133,7 @@ mod tests {
     #[test]
     fn user_path_must_be_absolute_and_runnable() {
         assert_eq!(find("claude", Some(Path::new("claude"))), None);
-        let dir = std::env::temp_dir().join(format!("nimbra-locate-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mirador-locate-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let program = dir.join("fake-cli");
         std::fs::write(&program, "#!/bin/sh\n").unwrap();

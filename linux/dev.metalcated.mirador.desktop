@@ -1,16 +1,16 @@
 [Desktop Entry]
 Type=Application
-Name=Nimbra
+Name=Mirador
 GenericName=Email Client
 Comment=A calm, fast email client
-Exec=nimbra %u
-Icon=com.riangle.nimbra
+Exec=mirador %u
+Icon=dev.metalcated.mirador
 Terminal=false
 Categories=Network;Email;
-MimeType=x-scheme-handler/mailto;x-scheme-handler/nimbra;message/rfc822;
+MimeType=x-scheme-handler/mailto;x-scheme-handler/mirador;message/rfc822;
 Keywords=mail;email;gmail;outlook;imap;inbox;
 StartupNotify=true
-StartupWMClass=com.riangle.nimbra
+StartupWMClass=dev.metalcated.mirador
 Actions=new-message;
 
 [Desktop Action new-message]
@@ -40,4 +40,4 @@ Name[tr]=Yeni İleti
 Name[uk]=Новий лист
 Name[zh_CN]=新邮件
 Name[zh_TW]=新增郵件
-Exec=nimbra mailto:
+Exec=mirador mailto:

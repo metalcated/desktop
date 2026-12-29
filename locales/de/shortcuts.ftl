@@ -84,7 +84,7 @@ shortcuts-action-print = Konversation drucken
 shortcuts-action-print-message = Diese Nachricht drucken
 shortcuts-action-close-window = Fenster schließen
 shortcuts-action-minimise = Minimieren
-shortcuts-action-hide-app = Nimbra ausblenden
+shortcuts-action-hide-app = Mirador ausblenden
 
 # What a key that cannot be changed does, in the prompt when a new shortcut takes it:
 # "⌘Q is { name }, which can't be changed."
@@ -102,7 +102,7 @@ shortcuts-fixed-text-bigger = Größere Schrift
 shortcuts-fixed-text-smaller = Kleinere Schrift
 shortcuts-fixed-text-default = Standardschriftgröße
 shortcuts-fixed-quit = Beenden
-shortcuts-fixed-hide-app = Nimbra ausblenden
+shortcuts-fixed-hide-app = Mirador ausblenden
 shortcuts-fixed-hide-others = Andere ausblenden
 shortcuts-fixed-minimize = Minimieren
 shortcuts-fixed-open-settings = Einstellungen

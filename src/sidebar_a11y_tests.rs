@@ -10,7 +10,7 @@ use super::super::app_tests::{launched_with, server_with};
 use super::super::spaces_tests::launched_in_spaces;
 use super::*;
 
-/// Past a fold's animation (timed on the clock, `Nimbra::fold_moving`), drawn again: its
+/// Past a fold's animation (timed on the clock, `Mirador::fold_moving`), drawn again: its
 /// rows have left.
 fn past_the_fold(cx: &mut gpui::VisualTestContext) {
     std::thread::sleep(FOLD + Duration::from_millis(50));
@@ -25,7 +25,7 @@ fn item(tree: &A11yTree, label: &str) -> A11yNode {
 #[test]
 fn the_sidebar_is_a_tree_of_its_sections_and_mailboxes() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, cx) = launched_accessible(&mut app);
+    let (_one, _mirador, cx) = launched_accessible(&mut app);
     let tree = A11yTree::of(cx);
     let sidebar = tree.expect("Navigation", &t!("settings-sidebar"));
     let rows = tree.expect("Tree", &t!("sidebar-tree-a11y"));
@@ -71,8 +71,8 @@ fn the_sidebar_is_a_tree_of_its_sections_and_mailboxes() {
 #[test]
 fn a_folded_section_says_so_and_its_rows_go() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    nimbra.update(cx, |nimbra, cx| nimbra.toggle_fold("mailbox", cx));
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    mirador.update(cx, |mirador, cx| mirador.toggle_fold("mailbox", cx));
     past_the_fold(cx);
     let tree = A11yTree::of(cx);
     let mailbox = item(&tree, &t!("sidebar-section-mailbox"));
@@ -95,7 +95,7 @@ fn nested_labels_are_a_level_in_and_fold_under_theirs() {
     mail::Client::create_label(&*fake, "Work").expect("a folder");
     mail::Client::create_label(&*fake, "Work/Taxes").expect("a folder");
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[fake]);
+    let (_one, _ids, mirador, cx) = launched_with(&mut app, &[fake]);
     screen_reader_on(cx);
     let tree = A11yTree::of(cx);
     let work = item(&tree, "Work");
@@ -109,8 +109,8 @@ fn nested_labels_are_a_level_in_and_fold_under_theirs() {
     assert_eq!(arrow.expanded(), Some(true));
 
     // Folded: Taxes goes, Work says so.
-    let key = work_fold_key(&nimbra, cx);
-    nimbra.update(cx, |nimbra, cx| nimbra.toggle_label_fold(&key, cx));
+    let key = work_fold_key(&mirador, cx);
+    mirador.update(cx, |mirador, cx| mirador.toggle_label_fold(&key, cx));
     past_the_fold(cx);
     let tree = A11yTree::of(cx);
     assert_eq!(item(&tree, "Work").expanded(), Some(false));
@@ -120,10 +120,10 @@ fn nested_labels_are_a_level_in_and_fold_under_theirs() {
 #[test]
 fn labels_scrolled_out_of_view_are_in_the_tree_too() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let names: Vec<String> = (0..80).map(|i| format!("Label {i:03}")).collect();
-    nimbra.update(cx, |nimbra, _| {
-        nimbra.labels = names
+    mirador.update(cx, |mirador, _| {
+        mirador.labels = names
             .iter()
             .enumerate()
             .map(|(i, name)| mail::Label::new(format!("L{i}"), name))
@@ -144,15 +144,15 @@ fn labels_scrolled_out_of_view_are_in_the_tree_too() {
     assert!(out_of_view(cx, &last));
     press(cx, &last);
     assert_eq!(
-        nimbra.read_with(cx, |nimbra, _| nimbra.mailbox),
+        mirador.read_with(cx, |mirador, _| mirador.mailbox),
         View::Label(79)
     );
 }
 
 /// The fold key of the label "Work" of the account shown.
-fn work_fold_key(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
-    nimbra.read_with(cx, |nimbra, _| {
-        nimbra
+fn work_fold_key(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> String {
+    mirador.read_with(cx, |mirador, _| {
+        mirador
             .sidebar_now()
             .label_rows()
             .into_iter()
@@ -165,7 +165,7 @@ fn work_fold_key(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> S
 #[test]
 fn several_accounts_are_a_section_and_all_inboxes_is_at_the_top() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, _nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    let (_one, _ids, _mirador, cx, _work, _home) = launched_in_spaces(&mut app);
     screen_reader_on(cx);
     let tree = A11yTree::of(cx);
     let all = item(&tree, &t!("sidebar-all-inboxes"));
@@ -184,8 +184,8 @@ fn several_accounts_are_a_section_and_all_inboxes_is_at_the_top() {
 #[test]
 fn the_keyboard_s_row_in_the_sidebar_is_what_a_screen_reader_has_in_focus() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    nimbra.update(cx, |nimbra, cx| nimbra.focus_sidebar(cx));
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    mirador.update(cx, |mirador, cx| mirador.focus_sidebar(cx));
     redraw(cx);
     let tree = A11yTree::of(cx);
     let focused = tree.focused().expect("a focused node");
@@ -198,11 +198,11 @@ fn the_keyboard_s_row_in_the_sidebar_is_what_a_screen_reader_has_in_focus() {
 #[test]
 fn the_keyboard_on_a_section_title_has_it_in_focus() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.focus_sidebar(cx);
-        let rows = nimbra.sidebar_now().rows();
-        nimbra.sidebar_cursor = rows
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    mirador.update(cx, |mirador, cx| {
+        mirador.focus_sidebar(cx);
+        let rows = mirador.sidebar_now().rows();
+        mirador.sidebar_cursor = rows
             .iter()
             .position(|r| *r == SidebarRow::Section("mailbox"))
             .expect("Mailbox's title is a stop");
@@ -213,7 +213,7 @@ fn the_keyboard_on_a_section_title_has_it_in_focus() {
     assert_eq!(focused.role(), "TreeItem", "{}", tree.dump());
     assert_eq!(focused.label(), Some(&*t!("sidebar-section-mailbox")));
     assert_eq!(focused.expanded(), Some(true));
-    nimbra.update(cx, |nimbra, cx| nimbra.open_sidebar_row(cx));
+    mirador.update(cx, |mirador, cx| mirador.open_sidebar_row(cx));
     past_the_fold(cx);
     let tree = A11yTree::of(cx);
     let focused = tree.focused().expect("a focused node");
@@ -224,9 +224,9 @@ fn the_keyboard_on_a_section_title_has_it_in_focus() {
 #[test]
 fn the_label_sheet_is_a_dialog_with_its_choices_named() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.open_label_sheet(LabelSheet::New { apply: false }, cx)
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    mirador.update(cx, |mirador, cx| {
+        mirador.open_label_sheet(LabelSheet::New { apply: false }, cx)
     });
     redraw(cx);
     let tree = A11yTree::of(cx);
@@ -253,7 +253,7 @@ fn the_label_sheet_is_a_dialog_with_its_choices_named() {
 #[test]
 fn a_screen_reader_folds_a_section_and_opens_a_mailbox() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let tree = A11yTree::of(cx);
     // No conversation to go back or forward to yet: both say so.
     assert!(tree.expect("Button", &t!("sidebar-back")).disabled());
@@ -262,7 +262,7 @@ fn a_screen_reader_folds_a_section_and_opens_a_mailbox() {
     // Pressed, a mailbox opens.
     press(cx, &item(&tree, &t!("app-view-sent")));
     redraw(cx);
-    assert_eq!(nimbra.read_with(cx, |n, _| n.mailbox), View::Sent);
+    assert_eq!(mirador.read_with(cx, |n, _| n.mailbox), View::Sent);
     let tree = A11yTree::of(cx);
     assert_eq!(item(&tree, &t!("app-view-sent")).selected(), Some(true));
     assert_eq!(item(&tree, &t!("app-view-inbox")).selected(), Some(false));
@@ -298,11 +298,11 @@ fn a_screen_reader_folds_a_section_and_opens_a_mailbox() {
 #[test]
 fn the_download_note_says_what_it_does_as_a_polite_status() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     // A download that stays under way: the account's own, of one message, can be over (and
     // its note gone) before the tree is read.
-    nimbra.update(cx, |n, cx| {
-        n.sample_fill = Some(nimbra_core::mailstore::Progress {
+    mirador.update(cx, |n, cx| {
+        n.sample_fill = Some(mirador_core::mailstore::Progress {
             running: true,
             ..Default::default()
         });

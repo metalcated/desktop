@@ -1,9 +1,9 @@
-//! Nimbra's MCP server: how assistants (Claude, Cursor, VS Code…) read the user's mail and,
+//! Mirador's MCP server: how assistants (Claude, Cursor, VS Code…) read the user's mail and,
 //! where the user allows it, write drafts and send them.
 //!
 //! The app is the server, so the engine keeps one owner: its sign-ins, stores and
 //! connections are the app's, never a second process's. An assistant starts the
-//! `nimbra-mcp` helper (`src/bin`), which passes MCP's bytes to this app over a socket
+//! `mirador-mcp` helper (`src/bin`), which passes MCP's bytes to this app over a socket
 //! only the user can open (a named pipe on Windows). Here a tokio runtime on its own thread
 //! accepts each connection, checks who is on the other end, asks the user the first time an
 //! assistant connects, and serves the tools (`tools`) with the official SDK (`rmcp`).
@@ -35,9 +35,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use futures::channel::oneshot;
-use nimbra_core::mail;
-use nimbra_core::protection::Protection;
-use nimbra_core::settings::{AccountRef, Settings};
+use mirador_core::mail;
+use mirador_core::protection::Protection;
+use mirador_core::settings::{AccountRef, Settings};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::integration::{self, Event};
@@ -53,16 +53,16 @@ pub struct Linked {
     /// whether replies quote), for writing drafts as the composer would.
     pub account: AccountRef,
     pub settings: Arc<Settings>,
-    /// What a new message from it starts asking for (`Nimbra::new_protection`).
+    /// What a new message from it starts asking for (`Mirador::new_protection`).
     pub protection: Protection,
     /// The drafts of this account the user has set to go out later. They go as the user
     /// left them, with nobody asked again: assistants keep their hands off them.
     pub scheduled: Vec<String>,
     /// Its kept mail, whose files `search_files` lists; none before it is open.
-    pub kept: Option<Arc<nimbra_core::mailstore::MailStore>>,
+    pub kept: Option<Arc<mirador_core::mailstore::MailStore>>,
 }
 
-/// An assistant's draft it wants sent, for the user to look at in Nimbra. The answer is
+/// An assistant's draft it wants sent, for the user to look at in Mirador. The answer is
 /// what the assistant is told: queued (with how long it can still be undone), or why not.
 /// Dropped unanswered: the user said no.
 pub struct SendAsked {
@@ -73,13 +73,13 @@ pub struct SendAsked {
     pub answer: oneshot::Sender<Result<String, String>>,
 }
 
-/// A filter an assistant wants made or deleted, for the user to look at in Nimbra. Only a
+/// A filter an assistant wants made or deleted, for the user to look at in Mirador. Only a
 /// `true` does it, and the server does it then. Dropped unanswered: the user said no.
 pub struct FilterAsked {
     pub client: String,
     pub email: String,
-    /// As it is saved (`nimbra_core::filters::checked`): what is shown is what is made.
-    pub filter: nimbra_core::filters::Filter,
+    /// As it is saved (`mirador_core::filters::checked`): what is shown is what is made.
+    pub filter: mirador_core::filters::Filter,
     /// Delete it, rather than make it.
     pub delete: bool,
     /// The account's labels and folders, to name those of the filter.
@@ -87,7 +87,7 @@ pub struct FilterAsked {
     pub answer: oneshot::Sender<bool>,
 }
 
-/// Asks the user about a filter in Nimbra, and waits for the answer.
+/// Asks the user about a filter in Mirador, and waits for the answer.
 #[cfg(not(test))]
 pub async fn ask_filter(
     asked: FilterAsked,
@@ -126,14 +126,14 @@ fn filter_answer<E>(answer: Result<Result<bool, oneshot::Canceled>, E>) -> Resul
     match answer {
         Ok(Ok(true)) => Ok(()),
         Ok(Ok(false)) => {
-            Err("Nimbra can't ask the user about it right now: try again in a moment".into())
+            Err("Mirador can't ask the user about it right now: try again in a moment".into())
         }
-        Ok(Err(_)) => Err("the user didn't agree (declined in Nimbra)".into()),
-        Err(_) => Err("the user didn't answer in Nimbra, so nothing was changed".into()),
+        Ok(Err(_)) => Err("the user didn't agree (declined in Mirador)".into()),
+        Err(_) => Err("the user didn't answer in Mirador, so nothing was changed".into()),
     }
 }
 
-/// A conversation on screen in Nimbra, for `get_open`: the account it is in (Nimbra's id,
+/// A conversation on screen in Mirador, for `get_open`: the account it is in (Mirador's id,
 /// never shown to an assistant), its thread id and its subject.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Shown {
@@ -142,7 +142,7 @@ pub struct Shown {
     pub subject: String,
 }
 
-/// What the user has on screen in Nimbra, as an assistant may ask (`get_open`): the
+/// What the user has on screen in Mirador, as an assistant may ask (`get_open`): the
 /// conversation open in the window they used last, and the rows picked in the list. Asked
 /// at the moment, never followed or kept.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -173,18 +173,18 @@ pub async fn accounts() -> Result<Vec<Linked>, String> {
     integration::post(Event::McpAccounts(answer));
     match tokio::time::timeout(ACCOUNTS_WAIT, answered).await {
         Ok(Ok(accounts)) => Ok(accounts),
-        _ => Err("Nimbra is busy: try again in a moment".into()),
+        _ => Err("Mirador is busy: try again in a moment".into()),
     }
 }
 
-/// What the user has on screen, from the app (`Nimbra::on_screen`).
+/// What the user has on screen, from the app (`Mirador::on_screen`).
 #[cfg(not(test))]
 pub async fn on_screen() -> Result<OnScreen, String> {
     let (answer, answered) = oneshot::channel();
     integration::post(Event::McpOnScreen(answer));
     match tokio::time::timeout(ACCOUNTS_WAIT, answered).await {
         Ok(Ok(shown)) => Ok(shown),
-        _ => Err("Nimbra is busy: try again in a moment".into()),
+        _ => Err("Mirador is busy: try again in a moment".into()),
     }
 }
 
@@ -207,7 +207,7 @@ pub static TEST_ACCOUNTS: Mutex<Vec<(String, String, Arc<mail::Client>)>> = Mute
 
 /// Tests' kept mail, by account id.
 #[cfg(test)]
-pub static TEST_KEPT: Mutex<Option<HashMap<String, Arc<nimbra_core::mailstore::MailStore>>>> =
+pub static TEST_KEPT: Mutex<Option<HashMap<String, Arc<mirador_core::mailstore::MailStore>>>> =
     Mutex::new(None);
 
 /// Tests' drafts set to go out later, in every account.
@@ -269,11 +269,11 @@ pub fn start_if_on() {
     }
 }
 
-/// Whether this Nimbra shows sample mail (`NIMBRA_DEMO`, `NIMBRA_SCREEN`): it has no
-/// accounts to offer and must not take the socket from the Nimbra the user runs.
+/// Whether this Mirador shows sample mail (`MIRADOR_DEMO`, `MIRADOR_SCREEN`): it has no
+/// accounts to offer and must not take the socket from the Mirador the user runs.
 pub(crate) fn sample_mail() -> bool {
-    std::env::var_os("NIMBRA_DEMO").is_some()
-        || std::env::var_os("NIMBRA_SCREEN").is_some_and(|screen| !screen.is_empty())
+    std::env::var_os("MIRADOR_DEMO").is_some()
+        || std::env::var_os("MIRADOR_SCREEN").is_some_and(|screen| !screen.is_empty())
 }
 
 /// Starts the server if it isn't running. Never with sample mail (`sample_mail`).
@@ -300,12 +300,12 @@ where
     let started = STARTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let (stop, stopped) = tokio::sync::watch::channel(false);
     let spawned = std::thread::Builder::new()
-        .name("nimbra-mcp".into())
+        .name("mirador-mcp".into())
         .spawn(move || {
             match tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
                 .max_blocking_threads(8)
-                .thread_name("nimbra-mcp-worker")
+                .thread_name("mirador-mcp-worker")
                 .enable_all()
                 .build()
             {
@@ -314,7 +314,7 @@ where
                     // Calls still running end with the runtime.
                     runtime.shutdown_timeout(Duration::from_secs(2));
                 }
-                Err(error) => eprintln!("nimbra: assistants: {error}"),
+                Err(error) => eprintln!("mirador: assistants: {error}"),
             }
             // Ended without `stop` (which takes the mark first): this start's mark goes,
             // never a newer one's.
@@ -343,7 +343,7 @@ async fn serve(mut stopped: tokio::sync::watch::Receiver<bool>) {
     // The levels, before any connection needs them (opens the store: may block).
     match tokio::task::spawn_blocking(access::load).await {
         Ok(Ok(_)) => {}
-        Ok(Err(error)) => return eprintln!("nimbra: assistants: {error:#}"),
+        Ok(Err(error)) => return eprintln!("mirador: assistants: {error:#}"),
         Err(_) => return,
     }
     // Turned off and on again quickly, the last server may still be letting go of the
@@ -356,7 +356,7 @@ async fn serve(mut stopped: tokio::sync::watch::Receiver<bool>) {
                 tries += 1;
                 tokio::time::sleep(Duration::from_millis(200)).await;
             }
-            Err(error) => return eprintln!("nimbra: assistants: {error:#}"),
+            Err(error) => return eprintln!("mirador: assistants: {error:#}"),
         }
     };
     loop {
@@ -367,7 +367,7 @@ async fn serve(mut stopped: tokio::sync::watch::Receiver<bool>) {
                     tokio::spawn(connected(connection, stopped));
                 }
                 Err(error) => {
-                    eprintln!("nimbra: assistants: {error}");
+                    eprintln!("mirador: assistants: {error}");
                     tokio::time::sleep(Duration::from_millis(200)).await;
                 }
             },
@@ -425,7 +425,7 @@ async fn connected(
                 _ = stopped.changed() => {}
             }
         }
-        Err(error) => eprintln!("nimbra: assistants: {client}: {error}"),
+        Err(error) => eprintln!("mirador: assistants: {client}: {error}"),
     }
     integration::post(Event::McpConnected { client, on: false });
 }
@@ -502,9 +502,9 @@ pub fn linked(
     client_for: impl Fn(&str) -> Option<Arc<mail::Client>>,
     protection: impl Fn(&str) -> Protection,
     scheduled: impl Fn(&str) -> Vec<String>,
-    kept: impl Fn(&str) -> Option<Arc<nimbra_core::mailstore::MailStore>>,
+    kept: impl Fn(&str) -> Option<Arc<mirador_core::mailstore::MailStore>>,
 ) -> Vec<Linked> {
-    use nimbra_core::accounts::Kind;
+    use mirador_core::accounts::Kind;
     let shared = Arc::new(settings.clone());
     settings
         .on_accounts()

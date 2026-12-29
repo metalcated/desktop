@@ -120,7 +120,7 @@ pub(super) const SWATCH_GAP: f32 = 6.;
 /// The Color block's width with every swatch in view: the swatches, their gaps, its sides.
 pub(super) const COLOR_STRIP: f32 =
     (PALETTE_SWATCHES + 1.) * SWATCH + PALETTE_SWATCHES * SWATCH_GAP + COLOR_PAD.1 + COLOR_PAD.3;
-const PALETTE_SWATCHES: f32 = nimbra_core::label_colors::PALETTE.len() as f32;
+const PALETTE_SWATCHES: f32 = mirador_core::label_colors::PALETTE.len() as f32;
 /// A picked swatch: its ring's width, and the dot of the colour inside it.
 const RING: f32 = 1.5;
 const RING_DOT: f32 = 10.;
@@ -137,7 +137,7 @@ fn menu_height() -> f32 {
     2. * MENU_PAD + 5. * ROW_H + color + 2. * DIVIDER_H
 }
 
-impl Nimbra {
+impl Mirador {
     /// Opens a Space's menu at the pointer (the switcher's right-click).
     pub(super) fn open_space_menu(&mut self, id: String, at: (f32, f32), cx: &mut Context<Self>) {
         self.close_menu_window(cx);
@@ -239,7 +239,7 @@ impl Nimbra {
             MenuKey::Color(by) => {
                 let colors: Vec<Option<String>> = std::iter::once(None)
                     .chain(
-                        nimbra_core::label_colors::PALETTE
+                        mirador_core::label_colors::PALETTE
                             .iter()
                             .map(|(_, hex)| Some(hex.to_string())),
                     )
@@ -369,7 +369,7 @@ impl Nimbra {
             swatch_look(SWATCH_GAP, edge, t.raised),
             std::iter::once((None, t!("spaces-color-none")))
                 .chain(
-                    nimbra_core::label_colors::PALETTE
+                    mirador_core::label_colors::PALETTE
                         .iter()
                         .map(|(name, hex)| (Some(*hex), color_name(name))),
                 )
@@ -646,7 +646,7 @@ pub(super) struct HomeMenu {
 /// Home's menu's height: its one row inside the padding.
 const HOME_MENU_H: f32 = 2. * MENU_PAD + ROW_H;
 
-impl Nimbra {
+impl Mirador {
     pub(super) fn open_home_menu(&mut self, at: (f32, f32), cx: &mut Context<Self>) {
         self.close_menu_window(cx);
         self.close_space_menu(cx);
@@ -864,7 +864,7 @@ pub(super) fn ring_and_dot(
 /// A colour's place in a row of swatches: None first, then `label_colors::PALETTE`'s.
 pub(super) fn swatch_index(hex: Option<&str>) -> usize {
     hex.and_then(|hex| {
-        nimbra_core::label_colors::PALETTE
+        mirador_core::label_colors::PALETTE
             .iter()
             .position(|(_, c)| *c == hex)
     })

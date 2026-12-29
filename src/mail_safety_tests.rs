@@ -7,7 +7,7 @@ use super::app_tests::{
     undo_time, wait, write_new,
 };
 use super::*;
-use nimbra_core::testing::Fake;
+use mirador_core::testing::Fake;
 use std::sync::atomic::Ordering::SeqCst;
 
 fn two_servers() -> [Arc<Fake>; 2] {
@@ -45,17 +45,17 @@ fn left_unsent(account: &str, client: Arc<Fake>) {
 fn an_expired_sign_in_keeps_the_unsent_mail() {
     let [work, _] = two_servers();
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, ids, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     // One waits for the connection, another can still be taken back.
     work.sending_unreachable.store(true, SeqCst);
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
     cx.simulate_keystrokes("secondary-enter");
-    let undo = undo_time(&nimbra, cx);
+    let undo = undo_time(&mirador, cx);
     wait(cx, undo);
     write_new(cx, "mira@example.com", "Dinner", "See you at eight");
     cx.simulate_keystrokes("secondary-enter");
     cx.run_until_parked();
-    expire_shown(&nimbra, cx);
+    expire_shown(&mirador, cx);
     wait(cx, undo);
     assert_eq!(unsent(&ids[0]), 2, "both are there for the next sign-in");
 }
@@ -64,13 +64,13 @@ fn an_expired_sign_in_keeps_the_unsent_mail() {
 fn clearing_the_kept_mail_keeps_what_waits() {
     let [work, _] = two_servers();
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, ids, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     work.sending_unreachable.store(true, SeqCst);
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
     cx.simulate_keystrokes("secondary-enter");
-    let undo = undo_time(&nimbra, cx);
+    let undo = undo_time(&mirador, cx);
     wait(cx, undo);
-    nimbra.update(cx, |n, cx| n.clear_local_mail(cx));
+    mirador.update(cx, |n, cx| n.clear_local_mail(cx));
     cx.run_until_parked();
     assert_eq!(unsent(&ids[0]), 1);
 }
@@ -82,7 +82,7 @@ fn another_accounts_message_left_unsent_goes_without_opening_it() {
     let home = servers[1].clone();
     // Its server cannot be reached at first either.
     home.sending_unreachable.store(true, SeqCst);
-    let (_one, ids, nimbra, cx) = launched_after(&mut app, &servers, |ids| {
+    let (_one, ids, mirador, cx) = launched_after(&mut app, &servers, |ids| {
         left_unsent(&ids[1], home.clone());
     });
     cx.run_until_parked();
@@ -91,7 +91,7 @@ fn another_accounts_message_left_unsent_goes_without_opening_it() {
     wait(cx, Duration::from_secs(60));
     assert_eq!(sent(&home).len(), 1);
     assert_eq!(unsent(&ids[1]), 0);
-    let (shown, left) = nimbra.read_with(cx, |n, _| (n.account_id.clone(), n.queue.len()));
+    let (shown, left) = mirador.read_with(cx, |n, _| (n.account_id.clone(), n.queue.len()));
     assert_eq!((shown, left), (ids[0].clone(), 0));
 }
 
@@ -101,10 +101,10 @@ fn trash_is_emptied_after_what_is_being_restored() {
     fake.add(Fake::thread("t1", &["TRASH"], 2_000));
     fake.add(Fake::thread("t2", &["TRASH"], 1_000));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     // Restored, but only in the queue: the server drops that request.
     fake.unreachable_threads.lock().unwrap().push("t1".into());
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let client = n.connection.clone().expect("connected");
         let account = n.account_id.clone();
         n.sync_thread(
@@ -117,7 +117,7 @@ fn trash_is_emptied_after_what_is_being_restored() {
         );
     });
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let account = n.account_id.clone();
         n.empty_bin(mail::Bin::Trash, vec![account], cx);
     });
@@ -141,29 +141,29 @@ fn a_reply_that_stays_when_its_trashed_conversation_is_deleted_stays_listed() {
     fake.add_message("t1", "m1", &["TRASH"], 1_000);
     fake.add_message("t1", "m2", &["INBOX"], 2_000);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Trash, cx));
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Trash, cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx).len(), 1);
-    nimbra.update(cx, |n, cx| {
+    assert_eq!(rows(&mirador, cx).len(), 1);
+    mirador.update(cx, |n, cx| {
         let account = n.account_id.clone();
         n.delete_forever(vec![("t1".into(), account)], cx);
     });
     cx.run_until_parked();
     assert_eq!(fake.messages_of("t1").len(), 1);
-    assert!(rows(&nimbra, cx).is_empty(), "gone from Trash");
+    assert!(rows(&mirador, cx).is_empty(), "gone from Trash");
     fake.offline.store(true, SeqCst);
-    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    mirador.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
     cx.run_until_parked();
-    assert_eq!(rows(&nimbra, cx).len(), 1, "and in the inbox still");
+    assert_eq!(rows(&mirador, cx).len(), 1, "and in the inbox still");
 }
 
 #[test]
 fn a_snooze_is_over_only_after_the_change_that_made_it_went_out() {
     let fake = server_with("me@example.com", "t1");
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    nimbra.update(cx, |n, cx| {
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    mirador.update(cx, |n, cx| {
         n.outbox
             .changes
             .push(("t1".into(), mail::Change::Archive.into()));
@@ -173,7 +173,7 @@ fn a_snooze_is_over_only_after_the_change_that_made_it_went_out() {
     });
     cx.run_until_parked();
     assert_eq!(asked_of(&fake, "t1"), Vec::<String>::new());
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.outbox.changes.clear();
         n.wake_due(cx);
     });
@@ -185,11 +185,11 @@ fn a_snooze_is_over_only_after_the_change_that_made_it_went_out() {
 fn a_message_being_written_when_the_sign_in_expires_is_kept_for_its_drafts() {
     let [work, _] = two_servers();
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (_one, ids, mirador, cx) = launched_with(&mut app, std::slice::from_ref(&work));
     write_new(cx, "mira@example.com", "Lunch", "See you at noon");
-    expire_shown(&nimbra, cx);
+    expire_shown(&mirador, cx);
     cx.run_until_parked();
-    assert!(nimbra.read_with(cx, |n, _| n.compose.is_none()), "closed");
+    assert!(mirador.read_with(cx, |n, _| n.compose.is_none()), "closed");
     assert_eq!(
         unsent(&ids[0]),
         1,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the desktop widgets' own words (their names in macOS's gallery, and what they say
-while Nimbra is closed) from locales/<id>/widgets.ftl, as the .strings files macOS reads.
+while Mirador is closed) from locales/<id>/widgets.ftl, as the .strings files macOS reads.
 
     scripts/widget-strings.py <the widgets' Resources folder>
 

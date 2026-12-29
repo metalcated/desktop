@@ -90,7 +90,7 @@ pub fn save(to: SaveTo) {
         .map_err(std::io::Error::other)
         .and_then(|json| crate::folders::write_whole(&path, &json));
     if written.is_err() {
-        eprintln!("nimbra: could not save where attachments go");
+        eprintln!("mirador: could not save where attachments go");
     }
 }
 
@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(kept.folder, Some(here));
         assert!(kept.ask);
         let gone = SaveTo {
-            folder: Some("/nowhere/nimbra-backup-test".into()),
+            folder: Some("/nowhere/mirador-backup-test".into()),
             ask: false,
         }
         .here();
@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn a_chosen_folder_that_is_gone_falls_back_to_downloads() {
         let downloads = std::env::temp_dir();
-        let gone = downloads.join("nimbra-no-such-folder-for-saving");
+        let gone = downloads.join("mirador-no-such-folder-for-saving");
         let to = SaveTo {
             folder: Some(gone.clone()),
             ask: false,
@@ -135,7 +135,7 @@ mod tests {
             to.place(&downloads),
             Place::Folder {
                 dir: downloads.clone(),
-                missing: Some("nimbra-no-such-folder-for-saving".into()),
+                missing: Some("mirador-no-such-folder-for-saving".into()),
             }
         );
         // Asking starts in Downloads then, and says nothing of it.

@@ -1,11 +1,11 @@
 {
-  "name": "nimbra",
-  "owner": { "name": "Nimbra", "url": "https://nimbra.me" },
+  "name": "mirador",
+  "owner": { "name": "Mirador", "url": "https://github.com/metalcated/mirador-desktop" },
   "plugins": [
     {
-      "name": "nimbra",
+      "name": "mirador",
       "source": "./assistants/claude-code",
-      "description": "Search, read and draft email in Nimbra from Claude Code.",
+      "description": "Search, read and draft email in Mirador from Claude Code.",
       "category": "productivity",
       "tags": ["email", "mail"]
     }

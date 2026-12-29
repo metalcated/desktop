@@ -1,5 +1,5 @@
 //! Settings › Assistants: whether assistants (Claude, Cursor… through MCP, `crate::mcp`)
-//! may use Nimbra, what each account allows them, connecting them, the assistants the user
+//! may use Mirador, what each account allows them, connecting them, the assistants the user
 //! answered for, and what they did lately.
 
 use super::*;
@@ -132,7 +132,7 @@ impl SettingsWindow {
             out.push(self.assistant_facts(t));
             return out;
         }
-        // Connecting comes first: nothing else matters until an assistant can reach Nimbra.
+        // Connecting comes first: nothing else matters until an assistant can reach Mirador.
         out.push(self.connect_group(t, cx));
         // Each account's level.
         let accounts: Vec<(String, String)> = self
@@ -198,7 +198,7 @@ impl SettingsWindow {
         }
         self.assistants_loading = true;
         // The screenshot state: sample answers, nothing read.
-        let screen = std::env::var("NIMBRA_SCREEN").unwrap_or_default();
+        let screen = std::env::var("MIRADOR_SCREEN").unwrap_or_default();
         if matches!(
             screen.as_str(),
             "settings-assistants" | "settings-assistants-files"
@@ -428,9 +428,9 @@ impl SettingsWindow {
     }
 
     /// Connect an assistant: Claude Code by its command, Claude Desktop and Cursor by
-    /// adding Nimbra to their settings, any other by the helper's command.
+    /// adding Mirador to their settings, any other by the helper's command.
     fn connect_group(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        // Who is using Nimbra right now, each by its own name, wrapping on a narrow window.
+        // Who is using Mirador right now, each by its own name, wrapping on a narrow window.
         let mut now: Vec<String> = self
             .owner
             .read(cx)
@@ -445,7 +445,7 @@ impl SettingsWindow {
             let names = now.join(", ");
             rows.push(
                 div()
-                    // "Using Nimbra now", the assistants' names after it.
+                    // "Using Mirador now", the assistants' names after it.
                     .id("mcp-live")
                     .role(Role::Status)
                     .aria_live(gpui::Live::Polite)

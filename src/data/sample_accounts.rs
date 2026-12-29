@@ -1,7 +1,7 @@
-//! The sample mail with Spaces (`NIMBRA_DEMO=1 NIMBRA_SPACES=1`): each of its five accounts
+//! The sample mail with Spaces (`MIRADOR_DEMO=1 MIRADOR_SPACES=1`): each of its five accounts
 //! has an inbox of its own, as real accounts do, and new mail arrives in them over time
 //! (`ARRIVALS`), so muting, the Spaces' dots, the counts and notifications can be tried.
-//! Without `NIMBRA_SPACES` the sample is `inbox()`'s, shared by every account.
+//! Without `MIRADOR_SPACES` the sample is `inbox()`'s, shared by every account.
 
 use super::*;
 
@@ -618,7 +618,7 @@ pub const ARRIVALS: [Arrival; 10] = [
 ];
 
 /// How long before the `n`th arrival (counting from 0, round and round the schedule):
-/// as `ARRIVALS` says, or with `fast` (`NIMBRA_DEMO_ARRIVALS=fast`) 3 seconds for the
+/// as `ARRIVALS` says, or with `fast` (`MIRADOR_DEMO_ARRIVALS=fast`) 3 seconds for the
 /// first and 8 for each after.
 pub fn wait_before(n: usize, fast: bool) -> std::time::Duration {
     match (fast, n) {

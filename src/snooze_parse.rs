@@ -19,7 +19,7 @@ use chrono::{
     DateTime, Datelike, Days, Duration, Local, LocalResult, Months, NaiveDate, TimeZone, Timelike,
     Weekday,
 };
-use nimbra_core::snooze::parse_time;
+use mirador_core::snooze::parse_time;
 
 /// The longest text read: more is not a time (a paste of something else).
 const MAX_INPUT: usize = 64;
@@ -27,7 +27,7 @@ const MAX_INPUT: usize = 64;
 const MAX_PARTS: usize = 6;
 
 /// When a day or date typed without a time comes back, and what "morning" means: 9:00, as
-/// `nimbra_core::snooze::quick_times` and `Nimbra::snooze_time` have it.
+/// `mirador_core::snooze::quick_times` and `Mirador::snooze_time` have it.
 const DEFAULT_TIME: (u32, u32) = (9, 0);
 const NOON_TIME: (u32, u32) = (12, 0);
 const AFTERNOON_TIME: (u32, u32) = (13, 0);
@@ -174,7 +174,7 @@ fn today_or_tomorrow(time: (u32, u32), now: DateTime<Local>) -> Option<(DateTime
     }
 }
 
-/// Formats a time of day using Nimbra's locale-aware clock formatter.
+/// Formats a time of day using Mirador's locale-aware clock formatter.
 fn clock_text((h, m): (u32, u32)) -> String {
     crate::when::clock(h, m, crate::when::TIME)
 }

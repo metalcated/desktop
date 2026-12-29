@@ -106,25 +106,25 @@ pub fn document(title: &str, size: (f64, f64), pages: &[Page]) -> Vec<u8> {
     pdf.object(
         3,
         format!(
-            "<< /Title {} /Producer (Nimbra) /Creator (Nimbra) >>",
+            "<< /Title {} /Producer (Mirador) /Creator (Mirador) >>",
             text_string(title)
         )
         .as_bytes(),
     );
     pdf.object(
         4,
-        b"<< /Type /Font /Subtype /Type0 /BaseFont /NimbraText /Encoding /Identity-H \
+        b"<< /Type /Font /Subtype /Type0 /BaseFont /MiradorText /Encoding /Identity-H \
           /DescendantFonts [5 0 R] /ToUnicode 7 0 R >>",
     );
     pdf.object(
         5,
-        b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /NimbraText \
+        b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /MiradorText \
           /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> \
           /FontDescriptor 6 0 R /DW 500 /CIDToGIDMap /Identity >>",
     );
     pdf.object(
         6,
-        b"<< /Type /FontDescriptor /FontName /NimbraText /Flags 4 /FontBBox [0 -200 500 800] \
+        b"<< /Type /FontDescriptor /FontName /MiradorText /Flags 4 /FontBBox [0 -200 500 800] \
           /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>",
     );
     pdf.stream(7, "", to_unicode(&chars).as_bytes());

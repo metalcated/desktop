@@ -223,11 +223,11 @@ impl Pending {
     }
 }
 
-/// The lists kept in memory for a return, by mailbox (`Nimbra::cache`).
+/// The lists kept in memory for a return, by mailbox (`Mirador::cache`).
 pub type Kept = std::collections::HashMap<View, Vec<Mail>>;
 
 /// The rows changes took out of the lists kept for a return, each with the list it was in,
-/// by thread (id, account), for Undo to put back (`Nimbra::pruned`).
+/// by thread (id, account), for Undo to put back (`Mirador::pruned`).
 pub type Pruned = HashMap<(String, String), Vec<(View, Mail)>>;
 
 /// How many threads' rows are kept for Undo, which is soon or not at all.

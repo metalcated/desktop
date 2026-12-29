@@ -12,7 +12,7 @@
 //!   was scrolled to (its tag), and is drawn there.
 //! - Up and down scrolling over the email is the conversation's (GPUI's own scroll event,
 //!   left to the column); sideways scrolling goes to the page.
-//! - The page's own scripts never run (`enable-javascript-markup` off, `glue.c`); Nimbra's
+//! - The page's own scripts never run (`enable-javascript-markup` off, `glue.c`); Mirador's
 //!   run: `dark_mail.js`, only in a page carrying this view's own mark (`mark`), and the
 //!   measuring.
 
@@ -128,7 +128,7 @@ pub struct WpeView {
     shared: Rc<Shared>,
 }
 
-/// What a right-click in an email (or the message editor, `super::editor`) offers: Nimbra
+/// What a right-click in an email (or the message editor, `super::editor`) offers: Mirador
 /// shows it in its own menu (`menus.rs`).
 pub struct EmailMenu {
     /// The window the email is in, and where in it the menu opens (window points).
@@ -144,7 +144,7 @@ type Picked = Box<dyn Fn(&EmailMenuItem, &mut App)>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum EmailMenuItem {
-    /// The link under the pointer, to the system's browser (or Nimbra's composer).
+    /// The link under the pointer, to the system's browser (or Mirador's composer).
     OpenLink(String),
     CopyLink(String),
     /// A spelling suggestion for the word clicked in the editor: its place among the
@@ -289,7 +289,7 @@ impl WpeView {
                 size: Cell::new((0, 0)),
             }));
             // SAFETY: WebKit's thread; the sink lives until the view is freed (`drop`).
-            let view = unsafe { (fns.nimbra_wpe_view_new)(sink.cast(), 1, 1, scale as f64, 0) };
+            let view = unsafe { (fns.mirador_wpe_view_new)(sink.cast(), 1, 1, scale as f64, 0) };
             if view.is_null() {
                 // SAFETY: made just above, handed to nothing.
                 drop(unsafe { Box::from_raw(sink) });
@@ -297,7 +297,7 @@ impl WpeView {
                 return;
             }
             // SAFETY: a view just made; a NUL-terminated script.
-            unsafe { (fns.nimbra_wpe_view_add_script)(view, script.as_ptr()) };
+            unsafe { (fns.mirador_wpe_view_add_script)(view, script.as_ptr()) };
             MADE.with(|made| made.borrow_mut().insert(id, (view, sink)));
         });
         if !made {
@@ -383,15 +383,15 @@ impl WpeView {
             // new one takes over the sink, and no callback of the old reaches it once freed.
             unsafe {
                 let gpu = c_int::from(gpu);
-                let view = (fns.nimbra_wpe_view_new)(sink.cast(), width, height, scale, gpu);
+                let view = (fns.mirador_wpe_view_new)(sink.cast(), width, height, scale, gpu);
                 if view.is_null() {
                     return;
                 }
-                (fns.nimbra_wpe_view_add_script)(view, script.as_ptr());
-                (fns.nimbra_wpe_view_set_background)(view, r, g, b);
-                (fns.nimbra_wpe_view_set_zoom)(view, zoom);
-                (fns.nimbra_wpe_view_set_visible)(view, c_int::from(visible));
-                (fns.nimbra_wpe_view_free)(old);
+                (fns.mirador_wpe_view_add_script)(view, script.as_ptr());
+                (fns.mirador_wpe_view_set_background)(view, r, g, b);
+                (fns.mirador_wpe_view_set_zoom)(view, zoom);
+                (fns.mirador_wpe_view_set_visible)(view, c_int::from(visible));
+                (fns.mirador_wpe_view_free)(old);
                 // Its loads and frames start over.
                 (*sink).loads.set(0);
                 (*sink).size.set((0, 0));
@@ -407,12 +407,12 @@ impl WpeView {
         on_view(self.shared.id, move |fns, view, sink| {
             sink.loads.set(sink.loads.get() + 1);
             // SAFETY: a live view, a NUL-terminated page.
-            unsafe { (fns.nimbra_wpe_view_load_html)(view, html.as_ptr()) };
+            unsafe { (fns.mirador_wpe_view_load_html)(view, html.as_ptr()) };
         });
         self.place_again();
     }
 
-    /// Runs one of Nimbra's own scripts in the page; `answer` gets its result, if it has one.
+    /// Runs one of Mirador's own scripts in the page; `answer` gets its result, if it has one.
     fn evaluate(&self, script: &str, answer: impl FnOnce(Option<String>) + Send + 'static) {
         let script = c_string(script);
         let answer: Box<dyn FnOnce(Option<String>) + Send> = Box::new(answer);
@@ -420,7 +420,12 @@ impl WpeView {
         on_view(self.shared.id, move |fns, view, _| {
             // SAFETY: a live view; `answered` takes the box back, once.
             unsafe {
-                (fns.nimbra_wpe_view_evaluate)(view, script.as_ptr(), answered, data as *mut c_void)
+                (fns.mirador_wpe_view_evaluate)(
+                    view,
+                    script.as_ptr(),
+                    answered,
+                    data as *mut c_void,
+                )
             };
         });
     }
@@ -449,7 +454,7 @@ impl WpeView {
             let css = (anchor / s.zoom.get().max(0.01)) as f64;
             on_view(s.id, move |fns, view, _| {
                 // SAFETY: a live view.
-                unsafe { (fns.nimbra_wpe_view_scroll_to)(view, css, anchor as f64) };
+                unsafe { (fns.mirador_wpe_view_scroll_to)(view, css, anchor as f64) };
             });
         }
         self.resize(full.2, height);
@@ -467,7 +472,7 @@ impl WpeView {
         if self.shared.given.replace(size) != size {
             on_view(self.shared.id, move |fns, view, _| {
                 // SAFETY: a live view.
-                unsafe { (fns.nimbra_wpe_view_resize)(view, size.0, size.1) };
+                unsafe { (fns.mirador_wpe_view_resize)(view, size.0, size.1) };
             });
         }
     }
@@ -501,7 +506,7 @@ impl WpeView {
         let (x, y) = s.local(at);
         let mods = modifiers(&Modifiers::default(), s.pressed.get());
         s.send(move |fns, view| unsafe {
-            (fns.nimbra_wpe_view_pointer)(view, 2, x, y, 0, 0, mods)
+            (fns.mirador_wpe_view_pointer)(view, 2, x, y, 0, 0, mods)
         });
     }
 
@@ -538,7 +543,7 @@ impl WpeView {
         if self.shared.zoom.replace(zoom) != zoom {
             on_view(self.shared.id, move |fns, view, _| {
                 // SAFETY: a live view.
-                unsafe { (fns.nimbra_wpe_view_set_zoom)(view, zoom as f64) };
+                unsafe { (fns.mirador_wpe_view_set_zoom)(view, zoom as f64) };
             });
         }
     }
@@ -552,7 +557,7 @@ impl WpeView {
         }
         on_view(self.shared.id, move |fns, view, _| {
             // SAFETY: a live view.
-            unsafe { (fns.nimbra_wpe_view_set_scale)(view, scale as f64) };
+            unsafe { (fns.mirador_wpe_view_set_scale)(view, scale as f64) };
         });
         self.place_again();
     }
@@ -573,7 +578,7 @@ impl WpeView {
             self.blur();
             // A hidden email holds the window's keyboard no more: an email left is kept
             // (`mail_views::KEEP_LEFT`), and with its handle alive the window would still
-            // send keys to it, so the app could not take them back (`Nimbra::render`).
+            // send keys to it, so the app could not take them back (`Mirador::render`).
             // Its next paint makes another.
             self.shared.focus.borrow_mut().take();
             // WebKit is told the pointer left it, which a hidden email no longer hears
@@ -581,7 +586,7 @@ impl WpeView {
             if self.shared.inside.replace(false) {
                 // SAFETY: a live view.
                 self.shared.send(|fns, view| unsafe {
-                    (fns.nimbra_wpe_view_pointer)(view, 3, -1., -1., 0, 0, 0)
+                    (fns.mirador_wpe_view_pointer)(view, 3, -1., -1., 0, 0, 0)
                 });
             }
         }
@@ -597,7 +602,7 @@ impl WpeView {
         if s.visible.replace(visible) != visible {
             on_view(s.id, move |fns, view, _| {
                 // SAFETY: a live view.
-                unsafe { (fns.nimbra_wpe_view_set_visible)(view, c_int::from(visible)) };
+                unsafe { (fns.mirador_wpe_view_set_visible)(view, c_int::from(visible)) };
             });
         }
     }
@@ -614,7 +619,7 @@ impl WpeView {
 
     /// Printing through WPE is not done here yet (WPE has no print dialog).
     pub fn print(&self) {
-        eprintln!("nimbra: printing is not available with WPE web views yet");
+        eprintln!("mirador: printing is not available with WPE web views yet");
     }
 
     /// Makes the page see a light or dark colour scheme, following the app's theme; with
@@ -626,8 +631,8 @@ impl WpeView {
         on_view(self.shared.id, move |fns, view, _| {
             // SAFETY: a live view.
             unsafe {
-                (fns.nimbra_wpe_view_set_background)(view, r, g, b);
-                (fns.nimbra_wpe_set_dark)(c_int::from(dark));
+                (fns.mirador_wpe_view_set_background)(view, r, g, b);
+                (fns.mirador_wpe_set_dark)(c_int::from(dark));
             }
         });
     }
@@ -649,7 +654,7 @@ impl WpeView {
     pub fn paint(&self, hitbox: Hitbox, window: &mut Window, _cx: &mut App) {
         let s = &self.shared;
         // Its keys (ctrl-a, `main.rs`) and the keyboard's listeners below.
-        if let Ok(context) = gpui::KeyContext::parse("NimbraEmail") {
+        if let Ok(context) = gpui::KeyContext::parse("MiradorEmail") {
             window.set_key_context(context);
         }
         // The keyboard went elsewhere in the app.
@@ -687,7 +692,7 @@ impl WpeView {
                 window.focus(focus, cx);
             }
             if !s.keyboard.replace(true) {
-                s.send(|fns, view| unsafe { (fns.nimbra_wpe_view_focus)(view, 1) });
+                s.send(|fns, view| unsafe { (fns.mirador_wpe_view_focus)(view, 1) });
             }
             let button = button(event.button);
             s.pressed.set(s.pressed.get() | button_bit(button));
@@ -700,7 +705,7 @@ impl WpeView {
             let (x, y) = s.local(event.position);
             let (count, mods) = (event.click_count as u32, modifiers(&event.modifiers, 0));
             s.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_pointer)(view, 0, x, y, button, count, mods)
+                (fns.mirador_wpe_view_pointer)(view, 0, x, y, button, count, mods)
             });
             cx.stop_propagation();
         });
@@ -717,7 +722,7 @@ impl WpeView {
                 modifiers(&event.modifiers, s.pressed.get()),
             );
             s.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_pointer)(view, 1, x, y, button, 0, mods)
+                (fns.mirador_wpe_view_pointer)(view, 1, x, y, button, 0, mods)
             });
             cx.stop_propagation();
         });
@@ -732,11 +737,11 @@ impl WpeView {
                 s.inside.set(inside);
                 let mods = modifiers(&event.modifiers, s.pressed.get());
                 s.send(move |fns, view| unsafe {
-                    (fns.nimbra_wpe_view_pointer)(view, 2, x, y, 0, 0, mods)
+                    (fns.mirador_wpe_view_pointer)(view, 2, x, y, 0, 0, mods)
                 });
             } else if s.inside.replace(false) {
                 s.send(move |fns, view| unsafe {
-                    (fns.nimbra_wpe_view_pointer)(view, 3, x, y, 0, 0, 0)
+                    (fns.mirador_wpe_view_pointer)(view, 3, x, y, 0, 0, 0)
                 });
             }
         });
@@ -761,7 +766,7 @@ impl WpeView {
             let (x, y) = s.local(event.position);
             let mods = modifiers(&event.modifiers, 0);
             s.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_scroll)(view, dx as f64, 0., precise, x, y, mods)
+                (fns.mirador_wpe_view_scroll)(view, dx as f64, 0., precise, x, y, mods)
             });
         });
         // Keys the app has no use for, while the email has the keyboard.
@@ -824,14 +829,14 @@ impl Shared {
         let command = c_string(command);
         // SAFETY: a live view, a NUL-terminated command.
         self.send(move |fns, view| unsafe {
-            (fns.nimbra_wpe_view_editing_command)(view, command.as_ptr())
+            (fns.mirador_wpe_view_editing_command)(view, command.as_ptr())
         });
     }
 
     fn blur(&self) {
         if self.keyboard.replace(false) {
             // SAFETY: a live view.
-            self.send(|fns, view| unsafe { (fns.nimbra_wpe_view_focus)(view, 0) });
+            self.send(|fns, view| unsafe { (fns.mirador_wpe_view_focus)(view, 0) });
         }
     }
 
@@ -855,7 +860,7 @@ impl Shared {
         let mods = super::keys::modifiers(keystroke, shift);
         // SAFETY: a live view.
         self.send(move |fns, view| unsafe {
-            (fns.nimbra_wpe_view_key)(view, c_int::from(down), key.keycode, key.keyval, mods)
+            (fns.mirador_wpe_view_key)(view, c_int::from(down), key.keycode, key.keyval, mods)
         });
     }
 
@@ -904,7 +909,7 @@ impl Drop for WpeView {
             if let Some(fns) = fns() {
                 // SAFETY: made in `with_events`, freed once, here; no callback reaches the
                 // sink after.
-                unsafe { (fns.nimbra_wpe_view_free)(view) };
+                unsafe { (fns.mirador_wpe_view_free)(view) };
             }
             // SAFETY: made in `with_events`, its view gone.
             drop(unsafe { Box::from_raw(sink) });

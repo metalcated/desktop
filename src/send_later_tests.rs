@@ -5,7 +5,7 @@ use super::app_tests::{launched_after, one_app, sent, server_with, signed_in, wa
 use super::scheduled_view::{SENDING, hand_over};
 use super::*;
 use crate::store::Store;
-use nimbra_core::testing::Fake;
+use mirador_core::testing::Fake;
 
 const DAY: i64 = 86_400_000;
 
@@ -65,8 +65,8 @@ fn messages_kept_by_the_account_shown_go_out_once_each_from_their_own() {
     let ids = servers.each_ref().map(|server| draft(server));
     assert_eq!(ids[1], ids[2]);
     let mut app = gpui::TestAppContext::single();
-    // As 0.1.85 left the second's, due while Nimbra was closed.
-    let (_one, accounts, nimbra, cx) = launched_after(&mut app, &servers, |accounts| {
+    // As 0.1.85 left the second's, due while Mirador was closed.
+    let (_one, accounts, mirador, cx) = launched_after(&mut app, &servers, |accounts| {
         let [first, second, third] = accounts else {
             unreachable!()
         };
@@ -82,7 +82,7 @@ fn messages_kept_by_the_account_shown_go_out_once_each_from_their_own() {
     wait(cx, Duration::from_secs(45));
     let went = servers.each_ref().map(|server| sent(server).len());
     assert_eq!(went, [0, 1, 1]);
-    let left = nimbra.read_with(cx, |n, _| n.waiting(true).len());
+    let left = mirador.read_with(cx, |n, _| n.waiting(true).len());
     assert_eq!(left, 1);
     assert_eq!(listed(&accounts[0]).len(), 1);
 }
@@ -105,14 +105,14 @@ fn signing_out_hands_others_their_messages_and_the_record_of_a_send_cut_short() 
 fn a_message_handed_over_at_sign_out_is_scheduled_with_the_account_shown_next() {
     let servers = servers();
     let mut app = gpui::TestAppContext::single();
-    let (_one, accounts, nimbra, cx) = launched_after(&mut app, &servers, |accounts| {
+    let (_one, accounts, mirador, cx) = launched_after(&mut app, &servers, |accounts| {
         let store = Store::open(&accounts[0]).expect("its store");
         scheduled::add(&store, item("d1", now() + DAY, Some(&accounts[1]))).expect("scheduled");
     });
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| n.sign_out(cx));
+    mirador.update(cx, |n, cx| n.sign_out(cx));
     until(cx, |cx| {
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             n.account_id == accounts[1] && n.scheduled.iter().any(|s| s.account.is_none())
         })
     });
@@ -124,7 +124,7 @@ fn a_draft_saved_once_its_account_is_off_stays_scheduled() {
     let at = now() + DAY;
     let mut app = gpui::TestAppContext::single();
     // The first keeps the second's, as up to 0.1.85; the third has its own.
-    let (_one, accounts, nimbra, cx) = launched_after(&mut app, &servers, |accounts| {
+    let (_one, accounts, mirador, cx) = launched_after(&mut app, &servers, |accounts| {
         for (keeper, account) in [(0, Some(accounts[1].as_str())), (2, None)] {
             let store = Store::open(&accounts[keeper]).expect("its store");
             scheduled::add(&store, item("before", at, account)).expect("scheduled");
@@ -132,7 +132,7 @@ fn a_draft_saved_once_its_account_is_off_stays_scheduled() {
     });
     cx.run_until_parked();
     for account in &accounts[1..] {
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.turn_account_off(account.clone(), cx);
             n.draft_resaved(account, Some("before"), "after", cx);
         });
@@ -146,42 +146,42 @@ fn a_draft_saved_once_its_account_is_off_stays_scheduled() {
 fn scheduled_under_all_inboxes_stays_listed_when_mail_comes_in() {
     let servers = servers();
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx) = launched_after(&mut app, &servers, |accounts| {
+    let (_one, _, mirador, cx) = launched_after(&mut app, &servers, |accounts| {
         for account in accounts {
             let store = Store::open(account).expect("its store");
             scheduled::add(&store, item("d1", now() + DAY, None)).expect("scheduled");
         }
     });
     wait(cx, Duration::from_secs(5));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.select_mailbox(View::every(View::Scheduled), cx)
     });
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.visible().len()), 3);
-    nimbra.update(cx, |n, cx| {
+    assert_eq!(mirador.read_with(cx, |n, _| n.visible().len()), 3);
+    mirador.update(cx, |n, cx| {
         n.sync_owed = true;
         n.keep_up(cx);
         assert!(!n.sync_owed);
     });
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.visible().len()), 3);
+    assert_eq!(mirador.read_with(cx, |n, _| n.visible().len()), 3);
 }
 
 #[test]
 fn a_message_stays_scheduled_when_the_account_shown_signs_out_and_leaves_with_its_own() {
     let servers = servers();
     let mut app = gpui::TestAppContext::single();
-    let (_one, accounts, nimbra, cx) = launched_after(&mut app, &servers, |_| ());
+    let (_one, accounts, mirador, cx) = launched_after(&mut app, &servers, |_| ());
     cx.run_until_parked();
     let at = now() + DAY;
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         for account in &accounts[1..] {
             n.add_scheduled(item("d1", at, Some(account)), cx);
         }
     });
     cx.run_until_parked();
     // Cancelled and undone at once: scheduled as it was.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         let w = n.waiting_for(&accounts[1], "d1").expect("scheduled");
         n.drop_schedule(&w, cx);
         n.put_waiting(&accounts[1], None, Some(item("d1", at, None)), cx);
@@ -189,20 +189,20 @@ fn a_message_stays_scheduled_when_the_account_shown_signs_out_and_leaves_with_it
     cx.run_until_parked();
     assert_eq!(listed(&accounts[1]), [("d1".to_string(), at, None)]);
     let waiting = |cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             let waiting = n.waiting(true).into_iter();
             waiting.map(|w| w.account).collect::<Vec<_>>()
         })
     };
     assert_eq!(waiting(cx).len(), 2, "one draft id, two accounts");
-    nimbra.update(cx, |n, cx| n.clear_local_mail(cx));
-    nimbra.update(cx, |n, cx| n.remove_account(accounts[0].clone(), cx));
+    mirador.update(cx, |n, cx| n.clear_local_mail(cx));
+    mirador.update(cx, |n, cx| n.remove_account(accounts[0].clone(), cx));
     cx.run_until_parked();
     assert_eq!(waiting(cx).len(), 2);
-    nimbra.update(cx, |n, cx| n.turn_account_off(accounts[2].clone(), cx));
+    mirador.update(cx, |n, cx| n.turn_account_off(accounts[2].clone(), cx));
     cx.run_until_parked();
     assert_eq!(waiting(cx), [accounts[1].clone()]);
-    nimbra.update(cx, |n, cx| n.turn_account_on(accounts[2].clone(), cx));
+    mirador.update(cx, |n, cx| n.turn_account_on(accounts[2].clone(), cx));
     cx.run_until_parked();
     assert_eq!(waiting(cx).len(), 2);
 }
@@ -212,11 +212,11 @@ fn a_scheduled_draft_given_another_time_goes_at_that_one_only() {
     let fake = Fake::new("me@example.com");
     let id = draft(&fake);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let account = mirador.read_with(cx, |n, _| n.account_id.clone());
     // Its time passed while it was edited, and the save gave it another id, as IMAP does.
     let (before, at) = ("before".to_string(), now() + DAY);
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.scheduled = vec![item(&before, now() - 1_000, None)];
         let store = n.store.clone().expect("its store");
         store.save("scheduled", &n.scheduled).expect("scheduled");
@@ -235,11 +235,11 @@ fn quitting_keeps_both_of_two_messages_for_the_same_time() {
     let fake = Fake::new("me@example.com");
     let [first, second] = [(); 2].map(|()| draft(&fake));
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let account = mirador.read_with(cx, |n, _| n.account_id.clone());
     let at = now() + DAY;
     let drafts = [&first, &second].map(|id| mail::Provider::draft(&*fake, id).expect("the draft"));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.add_scheduled(item(&first, at, None), cx);
         let [edited, set] = drafts;
         // Closed with edits not saved yet.
@@ -264,13 +264,13 @@ fn a_scheduled_draft_keeps_its_time_from_another_account() {
     let id = draft(&servers[0]);
     let at = now() + DAY;
     let mut app = gpui::TestAppContext::single();
-    let (_one, accounts, nimbra, cx) = launched_after(&mut app, &servers, |accounts| {
+    let (_one, accounts, mirador, cx) = launched_after(&mut app, &servers, |accounts| {
         let store = Store::open(&accounts[0]).expect("its store");
         scheduled::add(&store, item(&id, at, None)).expect("scheduled");
     });
     cx.run_until_parked();
     let open = mail::Provider::draft(&*servers[0], &id).expect("the draft");
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         assert!(n.edit_draft(open, Some(accounts[0].clone()), cx));
         n.set_compose_account(accounts[1].clone(), None, cx);
     });
@@ -285,15 +285,15 @@ fn nothing_scheduled_goes_out_while_it_is_edited_or_being_sent() {
     let fake = Fake::new("me@example.com");
     let id = draft(&fake);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
     let open = mail::Provider::draft(&*fake, &id).expect("the draft");
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         assert!(n.edit_draft(open, None, cx));
         n.add_scheduled(item(&id, 1_000, None), cx);
     });
     wait(cx, Duration::from_secs(45));
     assert!(sent(&fake).is_empty());
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.compose = None;
         let sending = (n.account_id.clone(), id.clone());
         n.sending_scheduled.insert(sending.clone());
@@ -325,14 +325,14 @@ fn scheduled_after_discarding_its_row(undone: bool) -> [usize; 2] {
         .expect("saved")
         .id;
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
-    let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
-    nimbra.update(cx, |n, cx| {
+    let (_one, mirador, cx) = signed_in(&mut app, fake.clone());
+    let account = mirador.read_with(cx, |n, _| n.account_id.clone());
+    mirador.update(cx, |n, cx| {
         n.add_scheduled(item(&id, now() + DAY, None), cx);
         n.select_mailbox(View::Drafts, cx);
     });
     wait(cx, Duration::from_secs(1));
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.selected = n.row_of("t1", &account).expect("in Drafts");
         n.remove_selected(mail::Change::Trash, cx);
         if undone {
@@ -341,7 +341,7 @@ fn scheduled_after_discarding_its_row(undone: bool) -> [usize; 2] {
     });
     wait(cx, Duration::from_secs(10));
     assert_eq!(fake.drafts.lock().unwrap().is_empty(), !undone);
-    let shown = nimbra.read_with(cx, |n, _| n.waiting(true).len());
+    let shown = mirador.read_with(cx, |n, _| n.waiting(true).len());
     [shown, listed(&account).len()]
 }
 
@@ -360,12 +360,12 @@ fn quitting_right_after_signing_out_keeps_what_it_kept_for_another() {
     let servers = servers();
     let at = now() + DAY;
     let mut app = gpui::TestAppContext::single();
-    let (_one, accounts, nimbra, cx) = launched_after(&mut app, &servers, |accounts| {
+    let (_one, accounts, mirador, cx) = launched_after(&mut app, &servers, |accounts| {
         let store = Store::open(&accounts[1]).expect("its store");
         scheduled::add(&store, item("d1", at, Some(&accounts[2]))).expect("scheduled");
     });
     cx.run_until_parked();
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.remove_account(accounts[1].clone(), cx);
         n.finish_before_quit(cx);
     });

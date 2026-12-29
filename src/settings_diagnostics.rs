@@ -1,4 +1,4 @@
-//! Settings › Diagnostics: the report of how Nimbra is doing (`super::super::diagnostics`)
+//! Settings › Diagnostics: the report of how Mirador is doing (`super::super::diagnostics`)
 //! as a page. A card with the versions and the mailbox shown, the log's last lines under
 //! a title that folds them away, each account by its kind and how far its mail has come
 //! down (folded at first), and the buttons that send or copy the report. All of it is drawn from the same
@@ -127,47 +127,47 @@ impl SettingsWindow {
             .flex_wrap()
             .items_center()
             .gap(dp(8.))
-            .child(
-                button(
-                    t,
-                    ButtonKind::Primary,
-                    &setting!(
-                        Diagnostics,
-                        "diagnostics-email",
-                        "settings-diagnostics-email",
-                        keywords = ["diagnostics", "report"]
+            .when_some(diagnostics::SUPPORT, |d, support| {
+                d.child(
+                    button(
+                        t,
+                        ButtonKind::Primary,
+                        &setting!(
+                            Diagnostics,
+                            "diagnostics-email",
+                            "settings-diagnostics-email",
+                            keywords = ["diagnostics", "report"],
+                            available = |_| diagnostics::SUPPORT.is_some()
+                        )
+                        .label(),
+                        None,
                     )
-                    .label(),
-                    None,
+                    .id("diagnostics-email")
+                    .debug_selector(|| "diagnostics-email".into())
+                    .map(|b| setting_button(b, "diagnostics-email"))
+                    .stop(self.stops.get("diagnostics-email", cx), t)
+                    .press_soft()
+                    .when(!ready, |b| b.aria_disabled(true).opacity(0.6))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let Some((_, report)) = &this.diagnostics else {
+                            return;
+                        };
+                        let report = report.text.clone();
+                        let sent = this
+                            .owner
+                            .update(cx, |n, cx| n.email_diagnostics(report, cx));
+                        if sent.is_ok() {
+                            // Once the app's update is over: its window is the app's.
+                            cx.defer(diagnostics::show_main);
+                        }
+                        this.diagnostics_note = Some(match sent {
+                            Ok(()) => t!("settings-diagnostics-emailed", address = support),
+                            Err(why) => why,
+                        });
+                        cx.notify();
+                    })),
                 )
-                .id("diagnostics-email")
-                .debug_selector(|| "diagnostics-email".into())
-                .map(|b| setting_button(b, "diagnostics-email"))
-                .stop(self.stops.get("diagnostics-email", cx), t)
-                .press_soft()
-                .when(!ready, |b| b.aria_disabled(true).opacity(0.6))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let Some((_, report)) = &this.diagnostics else {
-                        return;
-                    };
-                    let report = report.text.clone();
-                    let sent = this
-                        .owner
-                        .update(cx, |n, cx| n.email_diagnostics(report, cx));
-                    if sent.is_ok() {
-                        // Once the app's update is over: its window is the app's.
-                        cx.defer(diagnostics::show_main);
-                    }
-                    this.diagnostics_note = Some(match sent {
-                        Ok(()) => t!(
-                            "settings-diagnostics-emailed",
-                            address = diagnostics::SUPPORT
-                        ),
-                        Err(why) => why,
-                    });
-                    cx.notify();
-                })),
-            )
+            })
             .child(
                 copied_mark(
                     button(
@@ -197,10 +197,8 @@ impl SettingsWindow {
                     };
                     let text = report.text.clone();
                     this.copy_text("diagnostics-copy", text, cx);
-                    this.diagnostics_note = Some(t!(
-                        "settings-diagnostics-copied",
-                        address = diagnostics::SUPPORT
-                    ));
+                    this.diagnostics_note = diagnostics::SUPPORT
+                        .map(|support| t!("settings-diagnostics-copied", address = support));
                     cx.notify();
                 })),
             );
@@ -658,7 +656,7 @@ fn diagnostics_summary(t: &Theme, facts: &Facts) -> AnyElement {
     });
     let facts_shown: [(SharedString, &str, AnyElement); 4] = [
         (
-            "Nimbra".into(),
+            "Mirador".into(),
             "",
             fact_value(t, facts.version.clone()).into_any_element(),
         ),
@@ -692,7 +690,7 @@ fn diagnostics_summary(t: &Theme, facts: &Facts) -> AnyElement {
                     .child(value),
             );
             // For a screen reader, an item of the card's list: the fact's name, and its
-            // value as the description ("Nimbra", "0.1.81").
+            // value as the description ("Mirador", "0.1.81").
             match &said {
                 Some(said) => div()
                     .id(("diagnostics-fact", i))
@@ -748,8 +746,8 @@ fn kind_name(kind: AccountKind) -> &'static str {
 }
 
 /// Why an account's fill last stopped, in the words of the sidebar's download note.
-fn stalled_words(stalled: nimbra_core::mailstore::Stalled) -> SharedString {
-    use nimbra_core::mailstore::Stalled;
+fn stalled_words(stalled: mirador_core::mailstore::Stalled) -> SharedString {
+    use mirador_core::mailstore::Stalled;
     match stalled {
         Stalled::Offline => t!("app-kept-paused-offline"),
         Stalled::SignedOut => t!("app-kept-paused-signed-out"),

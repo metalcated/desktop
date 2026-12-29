@@ -6,9 +6,9 @@ name: Linux
 #
 # A Linux build of the app, on Ubuntu 24.04 for x86_64 and arm64: built, tested, and packed
 # by scripts/bundle-linux.sh into a .deb, an .rpm and a tarball (with install.sh, for
-# ~/.local), uploaded as nimbra-linux-<arch>. The `appimage` job builds it again on Ubuntu
+# ~/.local), uploaded as mirador-linux-<arch>. The `appimage` job builds it again on Ubuntu
 # 22.04 (for glibc 2.35) and packs it by scripts/appimage.sh into an AppImage (WPE WebKit
-# inside), uploaded as nimbra-linux-appimage-<arch>. `check-rpm` installs the .rpm on
+# inside), uploaded as mirador-linux-appimage-<arch>. `check-rpm` installs the .rpm on
 # Fedora, `check-appimage` runs the AppImage on distributions without WPE WebKit.
 #
 # On a release tag (vX.Y.Z), the `publish` job signs the .rpm packages, attaches the packages
@@ -20,7 +20,7 @@ name: Linux
 # so the system's updates bring new versions; on Arch, people add it once. Last, the
 # tarball's and the AppImage's signed update feeds (latest-tarball-<machine>.json,
 # latest-appimage-<machine>.json): both update themselves. The packages' signing key
-# (NIMBRA_APT_SIGNING_KEY) and the update key (NIMBRA_WINDOWS_UPDATE_KEY) are secrets of the
+# (MIRADOR_APT_SIGNING_KEY) and the update key (MIRADOR_WINDOWS_UPDATE_KEY) are secrets of the
 # `linux-release` environment only, which only v* tags can use and which waits for the
 # maintainer's approval; the build jobs never see them. See docs/releasing.md.
 # See docs/platforms.md.
@@ -110,7 +110,7 @@ jobs:
             exit 0
           fi
           [ "$status" = 0 ] || exit "$status"
-          { echo "NIMBRA_WPE_DIR=$dir"; echo "PKG_CONFIG_PATH=$dir/lib/pkgconfig"; } >> "$GITHUB_ENV"
+          { echo "MIRADOR_WPE_DIR=$dir"; echo "PKG_CONFIG_PATH=$dir/lib/pkgconfig"; } >> "$GITHUB_ENV"
       # Cargo builds GPUI's patched crates from third_party/gpui: GPUI 0.3.0 from crates.io
       # plus patches/gpui.patch.
       - name: Make the patched GPUI
@@ -134,7 +134,7 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets
         env:
-          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
+          LD_LIBRARY_PATH: ${{ env.MIRADOR_WPE_DIR }}/lib
       # The tests need no display. A test binary that crashes leaves a core dump in /tmp/cores,
       # which the next step reads. On pull requests too, so that a test that fails is seen
       # before it is on main.
@@ -145,7 +145,7 @@ jobs:
           ulimit -c unlimited
           cargo test
         env:
-          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
+          LD_LIBRARY_PATH: ${{ env.MIRADOR_WPE_DIR }}/lib
       # Every thread's stack at the crash, with line numbers (line-tables-only, above).
       - name: Backtrace of a crashed test
         if: failure()
@@ -157,7 +157,7 @@ jobs:
           for core in "${cores[@]}"; do
             # The first file the core maps is the program.
             exe="$(sudo readelf -Wn "$core" | awk '/NT_FILE/ { files = 1 } files && $1 ~ /^\// { print $1; exit }')"
-            [ -f "$exe" ] || exe="$(ls -t target/debug/build/nimbra/*/out/nimbra-* target/debug/deps/nimbra-* 2>/dev/null | head -1)"
+            [ -f "$exe" ] || exe="$(ls -t target/debug/build/mirador/*/out/mirador-* target/debug/deps/mirador-* 2>/dev/null | head -1)"
             echo "::group::$core ($exe)"
             sudo gdb -batch -q -ex "set pagination off" -ex "echo The crashed thread:\\n" -ex "bt 40" \
               -ex "thread apply all bt 25" "$exe" "$core" 2>&1 \
@@ -169,23 +169,23 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         run: cargo build --release
         env:
-          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
+          LD_LIBRARY_PATH: ${{ env.MIRADOR_WPE_DIR }}/lib
           # As in the Mac and Windows releases: the Google and Microsoft sign-in clients, so
           # accounts can be added, and the anonymous usage counts' write-only key
           # (src/usage.rs). Repository secrets; only this step sees them, never the lint and
           # test steps. The update feed is the Mac's, read for the newest version only: the
           # system installs it from the APT repository (src/update_linux.rs).
-          NIMBRA_UPDATE_FEED: https://nimbra.me/releases/latest.json
-          NIMBRA_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.NIMBRA_GOOGLE_CLIENT_ID }}
-          NIMBRA_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.NIMBRA_GOOGLE_CLIENT_SECRET }}
-          NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.NIMBRA_MICROSOFT_CLIENT_ID }}
-          NIMBRA_POSTHOG_KEY: ${{ secrets.NIMBRA_POSTHOG_KEY }}
+          MIRADOR_UPDATE_FEED: https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json
+          MIRADOR_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.MIRADOR_GOOGLE_CLIENT_ID }}
+          MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.MIRADOR_GOOGLE_CLIENT_SECRET }}
+          MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MIRADOR_MICROSOFT_CLIENT_ID }}
+          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
       # The binary from the step above, packed as is (no second build, no secrets here).
       - name: Pack the .deb, the .rpm and the tarball
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         run: scripts/bundle-linux.sh
         env:
-          NIMBRA_BINARY: target/release/nimbra
+          MIRADOR_BINARY: target/release/mirador
       # The desktop file and the metainfo are valid, and the .deb's dependencies resolve
       # on Ubuntu 24.04 (with WPE WebKit inside, every library of it too, and an email opens
       # in it).
@@ -195,26 +195,26 @@ jobs:
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends desktop-file-utils appstream \
             xvfb dbus-daemon mesa-vulkan-drivers
-          desktop-file-validate linux/com.riangle.nimbra.desktop
-          appstreamcli validate --no-net linux/com.riangle.nimbra.metainfo.xml
-          dpkg-deb -I dist/nimbra_*.deb
-          sudo apt-get install -y ./dist/nimbra_*.deb
-          test -x /usr/bin/nimbra
-          if ldd /usr/bin/nimbra | grep 'not found'; then exit 1; fi
-          if [ -d /usr/lib/nimbra ]; then
-            if find /usr/lib/nimbra -type f \( -name '*.so*' -o -name 'WPE*Process' \) \
+          desktop-file-validate linux/dev.metalcated.mirador.desktop
+          appstreamcli validate --no-net linux/dev.metalcated.mirador.metainfo.xml
+          dpkg-deb -I dist/mirador_*.deb
+          sudo apt-get install -y ./dist/mirador_*.deb
+          test -x /usr/bin/mirador
+          if ldd /usr/bin/mirador | grep 'not found'; then exit 1; fi
+          if [ -d /usr/lib/mirador ]; then
+            if find /usr/lib/mirador -type f \( -name '*.so*' -o -name 'WPE*Process' \) \
               -exec ldd {} + | grep 'not found'; then exit 1; fi
-            scripts/check-opens-email.sh /usr/bin/nimbra
+            scripts/check-opens-email.sh /usr/bin/mirador
           fi
-          sudo apt-get remove -y nimbra
+          sudo apt-get remove -y mirador
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
-          name: nimbra-linux-${{ matrix.arch }}
+          name: mirador-linux-${{ matrix.arch }}
           path: |
-            desktop/dist/nimbra-*-linux-*.tar.gz
-            desktop/dist/nimbra_*.deb
-            desktop/dist/nimbra-*.rpm
+            desktop/dist/mirador-*-linux-*.tar.gz
+            desktop/dist/mirador_*.deb
+            desktop/dist/mirador-*.rpm
           if-no-files-found: error
 
   # The AppImage is built on Ubuntu 22.04, not 24.04: it then needs glibc 2.35, not 2.39,
@@ -272,7 +272,7 @@ jobs:
             exit 0
           fi
           [ "$status" = 0 ] || exit "$status"
-          { echo "NIMBRA_WPE_DIR=$dir"; echo "PKG_CONFIG_PATH=$dir/lib/pkgconfig"; } >> "$GITHUB_ENV"
+          { echo "MIRADOR_WPE_DIR=$dir"; echo "PKG_CONFIG_PATH=$dir/lib/pkgconfig"; } >> "$GITHUB_ENV"
       - name: Make the patched GPUI
         run: scripts/gpui-patch.sh sync
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -286,23 +286,23 @@ jobs:
       - name: Build
         run: cargo build --release
         env:
-          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
-          NIMBRA_UPDATE_FEED: https://nimbra.me/releases/latest.json
-          NIMBRA_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.NIMBRA_GOOGLE_CLIENT_ID }}
-          NIMBRA_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.NIMBRA_GOOGLE_CLIENT_SECRET }}
-          NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.NIMBRA_MICROSOFT_CLIENT_ID }}
-          NIMBRA_POSTHOG_KEY: ${{ secrets.NIMBRA_POSTHOG_KEY }}
+          LD_LIBRARY_PATH: ${{ env.MIRADOR_WPE_DIR }}/lib
+          MIRADOR_UPDATE_FEED: https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json
+          MIRADOR_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.MIRADOR_GOOGLE_CLIENT_ID }}
+          MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.MIRADOR_GOOGLE_CLIENT_SECRET }}
+          MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MIRADOR_MICROSOFT_CLIENT_ID }}
+          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
       # The binary from the step above, with WPE WebKit as fetched above inside.
       - name: Pack the AppImage
         run: scripts/appimage.sh
         env:
-          NIMBRA_BINARY: target/release/nimbra
+          MIRADOR_BINARY: target/release/mirador
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nimbra-linux-appimage-${{ matrix.arch }}
+          name: mirador-linux-appimage-${{ matrix.arch }}
           path: |
-            desktop/dist/nimbra-*.AppImage
-            desktop/dist/nimbra-*.AppImage.zsync
+            desktop/dist/mirador-*.AppImage
+            desktop/dist/mirador-*.AppImage.zsync
           if-no-files-found: error
 
   check-rpm:
@@ -326,26 +326,26 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: nimbra-linux-${{ matrix.arch }}
+          name: mirador-linux-${{ matrix.arch }}
           path: packages
       # Its dependencies are the libraries the binary and WPE WebKit link: every one must
       # resolve, and an email opens in WPE WebKit.
       - name: Install and check
         run: |
           set -euo pipefail
-          dnf install -y ./packages/nimbra-*.rpm findutils xorg-x11-server-Xvfb dbus-daemon \
+          dnf install -y ./packages/mirador-*.rpm findutils xorg-x11-server-Xvfb dbus-daemon \
             procps-ng mesa-vulkan-drivers dejavu-sans-fonts
-          test -x /usr/bin/nimbra
-          if ldd /usr/bin/nimbra | grep 'not found'; then exit 1; fi
-          if [ -d /usr/lib/nimbra ]; then
-            if find /usr/lib/nimbra -type f \( -name '*.so*' -o -name 'WPE*Process' \) \
+          test -x /usr/bin/mirador
+          if ldd /usr/bin/mirador | grep 'not found'; then exit 1; fi
+          if [ -d /usr/lib/mirador ]; then
+            if find /usr/lib/mirador -type f \( -name '*.so*' -o -name 'WPE*Process' \) \
               -exec ldd {} + | grep 'not found'; then exit 1; fi
-            bash scripts/check-opens-email.sh /usr/bin/nimbra
+            bash scripts/check-opens-email.sh /usr/bin/mirador
           fi
-          dnf remove -y nimbra
+          dnf remove -y mirador
 
   # The AppImage carries its web engine: on distributions without it, with only a
-  # desktop's graphics libraries, every library resolves and Nimbra starts.
+  # desktop's graphics libraries, every library resolves and Mirador starts.
   check-appimage:
     name: Run the AppImage on ${{ matrix.image }} (${{ matrix.arch }})
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
@@ -374,15 +374,15 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: nimbra-linux-appimage-${{ matrix.arch }}
+          name: mirador-linux-appimage-${{ matrix.arch }}
           path: packages
       # bash: Debian 12's sh has no pipefail.
       - name: Run it
         shell: bash
         run: |
           set -euo pipefail
-          chmod +x packages/nimbra-*.AppImage
-          bash scripts/check-appimage.sh ${{ matrix.distro }} packages/nimbra-*.AppImage
+          chmod +x packages/mirador-*.AppImage
+          bash scripts/check-appimage.sh ${{ matrix.distro }} packages/mirador-*.AppImage
 
   release:
     name: Wait for the macOS release
@@ -427,22 +427,22 @@ jobs:
           path: desktop
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: nimbra-linux-*
+          pattern: mirador-linux-*
           merge-multiple: true
           path: packages
       # Signed before they are uploaded (and their checksums taken), so dnf and zypper check
       # them; the DNF repository's index is uploaded last, below.
       - name: Sign the .rpm packages and build the DNF repository index
         env:
-          NIMBRA_APT_SIGNING_KEY: ${{ secrets.NIMBRA_APT_SIGNING_KEY }}
+          MIRADOR_APT_SIGNING_KEY: ${{ secrets.MIRADOR_APT_SIGNING_KEY }}
           # fedora:latest (its multi-arch index), 2026-12-23.
           IMAGE: docker.io/library/fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD:/w" -w /w -e NIMBRA_APT_SIGNING_KEY "$IMAGE" bash -c \
+          docker run --rm -v "$PWD:/w" -w /w -e MIRADOR_APT_SIGNING_KEY "$IMAGE" bash -c \
             'dnf install -y -q rpm-sign createrepo_c gnupg2 >/dev/null && desktop/scripts/rpm-repo.sh packages rpm'
       # Where they were built, for the packages as they are uploaded (the .rpm ones signed):
-      # `gh attestation verify <file> --repo nimbra-mail/desktop`.
+      # `gh attestation verify <file> --repo metalcated/mirador-desktop`.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |
@@ -460,17 +460,17 @@ jobs:
           version="${TAG#v}"
           # Built from Cargo.toml's version: it must be the tag's.
           files=(
-            "nimbra-$version-linux-x86_64.tar.gz"
-            "nimbra-$version-linux-aarch64.tar.gz"
-            "nimbra_${version}_amd64.deb"
-            "nimbra_${version}_arm64.deb"
-            "nimbra-${version}-1.x86_64.rpm"
-            "nimbra-${version}-1.aarch64.rpm"
-            "nimbra-$version-linux-x86_64.AppImage"
-            "nimbra-$version-linux-aarch64.AppImage"
+            "mirador-$version-linux-x86_64.tar.gz"
+            "mirador-$version-linux-aarch64.tar.gz"
+            "mirador_${version}_amd64.deb"
+            "mirador_${version}_arm64.deb"
+            "mirador-${version}-1.x86_64.rpm"
+            "mirador-${version}-1.aarch64.rpm"
+            "mirador-$version-linux-x86_64.AppImage"
+            "mirador-$version-linux-aarch64.AppImage"
             # For AppImage managers: the update information inside each AppImage names these.
-            "nimbra-$version-linux-x86_64.AppImage.zsync"
-            "nimbra-$version-linux-aarch64.AppImage.zsync"
+            "mirador-$version-linux-x86_64.AppImage.zsync"
+            "mirador-$version-linux-aarch64.AppImage.zsync"
           )
           for file in "${files[@]}"; do
             test -f "packages/$file" || { echo "No $file"; ls packages; exit 1; }
@@ -479,12 +479,12 @@ jobs:
           # installers', then the Linux packages'.
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D sums
           # Lines from an earlier run of this job go first, so a re-run doesn't repeat them.
-          awk '!/  nimbra[-_]/' sums/SHA256SUMS.txt > sums/kept.txt
+          awk '!/  mirador[-_]/' sums/SHA256SUMS.txt > sums/kept.txt
           (cd packages && sha256sum "${files[@]}") >> sums/kept.txt
           mv sums/kept.txt sums/SHA256SUMS.txt
           (cd packages && gh release upload "$TAG" "${files[@]}" ../sums/SHA256SUMS.txt \
             -R "$GITHUB_REPOSITORY" --clobber)
-          # Arch's PKGBUILD (nimbra-bin), checking the tarballs by their SHA-256s: on Arch,
+          # Arch's PKGBUILD (mirador-bin), checking the tarballs by their SHA-256s: on Arch,
           # `makepkg -si` with it installs this version.
           desktop/scripts/pkgbuild.sh "$version" packages > PKGBUILD
           gh release upload "$TAG" PKGBUILD -R "$GITHUB_REPOSITORY" --clobber
@@ -494,7 +494,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          NIMBRA_APT_SIGNING_KEY: ${{ secrets.NIMBRA_APT_SIGNING_KEY }}
+          MIRADOR_APT_SIGNING_KEY: ${{ secrets.MIRADOR_APT_SIGNING_KEY }}
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -513,14 +513,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          NIMBRA_APT_SIGNING_KEY: ${{ secrets.NIMBRA_APT_SIGNING_KEY }}
+          MIRADOR_APT_SIGNING_KEY: ${{ secrets.MIRADOR_APT_SIGNING_KEY }}
           # archlinux:latest (its multi-arch index), 2026-12-23.
           IMAGE: docker.io/library/archlinux@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD:/w" -w /w -e NIMBRA_APT_SIGNING_KEY "$IMAGE" \
+          docker run --rm -v "$PWD:/w" -w /w -e MIRADOR_APT_SIGNING_KEY "$IMAGE" \
             desktop/scripts/arch-repo.sh packages arch
-          gh release upload "$TAG" arch/nimbra-bin-* -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" arch/mirador-bin-* -R "$GITHUB_REPOSITORY" --clobber
           gh release upload "$TAG" arch/arch-* -R "$GITHUB_REPOSITORY" --clobber
       # Last of all: the tarball's and the AppImage's update feeds for each machine
       # (latest-tarball-<machine>.json, latest-appimage-<machine>.json), so they only see a
@@ -533,22 +533,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          KEY: ${{ secrets.NIMBRA_WINDOWS_UPDATE_KEY }}
+          KEY: ${{ secrets.MIRADOR_WINDOWS_UPDATE_KEY }}
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          base=https://github.com/nimbra-mail/desktop/releases
+          base=https://github.com/metalcated/mirador-desktop/releases
           umask 077
           key="$RUNNER_TEMP/update-key.pem"
           printf '%s\n' "$KEY" > "$key"
           # feed <file> <suffix> <kind line>: signs the version and checksum of each machine's
-          # nimbra-<version>-linux-<machine><suffix> into <file>-<machine>.json.
+          # mirador-<version>-linux-<machine><suffix> into <file>-<machine>.json.
           feed() {
             local file=$1 suffix=$2 kind=$3 machine name sha
             for machine in x86_64 aarch64; do
-              name="nimbra-$version-linux-$machine$suffix"
+              name="mirador-$version-linux-$machine$suffix"
               sha="$(sha256sum "packages/$name" | cut -d' ' -f1)"
-              printf 'nimbra-linux-update\n%bmachine=%s\nversion=%s\nsha256=%s\n' \
+              printf 'mirador-linux-update\n%bmachine=%s\nversion=%s\nsha256=%s\n' \
                 "$kind" "$machine" "$version" "$sha" > signed.txt
               openssl pkeyutl -sign -rawin -inkey "$key" -in signed.txt -out signature.bin
               jq -n \

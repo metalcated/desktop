@@ -25,14 +25,14 @@ actions-menu-first-sync-count =
        *[other] { $n } biseda
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is Mirador's version number.
+actions-menu-version = Mirador { $version }
 actions-menu-restart = Rinis
 actions-menu-update = Përditëso
-actions-menu-updating = Po përditësohet në Nimbra { $version }…
+actions-menu-updating = Po përditësohet në Mirador { $version }…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size } MB
-actions-menu-checking = Po kontrollohet Nimbra { $version }…
+actions-menu-checking = Po kontrollohet Mirador { $version }…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = Hiq
@@ -61,7 +61,7 @@ actions-menu-nowhere = Ende s’ka ku të zhvendoset.
 actions-menu-copy = Kopjo
 actions-menu-open-link = Hap lidhjen
 actions-menu-copy-link = Kopjo lidhjen
-actions-menu-copy-nimbra-link = Kopjo lidhjen e Nimbra
+actions-menu-copy-mirador-link = Kopjo lidhjen e Mirador
 actions-link-copied = Lidhja u kopjua
 actions-address-copied = Adresa u kopjua
 

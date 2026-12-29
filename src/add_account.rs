@@ -19,7 +19,7 @@ use crate::servers::{Secret, Security, Server, Servers};
 use crate::settings::{AccountRef, Settings};
 use crate::ui::{error_callout, warning_callout};
 use gpui::{Role, Toggled};
-use nimbra_core::accounts::Kind;
+use mirador_core::accounts::Kind;
 
 #[path = "add_account/convert.rs"]
 mod convert;
@@ -38,12 +38,11 @@ fn next_attempt() -> u64 {
 
 pub(super) use crate::ui::{GOOGLE_LOGO, microsoft_logo};
 
-/// Whether a new Gmail account signs in with Google in the browser. Off while Google
-/// reviews Nimbra: until then Google lets at most 100 people ever grant it access, and
-/// that cap is nearly used up, so new Gmail accounts are added with an app password
-/// instead (`docs/accounts.md`, Gmail while Google reviews Nimbra). Accounts that signed
-/// in with Google before keep doing so, and can still choose it. Turn it on once Google
-/// has verified Nimbra.
+/// Whether a new Gmail account signs in with Google in the browser. Off until Google has
+/// reviewed Mirador: before that it lets at most 100 people ever grant it access, so new
+/// Gmail accounts are added with an app password instead (`docs/accounts.md`, Gmail with
+/// an app password). Accounts that signed in with Google before keep doing so, and can
+/// still choose it.
 pub(super) const GOOGLE_SIGN_IN_FOR_NEW: bool = false;
 
 /// The narrowest a server's host field gets before its port and security wrap under it.
@@ -157,7 +156,7 @@ pub(super) struct AccountSheet {
     _subscriptions: Vec<gpui::Subscription>,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Opens the sheet over the main window: empty for a new account, or for `account`'s
     /// password.
     pub(super) fn open_account_sheet(
@@ -893,7 +892,7 @@ impl Nimbra {
     }
 
     /// Continue with Microsoft: signs in in the browser (to the address typed, if any),
-    /// checks that the mailbox lets Nimbra in over IMAP, and keeps the account. The sheet
+    /// checks that the mailbox lets Mirador in over IMAP, and keeps the account. The sheet
     /// stays open, saying what it waits for; closing it drops the sign-in. `calendars`: its
     /// page asks for the account's calendars too, which are added with it.
     pub(super) fn continue_with_microsoft(&mut self, calendars: bool, cx: &mut Context<Self>) {
@@ -1126,7 +1125,7 @@ impl Nimbra {
                 self.start_first_sync(&id, cx);
             }
         }
-        nimbra_core::accounts::turn_on(&mut self.settings, &id);
+        mirador_core::accounts::turn_on(&mut self.settings, &id);
         self.settings.active = id.clone();
         self.save_settings(cx);
         self.close_account_sheet(cx);
@@ -1327,14 +1326,14 @@ impl Nimbra {
                 account
             }
         };
-        nimbra_core::accounts::turn_on(&mut self.settings, &id);
+        mirador_core::accounts::turn_on(&mut self.settings, &id);
         self.settings.active = id.clone();
         self.save_settings(cx);
         self.close_account_sheet(cx);
         // A connection with the old token (refused, or about to be) goes, shown or not.
         self.others.remove(&id);
         self.reset_account(id, cx);
-        self.connection = nimbra_core::accounts::jmap_connection(&account, Some(token));
+        self.connection = mirador_core::accounts::jmap_connection(&account, Some(token));
         if let Some(connection) = &self.connection {
             Sorting::of(&self.settings, &account).tell(&**connection);
         }
@@ -2428,7 +2427,7 @@ fn find_and_check(
     let (incoming, took) = incoming;
     if let Err(error) = incoming {
         eprintln!(
-            "nimbra: adding an account: {whose} incoming server (IMAP, port {}) refused or \
+            "mirador: adding an account: {whose} incoming server (IMAP, port {}) refused or \
              failed after {} ms: {error:#}",
             servers.imap.port,
             took.as_millis()
@@ -2436,7 +2435,7 @@ fn find_and_check(
         return failed(email, servers, &error, "incoming");
     }
     eprintln!(
-        "nimbra: adding an account: signed in to {whose} incoming server (IMAP, port {}) in \
+        "mirador: adding an account: signed in to {whose} incoming server (IMAP, port {}) in \
          {} ms",
         servers.imap.port,
         took.as_millis()
@@ -2444,7 +2443,7 @@ fn find_and_check(
     let (outgoing, took) = outgoing;
     if let Err(error) = outgoing {
         eprintln!(
-            "nimbra: adding an account: {whose} outgoing server (SMTP, port {}) refused or \
+            "mirador: adding an account: {whose} outgoing server (SMTP, port {}) refused or \
              failed after {} ms: {error:#}",
             servers.smtp.port,
             took.as_millis()
@@ -2452,7 +2451,7 @@ fn find_and_check(
         return failed(email, servers, &error, "outgoing");
     }
     eprintln!(
-        "nimbra: adding an account: signed in to {whose} outgoing server (SMTP, port {}) in \
+        "mirador: adding an account: signed in to {whose} outgoing server (SMTP, port {}) in \
          {} ms",
         servers.smtp.port,
         took.as_millis()
@@ -2759,7 +2758,7 @@ fn icloud_wants_its_address(
 /// shared mailboxes, kept in its settings, beside its own again. Nothing is asked of the
 /// server.
 fn signed_in(account: &AccountRef, credential: Credential) -> Option<Arc<mail::Client>> {
-    nimbra_core::accounts::imap_connection(account, Some(credential))
+    mirador_core::accounts::imap_connection(account, Some(credential))
 }
 
 fn refused(error: &anyhow::Error) -> bool {
@@ -2794,7 +2793,8 @@ fn app_password_help(provider: AppPasswordProvider) -> String {
     format!("{APP_PASSWORD_HELP}#{part}")
 }
 
-const APP_PASSWORD_HELP: &str = "https://nimbra.me/help/app-passwords";
+const APP_PASSWORD_HELP: &str =
+    "https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md";
 
 /// The form's Help: the app passwords page, on the section for `email`'s provider when the
 /// page has one (Fastmail's when the form is for a Fastmail token).
@@ -2897,12 +2897,12 @@ fn key_callout(t: &Theme, title: &str, body: &str, actions: Option<AnyElement>) 
 /// further, to page the reader or send the form); the binding takes the key before GPUI
 /// would click the focused element, so a keyboard click is never counted, and a click is
 /// the pointer's alone. Tab goes round the sheet over the main window and through Settings'
-/// order there (`Nimbra::account_sheet_tab`).
+/// order there (`Mirador::account_sheet_tab`).
 fn keyed(
     element: Stateful<Div>,
     focus: &FocusHandle,
-    press: impl Fn(&mut Nimbra, &mut Context<Nimbra>) + 'static,
-    cx: &mut Context<Nimbra>,
+    press: impl Fn(&mut Mirador, &mut Context<Mirador>) + 'static,
+    cx: &mut Context<Mirador>,
 ) -> Stateful<Div> {
     let press = std::rc::Rc::new(press);
     let click = press.clone();
@@ -2930,7 +2930,7 @@ fn as_link(
     element: Stateful<Div>,
     url: String,
     focus: &FocusHandle,
-    cx: &mut Context<Nimbra>,
+    cx: &mut Context<Mirador>,
 ) -> AnyElement {
     keyed(element, focus, move |_, cx| cx.open_url(&url), cx).into_any_element()
 }
@@ -2941,8 +2941,8 @@ fn footer_link(
     element: Stateful<Div>,
     focus: &FocusHandle,
     bright: Hsla,
-    press: impl Fn(&mut Nimbra, &mut Context<Nimbra>) + 'static,
-    cx: &mut Context<Nimbra>,
+    press: impl Fn(&mut Mirador, &mut Context<Mirador>) + 'static,
+    cx: &mut Context<Mirador>,
 ) -> Stateful<Div> {
     keyed(element, focus, press, cx).focus(move |s| s.text_color(bright).underline())
 }
@@ -2954,7 +2954,7 @@ fn link_button(
     label: SharedString,
     url: String,
     focus: &FocusHandle,
-    cx: &mut Context<Nimbra>,
+    cx: &mut Context<Mirador>,
 ) -> AnyElement {
     let (lit, strong, accent) = (t.selected, t.border_strong, t.violet);
     let button = div()
@@ -2994,7 +2994,7 @@ fn fix_button(
     t: &Theme,
     label: SharedString,
     focus: &FocusHandle,
-    cx: &mut Context<Nimbra>,
+    cx: &mut Context<Mirador>,
 ) -> AnyElement {
     let (lit, strong, accent) = (t.selected, t.border_strong, t.violet);
     let button = div()
@@ -3027,7 +3027,7 @@ fn text_link(
     label: SharedString,
     url: String,
     focus: &FocusHandle,
-    cx: &mut Context<Nimbra>,
+    cx: &mut Context<Mirador>,
 ) -> AnyElement {
     let bright = t.text;
     let link = div()
@@ -3123,7 +3123,7 @@ fn provider_card(
     working: bool,
     disabled: bool,
     focus: &FocusHandle,
-    cx: &mut Context<Nimbra>,
+    cx: &mut Context<Mirador>,
 ) -> AnyElement {
     let (lit, strong) = (t.selected, t.border_strong);
     let end = if working {
@@ -3316,7 +3316,7 @@ fn already_here(settings: &Settings, email: &str, kind: Kind) -> Option<SharedSt
     if back_on(settings, email, kind).is_some() {
         return None;
     }
-    Some(if existing.kind() == nimbra_core::accounts::Kind::Gmail {
+    Some(if existing.kind() == mirador_core::accounts::Kind::Gmail {
         t!("accounts-already-with-google")
     } else {
         t!("accounts-already-there")
@@ -3364,7 +3364,7 @@ actions!(
     ]
 );
 
-impl Nimbra {
+impl Mirador {
     /// The cards shown, in order: Microsoft only where its sign-in is set up.
     fn account_choices(&self) -> Vec<Choice> {
         let mut choices = vec![Choice::Google];
@@ -4086,7 +4086,7 @@ impl AccountSheet {
     /// Turns the form into the JMAP one (`fastmail`: Fastmail's, with the API token in the
     /// password field). The address typed stays; a password typed goes for Fastmail and
     /// stays for any other server, which takes it.
-    fn use_jmap(&mut self, fastmail: bool, cx: &mut Context<Nimbra>) {
+    fn use_jmap(&mut self, fastmail: bool, cx: &mut Context<Mirador>) {
         self.jmap = true;
         self.fastmail = fastmail;
         self.gmail = false;
@@ -4119,7 +4119,7 @@ impl AccountSheet {
     }
 
     /// Back to the password form from the JMAP one: the address stays, a token typed goes.
-    fn use_password(&mut self, cx: &mut Context<Nimbra>) {
+    fn use_password(&mut self, cx: &mut Context<Mirador>) {
         self.jmap = false;
         self.error = None;
         self.email
@@ -4141,7 +4141,11 @@ impl AccountSheet {
     }
 
     /// Puts the cursor in the User name field, to type it.
-    fn type_username(&mut self, pending_focus: &mut Option<FocusHandle>, cx: &mut Context<Nimbra>) {
+    fn type_username(
+        &mut self,
+        pending_focus: &mut Option<FocusHandle>,
+        cx: &mut Context<Mirador>,
+    ) {
         let focus = self.username.read(cx).focus_handle(cx);
         // The window the form is in takes it (see `focus`).
         if self.in_settings {
@@ -4155,7 +4159,7 @@ impl AccountSheet {
     fn retype_password(
         &mut self,
         pending_focus: &mut Option<FocusHandle>,
-        cx: &mut Context<Nimbra>,
+        cx: &mut Context<Mirador>,
     ) {
         let input = self.password.clone();
         self.retype(&input, pending_focus, cx);
@@ -4166,7 +4170,7 @@ impl AccountSheet {
         &mut self,
         input: &Entity<TextInput>,
         pending_focus: &mut Option<FocusHandle>,
-        cx: &mut Context<Nimbra>,
+        cx: &mut Context<Mirador>,
     ) {
         input.update(cx, |input, cx| input.select_all_text(cx));
         let focus = input.read(cx).focus_handle(cx);
@@ -4180,7 +4184,7 @@ impl AccountSheet {
 }
 
 /// Puts servers in the sheet's fields.
-fn fill(sheet: &mut AccountSheet, servers: &Servers, cx: &mut Context<Nimbra>) {
+fn fill(sheet: &mut AccountSheet, servers: &Servers, cx: &mut Context<Mirador>) {
     sheet.imap_security = servers.imap.security;
     sheet.smtp_security = servers.smtp.security;
     sheet.certificates = (
@@ -4199,7 +4203,7 @@ fn fill(sheet: &mut AccountSheet, servers: &Servers, cx: &mut Context<Nimbra>) {
 }
 
 /// The servers typed in the sheet, checked.
-fn typed_servers(sheet: &AccountSheet, cx: &mut Context<Nimbra>) -> anyhow::Result<Servers> {
+fn typed_servers(sheet: &AccountSheet, cx: &mut Context<Mirador>) -> anyhow::Result<Servers> {
     let port = |input: &Entity<TextInput>, which: &str| -> anyhow::Result<u16> {
         input
             .read(cx)
@@ -4462,7 +4466,7 @@ mod tests {
 
     #[test]
     fn help_opens_at_the_section_for_the_address() {
-        let page = "https://nimbra.me/help/app-passwords";
+        let page = "https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md";
         assert_eq!(help_for("ana@iCloud.com ", false), format!("{page}#icloud"));
         assert_eq!(help_for("ana@me.com", false), format!("{page}#icloud"));
         assert_eq!(help_for("ana@yahoo.co.uk", false), format!("{page}#yahoo"));
@@ -4485,15 +4489,15 @@ mod tests {
     fn the_help_opens_at_the_providers_part() {
         assert_eq!(
             app_password_help(AppPasswordProvider::Google),
-            "https://nimbra.me/help/app-passwords#gmail"
+            "https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail"
         );
         assert_eq!(
             app_password_help(AppPasswordProvider::Yahoo),
-            "https://nimbra.me/help/app-passwords#yahoo"
+            "https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#yahoo"
         );
         assert_eq!(
             app_password_help(AppPasswordProvider::Aol),
-            "https://nimbra.me/help/app-passwords#aol"
+            "https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#aol"
         );
     }
 
@@ -4590,8 +4594,8 @@ mod tests {
             ],
             ..Settings::default()
         };
-        let google = Some("That address is already in Nimbra, with Google.".into());
-        let there = Some("That account is already in Nimbra.".into());
+        let google = Some("That address is already in Mirador, with Google.".into());
+        let there = Some("That account is already in Mirador.".into());
         assert_eq!(
             already_here(&settings, "first@example.com", Kind::Imap),
             google
@@ -4607,8 +4611,8 @@ mod tests {
         assert_eq!(already_here(&settings, "new@example.com", Kind::Imap), None);
         // Turned off, it is added again as it signs in, turned back on; another way to
         // sign in to it is still refused.
-        assert!(nimbra_core::accounts::turn_off(&mut settings, "i1"));
-        assert!(nimbra_core::accounts::turn_off(&mut settings, "g1"));
+        assert!(mirador_core::accounts::turn_off(&mut settings, "i1"));
+        assert!(mirador_core::accounts::turn_off(&mut settings, "g1"));
         assert_eq!(already_here(&settings, "Ana@Example.com", Kind::Imap), None);
         assert_eq!(
             back_on(&settings, " ana@example.com", Kind::Imap).as_deref(),
@@ -4871,15 +4875,15 @@ mod window_tests {
     #[test]
     fn a_jmap_server_of_another_organization_waits_for_the_user_to_agree() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.open_account_sheet(None, cx);
             n.choose_account(Choice::Other, cx);
         });
         cx.run_until_parked();
         cx.simulate_input("Ana@Example.com");
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             let sheet = n.account_sheet.as_mut().unwrap();
             sheet.use_jmap(false, cx);
             sheet.busy = true;
@@ -4910,15 +4914,15 @@ mod window_tests {
     #[test]
     fn an_empty_spaces_cards_add_the_account_into_it() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx, _, _) = crate::app::spaces_tests::launched_in_spaces(&mut app);
-        let empty = nimbra.update(cx, |n, cx| {
+        let (_one, _, mirador, cx, _, _) = crate::app::spaces_tests::launched_in_spaces(&mut app);
+        let empty = mirador.update(cx, |n, cx| {
             let id = n.settings.add_space("Home", "Family", None, None);
             n.switch_space(&id, cx);
             id
         });
         cx.run_until_parked();
         // Its pane shows Add account's cards, without taking the keyboard.
-        let focused = nimbra.update_in(cx, |n, window, _| {
+        let focused = mirador.update_in(cx, |n, window, _| {
             let sheet = n.account_sheet.as_ref().expect("the cards' sheet");
             assert!(sheet.on_welcome && sheet.choosing);
             sheet.choices.iter().any(|c| c.is_focused(window))
@@ -4926,7 +4930,7 @@ mod window_tests {
         assert!(!focused);
         // An account added from them joins the Space shown, and the Space opens on it.
         let id = mail::new_account_id().expect("an account id");
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.imap_account_kept(
                 id.clone(),
                 "new@family.example".to_string(),
@@ -4937,7 +4941,7 @@ mod window_tests {
             )
         });
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             assert_eq!(n.settings.space_of(&id), empty);
             assert!(!n.in_empty_space());
             // The cards went with the empty state.
@@ -4947,10 +4951,10 @@ mod window_tests {
 
     /// Opens the sheet to add an account, picks the card for any other address (as a click
     /// on it does), types `email` and presses Return.
-    fn add(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, email: &str) {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.open_account_sheet(None, cx);
-            nimbra.choose_account(Choice::Other, cx);
+    fn add(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext, email: &str) {
+        mirador.update(cx, |mirador, cx| {
+            mirador.open_account_sheet(None, cx);
+            mirador.choose_account(Choice::Other, cx);
         });
         cx.run_until_parked();
         cx.simulate_input(email);
@@ -4959,9 +4963,12 @@ mod window_tests {
     }
 
     /// What the sheet says is wrong, and whether it is waiting on a server.
-    fn sheet(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> (Option<String>, bool) {
-        nimbra.read_with(cx, |nimbra, _| {
-            let sheet = nimbra.account_sheet.as_ref().expect("the sheet is open");
+    fn sheet(
+        mirador: &Entity<Mirador>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> (Option<String>, bool) {
+        mirador.read_with(cx, |mirador, _| {
+            let sheet = mirador.account_sheet.as_ref().expect("the sheet is open");
             (sheet.error.as_ref().map(|e| e.text.to_string()), sheet.busy)
         })
     }
@@ -4969,42 +4976,42 @@ mod window_tests {
     #[test]
     fn the_sheet_asks_for_a_whole_address() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, ids, nimbra, cx) =
+        let (_one, ids, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        add(&nimbra, cx, "mira");
+        add(&mirador, cx, "mira");
         assert_eq!(
-            sheet(&nimbra, cx),
+            sheet(&mirador, cx),
             (Some(t!("accounts-whole-address").to_string()), false)
         );
-        let accounts = nimbra.read_with(cx, |nimbra, _| nimbra.settings.accounts.len());
+        let accounts = mirador.read_with(cx, |mirador, _| mirador.settings.accounts.len());
         assert_eq!(accounts, ids.len());
     }
 
     #[test]
     fn the_sheet_says_an_account_is_already_here() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, ids, nimbra, cx) =
+        let (_one, ids, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        add(&nimbra, cx, "Me@Work.example");
+        add(&mirador, cx, "Me@Work.example");
         assert_eq!(
-            sheet(&nimbra, cx),
+            sheet(&mirador, cx),
             (Some(t!("accounts-already-there").to_string()), false)
         );
-        let accounts = nimbra.read_with(cx, |nimbra, _| nimbra.settings.accounts.len());
+        let accounts = mirador.read_with(cx, |mirador, _| mirador.settings.accounts.len());
         assert_eq!(accounts, ids.len());
     }
 
     /// The sheet to add an account, `email` typed in and not yet sent off; the attempt an
     /// answer must be for.
-    fn typed(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, email: &str) -> u64 {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.open_account_sheet(None, cx);
-            nimbra.choose_account(Choice::Other, cx);
+    fn typed(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext, email: &str) -> u64 {
+        mirador.update(cx, |mirador, cx| {
+            mirador.open_account_sheet(None, cx);
+            mirador.choose_account(Choice::Other, cx);
         });
         cx.run_until_parked();
         cx.simulate_input(email);
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             n.account_sheet.as_ref().expect("the sheet").attempt
         })
     }
@@ -5022,7 +5029,7 @@ mod window_tests {
     fn a_click_outside_the_sheet_keeps_it_and_what_is_typed() {
         use crate::app::a11y_tests::{A11yTree, press, redraw, screen_reader_on};
         let mut app = gpui::TestAppContext::single();
-        let (_one, ids, nimbra, cx) =
+        let (_one, ids, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
         screen_reader_on(cx);
         let click = |cx: &mut gpui::VisualTestContext, name: &str| {
@@ -5039,16 +5046,16 @@ mod window_tests {
             cx.run_until_parked();
         };
         let open = |cx: &mut gpui::VisualTestContext| {
-            nimbra.read_with(cx, |n, _| n.account_sheet_over_main())
+            mirador.read_with(cx, |n, _| n.account_sheet_over_main())
         };
         let email = |cx: &mut gpui::VisualTestContext| {
-            nimbra.read_with(cx, |n, cx| {
+            mirador.read_with(cx, |n, cx| {
                 let sheet = n.account_sheet.as_ref().expect("the sheet is open");
                 sheet.email.read(cx).text()
             })
         };
         // The form: what is typed stays, and so does the keyboard.
-        typed(&nimbra, cx, "me@home");
+        typed(&mirador, cx, "me@home");
         click_outside(cx);
         assert!(open(cx));
         cx.simulate_input(".example");
@@ -5061,14 +5068,14 @@ mod window_tests {
         click(cx, &t!("accounts-close"));
         assert!(!open(cx));
         // Signing in again to an account there is: Cancel closes it.
-        nimbra.update(cx, |n, cx| n.open_account_sheet(Some(ids[0].clone()), cx));
+        mirador.update(cx, |n, cx| n.open_account_sheet(Some(ids[0].clone()), cx));
         cx.run_until_parked();
         click_outside(cx);
         assert!(open(cx));
         click(cx, &t!("app-cancel"));
         assert!(!open(cx));
         // And Esc does.
-        typed(&nimbra, cx, "me@home");
+        typed(&mirador, cx, "me@home");
         click_outside(cx);
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
@@ -5077,12 +5084,12 @@ mod window_tests {
 
     /// What the check (`find_and_check`, off the main thread) answers for that attempt.
     fn answer(
-        nimbra: &Entity<Nimbra>,
+        mirador: &Entity<Mirador>,
         cx: &mut gpui::VisualTestContext,
         attempt: u64,
         outcome: Checked,
     ) {
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.account_checked(attempt, "me@home.example".into(), outcome, cx)
         });
         cx.run_until_parked();
@@ -5111,10 +5118,10 @@ mod window_tests {
 
     /// The sheet's typed servers (shown or not) and certificates decided on.
     fn fields(
-        nimbra: &Entity<Nimbra>,
+        mirador: &Entity<Mirador>,
         cx: &mut gpui::VisualTestContext,
     ) -> (bool, String, String, (Option<String>, Option<String>)) {
-        nimbra.read_with(cx, |n, cx| {
+        mirador.read_with(cx, |n, cx| {
             let sheet = n.account_sheet.as_ref().expect("the sheet is open");
             (
                 sheet.manual,
@@ -5125,49 +5132,49 @@ mod window_tests {
         })
     }
 
-    fn accounts(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> usize {
-        nimbra.read_with(cx, |n, _| n.settings.accounts.len())
+    fn accounts(mirador: &Entity<Mirador>, cx: &mut gpui::VisualTestContext) -> usize {
+        mirador.read_with(cx, |n, _| n.settings.accounts.len())
     }
 
     #[test]
     fn servers_that_did_not_take_it_are_shown_to_put_right_with_why() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, ids, nimbra, cx) =
+        let (_one, ids, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "me@home.example");
+        let attempt = typed(&mirador, cx, "me@home.example");
         answer(
-            &nimbra,
+            &mirador,
             cx,
             attempt,
             refusal("The server did not answer.", false, None),
         );
         assert_eq!(
-            sheet(&nimbra, cx),
+            sheet(&mirador, cx),
             (Some("The server did not answer.".into()), false)
         );
-        let (manual, imap, smtp, _) = fields(&nimbra, cx);
+        let (manual, imap, smtp, _) = fields(&mirador, cx);
         assert!(manual, "the servers open to be put right");
         assert_eq!((imap.as_str(), smtp.as_str()), ("127.0.0.1", "127.0.0.1"));
-        assert_eq!(accounts(&nimbra, cx), ids.len());
+        assert_eq!(accounts(&mirador, cx), ids.len());
     }
 
     #[test]
     fn servers_not_found_are_guessed_for_the_user_to_put_right() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "me@home.example");
+        let attempt = typed(&mirador, cx, "me@home.example");
         answer(
-            &nimbra,
+            &mirador,
             cx,
             attempt,
             Checked::Unknown(guess("me@home.example")),
         );
         assert_eq!(
-            sheet(&nimbra, cx),
+            sheet(&mirador, cx),
             (Some(t!("accounts-servers-not-found").to_string()), false)
         );
-        let (manual, imap, smtp, _) = fields(&nimbra, cx);
+        let (manual, imap, smtp, _) = fields(&mirador, cx);
         assert!(manual);
         assert_eq!(
             (imap.as_str(), smtp.as_str()),
@@ -5178,66 +5185,66 @@ mod window_tests {
     #[test]
     fn an_answer_to_an_attempt_given_up_on_changes_nothing() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "me@home.example");
-        answer(&nimbra, cx, attempt + 1, refusal("Too late.", false, None));
-        assert_eq!(sheet(&nimbra, cx), (None, false));
-        assert!(!fields(&nimbra, cx).0);
+        let attempt = typed(&mirador, cx, "me@home.example");
+        answer(&mirador, cx, attempt + 1, refusal("Too late.", false, None));
+        assert_eq!(sheet(&mirador, cx), (None, false));
+        assert!(!fields(&mirador, cx).0);
     }
 
     #[test]
     fn a_certificate_made_on_this_computer_is_trusted_only_when_asked_and_kept_for_the_check() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, ids, nimbra, cx) =
+        let (_one, ids, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "me@home.example");
+        let attempt = typed(&mirador, cx, "me@home.example");
         let trust = CertificateFix::Trust {
             incoming: false,
             host: "127.0.0.1".into(),
             fingerprint: "af5dff95".into(),
         };
         answer(
-            &nimbra,
+            &mirador,
             cx,
             attempt,
             refusal("Its certificate is its own.", false, Some(trust)),
         );
         assert_eq!(
-            fields(&nimbra, cx).3,
+            fields(&mirador, cx).3,
             (None, None),
             "not before it is asked"
         );
-        nimbra.update(cx, |n, cx| n.apply_certificate_fix(cx));
+        mirador.update(cx, |n, cx| n.apply_certificate_fix(cx));
         cx.run_until_parked();
-        assert_eq!(fields(&nimbra, cx).3, (None, Some("af5dff95".to_string())));
+        assert_eq!(fields(&mirador, cx).3, (None, Some("af5dff95".to_string())));
         // Checked again: with no password typed, that is asked first (nothing is sent).
         assert_eq!(
-            sheet(&nimbra, cx),
+            sheet(&mirador, cx),
             (Some(t!("accounts-type-password").to_string()), false)
         );
-        assert_eq!(accounts(&nimbra, cx), ids.len());
+        assert_eq!(accounts(&mirador, cx), ids.len());
     }
 
     #[test]
     fn a_certificate_for_another_name_puts_that_name_in_the_server_field() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "me@home.example");
+        let attempt = typed(&mirador, cx, "me@home.example");
         let rename = CertificateFix::UseHost {
             incoming: true,
             host: "localhost".into(),
         };
         answer(
-            &nimbra,
+            &mirador,
             cx,
             attempt,
             refusal("It is for localhost.", false, Some(rename)),
         );
-        nimbra.update(cx, |n, cx| n.apply_certificate_fix(cx));
+        mirador.update(cx, |n, cx| n.apply_certificate_fix(cx));
         cx.run_until_parked();
-        let (_, imap, smtp, certificates) = fields(&nimbra, cx);
+        let (_, imap, smtp, certificates) = fields(&mirador, cx);
         assert_eq!((imap.as_str(), smtp.as_str()), ("localhost", "127.0.0.1"));
         assert_eq!(certificates, (None, None));
     }
@@ -5247,9 +5254,9 @@ mod window_tests {
     #[test]
     fn a_certificate_of_someone_elses_never_gets_the_password_at_one_press() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "me@home.example");
+        let attempt = typed(&mirador, cx, "me@home.example");
         let servers = Servers {
             username: "me@home.example".into(),
             imap: Server::new("imap.home.example", 143, Security::StartTls),
@@ -5260,26 +5267,26 @@ mod window_tests {
             names: vec!["localhost".into()],
         });
         let outcome = failed("me@home.example", servers, &problem, "incoming");
-        answer(&nimbra, cx, attempt, outcome);
-        nimbra.update(cx, |n, cx| {
+        answer(&mirador, cx, attempt, outcome);
+        mirador.update(cx, |n, cx| {
             let sheet = n.account_sheet.as_mut().expect("the sheet");
             sheet
                 .password
                 .update(cx, |input, cx| input.set("hunter2".into(), 7, cx));
         });
-        let warned = sheet(&nimbra, cx).0.expect("why it failed");
+        let warned = sheet(&mirador, cx).0.expect("why it failed");
         let checks = |cx: &mut gpui::VisualTestContext| {
-            nimbra.read_with(cx, |n, _| {
+            mirador.read_with(cx, |n, _| {
                 let sheet = n.account_sheet.as_ref().expect("the sheet");
                 (sheet.attempt, sheet.busy)
             })
         };
         let before = checks(cx);
-        nimbra.update(cx, |n, cx| n.apply_certificate_fix(cx));
+        mirador.update(cx, |n, cx| n.apply_certificate_fix(cx));
         assert_eq!(checks(cx), before, "signed in to it with the password");
         // The name is in its field, what is wrong with it still said, both names in it.
-        assert_eq!(fields(&nimbra, cx).1, "localhost");
-        assert_eq!(sheet(&nimbra, cx).0.as_ref(), Some(&warned));
+        assert_eq!(fields(&mirador, cx).1, "localhost");
+        assert_eq!(sheet(&mirador, cx).0.as_ref(), Some(&warned));
         assert!(warned.contains("imap.home.example"), "{warned}");
         assert!(warned.contains("localhost"), "{warned}");
     }
@@ -5287,10 +5294,10 @@ mod window_tests {
     #[test]
     fn manual_setup_toggles_between_imap_and_jmap_preserving_typed_values() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "alice@myjmap.example");
-        nimbra.update(cx, |n, cx| {
+        let attempt = typed(&mirador, cx, "alice@myjmap.example");
+        mirador.update(cx, |n, cx| {
             let sheet = n.account_sheet.as_mut().unwrap();
             sheet
                 .password
@@ -5298,20 +5305,20 @@ mod window_tests {
         });
         // Auto-discovery failed: manual IMAP opens.
         answer(
-            &nimbra,
+            &mirador,
             cx,
             attempt,
             Checked::Unknown(guess("alice@myjmap.example")),
         );
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert!(sheet.manual);
             assert!(!sheet.jmap);
         });
         // Toggle to JMAP: clears the IMAP error, keeps email and password, pre-fills username.
-        nimbra.update(cx, |n, cx| n.set_protocol(true, cx));
+        mirador.update(cx, |n, cx| n.set_protocol(true, cx));
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, cx| {
+        mirador.read_with(cx, |n, cx| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert!(sheet.manual && sheet.jmap && !sheet.fastmail);
             assert!(sheet.error.is_none());
@@ -5323,14 +5330,14 @@ mod window_tests {
             assert!(!order.contains(&sheet.imap_host.read(cx).focus_handle(cx)));
         });
         // Submitting with empty JMAP server asks for it.
-        nimbra.update(cx, |n, cx| n.account_sheet_continue(cx));
+        mirador.update(cx, |n, cx| n.account_sheet_continue(cx));
         cx.run_until_parked();
         assert_eq!(
-            sheet(&nimbra, cx),
+            sheet(&mirador, cx),
             (Some(t!("accounts-jmap-server-missing").to_string()), false)
         );
         // Plain HTTP is refused before any network request.
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             let sheet = n.account_sheet.as_mut().unwrap();
             sheet.jmap_url.update(cx, |i, cx| {
                 i.set("http://jmap.myjmap.example/session".into(), usize::MAX, cx)
@@ -5339,11 +5346,11 @@ mod window_tests {
         });
         cx.run_until_parked();
         assert_eq!(
-            sheet(&nimbra, cx),
+            sheet(&mirador, cx),
             (Some(t!("accounts-jmap-server-https").to_string()), false)
         );
         // Type a valid JMAP URL, toggle back to IMAP and back to JMAP: both sides keep values.
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             let sheet = n.account_sheet.as_mut().unwrap();
             sheet.jmap_url.update(cx, |i, cx| {
                 i.set("https://jmap.myjmap.example/session".into(), usize::MAX, cx)
@@ -5351,15 +5358,15 @@ mod window_tests {
             n.set_protocol(false, cx);
         });
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, cx| {
+        mirador.read_with(cx, |n, cx| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert!(sheet.manual && !sheet.jmap);
             assert_eq!(sheet.imap_host.read(cx).text(), "imap.myjmap.example");
             assert_eq!(sheet.password.read(cx).text(), "s3cret");
         });
-        nimbra.update(cx, |n, cx| n.set_protocol(true, cx));
+        mirador.update(cx, |n, cx| n.set_protocol(true, cx));
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, cx| {
+        mirador.read_with(cx, |n, cx| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert_eq!(
                 sheet.jmap_url.read(cx).text(),
@@ -5373,16 +5380,16 @@ mod window_tests {
     #[test]
     fn a_manual_jmap_server_of_another_organization_waits_for_the_user_to_agree() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let attempt = typed(&nimbra, cx, "ana@example.com");
+        let attempt = typed(&mirador, cx, "ana@example.com");
         answer(
-            &nimbra,
+            &mirador,
             cx,
             attempt,
             Checked::Unknown(guess("ana@example.com")),
         );
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.set_protocol(true, cx);
             let sheet = n.account_sheet.as_mut().unwrap();
             sheet
@@ -5398,7 +5405,7 @@ mod window_tests {
             n.account_sheet_continue(cx);
         });
         cx.run_until_parked();
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert!(!sheet.busy, "nothing was sent to the server");
             let error = sheet.error.as_ref().expect("the server is named");
@@ -5416,19 +5423,19 @@ mod window_tests {
     #[test]
     fn non_fastmail_jmap_detection_caches_session_and_opens_manual_fields_on_failure() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let _ = typed(&nimbra, cx, "alice@stalwart.example");
+        let _ = typed(&mirador, cx, "alice@stalwart.example");
         let found = crate::jmap::Discovered {
             session_url: "https://jmap.stalwart.example/jmap/session".into(),
             fastmail: false,
             foreign: None,
         };
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.jmap_looked_up("alice@stalwart.example", Some(found.clone()), cx);
         });
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert!(sheet.jmap && !sheet.fastmail && !sheet.manual);
             assert_eq!(
@@ -5437,8 +5444,8 @@ mod window_tests {
             );
         });
         // A failed JMAP sign-in opens manual JMAP pre-filled with the discovered session URL.
-        let attempt = nimbra.read_with(cx, |n, _| n.account_sheet.as_ref().unwrap().attempt);
-        nimbra.update(cx, |n, cx| {
+        let attempt = mirador.read_with(cx, |n, _| n.account_sheet.as_ref().unwrap().attempt);
+        mirador.update(cx, |n, cx| {
             n.jmap_checked(
                 attempt,
                 "alice@stalwart.example".into(),
@@ -5450,7 +5457,7 @@ mod window_tests {
             );
         });
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, cx| {
+        mirador.read_with(cx, |n, cx| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert!(sheet.manual && sheet.jmap);
             assert_eq!(
@@ -5464,12 +5471,12 @@ mod window_tests {
     #[test]
     fn open_manual_setup_enters_manual_mode_from_another_address() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let _ = typed(&nimbra, cx, "alice@custom.example");
-        nimbra.update(cx, |n, cx| n.open_manual_setup(cx));
+        let _ = typed(&mirador, cx, "alice@custom.example");
+        mirador.update(cx, |n, cx| n.open_manual_setup(cx));
         cx.run_until_parked();
-        nimbra.read_with(cx, |n, cx| {
+        mirador.read_with(cx, |n, cx| {
             let sheet = n.account_sheet.as_ref().unwrap();
             assert!(sheet.manual && !sheet.jmap);
             assert_eq!(sheet.imap_host.read(cx).text(), "imap.custom.example");
@@ -5485,7 +5492,7 @@ mod signing_in_again_tests {
 
     /// The shared mailboxes of `id`, in the app and as saved.
     fn shared(
-        nimbra: &Entity<Nimbra>,
+        mirador: &Entity<Mirador>,
         cx: &mut gpui::VisualTestContext,
         id: &str,
     ) -> [Vec<String>; 2] {
@@ -5499,7 +5506,7 @@ mod signing_in_again_tests {
                 })
                 .unwrap_or_default()
         };
-        let shown = nimbra.read_with(cx, |n, _| {
+        let shown = mirador.read_with(cx, |n, _| {
             addresses(n.settings.accounts.iter().find(|a| a.id == id))
         });
         crate::settings::flush();
@@ -5510,18 +5517,18 @@ mod signing_in_again_tests {
     #[test]
     fn signing_in_to_a_microsoft_account_again_keeps_its_shared_mailboxes() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, _, nimbra, cx) =
+        let (_one, _, mirador, cx) =
             launched_with(&mut app, &[server_with("me@work.example", "w1")]);
-        let id = as_microsoft(&nimbra, cx);
-        nimbra.update(cx, |n, cx| {
+        let id = as_microsoft(&mirador, cx);
+        mirador.update(cx, |n, cx| {
             n.add_shared_mailbox(&id, "support@work.example", cx)
                 .expect("a shared mailbox")
         });
         cx.run_until_parked();
         let kept = vec!["support@work.example".to_string()];
-        assert_eq!(shared(&nimbra, cx, &id), [kept.clone(), kept.clone()]);
+        assert_eq!(shared(&mirador, cx, &id), [kept.clone(), kept.clone()]);
         // Signed in again, with Microsoft's new sign-in.
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.imap_account_kept(
                 id.clone(),
                 "me@work.example".to_string(),
@@ -5532,7 +5539,7 @@ mod signing_in_again_tests {
             )
         });
         cx.run_until_parked();
-        assert_eq!(shared(&nimbra, cx, &id), [kept.clone(), kept]);
+        assert_eq!(shared(&mirador, cx, &id), [kept.clone(), kept]);
     }
 
     #[test]
@@ -5568,7 +5575,7 @@ mod signing_in_again_tests {
         // Taking up the account's store, it keeps the shared mailbox's inside it: the
         // connection reads it.
         connection.keep_rows_in(&store);
-        let folder = nimbra_core::paths::data_dir()
+        let folder = mirador_core::paths::data_dir()
             .expect("the tests' folder")
             .join(format!("store-{id}"))
             .join(format!("shared-{share}"));
@@ -5586,10 +5593,10 @@ mod a11y_tests {
     #[test]
     fn the_add_account_sheet_is_a_named_dialog_with_its_providers_as_buttons() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = launched_accessible(&mut app);
+        let (_one, mirador, cx) = launched_accessible(&mut app);
         // Microsoft's card shows only where its sign-in is set up (`account_choices`): not
         // here yet.
-        nimbra.update(cx, |n, cx| n.open_account_sheet(None, cx));
+        mirador.update(cx, |n, cx| n.open_account_sheet(None, cx));
         redraw(cx);
         let tree = A11yTree::of(cx);
         tree.expect("Button", "Google");
@@ -5598,7 +5605,7 @@ mod a11y_tests {
             "no Microsoft card without its sign-in: {}",
             tree.dump()
         );
-        nimbra.update(cx, |n, cx| {
+        mirador.update(cx, |n, cx| {
             n.close_account_sheet(cx);
             n.microsoft = crate::microsoft::Config::new(crate::microsoft::Config::PLACEHOLDER);
             n.open_account_sheet(None, cx);
@@ -5626,7 +5633,7 @@ mod a11y_tests {
         let tree = A11yTree::of(cx);
         tree.expect("Dialog", &t!("accounts-another-address"));
         tree.expect("TextInput", &t!("accounts-email"));
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             assert!(!n.account_sheet.as_ref().expect("the sheet").choosing)
         });
     }
@@ -5634,8 +5641,8 @@ mod a11y_tests {
     #[test]
     fn the_form_names_its_fields_buttons_and_what_is_happening() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = launched_accessible(&mut app);
-        nimbra.update(cx, |n, cx| {
+        let (_one, mirador, cx) = launched_accessible(&mut app);
+        mirador.update(cx, |n, cx| {
             n.open_account_sheet(None, cx);
             n.choose_account(Choice::Other, cx);
         });
@@ -5667,8 +5674,8 @@ mod a11y_tests {
     #[test]
     fn the_server_fields_say_which_server_and_the_switches_their_state() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = launched_accessible(&mut app);
-        nimbra.update(cx, |n, cx| {
+        let (_one, mirador, cx) = launched_accessible(&mut app);
+        mirador.update(cx, |n, cx| {
             n.open_account_sheet(None, cx);
             n.choose_account(Choice::Other, cx);
             n.show_account_servers(cx);
@@ -5700,7 +5707,7 @@ mod a11y_tests {
         // password are named for it.
         press(cx, &own_login);
         redraw(cx);
-        assert!(nimbra.read_with(cx, |n, _| n.account_sheet.as_ref().unwrap().smtp_login));
+        assert!(mirador.read_with(cx, |n, _| n.account_sheet.as_ref().unwrap().smtp_login));
         let tree = A11yTree::of(cx);
         assert_eq!(
             tree.expect("Switch", &t!("accounts-smtp-own-login"))
@@ -5745,8 +5752,8 @@ mod a11y_tests {
     #[test]
     fn manual_setup_button_opens_manual_imap_and_jmap_settings() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = launched_accessible(&mut app);
-        nimbra.update(cx, |n, cx| {
+        let (_one, mirador, cx) = launched_accessible(&mut app);
+        mirador.update(cx, |n, cx| {
             n.open_account_sheet(None, cx);
             n.choose_account(Choice::Other, cx);
         });

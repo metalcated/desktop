@@ -4,12 +4,12 @@
 //! encrypted record (`access::Access::files`), where another program can't widen it.
 //!
 //! A file only ever goes into a draft in the user's own Drafts: the assistant gets its name
-//! back, never its content, and nothing is sent without the user's yes in Nimbra.
+//! back, never its content, and nothing is sent without the user's yes in Mirador.
 
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
 
-use nimbra_core::mail;
+use mirador_core::mail;
 use serde::{Deserialize, Serialize};
 
 /// Which files on this computer assistants may attach.
@@ -53,8 +53,8 @@ pub const SETTING: &str = if cfg!(target_os = "macos") {
 /// What the assistant is told when the user allows no files.
 pub fn turned_off() -> String {
     format!(
-        "attaching files from this computer is off in Nimbra. Ask the user to allow it in \
-        Nimbra: {SETTING} (one folder, or any file). Until then, attach files from the \
+        "attaching files from this computer is off in Mirador. Ask the user to allow it in \
+        Mirador: {SETTING} (one folder, or any file). Until then, attach files from the \
         account's mail, or text files you write."
     )
 }
@@ -63,7 +63,7 @@ pub fn turned_off() -> String {
 pub struct Places {
     /// The user's home folder.
     pub home: Option<PathBuf>,
-    /// Nimbra's own folders (settings, the encrypted stores, its cache and logs).
+    /// Mirador's own folders (settings, the encrypted stores, its cache and logs).
     pub own: Vec<PathBuf>,
 }
 
@@ -115,7 +115,7 @@ pub fn allowed(files: &Files, asked: &str, places: &Places, most: u64) -> Result
         return Err(format!("{asked} is not a file"));
     }
     let never = format!(
-        "{asked}: Nimbra never attaches files from there (hidden files and folders, and what \
+        "{asked}: Mirador never attaches files from there (hidden files and folders, and what \
         the system and apps keep for themselves)"
     );
     if places.own.iter().any(|own| real.starts_with(own)) {
@@ -126,14 +126,14 @@ pub fn allowed(files: &Files, asked: &str, places: &Places, most: u64) -> Result
             let root = folder.canonicalize().map_err(|_| {
                 format!(
                     "the folder the user allows ({}) isn't there any more. Ask them to choose \
-                    it again in Nimbra: {SETTING}",
+                    it again in Mirador: {SETTING}",
                     folder.display()
                 )
             })?;
             let Ok(inside) = real.strip_prefix(&root) else {
                 return Err(format!(
                     "{asked} is outside the folder the user allows ({}). Ask them to put the \
-                    file there, or to change {SETTING} in Nimbra",
+                    file there, or to change {SETTING} in Mirador",
                     folder.display()
                 ));
             };
@@ -255,7 +255,7 @@ mod tests {
         fn places(&self) -> Places {
             Places {
                 home: Some(self.root.join("home")),
-                own: vec![self.root.join("home/Nimbra")],
+                own: vec![self.root.join("home/Mirador")],
             }
         }
 
@@ -323,7 +323,7 @@ mod tests {
     }
 
     #[test]
-    fn any_file_leaves_out_hidden_files_app_data_and_nimbra_itself() {
+    fn any_file_leaves_out_hidden_files_app_data_and_mirador_itself() {
         let s = Sandbox::new("any");
         let places = s.places();
         // (Outside the home folder, the tests' temporary folder is a system one on a Mac:
@@ -338,11 +338,11 @@ mod tests {
             let why = allowed(&Files::Any, &s.path(asked), &places, MOST).unwrap_err();
             assert!(why.contains("never attaches"), "{asked}: {why}");
         }
-        std::fs::create_dir_all(s.root.join("home/Nimbra")).unwrap();
-        std::fs::write(s.root.join("home/Nimbra/settings.json"), b"{}").unwrap();
+        std::fs::create_dir_all(s.root.join("home/Mirador")).unwrap();
+        std::fs::write(s.root.join("home/Mirador/settings.json"), b"{}").unwrap();
         let why = allowed(
             &Files::Any,
-            &s.path("home/Nimbra/settings.json"),
+            &s.path("home/Mirador/settings.json"),
             &places,
             MOST,
         );
@@ -357,7 +357,7 @@ mod tests {
             "/Users/me/Library/Mobile Documents/com~apple~CloudDocs/a.pdf"
         ));
         assert!(!at("/Users/me/Library/CloudStorage/Dropbox/a.pdf"));
-        assert!(at("/Users/me/Library/Application Support/Nimbra/x"));
+        assert!(at("/Users/me/Library/Application Support/Mirador/x"));
         assert!(at("/Users/me/AppData/Roaming/x"));
         assert!(!at("/Users/me/Documents/Library/a.pdf"));
     }

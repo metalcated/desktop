@@ -5,7 +5,7 @@
 
 use super::*;
 use mailbox::{StoreOpened, StoreRead};
-use nimbra_core::mailstore;
+use mirador_core::mailstore;
 use std::sync::{Condvar, Mutex, PoisonError};
 
 enum State {
@@ -27,8 +27,8 @@ static DONE: Condvar = Condvar::new();
 
 /// Starts reading. First thing in `main`, once the folders are set.
 pub(crate) fn start() {
-    let screen = std::env::var_os("NIMBRA_SCREEN").is_some_and(|s| !s.is_empty());
-    let other = ["NIMBRA_DEMO", "NIMBRA_MAILBOX", "NIMBRA_SEARCH"]
+    let screen = std::env::var_os("MIRADOR_SCREEN").is_some_and(|s| !s.is_empty());
+    let other = ["MIRADOR_DEMO", "MIRADOR_MAILBOX", "MIRADOR_SEARCH"]
         .iter()
         .any(|name| std::env::var_os(name).is_some());
     if screen || other {
@@ -36,7 +36,7 @@ pub(crate) fn start() {
     }
     *STATE.lock().unwrap_or_else(PoisonError::into_inner) = State::Running;
     let started = std::thread::Builder::new()
-        .name("nimbra-prefetch".into())
+        .name("mirador-prefetch".into())
         .spawn(|| {
             let read = read();
             *STATE.lock().unwrap_or_else(PoisonError::into_inner) = match read {
@@ -50,7 +50,7 @@ pub(crate) fn start() {
     }
 }
 
-/// The account `Nimbra::new` will show, as it chooses it (a guess: one it does not show is
+/// The account `Mirador::new` will show, as it chooses it (a guess: one it does not show is
 /// read again, as it always was).
 fn launch_account(
     settings: &crate::settings::Settings,
@@ -94,7 +94,7 @@ fn read() -> Option<Read> {
             })
         }
         _ => {
-            let microsoft = if nimbra_core::accounts::is_microsoft(&account) {
+            let microsoft = if mirador_core::accounts::is_microsoft(&account) {
                 Some(crate::microsoft::Config::load()?)
             } else {
                 None
@@ -120,9 +120,9 @@ fn read() -> Option<Read> {
     let view = crate::place::load()
         .and_then(|place| mailbox::first_view(&place, &account.id))
         .unwrap_or(View::Inbox);
-    // As `Nimbra::open_store`.
+    // As `Mirador::open_store`.
     let view = super::focus::starts_as(&settings, &account.id, view);
-    // As `Nimbra::messages_in`.
+    // As `Mirador::messages_in`.
     let messages = !settings.conversations && crate::app::can_list_messages(view);
     let opened = StoreRead {
         account: account.id.clone(),

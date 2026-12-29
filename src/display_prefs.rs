@@ -122,12 +122,12 @@ pub fn current() -> DisplayPrefs {
     }
 }
 
-/// Reads the saved choices as the app starts. `NIMBRA_SIDEBAR_OPACITY=40` (a percent; 100 is
+/// Reads the saved choices as the app starts. `MIRADOR_SIDEBAR_OPACITY=40` (a percent; 100 is
 /// solid) starts with that sidebar, for the sample data's screenshots, which keep no
 /// preferences.
 pub fn init() {
     let saved = load();
-    let asked = std::env::var("NIMBRA_SIDEBAR_OPACITY").ok();
+    let asked = std::env::var("MIRADOR_SIDEBAR_OPACITY").ok();
     let asked = asked.and_then(|percent| percent.parse().ok());
     apply(match asked.filter(|percent| OPACITY.contains(percent)) {
         Some(percent) => DisplayPrefs {
@@ -231,7 +231,7 @@ fn save(prefs: DisplayPrefs) {
             .map_err(std::io::Error::other)
             .and_then(|json| crate::folders::write_whole(&path, &json));
         if written.is_err() {
-            eprintln!("nimbra: could not save the display preferences");
+            eprintln!("mirador: could not save the display preferences");
         }
     });
 }

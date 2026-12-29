@@ -8,12 +8,12 @@ use gpui::{
     AnyElement, App, Context, Div, Entity, FocusHandle, Focusable as _, FontWeight, MouseButton,
     Pixels, Point, SharedString, Stateful, Task, Window, div,
 };
-use nimbra_calendar::book::{COLORS, Calendar, Kind, Seen, Source};
-use nimbra_calendar::dav::{Failure, feed_address};
-use nimbra_calendar::event::{Answer, Privacy};
-use nimbra_calendar::jiff::civil::Date;
-use nimbra_calendar::object::{Change, Scope};
-use nimbra_calendar::time::{self, When, Zone};
+use mirador_calendar::book::{COLORS, Calendar, Kind, Seen, Source};
+use mirador_calendar::dav::{Failure, feed_address};
+use mirador_calendar::event::{Answer, Privacy};
+use mirador_calendar::jiff::civil::Date;
+use mirador_calendar::object::{Change, Scope};
+use mirador_calendar::time::{self, When, Zone};
 
 use super::desk::{Found, Look, With, here};
 use super::editor::Editor;
@@ -33,7 +33,8 @@ use crate::ui::{
 
 /// Google's page to make an app password, and the steps to one.
 const APP_PASSWORDS: &str = "https://myaccount.google.com/apppasswords";
-const APP_PASSWORD_STEPS: &str = "https://nimbra.me/help/app-passwords#gmail";
+const APP_PASSWORD_STEPS: &str =
+    "https://github.com/metalcated/mirador-desktop/blob/main/docs/app-passwords.md#gmail";
 /// Where Google Calendar has each calendar's secret link.
 const GOOGLE_SETTINGS: &str = "https://calendar.google.com/calendar/r/settings";
 /// Google's mail server, by which an address of another domain is known to be Google's.
@@ -970,10 +971,10 @@ impl Pane {
             server
         };
         let host = |url: &str| {
-            let url = nimbra_calendar::Url::parse(url).ok()?;
+            let url = mirador_calendar::Url::parse(url).ok()?;
             url.host_str().map(str::to_string)
         };
-        let to = nimbra_calendar::dav::addresses(&typed, &[]);
+        let to = mirador_calendar::dav::addresses(&typed, &[]);
         let to = to.first().and_then(|url| host(url.as_str()));
         let same = to.is_some() && (to == host(&address) || to == host(&home));
         if !same && waiting {
@@ -1492,7 +1493,7 @@ impl Pane {
         moves: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let host = nimbra_calendar::Url::parse(&url)
+        let host = mirador_calendar::Url::parse(&url)
             .ok()
             .and_then(|u| u.host_str().map(str::to_string))
             .unwrap_or_else(|| url.clone());

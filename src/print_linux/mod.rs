@@ -76,16 +76,16 @@ pub fn print_page(
     done: impl FnOnce(Outcome) + Send + 'static,
 ) {
     let spawned = std::thread::Builder::new()
-        .name("nimbra-print".into())
+        .name("mirador-print".into())
         .spawn(move || {
             let outcome = futures::executor::block_on(print(fns, run, &page, &title, parent));
             if let Outcome::Failed(error) = &outcome {
-                eprintln!("nimbra: printing failed ({error})");
+                eprintln!("mirador: printing failed ({error})");
             }
             done(outcome);
         });
     if let Err(error) = spawned {
-        eprintln!("nimbra: printing failed ({error})");
+        eprintln!("mirador: printing failed ({error})");
     }
 }
 
@@ -123,7 +123,7 @@ pub async fn print(
         Err(_) => return in_viewer(fns, run, page, title).await,
     };
     let title = if title.trim().is_empty() {
-        "Nimbra"
+        "Mirador"
     } else {
         title
     };
@@ -192,7 +192,7 @@ pub async fn print(
 /// of the mail is written to disk for the printer.
 fn sealed(pdf: &[u8]) -> std::io::Result<std::fs::File> {
     // SAFETY: a fresh descriptor, owned by the file made from it.
-    let fd = unsafe { libc::memfd_create(c"nimbra-print.pdf".as_ptr(), libc::MFD_CLOEXEC) };
+    let fd = unsafe { libc::memfd_create(c"mirador-print.pdf".as_ptr(), libc::MFD_CLOEXEC) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error());
     }
@@ -224,14 +224,14 @@ async fn in_viewer(fns: &'static Fns, run: Run, page: &str, title: &str) -> Outc
     }
 }
 
-/// `$XDG_RUNTIME_DIR/nimbra-print`, or one in the temporary folder, made only the user's.
+/// `$XDG_RUNTIME_DIR/mirador-print`, or one in the temporary folder, made only the user's.
 fn folder() -> anyhow::Result<std::path::PathBuf> {
     use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};
     let base = std::env::var_os("XDG_RUNTIME_DIR")
         .map(std::path::PathBuf::from)
         .filter(|p| p.is_absolute() && p.is_dir())
         .unwrap_or_else(std::env::temp_dir);
-    let dir = base.join(format!("nimbra-print-{}", unsafe { libc::getuid() }));
+    let dir = base.join(format!("mirador-print-{}", unsafe { libc::getuid() }));
     match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -263,7 +263,7 @@ fn file_name(title: &str) -> String {
         .trim_end();
     let name: String = name.chars().take(80).collect();
     if name.is_empty() {
-        "Nimbra".into()
+        "Mirador".into()
     } else {
         name
     }
@@ -278,7 +278,7 @@ mod tests {
         assert_eq!(file_name("Q4 / budget"), "Q4   budget");
         // No folder in it, nor a leading dot.
         assert_eq!(file_name("../../etc"), "etc");
-        assert_eq!(file_name("  "), "Nimbra");
+        assert_eq!(file_name("  "), "Mirador");
         assert_eq!(file_name("a\nb"), "a b");
         assert_eq!(file_name(&"x".repeat(200)).len(), 80);
     }

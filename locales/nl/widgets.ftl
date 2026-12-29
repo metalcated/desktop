@@ -8,7 +8,7 @@ widgets-inbox = Inbox
 # Beside the Inbox widget's heading. $count is at least 1.
 widgets-unread-count = { $count } ongelezen
 
-## The gallery where a widget is picked, and what a widget says while Nimbra is closed. Read
+## The gallery where a widget is picked, and what a widget says while Mirador is closed. Read
 ## by scripts/widget-strings.py, for macOS: plain text only, no variables or terms.
 
 widgets-gallery-unread = Ongelezen
@@ -21,5 +21,5 @@ widgets-gallery-inbox-about = Je nieuwste e-mail, uit alle accounts.
 widgets-gallery-sample-lunch = Lunch donderdag?
 widgets-gallery-sample-photos = Foto's van het weekend
 widgets-gallery-sample-notes = Notities van vanochtend
-# What a widget says while Nimbra is closed.
-widgets-closed = Open Nimbra om je e-mail te zien.
+# What a widget says while Mirador is closed.
+widgets-closed = Open Mirador om je e-mail te zien.

@@ -60,14 +60,14 @@ pub fn reduces_motion() -> bool {
 #[link(name = "ServiceManagement", kind = "framework")]
 unsafe extern "C" {}
 
-/// Whether this system can open Nimbra at login: on the Mac from macOS 13 (SMAppService),
+/// Whether this system can open Mirador at login: on the Mac from macOS 13 (SMAppService),
 /// so on macOS 12 Settings leaves the switch out.
 #[cfg(target_os = "macos")]
 pub fn can_open_at_login() -> bool {
     objc2::runtime::AnyClass::get(c"SMAppService").is_some()
 }
 
-/// Whether macOS opened Nimbra as a login item. SMAppService starts the app with no
+/// Whether macOS opened Mirador as a login item. SMAppService starts the app with no
 /// arguments, so `tray::AT_LOGIN` never comes on the Mac: the Apple event that opened the
 /// app says so instead. It is only there while the app finishes launching, so this is
 /// asked once, at startup (`main`).
@@ -103,7 +103,7 @@ pub fn opened_as_login_item() -> bool {
     }
 }
 
-/// Hides the app (⌘H) so it does not stay in front with no window: opened at login, Nimbra
+/// Hides the app (⌘H) so it does not stay in front with no window: opened at login, Mirador
 /// starts with its window hidden and the Dock brings it back.
 #[cfg(target_os = "macos")]
 pub fn hide_app() {
@@ -132,7 +132,7 @@ pub fn can_open_at_login() -> bool {
     false
 }
 
-/// Whether Nimbra is set to open at login.
+/// Whether Mirador is set to open at login.
 #[cfg(target_os = "macos")]
 pub fn opens_at_login() -> bool {
     use objc2::msg_send;
@@ -151,7 +151,7 @@ pub fn opens_at_login() -> bool {
     }
 }
 
-/// Turns opening at login on or off. Needs macOS 13 and the app bundle (Nimbra.app).
+/// Turns opening at login on or off. Needs macOS 13 and the app bundle (Mirador.app).
 #[cfg(target_os = "macos")]
 pub fn set_open_at_login(on: bool) -> Result<(), String> {
     use objc2::msg_send;
@@ -205,9 +205,9 @@ pub fn set_open_at_login(on: bool) -> Result<(), String> {
 #[cfg(target_os = "windows")]
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(target_os = "windows")]
-const RUN_VALUE: &str = "Nimbra";
+const RUN_VALUE: &str = "Mirador";
 
-/// A value named Nimbra in the user's Run key.
+/// A value named Mirador in the user's Run key.
 #[cfg(target_os = "windows")]
 pub fn opens_at_login() -> bool {
     use windows::Win32::Foundation::ERROR_SUCCESS;
@@ -227,7 +227,7 @@ pub fn opens_at_login() -> bool {
     }
 }
 
-/// Adds Nimbra to the user's Run key, quoted and told it was opened at login
+/// Adds Mirador to the user's Run key, quoted and told it was opened at login
 /// (`tray::AT_LOGIN`), or takes it out.
 #[cfg(target_os = "windows")]
 pub fn set_open_at_login(on: bool) -> Result<(), String> {
@@ -284,7 +284,7 @@ pub fn set_open_at_login(_on: bool) -> Result<(), String> {
 /// browser with the AppImage's GTK, and needs a helper the AppImage doesn't carry.
 #[cfg(target_os = "linux")]
 pub fn open_link(link: &str) {
-    if std::env::var_os("NIMBRA_HOST_PWD").is_some() {
+    if std::env::var_os("MIRADOR_HOST_PWD").is_some() {
         let mut command = std::process::Command::new("xdg-open");
         command
             .arg(link)
@@ -295,18 +295,18 @@ pub fn open_link(link: &str) {
         match command.spawn() {
             // Waited for off this thread, so it leaves no zombie behind.
             Ok(mut child) => drop(std::thread::spawn(move || child.wait())),
-            Err(error) => eprintln!("nimbra: could not open a link ({error})"),
+            Err(error) => eprintln!("mirador: could not open a link ({error})"),
         }
         return;
     }
     // Without what is set for WebKit's processes (`memory::shape_heap`).
     use gio::prelude::AppLaunchContextExt as _;
     let context = gio::AppLaunchContext::new();
-    let own = std::env::var("NIMBRA_APPIMAGE_ENV").unwrap_or_default();
-    for name in own.split_whitespace().chain(["NIMBRA_APPIMAGE_ENV"]) {
+    let own = std::env::var("MIRADOR_APPIMAGE_ENV").unwrap_or_default();
+    for name in own.split_whitespace().chain(["MIRADOR_APPIMAGE_ENV"]) {
         context.unsetenv(name);
     }
     if let Err(error) = gio::AppInfo::launch_default_for_uri(link, Some(&context)) {
-        eprintln!("nimbra: could not open a link ({error})");
+        eprintln!("mirador: could not open a link ({error})");
     }
 }

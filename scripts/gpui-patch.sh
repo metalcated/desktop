@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/gpui-patch.sh <command>
 
-Cargo builds the GPUI crates Nimbra patches from third_party/gpui/<crate> ([patch.crates-io]
+Cargo builds the GPUI crates Mirador patches from third_party/gpui/<crate> ([patch.crates-io]
 in Cargo.toml). That folder is not in the repo: it is the published crates (versions and
 checksums below: GPUI's, AccessKit's AT-SPI crates and cosmic-text) with patches/gpui.patch
 applied, made by this script.

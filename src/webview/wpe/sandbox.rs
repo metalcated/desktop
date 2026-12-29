@@ -2,13 +2,13 @@
 //!
 //! WPE WebKit's 2.0 API always runs its web and network processes in bubblewrap, with the
 //! system's `/usr/bin/bwrap` and `/usr/bin/xdg-dbus-proxy` (a package can build both WebKit
-//! and Nimbra with other paths, see `PROGRAMS`), and when it can't start them
+//! and Mirador with other paths, see `PROGRAMS`), and when it can't start them
 //! it aborts the app. So the app tries first: both programs there, a bubblewrap
 //! that can make its namespaces (Ubuntu 24.04 and newer allow them only to programs with an
 //! AppArmor profile that says so: the .deb installs one), and an xdg-dbus-proxy that starts
 //! with only the folders WebKit gives it (NixOS keeps its libraries in /nix/store, which is
 //! not one of them). If it can't, WPE WebKit is not
-//! used: emails show in Nimbra's own reader and messages are written in the plain editor.
+//! used: emails show in Mirador's own reader and messages are written in the plain editor.
 //! The sandbox is never turned off: mail is untrusted.
 //!
 //! There is nothing to ask when whoever started the app turned WebKit's sandbox off
@@ -21,16 +21,16 @@ use std::time::{Duration, Instant};
 
 /// The programs WebKit runs its sandbox with, at the paths it was built with (its CMake
 /// `BWRAP_EXECUTABLE` and `DBUS_PROXY_EXECUTABLE`). A package whose WebKit has them elsewhere
-/// says where when it builds Nimbra. Never read while Nimbra runs: whoever sets its
+/// says where when it builds Mirador. Never read while Mirador runs: whoever sets its
 /// environment must not choose what untrusted mail is sandboxed with.
 const PROGRAMS: [&str; 2] = [
-    program(option_env!("NIMBRA_BWRAP"), "/usr/bin/bwrap"),
-    program(option_env!("NIMBRA_DBUS_PROXY"), "/usr/bin/xdg-dbus-proxy"),
+    program(option_env!("MIRADOR_BWRAP"), "/usr/bin/bwrap"),
+    program(option_env!("MIRADOR_DBUS_PROXY"), "/usr/bin/xdg-dbus-proxy"),
 ];
 
 /// More folders this build's WebKit was patched to show in its sandbox, separated by colons
 /// (`/nix/store`). They only tell the check what WebKit does: they open nothing in its sandbox.
-const MORE_FOLDERS: Option<&str> = option_env!("NIMBRA_SANDBOX_FOLDERS");
+const MORE_FOLDERS: Option<&str> = option_env!("MIRADOR_SANDBOX_FOLDERS");
 
 /// The path a build was given for a program, else its usual one. A relative path, which would
 /// be looked up on `PATH`, fails the build.
@@ -39,7 +39,7 @@ const fn program(built: Option<&'static str>, usual: &'static str) -> &'static s
         Some(path) if !path.is_empty() => {
             assert!(
                 path.as_bytes()[0] == b'/',
-                "NIMBRA_BWRAP and NIMBRA_DBUS_PROXY must be absolute paths"
+                "MIRADOR_BWRAP and MIRADOR_DBUS_PROXY must be absolute paths"
             );
             path
         }
@@ -75,7 +75,7 @@ pub fn check() -> Result<(), String> {
         .is_some_and(|value| !value.is_empty() && value != "0");
     if unsandboxed {
         eprintln!(
-            "nimbra: WebKit's sandbox was turned off (WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS)"
+            "mirador: WebKit's sandbox was turned off (WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS)"
         );
     }
     decide(
@@ -156,7 +156,7 @@ fn try_proxy() -> Result<(), String> {
         }
         Err(why) => why,
     };
-    eprintln!("nimbra: could not tell if xdg-dbus-proxy starts in WebKit's sandbox: {unclear}");
+    eprintln!("mirador: could not tell if xdg-dbus-proxy starts in WebKit's sandbox: {unclear}");
     Ok(())
 }
 

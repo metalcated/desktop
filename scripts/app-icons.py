@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """The app icon and its alternates (Settings › Appearance › App Icon), and the pictures
-made from them.
+made from them, on the desktop and on the phones.
 
 The icon is an Icon Composer document, assets/AppIcon.icon, with a Default (light), a Dark
 and a Tinted look: a closed envelope on violet. Its one layer is drawn in
 assets/app-icon-source (envelope.svg and envelope-dark.svg), a full 1024 px square picture
 with its colours and shading in it, and envelope-mark.svg is what Clear and Tinted show. The
 alternates are each one flat drawing, assets/app-icon-source/alternates/<key>.svg, a full
-1024 px square with no gradient, shadow or picture in it.
+1024 px square with no gradient, shadow or picture in it. marks/ has the same shapes in white
+alone, for the looks a phone colours by itself (tinted, clear, Android's themed icons).
 
     scripts/app-icons.py                  # write icon.json and render every picture
     scripts/app-icons.py --alternates     # only the alternates: any system, no Xcode
+    scripts/app-icons.py --ios <repo>     # the choices of Nimbra for iOS, in its checkout
+    scripts/app-icons.py --android <repo> # and of Nimbra for Android: both on any system
     scripts/app-icons.py --import <dir>   # first take the default's layers from an export
 
 An export is a folder holding default-light/ and default-dark/, each with every layer as
@@ -28,7 +31,9 @@ Linux's are made by scripts/linux-icons.sh, from the same document.
 """
 
 import argparse
+import base64
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +59,8 @@ DEFAULT_BG = {"light": ("#8B7CFF", "#4A34C9"), "dark": ("#2C2358", "#120D2B")}
 SOURCE = ROOT / "assets/app-icon-source"
 # What the alternates are drawn from, one <key>.svg each (src/app_icon.rs lists them).
 ALTERNATES = SOURCE / "alternates"
+# Their shapes in white: the alternates not named here are the envelope in other colours.
+MARKS = {"horizon": "horizon", "letter": "letter", "outline": "outline", "swift": "swift"}
 
 # Groups top to bottom, each with its layers; Icon Composer draws the first on top.
 GROUPS = [("Envelope", ["envelope"])]
@@ -173,32 +180,162 @@ def tile(side, radius):
     return "".join(path) + "Z"
 
 
-def render_alternate(source, out):
-    """A flat drawing cut to the icon's shape, BODY px, centred in SIZE."""
-    edge = (SIZE - BODY) // 2
-    size = 'width="1024" height="1024"'
+def cut(source, size, body):
+    """A flat drawing cut to the icon's shape, `body` px, centred in `size`."""
+    edge = (size - body) // 2
+    full = 'width="1024" height="1024"'
     art = source.read_text()
-    if art.count(size) < 1 or not art.startswith("<svg "):
+    if art.count(full) < 1 or not art.startswith("<svg "):
         sys.exit(f"{source}: not a 1024 px drawing")
-    art = art.replace(size, f'width="{BODY}" height="{BODY}"', 1)
-    # The corner that fits the pictures Icon Composer makes at this size. A mask, not a clip:
+    art = art.replace(full, f'width="{body}" height="{body}"', 1)
+    # The corner that fits the pictures Icon Composer makes at BODY. A mask, not a clip:
     # it cuts the finished drawing, so no colour under another shows along the edge.
-    shape = tile(BODY, BODY * 92 / 412)
-    drawing = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}">'
-               f'<mask id="tile" maskUnits="userSpaceOnUse" x="0" y="0" '
-               f'width="{BODY}" height="{BODY}">'
-               f'<path d="{shape}" fill="#FFF"/></mask>'
-               f'<g transform="translate({edge} {edge})" mask="url(#tile)">{art}</g></svg>')
-    subprocess.run(["rsvg-convert", "--output", str(out)], input=drawing.encode(), check=True)
+    shape = tile(body, body * 92 / 412)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">'
+            f'<mask id="tile" maskUnits="userSpaceOnUse" x="0" y="0" '
+            f'width="{body}" height="{body}">'
+            f'<path d="{shape}" fill="#FFF"/></mask>'
+            f'<g transform="translate({edge} {edge})" mask="url(#tile)">{art}</g></svg>')
+
+
+def need_rsvg():
+    if not shutil.which("rsvg-convert"):
+        sys.exit("rsvg-convert not found: brew install librsvg, or apt install librsvg2-bin")
 
 
 def render_alternates():
-    if not shutil.which("rsvg-convert"):
-        sys.exit("rsvg-convert not found: brew install librsvg, or apt install librsvg2-bin")
+    need_rsvg()
     for source in sorted(ALTERNATES.glob("*.svg")):
         out = OUT / f"{source.stem}.png"
-        render_alternate(source, out)
+        rsvg(cut(source, SIZE, BODY), out)
         print(f"{source.stem}: {out}")
+
+
+# The phones
+
+def rsvg(drawing, out, *options):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["rsvg-convert", *options, "--output", str(out)],
+                   input=drawing.encode(), check=True)
+
+
+def layers_of(source):
+    """An alternate's background colour, and its art without it."""
+    art = source.read_text()
+    ground = re.search(r'<rect width="1024" height="1024" fill="(#[0-9A-F]{6})"/>', art)
+    if not ground:
+        sys.exit(f"{source}: no background of one colour")
+    return ground[1], art.replace(ground[0], "", 1)
+
+
+def mark_of(key):
+    """The white shape of an alternate or, for the envelope in any colour, the envelope's."""
+    name = MARKS.get(re.sub("-(night|dark)$", "", key))
+    return SOURCE / f"marks/{name}.svg" if name else SOURCE / "envelope-mark.svg"
+
+
+def picture(parts, side):
+    """`parts` (PNG files edge to edge, each with the share of the width it starts and ends
+    at) side by side in one `side` px picture."""
+    images = "".join(
+        f'<svg x="{a * side}" width="{(b - a) * side}" height="{side}" '
+        f'viewBox="{a * side} 0 {(b - a) * side} {side}"><image width="{side}" height="{side}" '
+        f'href="data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}"/></svg>'
+        for p, a, b in parts)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}">{images}</svg>'
+
+
+def one_look(ground, art, mark):
+    """An Icon Composer document that keeps one look, light and dark, with `mark` in white
+    where the system colours icons (Clear and Tinted)."""
+    shown = {"name": "art", "image-name": art, "glass": False,
+             "hidden-specializations": [{"appearance": "tinted", "value": True}]}
+    white = {"name": "mark", "image-name": mark, "glass": False,
+             "hidden-specializations": [{"value": True}, {"appearance": "tinted", "value": False}],
+             "fill-specializations": [
+                 {"appearance": "tinted", "value": {"solid": "extended-gray:1.00000,1.00000"}}]}
+    return {"fill-specializations": [{"value": ground}, {"appearance": "dark", "value": ground}],
+            "groups": [group("Art", [white, shown])], "supported-platforms": {"squares": "shared"}}
+
+
+def ios(repo):
+    """AppIcon-<key>.icon for every choice but Automatic, the app's own AppIcon.icon, and a
+    picture of each for the choice itself (64 pt at 3x)."""
+    side = 192
+    icons = repo / "Nimbra/Resources/AppIcons"
+    pictures = repo / "Nimbra/Resources/Assets.xcassets/AppIcons"
+
+    def document(key, ground, art, mark):
+        out = icons / f"AppIcon-{key}.icon"
+        rsvg(art, out / "Assets/art.png")
+        rsvg(mark.read_text(), out / "Assets/mark.png")
+        (out / "icon.json").write_text(
+            json.dumps(one_look(ground, "art.png", "mark.png"), indent=2) + "\n")
+
+    def preview(key, drawing):
+        out = pictures / f"{key}.imageset"
+        rsvg(drawing, out / f"{key}.png")
+        contents = {"images": [{"filename": f"{key}.png", "idiom": "universal", "scale": "3x"}],
+                    "info": {"author": "xcode", "version": 1}}
+        (out / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
+
+    light, dark = ROOT / "assets/app-icon.png", ROOT / "assets/app-icon-dark.png"
+    preview("nimbra", picture([(light, 0, .5), (dark, .5, 1)], side))
+    for look, shown, art in (("light", light, "envelope"), ("dark", dark, "envelope-dark")):
+        document(f"nimbra-{look}", gradient(*DEFAULT_BG[look]),
+                 (SOURCE / f"{art}.svg").read_text(), SOURCE / "envelope-mark.svg")
+        preview(f"nimbra-{look}", picture([(shown, 0, 1)], side))
+    for source in sorted(ALTERNATES.glob("*.svg")):
+        ground, art = layers_of(source)
+        document(source.stem, {"solid": srgb(ground)}, art, mark_of(source.stem))
+        preview(source.stem, cut(source, side, side))
+    (pictures / "Contents.json").write_text(json.dumps(
+        {"info": {"author": "xcode", "version": 1},
+         "properties": {"provides-namespace": True}}, indent=2) + "\n")
+
+
+def android(repo):
+    """An adaptive icon for every choice but the app's own (ic_launcher_adaptive): its
+    background, its art and its shape in one colour. The 1024 px of a drawing are the 72 dp a
+    launcher shows of the 108."""
+    res = repo / "app/src/main/res"
+    header = '<?xml version="1.0" encoding="utf-8"?>\n'
+    space = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+
+    def layer(drawing, name):
+        size = 'width="1024" height="1024" viewBox="0 0 1024 1024"'
+        if drawing.count(size) != 1:
+            sys.exit(f"{name}: not a 1024 px drawing")
+        whole = drawing.replace(size, 'width="432" height="432" viewBox="-256 -256 1536 1536"')
+        for density, pixels in (("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432)):
+            rsvg(whole, res / f"mipmap-{density}/{name}.png",
+                 "--width", str(pixels), "--height", str(pixels))
+
+    def adaptive(key, background, one_colour):
+        name = f"ic_app_{key.replace('-', '_')}"
+        (res / f"mipmap-anydpi/{name}.xml").write_text(
+            f'{header}<!-- Made by the desktop\'s scripts/app-icons.py. -->\n<adaptive-icon {space}>\n'
+            f'    <background android:drawable="{background}" />\n'
+            f'    <foreground android:drawable="@mipmap/{name}_foreground" />\n'
+            f'    <monochrome android:drawable="{one_colour}" />\n</adaptive-icon>\n')
+
+    envelope = "@drawable/ic_launcher_monochrome"
+    layer((SOURCE / "envelope-dark.svg").read_text(), "ic_app_nimbra_dark_foreground")
+    adaptive("nimbra-dark", "@drawable/ic_app_nimbra_dark_background", envelope)
+    for family in sorted(set(MARKS.values())):
+        layer((SOURCE / f"marks/{family}.svg").read_text(), f"ic_app_{family}_monochrome")
+    grounds = []
+    for source in sorted(ALTERNATES.glob("*.svg")):
+        name = f"ic_app_{source.stem.replace('-', '_')}"
+        ground, art = layers_of(source)
+        layer(art, f"{name}_foreground")
+        mark = mark_of(source.stem)
+        adaptive(source.stem, f"@color/{name}",
+                 envelope if mark.parent == SOURCE else f"@mipmap/ic_app_{mark.stem}_monochrome")
+        grounds.append(f'    <color name="{name}">#{ground[1:]}</color>\n')
+    (res / "values/app_icons.xml").write_text(
+        f"{header}<!-- What the app icons are drawn on, made by the desktop's "
+        f"scripts/app-icons.py. -->\n<resources>\n{''.join(grounds)}</resources>\n")
 
 
 def render_extras(scratch):
@@ -233,7 +370,20 @@ def main():
                         help="an export to take the default's layers from first")
     parser.add_argument("--alternates", action="store_true",
                         help="draw only the alternates, which needs no Xcode")
+    parser.add_argument("--ios", type=Path, metavar="REPO",
+                        help="write the choices of Nimbra for iOS into its checkout")
+    parser.add_argument("--android", type=Path, metavar="REPO",
+                        help="write the choices of Nimbra for Android into its checkout")
     args = parser.parse_args()
+    if args.ios or args.android:
+        need_rsvg()
+        for make, repo, there in ((ios, args.ios, "Nimbra/Resources"),
+                                  (android, args.android, "app/src/main/res")):
+            if repo and not (repo / there).is_dir():
+                sys.exit(f"{repo}: no {there} there")
+            if repo:
+                make(repo)
+        return
     if args.alternates:
         render_alternates()
         return

@@ -17,8 +17,8 @@
 #   6. the tag starts .github/workflows/fork-release.yml, which builds Windows and Linux, adds
 #      them and publishes the release
 #
-# --dry-run stops after 3: nothing is committed, tagged or sent to GitHub; dist/ has the disk
-# images. --mac-only publishes with the Mac's files alone, for while GitHub Actions is off.
+# --dry-run, on any branch, stops after 3: nothing is committed, tagged or sent to GitHub;
+# dist/ has the disk images. --mac-only publishes with the Mac's files alone, for while GitHub Actions is off.
 #
 # scripts/release, the original project's command, is not for this fork.
 # docs/fork-releases.md has the one-time setup.
@@ -39,7 +39,7 @@ for arg in "$@"; do
     --mac-only) MAC_ONLY=1 ;;
     --skip-intel) SKIP_INTEL=1 ;;
     --skip-tests) SKIP_TESTS=1 ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,/^set /{/^#/p;}' "scripts/$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) fail "Unknown option: $arg" ;;
     *) [ -z "$VERSION" ] || fail "One version only."; VERSION="$arg" ;;
   esac
@@ -56,10 +56,12 @@ NOTES=CHANGELOG-FORK.md
 # 1. Checks.
 say "Checking"
 [ "$(uname)" = Darwin ] || fail "The Mac app is built, signed and notarized on a Mac."
-[ "$(git branch --show-current)" = main ] || fail "Release from main."
 [ -z "$(git status --porcelain --untracked-files=no)" ] || fail "Commit your changes first."
-git fetch --quiet origin main
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main differs from origin/main: pull or push first."
+if [ "$DRY_RUN" = 0 ]; then
+  [ "$(git branch --show-current)" = main ] || fail "Release from main."
+  git fetch --quiet origin main
+  [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main differs from origin/main: pull or push first."
+fi
 
 NEXT="$(python3 scripts/fork-version.py "$REPO" $VERSION)" || exit 1
 VERSION="$NEXT"

@@ -36,7 +36,7 @@ impl Separation {
 }
 
 /// What Inbox zero shows over its horizon: the sun or the moon where the clock puts it, or
-/// the Classic "Inbox zero." headline in the serif, with the line of the day in its italic.
+/// the Classic "Inbox zero." headline in the heading font, with the line of the day in its italic.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ZeroLook {

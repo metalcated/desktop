@@ -1320,43 +1320,16 @@ pub const DISABLED: f32 = 0.5;
 
 pub const SANS: &str = "Geist";
 pub const MONO: &str = "Geist Mono";
-pub const SERIF: &str = "Instrument Serif";
+/// Mirador's own font for its few big headings: the first thing a new user reads, Add another
+/// inbox, and Inbox zero's Classic look (Settings › Appearance). The rest of the app is set in
+/// Geist. A cut of Geologica (`scripts/heading-font`), in one weight with its italic; it has
+/// Latin, Greek and Cyrillic, and Chinese, Japanese and Korean fall back to the system's font,
+/// as they do from Geist.
+pub const HEADING: &str = "Lookout Heading";
 
-/// The serif of Inbox zero's Classic look (Settings › Appearance), and nothing else: the
-/// rest of the app is set in Geist. Instrument Serif has only the Latin alphabet (with
-/// Hungarian's ő ű and Romanian's ș ț): Cyrillic, Greek and the Chinese, Japanese and
-/// Korean scripts get a serif of each system that has them (on a system without it, GPUI
-/// falls back to its own).
-pub fn serif() -> &'static str {
-    use crate::i18n::Language;
-    let mac = cfg!(target_os = "macos");
-    let windows = cfg!(target_os = "windows");
-    match crate::i18n::language() {
-        Language::Russian | Language::Ukrainian if mac => "PT Serif",
-        Language::Russian | Language::Ukrainian if windows => "Georgia",
-        Language::Russian | Language::Ukrainian => "Noto Serif",
-        // Neither Instrument Serif nor PT Serif has Greek; Georgia has, with its italic.
-        Language::Greek if mac || windows => "Georgia",
-        Language::Greek => "Noto Serif",
-        Language::Japanese if mac => "Hiragino Mincho ProN",
-        Language::Japanese if windows => "Yu Mincho",
-        Language::Japanese => "Noto Serif CJK JP",
-        Language::ChineseSimplified if mac => "Songti SC",
-        Language::ChineseSimplified if windows => "SimSun",
-        Language::ChineseSimplified => "Noto Serif CJK SC",
-        Language::ChineseTraditional if mac => "Songti TC",
-        Language::ChineseTraditional if windows => "MingLiU",
-        Language::ChineseTraditional => "Noto Serif CJK TC",
-        Language::Korean if mac => "AppleMyungjo",
-        Language::Korean if windows => "Batang",
-        Language::Korean => "Noto Serif CJK KR",
-        _ => SERIF,
-    }
-}
-
-/// Whether the serif's italic is used: Chinese, Japanese and Korean have no italic, and a
-/// slanted Mincho only looks broken.
-pub fn serif_italic() -> bool {
+/// Whether a heading's last word is in italic: Chinese, Japanese and Korean have none, and
+/// their system fonts slanted only look broken.
+pub fn heading_italic() -> bool {
     use crate::i18n::Language;
     !matches!(
         crate::i18n::language(),
@@ -1366,9 +1339,22 @@ pub fn serif_italic() -> bool {
             | Language::Korean
     )
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_heading_font_is_the_one_in_the_files() {
+        // A family the files don't have would draw every heading in the system's font.
+        let family: Vec<u8> = HEADING.encode_utf16().flat_map(u16::to_be_bytes).collect();
+        for file in [
+            include_bytes!("../assets/fonts/Heading-Regular.ttf").as_slice(),
+            include_bytes!("../assets/fonts/Heading-Italic.ttf").as_slice(),
+        ] {
+            assert!(file.windows(family.len()).any(|w| w == family));
+        }
+    }
 
     #[test]
     fn a_label_is_in_the_colour_it_was_given_else_its_places_tint() {

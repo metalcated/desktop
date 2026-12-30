@@ -95,7 +95,7 @@ modules, brought in by name in `src/main.rs`. Changes to how mail is fetched, ke
 - `src/wallpaper_windows.rs`, `src/erase.rs`: what shows through the sidebar (see [Sidebar glass](#sidebar-glass))
 - `src/ui.rs`, `src/input.rs`: shared building blocks and the text field
 - `src/i18n.rs`, `locales/`: the languages Mirador speaks: every word the app shows is a Fluent message in `locales/<id>/` (English in `en-US`), drawn with `t!("key")`; `build.rs` builds the files in (see [Translations](../CONTRIBUTING.md#translations))
-- `assets/`: the app icon, bundled Geist fonts (with italics) and Instrument Serif (only for Inbox zero's Classic look) (OFL), the wordmark outlined from Instrument Serif and Lucide-style icons
+- `assets/`: the app icon, bundled Geist fonts (with italics) and the heading font (OFL; "Connect your inbox", "Add another inbox" and Inbox zero's Classic look), cut from Geologica by `scripts/heading-font/cut.py` with the wordmark drawn in it, and Lucide-style icons
 
 Code that differs between macOS, Windows and other systems sits behind one module per capability; see [Platforms](platforms.md).
 

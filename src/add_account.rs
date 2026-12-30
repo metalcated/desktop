@@ -1343,7 +1343,7 @@ impl Mirador {
     }
 
     /// The sheet over the main window. A new account starts at the cards under a welcome
-    /// in Welcome's voice (the fan of providers, the serif title); another
+    /// in Welcome's voice (the fan of providers, the heading font); another
     /// address shows the form, with Back. Signing in again shows only the form.
     pub(super) fn account_sheet_view(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(sheet) = self
@@ -1371,8 +1371,13 @@ impl Mirador {
             }
         };
         let heading = |size: f32| {
-            title_text(&title, size, t.text)
-                .id("account-title")
+            // The cards' page is a welcome; a form's title is a sheet's, as any other.
+            let text = if sheet.choosing {
+                heading_text(&title, size, t.text)
+            } else {
+                title_text(&title, size, t.text)
+            };
+            text.id("account-title")
                 .role(Role::Heading)
                 .aria_level(1)
                 .aria_label(title.clone())

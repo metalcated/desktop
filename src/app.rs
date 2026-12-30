@@ -5396,6 +5396,14 @@ fn empty_line(line: impl IntoElement, color: Hsla) -> Div {
         .child(line)
 }
 
+/// A title a new user meets first ("Connect your inbox", "Add another inbox"), in the heading
+/// font at `size`, as on the phones.
+fn heading_text(text: &str, size: f32, color: Hsla) -> Div {
+    title_text(text, size, color)
+        .font_family(crate::theme::HEADING)
+        .font_weight(FontWeight::NORMAL)
+}
+
 /// A big title: a page's, a sheet's or an empty pane's, in Geist semibold at `size`.
 fn title_text(text: &str, size: f32, color: Hsla) -> Div {
     div()
@@ -5464,7 +5472,7 @@ fn text_width(text: &str, size: f32, family: &'static str, cx: &App) -> f32 {
 /// As `text_width`, in `weight` (an open mailbox's name is drawn in medium).
 ///
 /// Each character is laid out as drawing does, in the font that has it: Geist and the
-/// serif have no Japanese, Chinese or Korean (nor the serif Cyrillic), and the system's
+/// heading font have no Japanese, Chinese or Korean, and the system's
 /// font that draws them is wider than the box a missing glyph would measure. Widths are
 /// kept per character, so the cache stays as small as the characters ever shown.
 pub(crate) fn text_width_in(
@@ -5739,7 +5747,7 @@ impl Mirador {
                 .child(empty_heading(
                     enter(
                         1,
-                        title_text(&title, layout.welcome_title(), t.text).into_any_element(),
+                        heading_text(&title, layout.welcome_title(), t.text).into_any_element(),
                     ),
                     enter(
                         2,

@@ -3032,16 +3032,16 @@ impl Mirador {
             )
     }
 
-    /// Classic's "Inbox zero." on one line: 120 pt, or smaller where the words are longer
+    /// Classic's "Inbox zero." on one line: 100 pt, or smaller where the words are longer
     /// than the pane is wide (as in some languages), within its sides.
     fn classic_headline(&self, cx: &mut Context<Self>) -> Div {
-        const MOST: f32 = 120.;
+        const MOST: f32 = 100.;
         let headline = t!("list-inbox-zero");
         let size = {
             let room = self.frame.map_or(0., |f| from_screen(f.size.width))
                 - self.sidebar_width(0.)
                 - 2. * EMPTY_SIDE;
-            let wide = text_width(&headline, MOST, crate::theme::serif(), cx);
+            let wide = text_width(&headline, MOST, crate::theme::HEADING, cx);
             if room > 0. && wide > room {
                 // A little under, for the italic word, which runs wider than it measures.
                 (MOST * room / wide * 0.94).floor().max(40.)
@@ -3061,7 +3061,7 @@ impl Mirador {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let arrival = self.arrival.unwrap_or(Arrival::SETTLED);
-        // Classic (Settings › Appearance): the "Inbox zero." headline in the serif under a
+        // Classic (Settings › Appearance): the "Inbox zero." headline in the heading font under a
         // night sky, where the sun or the moon would be.
         let classic = self.look.zero == ZeroLook::Classic;
         let (body, height) = crate::daylight::place(chrono::Local::now().time());
@@ -3290,7 +3290,7 @@ impl Mirador {
 }
 
 /// The day's line under Inbox zero's horizon, centred; a quote has its author set apart
-/// below it. Classic sets the line in the serif's italic, the sun and the moon in the
+/// below it. Classic sets the line in the heading font's italic, the sun and the moon in the
 /// date's small capitals.
 fn day_line(classic: bool) -> Div {
     let today = crate::inspiration::line_for(chrono::Local::now().date_naive());
@@ -3299,9 +3299,9 @@ fn day_line(classic: bool) -> Div {
         let line = div()
             .max_w(dp(620.))
             .text_center()
-            .font_family(crate::theme::serif())
-            .when(crate::theme::serif_italic(), |d| d.italic())
-            .text_size(dp(28.))
+            .font_family(crate::theme::HEADING)
+            .when(crate::theme::heading_italic(), |d| d.italic())
+            .text_size(dp(24.))
             .line_height(dp(34.))
             .text_color(c(0xffffff, 0.7))
             .child(line.to_string());
@@ -4216,15 +4216,15 @@ pub(super) fn horizon_line() -> Div {
     div().h(dp(1.)).bg(c(0xffffff, 0.18))
 }
 
-/// Classic's "Inbox zero." at `size`, in the language's serif, its tail (after the last
-/// comma, or the last word) in italic where that serif has one.
+/// Classic's "Inbox zero." at `size`, in the heading font, its tail (after the last comma, or
+/// the last word) in italic where the language's letters have one.
 pub(super) fn classic_text(size: f32) -> Div {
     let headline = t!("list-inbox-zero");
     let start = headline
         .rfind(", ")
         .map(|i| i + 2)
         .or(headline.rfind(' ').map(|i| i + 1))
-        .filter(|_| crate::theme::serif_italic())
+        .filter(|_| crate::theme::heading_italic())
         .unwrap_or(headline.len());
     let italic = HighlightStyle {
         font_style: Some(FontStyle::Italic),
@@ -4232,7 +4232,7 @@ pub(super) fn classic_text(size: f32) -> Div {
     };
     let end = headline.len();
     div()
-        .font_family(crate::theme::serif())
+        .font_family(crate::theme::HEADING)
         .text_size(dp(size))
         .line_height(dp((size * 1.14).round()))
         .text_color(c(0xf5f3ef, 1.))

@@ -499,7 +499,9 @@ folder `scripts/wpe-build.sh` makes, without its headers), with `libmirador_wpe.
   WebKit goes to `~/.local/lib/mirador`. It updates itself (see below).
 - `mirador_<version>_<debarch>.deb`: the same files in `/usr`, made with plain
   `dpkg-deb`. Its dependencies are Ubuntu 24.04's package names (xkbcommon, xcb, Vulkan,
-  OpenSSL, fontconfig, FreeType). dpkg's own triggers refresh the
+  OpenSSL, fontconfig, FreeType), and the glibc the two programs ask for (`objdump` reads it
+  from them): packed on Ubuntu 22.04 it installs there and on anything newer, packed on 24.04
+  it needs 24.04 or Debian 13. dpkg's own triggers refresh the
   desktop database and the icon cache. With WPE WebKit, `dpkg-shlibdeps` adds what its
   files take from the system (so the packing machine needs those libraries installed), and
   the package depends on `bubblewrap`, `xdg-dbus-proxy`, `glib-networking` and what its web

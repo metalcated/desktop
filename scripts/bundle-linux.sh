@@ -4,7 +4,8 @@
 #   mirador-<version>-linux-<arch>.tar.gz   the binary, desktop file, metainfo and icons, with
 #                                          install.sh (into ~/.local, no root) and uninstall.sh;
 #                                          it updates itself (src/update_linux.rs)
-#   mirador_<version>_<debarch>.deb         the same, installed into /usr (Ubuntu 24.04)
+#   mirador_<version>_<debarch>.deb         the same, installed into /usr (Debian, Ubuntu); it asks
+#                                          for the glibc of the system it was built on
 #   mirador-<version>-1.<arch>.rpm          the same, installed into /usr (Fedora, openSUSE)
 #
 # A release build carries the Google and Microsoft sign-in clients and the usage counts'
@@ -206,8 +207,11 @@ install -Dm644 LICENSE "$root/usr/share/doc/mirador/copyright"
 install -Dm644 APP_STORE_EXCEPTION.md "$root/usr/share/doc/mirador/APP_STORE_EXCEPTION.md"
 mkdir -p "$root/DEBIAN"
 # dpkg's triggers refresh the desktop database and the icon cache. The t64 names are Ubuntu
-# 24.04's; each also provides the older name.
-local depends="libc6 (>= 2.39), libxkbcommon0, libxkbcommon-x11-0, libxcb1, libvulkan1, libssl3t64 | libssl3, libfontconfig1, libfreetype6"
+# 24.04's; each also provides the older name. glibc: the newest version the programs ask for,
+# so a build made on Ubuntu 22.04 (2.35) installs there and on Debian 12 as well.
+local glibc
+glibc="$(objdump -T "$root/usr/bin/mirador" "$root/usr/bin/mirador-mcp" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
+local depends="libc6 (>= ${glibc#GLIBC_}), libxkbcommon0, libxkbcommon-x11-0, libxcb1, libvulkan1, libssl3t64 | libssl3, libfontconfig1, libfreetype6"
 local recommends="mesa-vulkan-drivers, packagekit"
 if [ -n "$WPE_DIR" ]; then
   # What WPE WebKit takes from the system, read from its files by dpkg-shlibdeps (the

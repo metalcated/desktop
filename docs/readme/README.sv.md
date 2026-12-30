@@ -240,9 +240,9 @@ Alla tangenter kan ändras i **Inställningar › Kortkommandon**. Hela listan f
 - **Krypterad på disk,** med inloggningar och nyckeln i nyckelringen (Autentiseringshanteraren i Windows, inloggningsnyckelringen i Linux).
 - **Låst e-post:** inga skript, inget från nätet utom bilder, och i läsläget bara bilder när du ber om det.
 - **Assistenter bara när du säger till.** Avstängt som standard och bara lokalt; e-post som en assistent läser går till dess leverantör.
-- **Bara anonym användningsstatistik:** hur många datorer som öppnar Mirador varje dag, med app- och systemversion. Inget om dig eller din e-post. Stäng av den i **Inställningar › Integritet och säkerhet**; [`src/usage.rs`](../../src/usage.rs) är all kod.
+- **Ingen telemetri:** Mirador skickar inget om dig, din e-post eller hur du använder appen.
 
-Alla detaljer, även telemetrihändelsen, finns i [Integritet och säkerhet](../../docs/privacy.md).
+Alla detaljer finns i [Integritet och säkerhet](../../docs/privacy.md).
 
 ## Dokumentation
 

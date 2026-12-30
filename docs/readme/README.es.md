@@ -239,9 +239,9 @@ Puedes cambiar cualquier tecla en **Ajustes › Atajos**. La lista completa est�
 - **Cifrado en reposo,** con los inicios de sesión y la clave en el llavero (el Administrador de credenciales en Windows, el anillo de claves de inicio de sesión en Linux).
 - **Correo blindado:** sin scripts, nada remoto salvo imágenes y, en el lector, imágenes solo cuando las pides.
 - **Asistentes solo cuando tú digas.** Desactivados por defecto y solo en local; el correo que lee un asistente va a su proveedor.
-- **Solo recuentos de uso anónimos:** cuántos equipos abren Mirador cada día, con la versión de la app y del sistema. Nada sobre ti ni sobre tu correo. Desactívalo en **Ajustes › Privacidad y seguridad**; [`src/usage.rs`](../../src/usage.rs) es todo el código.
+- **Sin telemetría:** Mirador no envía nada sobre ti, tu correo ni cómo usas la app.
 
-[Privacidad y seguridad](../../docs/privacy.md) tiene todos los detalles, incluido el evento de telemetría.
+[Privacidad y seguridad](../../docs/privacy.md) tiene todos los detalles.
 
 ## Documentación
 

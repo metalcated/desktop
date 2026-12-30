@@ -231,16 +231,17 @@ Every key can be changed in **Settings › Shortcuts**. The full list is in [doc
 - **Encrypted at rest,** with sign-ins and the key in the Keychain (Credential Manager on Windows, the login keyring on Linux).
 - **Locked-down email:** no scripts, nothing remote but images, and in the reader, images only when you ask.
 - **Assistants only when you say so.** Off by default and local only; mail an assistant reads goes to its provider.
-- **Anonymous usage counts only:** how many computers open Mirador each day, with the app and system version. Nothing about you or your mail. Turn it off in **Settings › Privacy & Security**; [`src/usage.rs`](src/usage.rs) is all of the code.
+- **No telemetry:** Mirador sends nothing about you, your mail or how you use the app.
 
-[Privacy and security](docs/privacy.md) has every detail, the telemetry event included.
+[Privacy policy](docs/privacy.md) has every detail, and the [terms](docs/terms.md) cover using the app.
 
 ## Documentation
 
 - [Using Mirador](docs/guide.md): reading, organising, snooze, blocking, writing
 - [Keyboard shortcuts](docs/keys.md)
 - [Connecting your mail](docs/accounts.md)
-- [Privacy and security](docs/privacy.md)
+- [Privacy policy](docs/privacy.md)
+- [Terms](docs/terms.md)
 - [Assistants (MCP)](docs/assistants.md)
 - [Developing Mirador](docs/development.md) and [testing](docs/testing.md)
 

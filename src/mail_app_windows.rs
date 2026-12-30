@@ -11,6 +11,8 @@
 //!   Windows keeps the choice (`UserChoice`) under a hash only its own Settings writes. So
 //!   Make default opens Settings › Apps › Default apps on Mirador's page, and the row reads the
 //!   choice again when Mirador's Settings window is back in front.
+//! - **From a package** (`package_windows`) the manifest lists Mirador there instead, under
+//!   the package's id, and that id says whether the chosen app is this one.
 
 /// The ProgID a `mailto:` link opens Mirador through (`windows/installer.iss`).
 const PROG_ID: &str = "Mirador.Url.mailto";
@@ -22,6 +24,11 @@ const REGISTERED_NAME: &str = "Mirador";
 /// Windows' default apps, on Mirador's page (its apps for this user: `registeredAppUser`,
 /// as the installer registers it under `HKCU`).
 const SETTINGS_PAGE: &str = "ms-settings:defaultapps?registeredAppUser=Mirador";
+
+/// The same page for a package, by the id Windows gave it.
+fn package_page(app_id: &str) -> String {
+    format!("ms-settings:defaultapps?registeredAUMID={app_id}")
+}
 
 /// Whether the ProgID Windows opens `mailto:` links with is Mirador's.
 fn is_ours(prog_id: &str) -> bool {
@@ -36,28 +43,32 @@ mod platform {
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
     use windows::Win32::UI::Shell::{
-        ASSOCF_IS_PROTOCOL, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW, ShellExecuteW,
+        ASSOCF_IS_PROTOCOL, ASSOCSTR, ASSOCSTR_APPID, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW,
     };
-    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-    use windows::core::{HSTRING, PCWSTR, PWSTR, w};
+    use windows::core::{HSTRING, PWSTR, w};
 
-    use super::{PROG_ID, REGISTERED_NAME, SETTINGS_PAGE, is_ours};
+    use super::{PROG_ID, REGISTERED_NAME, SETTINGS_PAGE, is_ours, package_page};
     use crate::integration::MailApp;
+    use crate::package_windows;
 
     /// Where Windows keeps the user's choice of app for `mailto:` links.
     const USER_CHOICE: &str =
         "Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\mailto\\UserChoice";
 
-    /// Whether the installer registered Mirador with Windows' default apps for this user.
+    /// Whether the installer, or the package, registered Mirador with Windows' default apps for
+    /// this user.
     pub fn installed() -> bool {
-        read_text("Software\\RegisteredApplications", REGISTERED_NAME)
-            .is_some_and(|capabilities| !capabilities.is_empty())
+        package_windows::app_id().is_some()
+            || read_text("Software\\RegisteredApplications", REGISTERED_NAME)
+                .is_some_and(|capabilities| !capabilities.is_empty())
     }
 
     /// The app that opens `mailto:` links. Blocking: off the main thread.
     pub fn default_mail_app() -> Option<MailApp> {
-        let chosen = read_text(USER_CHOICE, "ProgId");
-        let ours = chosen.as_deref().is_some_and(is_ours);
+        let ours = match package_windows::app_id() {
+            Some(id) => opens_mail(ASSOCSTR_APPID).is_some_and(|app| app.eq_ignore_ascii_case(id)),
+            None => read_text(USER_CHOICE, "ProgId").is_some_and(|chosen| is_ours(&chosen)),
+        };
         Some(MailApp {
             ours,
             name: if ours {
@@ -72,19 +83,8 @@ mod platform {
     /// Windows lets no app make itself the default. Done once Settings is open.
     pub fn make_default_mail_app() -> futures::channel::oneshot::Receiver<Result<(), String>> {
         let (done, answer) = futures::channel::oneshot::channel();
-        // SAFETY: the strings live through the call; no window is passed.
-        let opened = unsafe {
-            ShellExecuteW(
-                None,
-                w!("open"),
-                &HSTRING::from(SETTINGS_PAGE),
-                PCWSTR::null(),
-                PCWSTR::null(),
-                SW_SHOWNORMAL,
-            )
-        };
-        // Above 32 is success (ShellExecute's own convention).
-        let made = if opened.0 as usize > 32 {
+        let page = package_windows::app_id().map_or(SETTINGS_PAGE.into(), package_page);
+        let made = if package_windows::open_settings(&page) {
             Ok(())
         } else {
             Err("Windows Settings did not open".into())
@@ -96,13 +96,19 @@ mod platform {
     /// The name Windows shows for the app that opens `mailto:` links ("Outlook", "Mail"),
     /// if one does.
     fn friendly_name() -> Option<String> {
+        // Mirador's ProgID by another route (no UserChoice yet): its name, not a stranger's.
+        opens_mail(ASSOCSTR_FRIENDLYAPPNAME).filter(|name| !name.eq_ignore_ascii_case(PROG_ID))
+    }
+
+    /// What Windows says of the app that opens `mailto:` links, if one does.
+    fn opens_mail(what: ASSOCSTR) -> Option<String> {
         let mut buffer = [0u16; 260];
         let mut length = buffer.len() as u32;
         // SAFETY: the buffer's length is given in characters, as the call takes it.
         let found = unsafe {
             AssocQueryStringW(
                 ASSOCF_IS_PROTOCOL,
-                ASSOCSTR_FRIENDLYAPPNAME,
+                what,
                 w!("mailto"),
                 w!("open"),
                 Some(PWSTR(buffer.as_mut_ptr())),
@@ -112,9 +118,7 @@ mod platform {
         if found.is_err() {
             return None;
         }
-        let name = text_of(&buffer);
-        // Mirador's ProgID by another route (no UserChoice yet): its name, not a stranger's.
-        (!name.is_empty() && !name.eq_ignore_ascii_case(PROG_ID)).then_some(name)
+        Some(text_of(&buffer)).filter(|text| !text.is_empty())
     }
 
     /// A text value under `HKEY_CURRENT_USER`, if it is there (and fits a short value).
@@ -155,6 +159,14 @@ mod tests {
         assert!(!is_ours("Thunderbird.Url.mailto"));
         assert!(!is_ours("Mirador.Url.mailto.old"));
         assert!(!is_ours(""));
+    }
+
+    #[test]
+    fn a_package_has_its_own_page_in_default_apps() {
+        assert_eq!(
+            package_page("metalcated.dev.MiradorMail_x!Mirador"),
+            "ms-settings:defaultapps?registeredAUMID=metalcated.dev.MiradorMail_x!Mirador"
+        );
     }
 
     #[test]

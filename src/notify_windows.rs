@@ -52,6 +52,11 @@ use super::{ALERTS, Sender, about, action_of, buttons, code_line, code_of, copy_
 /// The installer's Start menu shortcut carries the same one (`windows/installer.iss`).
 const APP_ID: &str = "dev.metalcated.mirador";
 
+/// The id this Mirador's toasts are shown under: its package's, or else `APP_ID`.
+fn app_id() -> HSTRING {
+    HSTRING::from(crate::package_windows::app_id().unwrap_or(APP_ID))
+}
+
 /// The links a toast opens: `mirador:notification?...`.
 const SCHEME: &str = "mirador";
 
@@ -91,13 +96,16 @@ pub fn show_while_active() {
     }
     static SET: std::sync::Once = std::sync::Once::new();
     SET.call_once(|| {
-        // SAFETY: sets this process's own id, before any window shows.
-        if let Err(error) =
-            unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(APP_ID)) }
-        {
-            eprintln!("mirador: app id not set ({error})");
+        // A package has its id from Windows, and the rest from its manifest.
+        if crate::package_windows::app_id().is_none() {
+            // SAFETY: sets this process's own id, before any window shows.
+            if let Err(error) =
+                unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(APP_ID)) }
+            {
+                eprintln!("mirador: app id not set ({error})");
+            }
+            register();
         }
-        register();
         listen();
         activator::serve();
         clear_old_pictures();
@@ -228,7 +236,7 @@ pub fn withdraw(account: &str, thread: &str) {
         history.RemoveGroupedTagWithId(
             &HSTRING::from(short_id(thread)),
             &HSTRING::from(group_of(Some(account))),
-            &HSTRING::from(APP_ID),
+            &app_id(),
         )
     });
     // Nothing to take away is not worth a line.
@@ -241,7 +249,7 @@ fn notifier() -> Option<ToastNotifier> {
     if cfg!(test) {
         return None;
     }
-    ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))
+    ToastNotificationManager::CreateToastNotifierWithId(&app_id())
         .map_err(|error| eprintln!("mirador: cannot create toast notifier ({:?})", error.code()))
         .ok()
 }

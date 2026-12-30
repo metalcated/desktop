@@ -17,6 +17,14 @@ pub fn command() -> Option<(String, Vec<String>)> {
     if let Some(image) = crate::program::appimage() {
         return Some((image.to_string_lossy().into_owned(), vec!["--mcp".into()]));
     }
+    // A package's own folder is closed to other programs: they start the helper by the alias
+    // its manifest gives it (`windows/msix/AppxManifest.xml`).
+    #[cfg(target_os = "windows")]
+    if crate::package_windows::app_id().is_some() {
+        let alias = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+            .join(r"Microsoft\WindowsApps\mirador-mcp.exe");
+        return Some((alias.to_string_lossy().into_owned(), Vec::new()));
+    }
     let exe = std::env::current_exe().ok()?;
     let name = if cfg!(windows) {
         "mirador-mcp.exe"

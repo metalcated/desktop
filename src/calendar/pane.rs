@@ -997,7 +997,7 @@ impl Pane {
     // ----------------------------------------------------------------------- the bar
 
     pub(super) fn narrow(&self) -> bool {
-        self.size.0 < 820.
+        self.size.0 - crate::csd::reserve() < 820.
     }
 
     pub(super) fn side_shown(&self) -> bool {
@@ -1017,10 +1017,14 @@ impl Pane {
             .gap(dp(8.))
             .h(dp(crate::ui::top_bar()))
             .pl(dp(14.))
-            .pr(dp(14.))
+            // Clear of the window's buttons where the app draws them (`csd`).
+            .pr(dp(14. + crate::csd::reserve()))
             .border_b_1()
             .border_color(t.border)
             .on_mouse_down(MouseButton::Left, crate::app::drag_or_zoom)
+            .on_mouse_down(MouseButton::Right, |event, window, _| {
+                crate::csd::title_menu(event, window)
+            })
             .child(
                 stop(icon_button(t, "sidebar").id("calendar-side"), t)
                     .role(gpui::Role::Button)

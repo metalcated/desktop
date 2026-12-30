@@ -1126,8 +1126,8 @@ fn assistant_send_details(t: &Theme, send: &AssistantSend) -> impl IntoElement {
 /// Dragging the top strip moves the window; a double click zooms it, as macOS expects.
 /// Not on Linux, where the window has the desktop's title bar (X11 starts a move on the
 /// press itself, so a click on a button in the strip would leave the window moving), except
-/// on a Wayland desktop that draws none (GNOME): there the app's frame moves it once the
-/// pointer has gone a little way (`csd`).
+/// on a Wayland desktop that draws none (GNOME): there, and on Windows, the app's frame
+/// moves it once the pointer has gone a little way (`csd`).
 pub(crate) fn drag_or_zoom(event: &gpui::MouseDownEvent, window: &mut Window, _: &mut App) {
     if crate::csd::title_press(event, window) || cfg!(target_os = "linux") {
         return;
@@ -2506,9 +2506,12 @@ impl Mirador {
             }
         }
         // Without Google's sign-in set up, an account with its own servers still opens: the
-        // sample mail is only for when there is nothing else to show.
+        // sample mail is only for when there is nothing else to show. A build with Microsoft's
+        // sign-in is one people add their mail to, and starts with the welcome instead.
+        let welcomes = microsoft.is_some() && settings.accounts.is_empty();
         let demo = sample
             || (config.is_none()
+                && !welcomes
                 && !settings
                     .on_accounts()
                     .any(|a| a.kind() != AccountKind::Gmail));
@@ -7057,6 +7060,8 @@ impl Mirador {
             .text_size(dp(13.))
             .line_height(dp(18.))
             .text_color(t.text)
+            // Moves the window where no pane's bar does (no conversation open, Inbox zero).
+            .child(crate::csd::under_bars(crate::ui::TOP_BAR))
             // The room the docked sidebar takes. The sidebar itself is drawn over it, so
             // floating in does not move or re-wrap anything. As it docks, what is around the
             // panel is filled (the panel's own shape is erased out of it).

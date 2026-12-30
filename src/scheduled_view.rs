@@ -7,14 +7,14 @@ use crate::scheduled_box::{self, Waiting};
 
 /// How the ids of Scheduled's rows start: never a provider's thread id, so nothing on a
 /// row is ever asked of the provider as a thread (`client_at`).
-pub(super) const SCHEDULED_ROW: &str = "nimbra-scheduled-";
+pub(super) const SCHEDULED_ROW: &str = "mirador-scheduled-";
 
 /// Whether a row is one of Scheduled's.
 pub(super) fn scheduled_row(id: &str) -> bool {
     id.starts_with(SCHEDULED_ROW)
 }
 
-impl Nimbra {
+impl Mirador {
     /// Every message waiting to be sent, for the account shown or (`every`) for all of them,
     /// soonest first.
     pub(super) fn waiting(&self, every: bool) -> Vec<Waiting> {
@@ -327,7 +327,7 @@ impl Nimbra {
                     // Not one signed out or turned off meanwhile.
                     lists.retain(|account, _| this.other_stores.contains_key(account));
                     this.scheduled_away = lists;
-                    // Sent when due whichever account is shown, as soon as Nimbra opens.
+                    // Sent when due whichever account is shown, as soon as Mirador opens.
                     if this.scheduled_away.values().any(|list| !list.is_empty()) {
                         this.watch_schedule(cx);
                     }
@@ -545,7 +545,7 @@ impl Nimbra {
             self.change_lists(cx, move || {
                 let _writing = writing;
                 if rename_draft(&keeper, store, &account, &before, &now).is_err() {
-                    eprintln!("nimbra: could not save the send-later list");
+                    eprintln!("mirador: could not save the send-later list");
                 }
             });
             return;
@@ -790,7 +790,7 @@ impl Nimbra {
         cx.notify();
     }
 
-    /// The sample data's two scheduled messages, so Scheduled shows with NIMBRA_DEMO=1.
+    /// The sample data's two scheduled messages, so Scheduled shows with MIRADOR_DEMO=1.
     pub(super) fn seed_sample_scheduled(&mut self) {
         let now = chrono::Local::now();
         let at = |days: i64, hour: u32| {
@@ -833,7 +833,7 @@ fn people(field: &str) -> Vec<mail::Person> {
 }
 
 /// The label the sample data keeps Scheduled's rows apart by (`shows`).
-pub(super) const SCHEDULED_LABEL: &str = "NIMBRA_SCHEDULED";
+pub(super) const SCHEDULED_LABEL: &str = "MIRADOR_SCHEDULED";
 
 /// What the engine's records of sends on their way start with (`send_with_report`).
 pub(super) const SENDING: &str = "due-";

@@ -5,7 +5,7 @@ use super::finder::{found_preview, lit};
 use super::*;
 use crate::list_look::{Density, Separation, ZeroLook};
 use crate::when::Age;
-use nimbra_core::settings::RowButton;
+use mirador_core::settings::RowButton;
 use std::rc::Rc;
 
 /// Pull-to-refresh distances, in points: where a release triggers a refresh, where the
@@ -89,15 +89,21 @@ impl Narrow {
 /// takes too long to be what was meant.
 pub(super) const SELECT_ALL_MOST: usize = 2000;
 
-impl Nimbra {
+impl Mirador {
     /// Whether nothing on screen means Inbox Zero, rather than nothing in this mailbox.
     pub(super) fn is_zero(&self) -> bool {
+        // A tab of All inboxes (`focus`) as All inboxes itself.
+        let every = self.all_inboxes_view(self.mailbox);
         shows_zero(
-            self.mailbox,
+            if every {
+                View::ALL_INBOXES
+            } else {
+                self.mailbox
+            },
             self.is_demo(),
             self.all_cleared(),
             self.next_pages.contains_key(&self.mailbox),
-            self.all_inboxes_whole,
+            self.all_inboxes_whole_in(self.mailbox),
         )
     }
 
@@ -1885,11 +1891,13 @@ impl Nimbra {
         let pill_w = queue_pill
             .as_ref()
             .map(|pill| super::queue::pill_width(&pill.label(), cx));
-        let fit = HeaderFit::new(
-            self.list_w() - 1. - LIST_LEFT - LIST_RIGHT,
-            (switch_w, switch_icons),
-            pill_w,
-        );
+        let room = self.list_w() - 1. - LIST_LEFT - LIST_RIGHT;
+        // Focused and Other in their place, where the inbox is divided (`focus`).
+        let tabs = self.focus_tabs().then(|| self.tabs_look(room, pill_w, cx));
+        if let Some(tabs) = &tabs {
+            (switch_w, switch_icons) = tabs.switch();
+        }
+        let fit = HeaderFit::new(room, (switch_w, switch_icons), pill_w);
         let widths = if fit.labels {
             worded
         } else {
@@ -2034,7 +2042,10 @@ impl Nimbra {
                         crate::csd::title_menu(event, window)
                     })
                     .when(files, |d| d.child(self.files_header(t, cx)))
-                    .when(!files, |d| {
+                    .when_some(tabs.as_ref(), |d, tabs| {
+                        d.child(self.focus_header(t, tabs, labels, listening, cx))
+                    })
+                    .when(!files && tabs.is_none(), |d| {
                         d.child(
                             div()
                                 .id("list-filters")
@@ -2789,7 +2800,7 @@ impl Nimbra {
             return div().into_any_element();
         }
         let unlisted = match self.mailbox {
-            View::ALL_INBOXES => !self.all_inboxes_whole,
+            view if self.all_inboxes_view(view) => !self.all_inboxes_whole_in(view),
             view => self.next_pages.contains_key(&view),
         };
         let (tile, title, line) = if search {
@@ -3021,16 +3032,16 @@ impl Nimbra {
             )
     }
 
-    /// Classic's "Inbox zero." on one line: 120 pt, or smaller where the words are longer
+    /// Classic's "Inbox zero." on one line: 100 pt, or smaller where the words are longer
     /// than the pane is wide (as in some languages), within its sides.
     fn classic_headline(&self, cx: &mut Context<Self>) -> Div {
-        const MOST: f32 = 120.;
+        const MOST: f32 = 100.;
         let headline = t!("list-inbox-zero");
         let size = {
             let room = self.frame.map_or(0., |f| from_screen(f.size.width))
                 - self.sidebar_width(0.)
                 - 2. * EMPTY_SIDE;
-            let wide = text_width(&headline, MOST, crate::theme::serif(), cx);
+            let wide = text_width(&headline, MOST, crate::theme::HEADING, cx);
             if room > 0. && wide > room {
                 // A little under, for the italic word, which runs wider than it measures.
                 (MOST * room / wide * 0.94).floor().max(40.)
@@ -3050,7 +3061,7 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let arrival = self.arrival.unwrap_or(Arrival::SETTLED);
-        // Classic (Settings › Appearance): the "Inbox zero." headline in the serif under a
+        // Classic (Settings › Appearance): the "Inbox zero." headline in the heading font under a
         // night sky, where the sun or the moon would be.
         let classic = self.look.zero == ZeroLook::Classic;
         let (body, height) = crate::daylight::place(chrono::Local::now().time());
@@ -3230,6 +3241,7 @@ impl Nimbra {
                             .gap(dp(18.))
                             .child(settle(below, arrival.below())),
                     )
+                    .children(self.zero_tabs(arrival.date(), cx))
                     .child(self.zero_compose(arrival, cx)),
             )
     }
@@ -3278,7 +3290,7 @@ impl Nimbra {
 }
 
 /// The day's line under Inbox zero's horizon, centred; a quote has its author set apart
-/// below it. Classic sets the line in the serif's italic, the sun and the moon in the
+/// below it. Classic sets the line in the heading font's italic, the sun and the moon in the
 /// date's small capitals.
 fn day_line(classic: bool) -> Div {
     let today = crate::inspiration::line_for(chrono::Local::now().date_naive());
@@ -3287,9 +3299,9 @@ fn day_line(classic: bool) -> Div {
         let line = div()
             .max_w(dp(620.))
             .text_center()
-            .font_family(crate::theme::serif())
-            .when(crate::theme::serif_italic(), |d| d.italic())
-            .text_size(dp(28.))
+            .font_family(crate::theme::HEADING)
+            .when(crate::theme::heading_italic(), |d| d.italic())
+            .text_size(dp(24.))
             .line_height(dp(34.))
             .text_color(c(0xffffff, 0.7))
             .child(line.to_string());
@@ -3334,7 +3346,7 @@ pub(super) fn next_day_start<Tz: chrono::TimeZone>(
 /// one of its Split Inbox tabs, or All inboxes. Never while mail is filtered away (Unread:
 /// not everything listed was `cleared`), while a page of it is still unchecked
 /// (`unchecked_page`), or, for All inboxes, until every account's was listed whole. The
-/// sample's rows are all there is, in its Inbox and in its All inboxes (`NIMBRA_SPACES`).
+/// sample's rows are all there is, in its Inbox and in its All inboxes (`MIRADOR_SPACES`).
 pub(super) fn shows_zero(
     view: View,
     demo: bool,
@@ -3350,7 +3362,7 @@ pub(super) fn shows_zero(
     }
 }
 
-/// See `Nimbra::zero_inputs`. The rows are told apart by where they are kept, which changes
+/// See `Mirador::zero_inputs`. The rows are told apart by where they are kept, which changes
 /// whenever a listing replaces them; marking done in place changes `left`.
 #[derive(Clone, PartialEq)]
 pub(super) struct ZeroInputs {
@@ -4204,15 +4216,15 @@ pub(super) fn horizon_line() -> Div {
     div().h(dp(1.)).bg(c(0xffffff, 0.18))
 }
 
-/// Classic's "Inbox zero." at `size`, in the language's serif, its tail (after the last
-/// comma, or the last word) in italic where that serif has one.
+/// Classic's "Inbox zero." at `size`, in the heading font, its tail (after the last comma, or
+/// the last word) in italic where the language's letters have one.
 pub(super) fn classic_text(size: f32) -> Div {
     let headline = t!("list-inbox-zero");
     let start = headline
         .rfind(", ")
         .map(|i| i + 2)
         .or(headline.rfind(' ').map(|i| i + 1))
-        .filter(|_| crate::theme::serif_italic())
+        .filter(|_| crate::theme::heading_italic())
         .unwrap_or(headline.len());
     let italic = HighlightStyle {
         font_style: Some(FontStyle::Italic),
@@ -4220,7 +4232,7 @@ pub(super) fn classic_text(size: f32) -> Div {
     };
     let end = headline.len();
     div()
-        .font_family(crate::theme::serif())
+        .font_family(crate::theme::HEADING)
         .text_size(dp(size))
         .line_height(dp((size * 1.14).round()))
         .text_color(c(0xf5f3ef, 1.))
@@ -4356,7 +4368,7 @@ pub(super) const ROW_RADIUS: f32 = 12.;
 /// How far the row's colour fades in to the left of its quick actions.
 const QUICK_FADE: f32 = 24.;
 
-impl Nimbra {
+impl Mirador {
     /// Whether the list has the keyboard for a screen reader: its pane is the one the keys
     /// move in, and nothing over the window (a menu, search, the palette, a sheet) claims
     /// the focus a screen reader announces instead (`panes_claim_a11y_focus`). Its row then
@@ -4608,7 +4620,7 @@ impl Nimbra {
 
 /// The keyboard's cursor in the sidebar, laid over what it is on (with `relative`): two
 /// points of the focus colour on its own shape (`ui::focus_edge`), `radius` round. Its rows
-/// (`Nimbra::cursor_on`) and the Space switcher's items wear the same.
+/// (`Mirador::cursor_on`) and the Space switcher's items wear the same.
 pub(super) fn cursor_ring(t: &Theme, radius: f32) -> Div {
     crate::ui::focus_edge(t, radius).debug_selector(|| "sidebar-cursor".into())
 }
@@ -5208,7 +5220,7 @@ mod tests {
             hexes.sort_unstable();
             hexes
         };
-        let palette = nimbra_core::label_colors::PALETTE.iter();
+        let palette = mirador_core::label_colors::PALETTE.iter();
         assert_eq!(
             sorted(AUTOMATIC.to_vec()),
             sorted(palette.map(|(_, hex)| *hex).collect())

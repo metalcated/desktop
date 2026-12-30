@@ -1,11 +1,11 @@
 //! The event editor's values, apart from how they are drawn: when an event is, how it
 //! repeats, and the draft that makes of them.
 
-use nimbra_calendar::event::Draft;
-use nimbra_calendar::jiff::civil::{Date, DateTime, Time, Weekday};
-use nimbra_calendar::jiff::{SignedDuration, tz::TimeZone};
-use nimbra_calendar::recur::{Freq, Rule, Until};
-use nimbra_calendar::time::{self, When, Zone};
+use mirador_calendar::event::Draft;
+use mirador_calendar::jiff::civil::{Date, DateTime, Time, Weekday};
+use mirador_calendar::jiff::{SignedDuration, tz::TimeZone};
+use mirador_calendar::recur::{Freq, Rule, Until};
+use mirador_calendar::time::{self, When, Zone};
 
 use super::layout::{self, plus};
 
@@ -312,7 +312,7 @@ pub fn at_minute(day: Date, minutes: i32) -> DateTime {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nimbra_calendar::jiff::civil::{date, datetime};
+    use mirador_calendar::jiff::civil::{date, datetime};
 
     fn here() -> TimeZone {
         TimeZone::get("America/New_York").unwrap()

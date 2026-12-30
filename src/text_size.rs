@@ -2,7 +2,7 @@
 //! (a small A, the sizes, a big A), a window of its own like the toolbar menus so it lies
 //! over the email's web view. ⌘+, ⌘- and ⌘0 change the same size, and Settings ›
 //! Appearance shows the same slider. Only the emails' text changes, and the message being
-//! written (`Nimbra::sync_editor` zooms its page): the list, the headers and the rest of
+//! written (`Mirador::sync_editor` zooms its page): the list, the headers and the rest of
 //! the window keep their size (⌥⌘+ and ⌥⌘- zoom everything).
 
 use super::slider::SliderState;
@@ -162,7 +162,7 @@ fn slider_in<V: 'static>(
 
 /// The Aa button's popover.
 pub(super) struct TextSizePopup {
-    owner: gpui::WeakEntity<Nimbra>,
+    owner: gpui::WeakEntity<Mirador>,
     dark: bool,
     slider: SliderState,
     focus: gpui::FocusHandle,
@@ -295,7 +295,7 @@ impl Render for TextSizePopup {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Shows emails' text at `size`, in every window, and keeps it.
     pub(super) fn set_text_size(&mut self, size: TextSize, cx: &mut Context<Self>) {
         if self.settings.reader_text == size {

@@ -1,7 +1,7 @@
-# What this fork changes
+# What Mirador changes
 
 What is different here from [Nimbra](https://github.com/nimbra-mail/desktop), release by release. Nimbra's own changes
-are in [CHANGELOG.md](CHANGELOG.md), which this fork leaves as it is.
+are in [CHANGELOG.md](CHANGELOG.md), which Mirador leaves as it is.
 
 A change goes under Unreleased as it lands, in words for the people who use the app. `scripts/fork-release` turns that
 section into the release's notes.
@@ -27,6 +27,9 @@ Everything in Nimbra 0.1.88, and:
 - **A slim sidebar.** Your accounts, mail, the calendar and Settings as a strip of icons at the left.
 - **Folders inside Inbox.** Right-click Inbox for New folder inside.
 - **Pick who answers encrypted DNS.** Seven servers, or one of your own over HTTPS or TLS.
+- **Always looks for updates.** Every copy checks the place it came from: Mirador's page on GitHub, or the Microsoft
+  Store. A download installs the next version by itself; any other copy says that one is there and opens its page. The
+  check says nothing about you, your mail or your computer.
 
 ### Changed
 

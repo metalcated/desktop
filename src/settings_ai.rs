@@ -794,7 +794,7 @@ impl SettingsWindow {
                 .into_any_element(),
         };
         // The CLI's own names, which stay right as its models change; Codex has no list
-        // Nimbra can read without signing in to its app server, so it uses its default.
+        // Mirador can read without signing in to its app server, so it uses its default.
         let mut options: Vec<(SharedString, String)> =
             vec![(t!("settings-ai-model-default"), String::new())];
         if provider == Provider::ClaudeCode {
@@ -1241,7 +1241,7 @@ mod window_tests {
     use crate::ai::loopback::{Answer, Loopback};
     use crate::app::app_tests::signed_in;
     use gpui::{VisualTestContext, WindowHandle};
-    use nimbra_core::testing::Fake;
+    use mirador_core::testing::Fake;
 
     /// Writing help on, through `server` as a custom service. The settings are the
     /// process's: turned on once the app is open (`OneApp`), and off again when the test
@@ -1269,15 +1269,15 @@ mod window_tests {
     }
 
     fn settings_on_ai(
-        nimbra: &Entity<Nimbra>,
+        mirador: &Entity<Mirador>,
         cx: &mut VisualTestContext,
     ) -> WindowHandle<SettingsWindow> {
-        nimbra.update(cx, |nimbra, cx| {
-            nimbra.open_settings_on(Some(Tab::Ai), None, cx)
+        mirador.update(cx, |mirador, cx| {
+            mirador.open_settings_on(Some(Tab::Ai), None, cx)
         });
         cx.run_until_parked();
-        nimbra
-            .read_with(cx, |nimbra, _| nimbra.settings_window)
+        mirador
+            .read_with(cx, |mirador, _| mirador.settings_window)
             .expect("the Settings window opens")
     }
 
@@ -1303,9 +1303,9 @@ mod window_tests {
     fn a_key_typed_is_kept_and_forget_removes_it() {
         let server = Loopback::start(|_| Answer::Json(r#"{"data":[]}"#.into()));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, mirador, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = CustomAi::on(&server);
-        let settings = settings_on_ai(&nimbra, cx);
+        let settings = settings_on_ai(&mirador, cx);
         in_settings(settings, cx, |settings, cx| {
             assert_eq!(settings.ai.filled_for, Some(Provider::Custom));
             settings
@@ -1347,9 +1347,9 @@ mod window_tests {
         ]}"#;
         let server = Loopback::start(move |_| Answer::Json(list.into()));
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let (_one, mirador, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = CustomAi::on(&server);
-        let settings = settings_on_ai(&nimbra, cx);
+        let settings = settings_on_ai(&mirador, cx);
         in_settings(settings, cx, |settings, cx| settings.ai_list_models(cx));
         let offered = in_settings(settings, cx, |settings, _| settings.ai.models.clone());
         let ids = vec!["cheap".to_string(), "dear".to_string()];
@@ -1383,10 +1383,10 @@ pub(crate) mod a11y_tests {
         gpui::WindowHandle<SettingsWindow>,
         VisualTestContext,
     ) {
-        let (one, _ids, nimbra, cx) = launched_with(app, &[server_with("me@example.com", "t1")]);
+        let (one, _ids, mirador, cx) = launched_with(app, &[server_with("me@example.com", "t1")]);
         cx.simulate_keystrokes("secondary-,");
         cx.run_until_parked();
-        let settings = nimbra
+        let settings = mirador
             .read_with(cx, |n, _| n.settings_window)
             .expect("the Settings window opens");
         let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);

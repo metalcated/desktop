@@ -5,7 +5,7 @@
 
 use super::app_tests::{OneApp, launched_with};
 use super::*;
-use nimbra_core::testing::Fake;
+use mirador_core::testing::Fake;
 
 /// Made-up choices, the same each time from the same seed.
 struct Dice(u64);
@@ -81,7 +81,7 @@ fn two_accounts(
 ) -> (
     OneApp,
     Vec<String>,
-    Entity<Nimbra>,
+    Entity<Mirador>,
     &mut gpui::VisualTestContext,
 ) {
     let now = chrono::Utc::now().timestamp_millis();
@@ -99,16 +99,16 @@ pub(super) fn both_connected<'a>(
 ) -> (
     OneApp,
     Vec<String>,
-    Entity<Nimbra>,
+    Entity<Mirador>,
     &'a mut gpui::VisualTestContext,
 ) {
-    let (one, ids, nimbra, cx) = launched_with(app, servers);
+    let (one, ids, mirador, cx) = launched_with(app, servers);
     for _ in 0..50 {
-        let ready = nimbra.read_with(cx, |nimbra, _| {
-            nimbra.others.contains_key(&ids[1]) && nimbra.other_stores.contains_key(&ids[1])
+        let ready = mirador.read_with(cx, |mirador, _| {
+            mirador.others.contains_key(&ids[1]) && mirador.other_stores.contains_key(&ids[1])
         });
         if ready {
-            return (one, ids, nimbra, cx);
+            return (one, ids, mirador, cx);
         }
         cx.executor().advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
@@ -117,13 +117,13 @@ pub(super) fn both_connected<'a>(
 }
 
 /// The action on all of the picked rows, as its key does it.
-fn at_once(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
+fn at_once(mirador: &mut Mirador, action: Action, cx: &mut Context<Mirador>) {
     match action {
-        Action::Done => nimbra.mark_done(cx),
-        Action::Trash => nimbra.trash(cx),
-        Action::Star => nimbra.toggle_star(cx),
-        Action::Unread => nimbra.toggle_unread(cx),
-        Action::Move => nimbra.move_selected(labels::MoveTarget::Label("work".into()), cx),
+        Action::Done => mirador.mark_done(cx),
+        Action::Trash => mirador.trash(cx),
+        Action::Star => mirador.toggle_star(cx),
+        Action::Unread => mirador.toggle_unread(cx),
+        Action::Move => mirador.move_selected(labels::MoveTarget::Label("work".into()), cx),
         Action::Snooze => {
             let choice = threads::SnoozeChoice {
                 icon: "clock",
@@ -132,71 +132,71 @@ fn at_once(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
                 until_ms: 4_102_444_800_000,
                 no_reply: false,
             };
-            nimbra.snooze(choice, cx)
+            mirador.snooze(choice, cx)
         }
-        Action::Undo => nimbra.undo(cx),
+        Action::Undo => mirador.undo(cx),
     }
 }
 
 /// The same, a row at a time (snoozing is only undone so).
-fn one_by_one(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
-    let rows = nimbra.targets();
-    let take_out = |nimbra: &mut Nimbra, change: mail::Change, cx: &mut Context<Nimbra>| {
+fn one_by_one(mirador: &mut Mirador, action: Action, cx: &mut Context<Mirador>) {
+    let rows = mirador.targets();
+    let take_out = |mirador: &mut Mirador, change: mail::Change, cx: &mut Context<Mirador>| {
         for &row in &rows {
-            nimbra.recount(row, change);
-            nimbra.done[row] = true;
-            nimbra.history.push(row);
-            if let Some(key) = nimbra.undo_key(row) {
-                nimbra.removed_by.insert(key, change);
+            mirador.recount(row, change);
+            mirador.done[row] = true;
+            mirador.history.push(row);
+            if let Some(key) = mirador.undo_key(row) {
+                mirador.removed_by.insert(key, change);
             }
-            nimbra.sync(row, change, true, cx);
+            mirador.sync(row, change, true, cx);
         }
-        nimbra.history_groups.push(rows.len());
-        nimbra.picked.clear();
-        nimbra.selected = nimbra.visible().first().copied().unwrap_or(0);
-        nimbra.after_removed(cx);
+        mirador.history_groups.push(rows.len());
+        mirador.picked.clear();
+        mirador.selected = mirador.visible().first().copied().unwrap_or(0);
+        mirador.after_removed(cx);
     };
     match action {
-        Action::Done => match nimbra.done_change() {
-            Some(change) => take_out(nimbra, change, cx),
-            None => nimbra.mark_done(cx),
+        Action::Done => match mirador.done_change() {
+            Some(change) => take_out(mirador, change, cx),
+            None => mirador.mark_done(cx),
         },
-        Action::Trash => take_out(nimbra, mail::Change::Trash, cx),
+        Action::Trash => take_out(mirador, mail::Change::Trash, cx),
         Action::Star => {
-            let starred = !rows.iter().all(|&row| nimbra.mails[row].starred);
+            let starred = !rows.iter().all(|&row| mirador.mails[row].starred);
             let change = if starred {
                 mail::Change::Star
             } else {
                 mail::Change::Unstar
             };
             for &row in &rows {
-                if nimbra.mails[row].starred != starred {
-                    nimbra.mails[row].starred = starred;
-                    nimbra.sync(row, change, false, cx);
+                if mirador.mails[row].starred != starred {
+                    mirador.mails[row].starred = starred;
+                    mirador.sync(row, change, false, cx);
                 }
             }
         }
         Action::Unread => {
-            let unread = !rows.iter().all(|&row| nimbra.mails[row].unread);
+            let unread = !rows.iter().all(|&row| mirador.mails[row].unread);
             for &row in &rows {
-                nimbra.set_unread(row, unread, cx);
+                mirador.set_unread(row, unread, cx);
             }
         }
         Action::Move => {
-            drop(nimbra.labelled("work".into(), false, cx));
+            drop(mirador.labelled("work".into(), false, cx));
             for &row in &rows {
-                let key = nimbra.undo_key(row).expect("a listed thread");
-                nimbra.moved.insert(key, "work".into());
+                let key = mirador.undo_key(row).expect("a listed thread");
+                mirador.moved.insert(key, "work".into());
             }
-            take_out(nimbra, mail::Change::Archive, cx);
+            take_out(mirador, mail::Change::Archive, cx);
         }
-        Action::Snooze => at_once(nimbra, action, cx),
+        Action::Snooze => at_once(mirador, action, cx),
         Action::Undo => {
-            let group = nimbra.history_groups.pop().unwrap_or(1);
+            let group = mirador.history_groups.pop().unwrap_or(1);
             let ones = std::iter::repeat_n(1, group);
-            nimbra.history_groups.extend(ones);
+            mirador.history_groups.extend(ones);
             for _ in 0..group {
-                nimbra.undo(cx);
+                mirador.undo(cx);
             }
         }
     }
@@ -204,7 +204,7 @@ fn one_by_one(nimbra: &mut Nimbra, action: Action, cx: &mut Context<Nimbra>) {
 
 /// All an action changes here, a line each, to compare: the list, those kept for a return,
 /// the counts, what is pending, and what Undo knows. The accounts by their place in `ids`.
-fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
+fn state(mirador: &mut Mirador, ids: &[String]) -> Vec<String> {
     fn add<T: std::fmt::Debug>(said: &mut Vec<String>, what: &str, all: impl Iterator<Item = T>) {
         said.extend(all.map(|one| format!("{what} {one:?}")));
     }
@@ -213,16 +213,16 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
         (id, account, mail.starred, mail.unread, mail.labels.clone())
     }
     let mut said = vec![
-        format!("{:?} at {:?}", nimbra.mailbox, nimbra.selected),
-        format!("undo {:?} {:?}", nimbra.history, nimbra.history_groups),
+        format!("{:?} at {:?}", mirador.mailbox, mirador.selected),
+        format!("undo {:?} {:?}", mirador.history, mirador.history_groups),
     ];
-    let rows = nimbra.mails.iter().map(row).zip(&nimbra.done).enumerate();
+    let rows = mirador.mails.iter().map(row).zip(&mirador.done).enumerate();
     add(&mut said, "row", rows);
-    for (view, mails) in &nimbra.cache {
+    for (view, mails) in &mirador.cache {
         let what = format!("kept {view:?}");
         add(&mut said, &what, mails.iter().map(row).enumerate());
     }
-    for (thread, taken) in &nimbra.pruned {
+    for (thread, taken) in &mirador.pruned {
         let what = format!("pruned {thread:?}");
         add(
             &mut said,
@@ -230,28 +230,28 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
             taken.iter().map(|(view, m)| (view, row(m))),
         );
     }
-    add(&mut said, "removed by", nimbra.removed_by.iter());
-    add(&mut said, "moved", nimbra.moved.iter());
-    add(&mut said, "left", nimbra.left_label.iter());
-    add(&mut said, "drafted", nimbra.drafted.iter());
-    add(&mut said, "count", nimbra.counts.iter());
-    add(&mut said, "inbox of", nimbra.account_unread.iter());
-    add(&mut said, "elsewhere", nimbra.unread_elsewhere.iter());
+    add(&mut said, "removed by", mirador.removed_by.iter());
+    add(&mut said, "moved", mirador.moved.iter());
+    add(&mut said, "left", mirador.left_label.iter());
+    add(&mut said, "drafted", mirador.drafted.iter());
+    add(&mut said, "count", mirador.counts.iter());
+    add(&mut said, "inbox of", mirador.account_unread.iter());
+    add(&mut said, "elsewhere", mirador.unread_elsewhere.iter());
     let snoozes = |list: &[Snooze]| {
         let of = |s: &Snooze| (s.mail.account.clone(), s.thread_id.clone(), s.until_ms);
         list.iter().map(of).collect::<Vec<_>>()
     };
-    add(&mut said, "snoozed", snoozes(&nimbra.snoozed).iter());
-    for (account, (_, list)) in &nimbra.snoozed_away {
+    add(&mut said, "snoozed", snoozes(&mirador.snoozed).iter());
+    for (account, (_, list)) in &mirador.snoozed_away {
         let what = format!("snoozed in {account}");
         add(&mut said, &what, snoozes(list).iter());
     }
-    for (account, counts) in &nimbra.account_counts {
+    for (account, counts) in &mirador.account_counts {
         let what = format!("count of {account}");
         add(&mut said, &what, counts.iter());
     }
     // What is pending, by what it does to a list of every row and to an empty one.
-    let shown = nimbra.account_id.clone();
+    let shown = mirador.account_id.clone();
     for base in [
         View::Inbox,
         View::Updates,
@@ -260,7 +260,7 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
         View::Trash,
         View::AllMail,
     ] {
-        let whole = nimbra.mails.clone();
+        let whole = mirador.mails.clone();
         for (view, mut mails) in [
             (base, whole.clone()),
             (View::every(base), whole),
@@ -269,15 +269,15 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
             let what = format!("pending {view:?} of {}", mails.len());
             let account_of = |m: &Mail| m.account.clone().unwrap_or_else(|| shown.clone());
             let (keep, every) = (|_: &Mail| false, |_: &str| true);
-            nimbra
+            mirador
                 .pending
                 .apply(view, &shown, &mut mails, false, keep, account_of, every);
             add(&mut said, &what, mails.iter().map(row).enumerate());
         }
     }
-    let mut visible = nimbra.visible();
+    let mut visible = mirador.visible();
     visible.sort();
-    let one_at_a_time = (0..nimbra.mails.len() + 1).filter(|&row| nimbra.is_visible(row));
+    let one_at_a_time = (0..mirador.mails.len() + 1).filter(|&row| mirador.is_visible(row));
     assert_eq!(one_at_a_time.collect::<Vec<_>>(), visible);
     for (place, id) in ids.iter().enumerate() {
         for line in &mut said {
@@ -291,13 +291,13 @@ fn state(nimbra: &mut Nimbra, ids: &[String]) -> Vec<String> {
 /// A made-up afternoon of actions, and all there was after each, with `act` making them.
 fn played(
     seed: u64,
-    act: fn(&mut Nimbra, Action, &mut Context<Nimbra>),
+    act: fn(&mut Mirador, Action, &mut Context<Mirador>),
 ) -> Vec<(String, Vec<String>)> {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = two_accounts(&mut app);
+    let (_one, ids, mirador, cx) = two_accounts(&mut app);
     // Both shown once, for their labels.
     for id in [&ids[1], &ids[0]] {
-        nimbra.update(cx, |nimbra, cx| nimbra.switch_account(id.clone(), cx));
+        mirador.update(cx, |mirador, cx| mirador.switch_account(id.clone(), cx));
         cx.run_until_parked();
     }
     // Listed once, and so kept in memory for a return.
@@ -310,7 +310,7 @@ fn played(
         View::Inbox,
         View::ALL_INBOXES,
     ] {
-        nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(view, cx));
+        mirador.update(cx, |mirador, cx| mirador.select_mailbox(view, cx));
         cx.run_until_parked();
     }
     let mut dice = Dice(seed);
@@ -326,7 +326,7 @@ fn played(
                 View::Starred,
             ];
             let view = views[dice.below(views.len())];
-            nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(view, cx));
+            mirador.update(cx, |mirador, cx| mirador.select_mailbox(view, cx));
             cx.run_until_parked();
         }
         let mut action = [
@@ -340,31 +340,31 @@ fn played(
             Action::Undo,
             Action::Undo,
         ][dice.below(9)];
-        let after = nimbra.update(cx, |nimbra, cx| {
-            if matches!(action, Action::Trash) && nimbra.mailbox.base() == View::Trash {
+        let after = mirador.update(cx, |mirador, cx| {
+            if matches!(action, Action::Trash) && mirador.mailbox.base() == View::Trash {
                 action = Action::Done;
             }
             // A label is one account's: only its conversations are moved.
             let one = ids[dice.below(2)].clone();
             let moving = matches!(action, Action::Move);
-            let mut rows = nimbra.visible();
+            let mut rows = mirador.visible();
             rows.retain(|&row| {
-                let its = nimbra.account_of(&nimbra.mails[row]) == one;
+                let its = mirador.account_of(&mirador.mails[row]) == one;
                 dice.below(3) > 0 && (its || !moving)
             });
-            let work = nimbra.labels_of(&one).iter().any(|l| l.id == "work");
+            let work = mirador.labels_of(&one).iter().any(|l| l.id == "work");
             let leaves = moving && work || matches!(action, Action::Snooze);
-            if rows.len() < 2 || moving && !work || leaves && !inbox_like(nimbra.mailbox) {
+            if rows.len() < 2 || moving && !work || leaves && !inbox_like(mirador.mailbox) {
                 action = Action::Undo;
             }
-            nimbra.picked = rows.into_iter().collect();
-            act(nimbra, action, cx);
-            nimbra.picked.clear();
-            state(nimbra, &ids)
+            mirador.picked = rows.into_iter().collect();
+            act(mirador, action, cx);
+            mirador.picked.clear();
+            state(mirador, &ids)
         });
         said.push((format!("turn {turn}, {action:?}"), after));
         cx.run_until_parked();
-        let answered = nimbra.update(cx, |nimbra, _| state(nimbra, &ids));
+        let answered = mirador.update(cx, |mirador, _| state(mirador, &ids));
         said.push((format!("turn {turn}, answered"), answered));
     }
     said
@@ -398,23 +398,23 @@ fn acting_on_a_selection_does_what_acting_on_each_in_turn_would() {
 #[test]
 fn an_action_names_each_of_its_threads_from_its_own_accounts_row() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = two_accounts(&mut app);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.select_mailbox(View::ALL_INBOXES, cx)
+    let (_one, _ids, mirador, cx) = two_accounts(&mut app);
+    mirador.update(cx, |mirador, cx| {
+        mirador.select_mailbox(View::ALL_INBOXES, cx)
     });
     cx.run_until_parked();
-    nimbra.update(cx, |nimbra, cx| {
-        let rows = nimbra.visible();
+    mirador.update(cx, |mirador, cx| {
+        let rows = mirador.visible();
         let row = |&row: &usize| {
-            let mail = &nimbra.mails[row];
-            let (id, account) = nimbra.undo_key(row).expect("a listed thread");
+            let mail = &mirador.mails[row];
+            let (id, account) = mirador.undo_key(row).expect("a listed thread");
             ((account, id), mail.sender.clone(), mail.subject.clone())
         };
         let listed: Vec<_> = rows.iter().map(row).collect();
-        nimbra.picked = rows.into_iter().collect();
-        nimbra.mark_done(cx);
-        nimbra.jobs.open = nimbra.jobs.first();
-        let detail = nimbra.queue_rows().detail.expect("its threads");
+        mirador.picked = rows.into_iter().collect();
+        mirador.mark_done(cx);
+        mirador.jobs.open = mirador.jobs.first();
+        let detail = mirador.queue_rows().detail.expect("its threads");
         let items = detail.items.into_iter();
         let named: Vec<_> = items.map(|i| (i.key, i.from, i.subject)).collect();
         assert!(named.len() > 30);
@@ -425,33 +425,33 @@ fn an_action_names_each_of_its_threads_from_its_own_accounts_row() {
 #[test]
 fn undoing_a_snoozed_selection_changes_each_accounts_snoozed_list_once() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = two_accounts(&mut app);
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.select_mailbox(View::ALL_INBOXES, cx)
+    let (_one, ids, mirador, cx) = two_accounts(&mut app);
+    mirador.update(cx, |mirador, cx| {
+        mirador.select_mailbox(View::ALL_INBOXES, cx)
     });
     cx.run_until_parked();
-    let snoozed = |nimbra: &Nimbra| {
-        let away = nimbra.snoozed_away.get(&ids[1]);
+    let snoozed = |mirador: &Mirador| {
+        let away = mirador.snoozed_away.get(&ids[1]);
         let (changes, away) = away.map_or((0, 0), |(changes, list)| (*changes, list.len()));
-        (changes, away, nimbra.snoozed.len())
+        (changes, away, mirador.snoozed.len())
     };
-    let before = nimbra.update(cx, |nimbra, cx| {
-        nimbra.picked = nimbra.visible().into_iter().collect();
-        at_once(nimbra, Action::Snooze, cx);
-        snoozed(nimbra)
+    let before = mirador.update(cx, |mirador, cx| {
+        mirador.picked = mirador.visible().into_iter().collect();
+        at_once(mirador, Action::Snooze, cx);
+        snoozed(mirador)
     });
     assert!(before.1 > 10 && before.2 > 10, "{before:?}");
     cx.run_until_parked();
-    let after = nimbra.update(cx, |nimbra, cx| {
-        nimbra.undo(cx);
-        snoozed(nimbra)
+    let after = mirador.update(cx, |mirador, cx| {
+        mirador.undo(cx);
+        snoozed(mirador)
     });
     assert_eq!(after, (before.0 + 1, 0, 0));
     cx.run_until_parked();
     // Gone from their stores too, for the next launch.
-    let kept = nimbra.read_with(cx, |nimbra, _| {
-        let stores = ids.iter().filter_map(|id| nimbra.store_of(id));
-        let lists = stores.map(|s| s.load::<Vec<Snooze>>(nimbra_core::snooze::LIST));
+    let kept = mirador.read_with(cx, |mirador, _| {
+        let stores = ids.iter().filter_map(|id| mirador.store_of(id));
+        let lists = stores.map(|s| s.load::<Vec<Snooze>>(mirador_core::snooze::LIST));
         lists
             .map(|list| list.unwrap_or_default().len())
             .collect::<Vec<_>>()

@@ -9,12 +9,12 @@ use super::queue::Kind;
 use super::*;
 use crate::outbox;
 use futures::FutureExt as _;
-use nimbra_core::snooze::Snooze;
+use mirador_core::snooze::Snooze;
 
 use crate::quick_actions::{Left, Now, Places, Plan, QuickAction, plan};
 
 /// What Undo takes back after a quick action, besides the rows it took off the list (those
-/// are a group of `Nimbra::history`): only what the run changed.
+/// are a group of `Mirador::history`): only what the run changed.
 #[derive(Clone)]
 pub(super) struct UndoQuick {
     rows: Vec<Changed>,
@@ -60,7 +60,7 @@ struct Changed {
     /// The copies it marked or starred: not those that were so already.
     flags: Vec<Flag>,
     /// Labels it put on and took off, by id (not the folder it left the list for: that is
-    /// `Nimbra::moved`).
+    /// `Mirador::moved`).
     added: Vec<String>,
     removed: Vec<String>,
     /// It was in its inbox, and left it while it stays listed.
@@ -72,7 +72,7 @@ struct Changed {
     snoozed: Option<Snooze>,
 }
 
-/// Labels put on and taken off a conversation, to be sent (`Nimbra::send_relabels`).
+/// Labels put on and taken off a conversation, to be sent (`Mirador::send_relabels`).
 struct Relabelling {
     client: Arc<mail::Client>,
     account: String,
@@ -87,7 +87,7 @@ struct Relabelling {
     partly: bool,
 }
 
-/// A batch of them on its way (`Nimbra::prepare_relabels`).
+/// A batch of them on its way (`Mirador::prepare_relabels`).
 struct Relabels {
     change: Relabelling,
     ids: Vec<String>,
@@ -113,7 +113,7 @@ fn by_account<T>(list: Vec<T>, account: impl Fn(&T) -> &String) -> HashMap<Strin
     parts
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether a quick action has something to act on here: not in Drafts, Scheduled, Spam
     /// or Trash.
     pub(super) fn quick_ready(&self) -> bool {
@@ -213,7 +213,7 @@ impl Nimbra {
             self.change_unlisted(&flag.mail, &flag.account, back, cx);
             return;
         };
-        if self.mailbox == View::ALL_INBOXES && !self.mails[row].duplicates.is_empty() {
+        if self.all_inboxes_view(self.mailbox) && !self.mails[row].duplicates.is_empty() {
             self.refresh_duplicate_overlap();
         }
     }
@@ -683,7 +683,7 @@ impl Nimbra {
                 .collect(),
             over,
         });
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
         leaving.extend(gone);
@@ -1156,7 +1156,7 @@ impl Nimbra {
                 self.change_copy(&copy.mail, inverse, cx);
             }
         }
-        if self.mailbox == View::ALL_INBOXES {
+        if self.all_inboxes_view(self.mailbox) {
             self.refresh_duplicate_overlap();
         }
     }

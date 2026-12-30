@@ -5,7 +5,7 @@ accounts-convert-wait = 先に下書きと保留中の変更を済ませてく�
 accounts-convert-later = 先に送信予定とスヌーズを解除してください。
 accounts-convert-failed = 切り替えられませんでした。IMAPはそのままです。
 accounts-convert-busy = 前回の切り替えがまだ終わっていません。少し待ってからもう一度お試しください。
-accounts-convert-restart = Nimbraを再起動して前回の切り替えを完了してから、もう一度お試しください。
+accounts-convert-restart = Miradorを再起動して前回の切り替えを完了してから、もう一度お試しください。
 accounts-convert-save = 切り替えが中断されました。IMAPのデータは保持されています。
 accounts-check-jmap = JMAPを確認
 accounts-checking-jmap = JMAPを確認中…
@@ -14,12 +14,12 @@ accounts-jmap-unreachable = JMAPを確認するためにサーバに接続でき
 accounts-jmap-found = このサーバはJMAPにも対応しています。
 accounts-protocol = プロトコル
 
-accounts-no-microsoft = このアカウントはMicrosoftでサインインしますが、この{ -device }ではMicrosoftが設定されていません（NIMBRA_MICROSOFT_CLIENT_ID）。
+accounts-no-microsoft = このアカウントはMicrosoftでサインインしますが、この{ -device }ではMicrosoftが設定されていません（MIRADOR_MICROSOFT_CLIENT_ID）。
 accounts-google-not-set-up = Gmailアカウントを追加するには、先にGoogleサインインの設定が必要です。
 accounts-sign-in-other = ブラウザでもう一方のアカウントにサインインしてください。
 # { $error } is what went wrong, as the engine or server said it.
 accounts-not-added = アカウントは追加されませんでした：{ $error }
-accounts-already-there = そのアカウントはすでにNimbraにあります。
+accounts-already-there = そのアカウントはすでにMiradorにあります。
 accounts-picture-not-yet = このアカウントの画像はまだ保存できません。しばらくしてからもう一度お試しください。
 # The button of the file picker for an account’s picture.
 accounts-choose = 選択
@@ -53,15 +53,15 @@ accounts-add-account = アカウントを追加
 accounts-card-google = GmailとGoogle Workspace。Googleのページでサインインします。
 accounts-card-google-app-password = Googleアカウントのアプリパスワードを使うGmail。
 accounts-card-microsoft = Outlook.com、HotmailとMicrosoft 365。Microsoftのページでサインインします。
-accounts-card-other = Fastmail、iCloud、Zoho、独自ドメイン。サーバーはNimbraが探します。
+accounts-card-other = Fastmail、iCloud、Zoho、独自ドメイン。サーバーはMiradorが探します。
 accounts-fastmail-title = FastmailはAPIトークンでサインインします
-accounts-fastmail-body = Fastmailの設定で、メールへのアクセスと、Nimbraが送信できるようメール送信へのアクセスを付けてトークンを作成してください。パスワードはFastmailの外に出ません。
+accounts-fastmail-body = Fastmailの設定で、メールへのアクセスと、Miradorが送信できるようメール送信へのアクセスを付けてトークンを作成してください。パスワードはFastmailの外に出ません。
 accounts-jmap-title = このサーバーはJMAPに対応しています
 accounts-jmap-body = パスワードでサインインしてください。プロバイダがアプリパスワードやAPIキーを発行している場合は、それも使えます。
 accounts-jmap-foreign = { $asked } のJMAPサーバーとして示されているのは、別の組織の { $name } です。誰かがプロバイダーになりすましてパスワードを得ようとしているおそれがあります。プロバイダーから伝えられたサーバーである場合にのみ、そのサーバーで続けてください。
 accounts-make-api-token = APIトークンを作成
-accounts-google-review-title = GoogleはまだNimbraを審査中です
-accounts-google-review-body = それまでは、アプリパスワードでGmailを追加してください。1分ほどで済み、2段階認証プロセスをオンにする必要があります。
+accounts-google-review-title = アプリパスワードでGmailを追加
+accounts-google-review-body = 1分ほどで済み、2段階認証プロセスをオンにする必要があります。
 accounts-make-app-password = アプリパスワードを作成
 accounts-make-app-specific-password = App用パスワードを作成
 accounts-step-by-step = 手順を見る
@@ -131,7 +131,7 @@ accounts-type-password = アカウントのパスワードを入力してくだ�
 accounts-smtp-login-missing = 送信サーバーのユーザ名とパスワードを入力してください。
 accounts-smtp-login-refused = 送信（SMTP）サーバーがそのユーザ名とパスワードを受け付けませんでした。
 # { $provider } is a provider’s name, such as Yahoo.
-accounts-oauth-missing = { $provider }のアカウントには{ $provider }独自のサインインが必要ですが、Nimbraはまだ対応していません。
+accounts-oauth-missing = { $provider }のアカウントには{ $provider }独自のサインインが必要ですが、Miradorはまだ対応していません。
 accounts-microsoft-off = このプレビュー版では、Microsoftでのサインインはオフになっています。
 accounts-microsoft-unreachable = Microsoftのメールサーバーに接続できませんでした。接続を確認して、もう一度お試しください。
 accounts-no-jmap = このアドレスのJMAPサーバーが見つかりませんでした。アドレスを確認するか、「その他のアドレス」からパスワードで追加してください。
@@ -166,11 +166,11 @@ accounts-port-number = { $which ->
         [incoming] 受信ポートは993や465などの数字です。
        *[outgoing] 送信ポートは993や465などの数字です。
     }
-accounts-already-with-google = そのアドレスはすでにGoogle経由でNimbraにあります。
+accounts-already-with-google = そのアドレスはすでにGoogle経由でMiradorにあります。
 # The certificate a server showed is for another name: { $name } is a name it is for, that works. { $which } is "incoming" (IMAP) or "outgoing" (SMTP).
 accounts-certificate-other-name = { $which ->
-        [incoming] 受信（IMAP）サーバーの証明書は別の名前 { $name } 用です。Nimbra はその名前を使い、証明書をいつもどおり確認します。
-       *[outgoing] 送信（SMTP）サーバーの証明書は別の名前 { $name } 用です。Nimbra はその名前を使い、証明書をいつもどおり確認します。
+        [incoming] 受信（IMAP）サーバーの証明書は別の名前 { $name } 用です。Mirador はその名前を使い、証明書をいつもどおり確認します。
+       *[outgoing] 送信（SMTP）サーバーの証明書は別の名前 { $name } 用です。Mirador はその名前を使い、証明書をいつもどおり確認します。
     }
 # The same, but { $name } is a name of another organisation than the server asked for, { $asked }: its host, or an attacker. The button only fills in the name.
 accounts-certificate-foreign-name = { $which ->

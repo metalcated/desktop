@@ -1,6 +1,6 @@
 # Security policy
 
-Nimbra holds your mail, your sign-ins and your passwords, so we take security reports seriously. Thanks for helping
+Mirador holds your mail, your sign-ins and your passwords, so we take security reports seriously. Thanks for helping
 keep it safe.
 
 ## Supported versions
@@ -18,10 +18,10 @@ If you're on an older version, update and check the problem is still there befor
 Every release is built from its tag by GitHub Actions, on Blacksmith's runners, and each file carries a build attestation:
 
 ```sh
-gh attestation verify Nimbra-0.2.0.dmg --repo nimbra-mail/desktop
+gh attestation verify Mirador-0.2.0.dmg --repo metalcated/mirador-desktop
 ```
 
-prints the workflow, commit and tag it was built from. The Mac app is also signed with Nimbra's Developer ID (team
+prints the workflow, commit and tag it was built from. The Mac app is also signed with Mirador's Developer ID (team
 `62TSR9B3L6`) and notarized by Apple, and the app installs an update only when all of that checks out.
 [Releasing](docs/releasing.md#verifying-a-download) has the details.
 
@@ -29,7 +29,7 @@ prints the workflow, commit and tag it was built from. The Mac app is also signe
 
 **Please don't open a public issue, discussion or pull request for a security problem.**
 
-Report it privately through GitHub: [Report a vulnerability](https://github.com/nimbra-mail/desktop/security/advisories/new)
+Report it privately through GitHub: [Report a vulnerability](https://github.com/metalcated/mirador-desktop/security/advisories/new)
 (the repository's **Security** tab › **Report a vulnerability**). The report stays private between you, the
 maintainers and anyone we invite to help fix it.
 
@@ -37,12 +37,12 @@ Please include:
 
 - what an attacker can do, and what they need first (an email they send you, a network they control, local access…);
 - the steps to reproduce it, and a proof of concept if you have one (a crafted `.eml` is ideal);
-- the Nimbra version (Settings › About) and your macOS version;
+- the Mirador version (Settings › About) and your macOS version;
 - anything you've already found about the cause.
 
 ## What to expect
 
-Nimbra is a small project, so these are aims rather than promises:
+Mirador is a small project, so these are aims rather than promises:
 
 - We confirm we've received your report within a week.
 - We tell you whether we can reproduce it and how serious we think it is, and keep you posted while we fix it.
@@ -59,7 +59,7 @@ In scope:
   sanitising or the original view's content security policy, loading remote content when it shouldn't, navigating
   or opening links by itself, reading local files.
 - **Secrets.** Sign-ins, refresh tokens and passwords leaving the Keychain, or being logged or written to disk.
-- **The local store.** Reading the encrypted mail store (`~/Library/Application Support/Nimbra/store`) without the
+- **The local store.** Reading the encrypted mail store (`~/Library/Application Support/Mirador/store`) without the
   Keychain key, or anything written there in the clear.
 - **Sign-in.** The Google and Microsoft OAuth flows (PKCE, the loopback redirect), and taking over another account.
 - **Transport.** IMAP and SMTP connections without certificate checks, or downgraded to plain text.
@@ -67,7 +67,7 @@ In scope:
 
 Elsewhere:
 
-- A bug in GPUI, WebKit, rustls or another dependency belongs to that project; report it there. If Nimbra hasn't
+- A bug in GPUI, WebKit, rustls or another dependency belongs to that project; report it there. If Mirador hasn't
   picked up a published fix yet, that's ours, so tell us.
 - Not counted: attacks that need someone who already controls your Mac or your unlocked account, social
   engineering, and missing hardening with no real way to attack it.

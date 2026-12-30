@@ -1,13 +1,13 @@
-//! The calendars of the sample mail (`NIMBRA_DEMO`): a few weeks with something of
+//! The calendars of the sample mail (`MIRADOR_DEMO`): a few weeks with something of
 //! everything, around today.
 
-use nimbra_calendar::book::{Book, COLORS};
-use nimbra_calendar::event::{Draft, Person};
-use nimbra_calendar::jiff::Timestamp;
-use nimbra_calendar::jiff::civil::Weekday;
-use nimbra_calendar::jiff::tz::TimeZone;
-use nimbra_calendar::object::Object;
-use nimbra_calendar::time::When;
+use mirador_calendar::book::{Book, COLORS};
+use mirador_calendar::event::{Draft, Person};
+use mirador_calendar::jiff::Timestamp;
+use mirador_calendar::jiff::civil::Weekday;
+use mirador_calendar::jiff::tz::TimeZone;
+use mirador_calendar::object::Object;
+use mirador_calendar::time::When;
 
 use super::form::{at_minute, local_zone};
 use super::layout::{plus, week_start};

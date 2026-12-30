@@ -3,9 +3,9 @@ name: macOS release
 # The Mac release, built from the release tag (vX.Y.Z) on GitHub's Macs, so anyone can
 # check that a disk image came from this repo's source:
 #
-#   gh attestation verify Nimbra-<version>.dmg --repo nimbra-mail/desktop
+#   gh attestation verify Mirador-<version>.dmg --repo metalcated/mirador-desktop
 #
-# `build` compiles Nimbra.app for Apple silicon and for Intel Macs, unsigned, in a job that
+# `build` compiles Mirador.app for Apple silicon and for Intel Macs, unsigned, in a job that
 # has no signing key: the crates' build scripts run here. `sign` signs both with the
 # Developer ID, has Apple notarize and staple them and their disk images (the same scripts a
 # local release runs: scripts/build-macos-release.sh), and attests the disk images. `publish`
@@ -62,22 +62,22 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup default stable
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - name: Build Nimbra.app (Apple silicon, then Intel)
+      - name: Build Mirador.app (Apple silicon, then Intel)
         env:
-          NIMBRA_RELEASE: "1"
-          NIMBRA_SKIP_SIGN: "1"
-          NIMBRA_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.NIMBRA_GOOGLE_CLIENT_ID }}
-          NIMBRA_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.NIMBRA_GOOGLE_CLIENT_SECRET }}
-          NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.NIMBRA_MICROSOFT_CLIENT_ID }}
-          NIMBRA_POSTHOG_KEY: ${{ secrets.NIMBRA_POSTHOG_KEY }}
+          MIRADOR_RELEASE: "1"
+          MIRADOR_SKIP_SIGN: "1"
+          MIRADOR_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.MIRADOR_GOOGLE_CLIENT_ID }}
+          MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.MIRADOR_GOOGLE_CLIENT_SECRET }}
+          MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MIRADOR_MICROSOFT_CLIENT_ID }}
+          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
         run: |
           ./scripts/bundle-macos.sh
-          NIMBRA_MAC_TARGET=x86_64-apple-darwin ./scripts/bundle-macos.sh
+          MIRADOR_MAC_TARGET=x86_64-apple-darwin ./scripts/bundle-macos.sh
           # A tarball keeps the bundles' permissions and links as they are.
-          tar -czf apps.tar.gz target/bundle/Nimbra.app target/bundle-x86_64-apple-darwin/Nimbra.app
+          tar -czf apps.tar.gz target/bundle/Mirador.app target/bundle-x86_64-apple-darwin/Mirador.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nimbra-macos-apps
+          name: mirador-macos-apps
           path: apps.tar.gz
           retention-days: 3
 
@@ -97,7 +97,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: nimbra-macos-apps
+          name: mirador-macos-apps
       - name: Unpack the apps
         run: tar -xzf apps.tar.gz && rm apps.tar.gz
       # A keychain of its own for the run, removed at the end (and with the runner).
@@ -126,7 +126,7 @@ jobs:
           security list-keychains -d user -s "$keychain" "${existing[@]}"
           identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: [^"]*(62TSR9B3L6)\)".*/\1/p' | head -1)"
           [ -n "$identity" ] || { echo "::error::No Developer ID Application identity for 62TSR9B3L6 in the secret"; exit 1; }
-          echo "NIMBRA_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "MIRADOR_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
           echo "RELEASE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
       - name: Write the notary key
         env:
@@ -134,12 +134,12 @@ jobs:
         run: |
           umask 077
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/notary.p8"
-          echo "NIMBRA_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
+          echo "MIRADOR_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
       - name: Sign, notarize and pack
         env:
-          NIMBRA_NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          NIMBRA_NOTARY_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
-          NIMBRA_POSTHOG_KEY: ${{ secrets.NIMBRA_POSTHOG_KEY }}
+          MIRADOR_NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          MIRADOR_NOTARY_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
         run: ./scripts/build-macos-release.sh --prebuilt
       - name: Remove the keys
         if: always()
@@ -151,7 +151,7 @@ jobs:
           subject-path: dist/*.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nimbra-macos-release
+          name: mirador-macos-release
           path: dist/
           retention-days: 7
 
@@ -173,7 +173,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: nimbra-macos-release
+          name: mirador-macos-release
           path: dist
       - name: Publish
         id: publish
@@ -197,17 +197,17 @@ jobs:
           stage=""
           case "$message" in *" alpha"*) stage=alpha ;; *" beta"*) stage=beta ;; esac
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
-          title="Nimbra $version${stage:+ $stage}"
-          assets=("dist/Nimbra-$version.dmg" dist/Nimbra.dmg dist/latest.json dist/SHA256SUMS.txt)
+          title="Mirador $version${stage:+ $stage}"
+          assets=("dist/Mirador-$version.dmg" dist/Mirador.dmg dist/latest.json dist/SHA256SUMS.txt)
           if [ -f dist/latest-intel.json ]; then
-            assets+=("dist/Nimbra-Intel-$version.dmg" dist/Nimbra-Intel.dmg dist/latest-intel.json)
+            assets+=("dist/Mirador-Intel-$version.dmg" dist/Mirador-Intel.dmg dist/latest-intel.json)
           fi
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # A re-run: the release is there. Its files are replaced, and the disk images'
             # lines in SHA256SUMS.txt, keeping those the Windows and Linux workflows added.
             mkdir -p sums
             gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D sums
-            { awk '!/  Nimbra(-Intel)?(-[0-9.]+)?\.dmg$/' sums/SHA256SUMS.txt; cat dist/SHA256SUMS.txt; } > sums/merged.txt
+            { awk '!/  Mirador(-Intel)?(-[0-9.]+)?\.dmg$/' sums/SHA256SUMS.txt; cat dist/SHA256SUMS.txt; } > sums/merged.txt
             mv sums/merged.txt dist/SHA256SUMS.txt
             gh release upload "$TAG" "${assets[@]}" -R "$GITHUB_REPOSITORY" --clobber
           else
@@ -230,7 +230,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: nimbra-macos-release
+          name: mirador-macos-release
           path: dist
       - name: Point the cask at this release
         env:
@@ -240,8 +240,8 @@ jobs:
           set -euo pipefail
           version="${TAG#v}"
           # The checksum the release lists for the Apple silicon disk image.
-          sha="$(awk -v f="Nimbra-$version.dmg" '$2 == f { print $1 }' dist/SHA256SUMS.txt)"
-          [ -n "$sha" ] || { echo "::error::SHA256SUMS.txt has no Nimbra-$version.dmg"; exit 1; }
+          sha="$(awk -v f="Mirador-$version.dmg" '$2 == f { print $1 }' dist/SHA256SUMS.txt)"
+          [ -n "$sha" ] || { echo "::error::SHA256SUMS.txt has no Mirador-$version.dmg"; exit 1; }
           # The oldest macOS the app opens on, by Homebrew's name for it.
           min="$(sed -nE 's/.*<key>LSMinimumSystemVersion<\/key><string>([0-9]+).*/\1/p' scripts/bundle-macos.sh | head -1)"
           case "$min" in
@@ -257,7 +257,7 @@ jobs:
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/homebrew-tap -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
           git clone --quiet --depth 1 git@github.com:nimbra-mail/homebrew-tap.git tap
-          cask=tap/Casks/nimbra.rb
+          cask=tap/Casks/mirador.rb
           sed -i -E \
             -e "s/^  version \"[^\"]*\"/  version \"$version\"/" \
             -e "s/^  sha256 \"[^\"]*\"/  sha256 \"$sha\"/" \
@@ -266,13 +266,13 @@ jobs:
           # Every line must now say this release, or the cask's layout changed: nothing is pushed.
           grep -qx "  version \"$version\"" "$cask" && grep -qx "  sha256 \"$sha\"" "$cask" \
             && grep -qx "  depends_on macos: :$macos" "$cask" \
-            || { echo "::error::Casks/nimbra.rb doesn't have the lines this job sets"; exit 1; }
+            || { echo "::error::Casks/mirador.rb doesn't have the lines this job sets"; exit 1; }
           if git -C tap diff --quiet; then
             echo "The cask already installs $version."
             exit 0
           fi
           git -C tap -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit --quiet -am "chore: nimbra $version"
+            commit --quiet -am "chore: mirador $version"
           git -C tap push --quiet origin HEAD
           echo "brew install --cask nimbra-mail/tap/nimbra now installs $version"

@@ -1,4 +1,4 @@
-//! Anonymous usage counts: how many computers open Nimbra each day, on which system, and how
+//! Anonymous usage counts: how many computers open Mirador each day, on which system, and how
 //! often it is opened.
 //!
 //! Each launch sends one event to PostHog (EU) with the app's version, the system and its
@@ -9,7 +9,7 @@
 //! random every time and PostHog keeps no person profile for it, so two launches cannot be
 //! linked. Daily users are the launches marked `first_today`; opens are all of them.
 //!
-//! Only builds made with `NIMBRA_POSTHOG_KEY` set send anything (the release builds; see
+//! Only builds made with `MIRADOR_POSTHOG_KEY` set send anything (the release builds; see
 //! `scripts/bundle-macos.sh`), and never debug builds, test runs or when the switch in
 //! Settings › Privacy is off.
 
@@ -20,7 +20,7 @@ use std::time::Duration;
 const ENDPOINT: &str = "https://eu.i.posthog.com/i/v0/e/";
 
 /// The project's write-only key, given at build time.
-const KEY: Option<&str> = option_env!("NIMBRA_POSTHOG_KEY");
+const KEY: Option<&str> = option_env!("MIRADOR_POSTHOG_KEY");
 
 /// Counts this launch, off the main thread. Does nothing when counting is off or not built in.
 pub fn opened(enabled: bool) {
@@ -77,7 +77,7 @@ fn event(
 
 /// A run made for testing or screenshots, which should not count.
 fn test_run() -> bool {
-    ["NIMBRA_DEMO", "NIMBRA_SCREEN"]
+    ["MIRADOR_DEMO", "MIRADOR_SCREEN"]
         .iter()
         .any(|name| std::env::var_os(name).is_some())
 }

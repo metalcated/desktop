@@ -240,7 +240,7 @@ pub(super) fn view_icon(view: View) -> &'static str {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// ⌘K: the bar with its commands, or (V) with the places to move to. Again, or Esc,
     /// closes it.
     pub(super) fn open_palette(&mut self, mode: PaletteMode, cx: &mut Context<Self>) {
@@ -506,7 +506,9 @@ impl Nimbra {
         } else {
             sidebar.every_row()
         };
-        for sidebar_row in places {
+        // The inbox's tabs (`focus`), which the sidebar has one row for.
+        let tabs = self.focus_places().into_iter().map(SidebarRow::Mailbox);
+        for sidebar_row in places.into_iter().chain(tabs) {
             let (icon, label, hint) = match &sidebar_row {
                 SidebarRow::AllInboxes => (
                     "inbox",
@@ -915,9 +917,9 @@ impl Nimbra {
                 let line = if i == self.palette_sel {
                     self.palette_line(t, i, cx)?
                 } else {
-                    let (t, nimbra) = (*t, cx.entity());
+                    let (t, mirador) = (*t, cx.entity());
                     crate::ui::row_in_view(PALETTE_ROW, move |_, cx| {
-                        nimbra.update(cx, |this, cx| this.palette_line(&t, i, cx))
+                        mirador.update(cx, |this, cx| this.palette_line(&t, i, cx))
                     })
                 };
                 let Some(head) = &row.head else {

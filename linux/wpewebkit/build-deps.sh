@@ -7,7 +7,7 @@
 #
 # GCC 12 (WebKit's minimum), CMake, Ninja, the generators' Perl, Python and Ruby, gpgv for
 # the signature, patchelf and binutils for the folder, and the libraries
-# linux/wpewebkit/nimbra.cmake builds with (Hunspell for Enchant). bubblewrap and
+# linux/wpewebkit/mirador.cmake builds with (Hunspell for Enchant). bubblewrap and
 # xdg-dbus-proxy: CMake checks the sandbox's programs.
 set -euo pipefail
 apt-get update

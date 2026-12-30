@@ -7,7 +7,7 @@ use gpui::VisualTestContext;
 
 struct Page {
     _one: OneApp,
-    nimbra: Entity<Nimbra>,
+    mirador: Entity<Mirador>,
     settings: gpui::WindowHandle<SettingsWindow>,
     cx: VisualTestContext,
 }
@@ -15,23 +15,23 @@ struct Page {
 impl Page {
     /// Composing, with one signature holding `html`.
     fn open(app: &mut gpui::TestAppContext, html: &str) -> Page {
-        let (one, _, nimbra, cx) = launched_with(app, &[server_with("me@work.example", "w1")]);
+        let (one, _, mirador, cx) = launched_with(app, &[server_with("me@work.example", "w1")]);
         cx.simulate_keystrokes("secondary-,");
         cx.run_until_parked();
-        let settings = nimbra
+        let settings = mirador
             .read_with(cx, |n, _| n.settings_window)
             .expect("the Settings window opens");
         let scx = VisualTestContext::from_window(settings.into(), &cx.cx);
         let mut page = Page {
             _one: one,
-            nimbra,
+            mirador,
             settings,
             cx: scx,
         };
         let html = html.to_string();
         page.with(|s, cx| {
             s.show(Tab::Composing, None, cx);
-            // None but this one: a new account starts with a signature of Nimbra's.
+            // None but this one: a new account starts with a signature of Mirador's.
             s.owner.update(cx, |n, _| n.settings.signatures.clear());
             s.new_signature(cx);
             let id = s.sig_editing(cx).expect("a signature").id;
@@ -112,7 +112,7 @@ impl Page {
 
     /// The signatures' HTML as saved.
     fn saved(&mut self) -> Vec<String> {
-        self.nimbra.read_with(&self.cx, |n, _| {
+        self.mirador.read_with(&self.cx, |n, _| {
             n.settings
                 .signatures
                 .iter()
@@ -175,7 +175,7 @@ fn a_signature_is_designed_saved_and_opened_again_as_it_was() {
     // Its icon is kept, as any signature's picture is.
     let pictures = crate::signature::pictures(&saved[0]);
     assert_eq!(pictures.len(), 1);
-    assert!(nimbra_core::signature_pictures::load(&pictures[0]).is_some());
+    assert!(mirador_core::signature_pictures::load(&pictures[0]).is_some());
     // Opened again: the same design, nothing to save, so Back asks nothing.
     page.press("signature-design");
     assert_eq!(page.design(), design);
@@ -406,12 +406,12 @@ fn an_accent_is_picked_typed_and_taken_from_the_logo() {
 }
 
 #[test]
-fn a_signature_there_already_gives_its_links_and_not_nimbras() {
+fn a_signature_there_already_gives_its_links_and_not_miradors() {
     let mut app = gpui::TestAppContext::single();
     let mut page = Page::open(
         &mut app,
         "<div>Mira<br>+1 555 010 0100<br><a href=\"https://github.com/mira\">GitHub</a><br>\
-         Sent with <a href=\"https://nimbra.me/?ref=signature\">Nimbra</a></div>",
+         Sent with <a href=\"https://github.com/metalcated/mirador-desktop\">Mirador</a></div>",
     );
     page.press("signature-design");
     let design = page.design();
@@ -429,16 +429,16 @@ fn a_backup_brings_the_design_back_with_its_signature() {
     page.types("design-name", "Mira Solberg");
     page.press("design-save");
     let made = page.saved();
-    let bytes = page.nimbra.read_with(&page.cx, |n, _| {
+    let bytes = page.mirador.read_with(&page.cx, |n, _| {
         n.backup_file(&Default::default()).expect("a backup")
     });
-    let backup = nimbra_core::backup::Backup::read(&bytes).expect("a backup");
+    let backup = mirador_core::backup::Backup::read(&bytes).expect("a backup");
     // Another one saved over it since.
     page.press("signature-design");
     page.types("design-name", "Someone Else");
     page.press("design-save");
-    let nimbra = page.nimbra.clone();
-    page.with(|_, cx| nimbra.update(cx, |n, cx| n.import_backup(&backup, cx)));
+    let mirador = page.mirador.clone();
+    page.with(|_, cx| mirador.update(cx, |n, cx| n.import_backup(&backup, cx)));
     assert_eq!(page.saved(), made);
     page.press("signature-design");
     assert_eq!(page.design().details.name, "Mira Solberg");

@@ -3,7 +3,7 @@
 //! Email HTML is untrusted, so the view is locked down:
 //! - The mail's JavaScript never runs. The policy below allows no script (`script-src
 //!   'none'`), and on macOS the web view's JavaScript is off as well. The only scripts that
-//!   run are Nimbra's own, put in by the app: `dark_mail.js`, which only reads and sets
+//!   run are Mirador's own, put in by the app: `dark_mail.js`, which only reads and sets
 //!   colours (on macOS in a WebKit world of its own), and on Windows and Linux a few lines
 //!   that hand scrolling to the app. (WebView2 runs no event listener of a script while
 //!   JavaScript is off, so on Windows it is on and the policy alone stops the mail's. On
@@ -90,7 +90,7 @@ var s=getComputedStyle(d),r=b.getBoundingClientRect(),y=window.scrollY;\
 var h=Math.max(r.bottom+y,r.top+y+b.scrollHeight)+parseFloat(s.paddingBottom||0);\
 if(d.scrollHeight>window.innerHeight+1)h=Math.max(h,d.scrollHeight);\
 e.forEach(function(n,i){k.forEach(function(p,j){n.style.setProperty(p,o[i][j][0],o[i][j][1]);});});\
-var f=document.getElementById('nimbra-found');\
+var f=document.getElementById('mirador-found');\
 return f?Math.ceil(h)+' '+Math.round(f.getBoundingClientRect().top+y):Math.ceil(h);})()";
 
 /// The height `MEASURE` answered, in points at `zoom`, and where in it the first word a
@@ -124,7 +124,7 @@ fn document_with(body: &str, images: bool, head: &str) -> String {
          <meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">\
          <style>{}</style><style>{DEFAULTS}</style>{head}{}",
         geist(),
-        without_loading_tags(&nimbra_core::rich::link_bare_urls(&shallow(body)))
+        without_loading_tags(&mirador_core::rich::link_bare_urls(&shallow(body)))
     )
 }
 
@@ -216,9 +216,9 @@ fn is_external_link(link: &str) -> bool {
 }
 
 /// The host WebView2 loads a page from when it is too large to be handed over as a string
-/// (`windows.rs`): wry's form of the app's own `nimbrapage` scheme, which only the app
+/// (`windows.rs`): wry's form of the app's own `miradorpage` scheme, which only the app
 /// serves, and only the page it was last given.
-const PAGE_HOST: &str = "nimbrapage.localhost";
+const PAGE_HOST: &str = "miradorpage.localhost";
 
 /// A page of the app's own at `PAGE_HOST`, over HTTPS on its own port, as wry serves it.
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
@@ -240,7 +240,7 @@ fn peeked(link: Option<&str>) -> Option<String> {
         .map(str::to_string)
 }
 
-/// Nimbra's script that gives light mail a dark page; see the file.
+/// Mirador's script that gives light mail a dark page; see the file.
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
 const DARK_MAIL: &str = include_str!("dark_mail.js");
 
@@ -253,14 +253,14 @@ fn leaves_app(link: &str, followed: bool) -> bool {
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 #[derive(Debug, PartialEq)]
 enum Navigation {
-    /// The document Nimbra handed it.
+    /// The document Mirador handed it.
     Load,
     /// A clicked link, for the system to open. The view stays where it is.
     Open,
     Stop,
 }
 
-/// `loads` is how many documents Nimbra handed the view that have not started yet. WebView2
+/// `loads` is how many documents Mirador handed the view that have not started yet. WebView2
 /// starts each as a navigation to a data URL (or about:blank), or to the app's own page
 /// (`own_page`) for one too large for that, and counts it as the user's own, as it does
 /// everything an app asks of it. So a load is told by its URL and by one being due, never
@@ -278,7 +278,7 @@ fn navigation(link: &str, clicked: bool, loads: u32) -> Navigation {
     }
 }
 
-/// A followed link: a `mailto:` one opens Nimbra's composer (from `account`, the mail's,
+/// A followed link: a `mailto:` one opens Mirador's composer (from `account`, the mail's,
 /// in `window`), any other goes to the system's browser. Only for links `leaves_app` let
 /// through.
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -336,7 +336,7 @@ fn head(mark: &str, darkened: bool) -> String {
     if darkened {
         let [r, g, b] = crate::theme::Theme::dark_surface();
         head.push_str(&format!(
-            "<meta name=\"nimbra-darken\" content=\"{mark} {r} {g} {b}\">"
+            "<meta name=\"mirador-darken\" content=\"{mark} {r} {g} {b}\">"
         ));
     }
     head
@@ -525,21 +525,21 @@ pub fn mark_link(index: Option<usize>, color: (u8, u8, u8)) -> String {
     let at = index.map_or(-1, |i| i as i64);
     let (r, g, b) = color;
     format!(
-        "(function(){{var w=window,p=w.__nimbraRing;if(p){{p[0].style.outline=p[1];\
-p[0].style.outlineOffset=p[2];w.__nimbraRing=null}}var a=document.links[{at}];if(!a)return;\
-w.__nimbraRing=[a,a.style.outline,a.style.outlineOffset];\
+        "(function(){{var w=window,p=w.__miradorRing;if(p){{p[0].style.outline=p[1];\
+p[0].style.outlineOffset=p[2];w.__miradorRing=null}}var a=document.links[{at}];if(!a)return;\
+w.__miradorRing=[a,a.style.outline,a.style.outlineOffset];\
 a.style.outline='2px solid rgb({r},{g},{b})';a.style.outlineOffset='2px'}})()"
     )
 }
 
 /// Run as the button goes down in an email: what is selected there now, for `SELECTING`.
 /// Run by the app, not the mail; fixed text, as the two below but for their numbers.
-pub const HELD: &str = "(function(){var s=window.getSelection();window.__nimbraHeld=\
+pub const HELD: &str = "(function(){var s=window.getSelection();window.__miradorHeld=\
 s?[s.anchorNode,s.anchorOffset,s.focusNode,s.focusOffset]:[]})()";
 
 /// Whether the pointer held down since `HELD` is selecting text: 1 when some is selected and
 /// it is not what was then. A picture or link dragged, or the selection itself, answers 0.
-pub const SELECTING: &str = "(function(){var s=window.getSelection(),h=window.__nimbraHeld;\
+pub const SELECTING: &str = "(function(){var s=window.getSelection(),h=window.__miradorHeld;\
 return h&&s&&!s.isCollapsed&&!(h[0]===s.anchorNode&&h[1]===s.anchorOffset\
 &&h[2]===s.focusNode&&h[3]===s.focusOffset)?1:0})()";
 
@@ -676,7 +676,7 @@ mod tests {
         assert!(blocked.contains("font-src data:;") && !blocked.contains("font-src data: http"));
         assert!(blocked.contains("@font-face{font-family:'Geist'"));
         assert!(blocked.contains("form-action 'none'") && blocked.contains("base-uri 'none'"));
-        // No script of the mail runs, whatever the web view allows (Windows runs Nimbra's
+        // No script of the mail runs, whatever the web view allows (Windows runs Mirador's
         // own, which the policy does not stop).
         assert_eq!(blocked.matches("script-src").count(), 1);
         assert!(blocked.contains("script-src 'none';"));
@@ -882,15 +882,15 @@ mod tests {
             ("file:///c:/windows/system32/calc.exe", true, 0, Stop),
             ("ms-msdt:/id", true, 0, Stop),
             // A page too large to hand over as a string, served by the app.
-            ("https://nimbrapage.localhost/7", true, 1, Load),
-            ("https://nimbrapage.localhost/7", false, 1, Load),
+            ("https://miradorpage.localhost/7", true, 1, Load),
+            ("https://miradorpage.localhost/7", false, 1, Load),
             // Only while one is due, and never as a link: a mail's relative link
             // resolves there.
-            ("https://nimbrapage.localhost/7", false, 0, Stop),
-            ("https://nimbrapage.localhost/a", true, 0, Stop),
-            ("http://nimbrapage.localhost/7", true, 1, Stop),
-            ("https://nimbrapage.localhost:8080/7", true, 1, Stop),
-            ("https://u@nimbrapage.localhost/7", false, 1, Stop),
+            ("https://miradorpage.localhost/7", false, 0, Stop),
+            ("https://miradorpage.localhost/a", true, 0, Stop),
+            ("http://miradorpage.localhost/7", true, 1, Stop),
+            ("https://miradorpage.localhost:8080/7", true, 1, Stop),
+            ("https://u@miradorpage.localhost/7", false, 1, Stop),
         ] {
             assert_eq!(
                 navigation(link, clicked, loads),
@@ -918,8 +918,8 @@ mod tests {
             "about:blank",
             "x-apple:foo",
             "not a url",
-            "https://nimbrapage.localhost/a",
-            "https://NIMBRAPAGE.localhost/a",
+            "https://miradorpage.localhost/a",
+            "https://MIRADORPAGE.localhost/a",
         ] {
             assert!(!is_external_link(bad), "{bad}");
         }

@@ -6,7 +6,7 @@
 #
 # It comes from this repo's release wpe-<version>-<build>, which .github/workflows/wpe.yml
 # made: wpewebkit-<version>-<build>-linux-<machine>.tar.xz. CI and the release use it; nothing
-# there builds WebKit. Default folder: ~/.cache/nimbra-wpe/fetched-<version>-<build>-<machine>,
+# there builds WebKit. Default folder: ~/.cache/mirador-wpe/fetched-<version>-<build>-<machine>,
 # kept and checked again (by a stamp of the SHA-256) on the next run.
 #
 # Exits 3, printing nothing on stdout, when the lock pins nothing for this machine yet (before
@@ -14,7 +14,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REPO="${NIMBRA_WPE_REPO:-nimbra-mail/desktop}"
+REPO="${MIRADOR_WPE_REPO:-nimbra-mail/desktop}"
 machine="$(uname -m)"
 lock() { sed -n "s/^$1=//p" linux/wpe.lock; }
 version="$(lock version)"
@@ -29,7 +29,7 @@ fi
 [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "error: ${machine}_sha256 in linux/wpe.lock is not a SHA-256" >&2; exit 1; }
 
 name="wpewebkit-$version-$build-linux-$machine.tar.xz"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/nimbra-wpe"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/mirador-wpe"
 out="${1:-$cache/fetched-$version-$build-$machine}"
 if [ -f "$out/.fetched" ] && [ "$(cat "$out/.fetched")" = "$sha" ]; then
   echo "$out"

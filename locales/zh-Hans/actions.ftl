@@ -24,14 +24,14 @@ actions-menu-first-sync-count =
        *[other] { $n } 个对话
     }
 
-# The update pill. { $version } is Nimbra's version number.
-actions-menu-version = Nimbra { $version }
+# The update pill. { $version } is Mirador's version number.
+actions-menu-version = Mirador { $version }
 actions-menu-restart = 重新启动
 actions-menu-update = 更新
-actions-menu-updating = 正在更新到 Nimbra { $version }…
+actions-menu-updating = 正在更新到 Mirador { $version }…
 # How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
 actions-menu-downloaded = { $size } MB
-actions-menu-checking = 正在检查 Nimbra { $version }…
+actions-menu-checking = 正在检查 Mirador { $version }…
 
 # Notices and the Undo pill.
 actions-menu-dismiss = 关闭
@@ -60,7 +60,7 @@ actions-menu-nowhere = 暂时没有可移到的位置。
 actions-menu-copy = 拷贝
 actions-menu-open-link = 打开链接
 actions-menu-copy-link = 拷贝链接
-actions-menu-copy-nimbra-link = 拷贝 Nimbra 链接
+actions-menu-copy-mirador-link = 拷贝 Mirador 链接
 actions-link-copied = 已拷贝链接
 actions-address-copied = 已拷贝地址
 

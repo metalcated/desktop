@@ -5,13 +5,13 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use gpui::{AppContext as _, Context};
-use nimbra_calendar::Url;
-use nimbra_calendar::dav::{Request, Response, Transport};
-use nimbra_calendar::event::Draft;
-use nimbra_calendar::jiff::{self, Timestamp};
-use nimbra_calendar::object::{Change, Scope};
-use nimbra_calendar::time::When;
-use nimbra_core::store::Store;
+use mirador_calendar::Url;
+use mirador_calendar::dav::{Request, Response, Transport};
+use mirador_calendar::event::Draft;
+use mirador_calendar::jiff::{self, Timestamp};
+use mirador_calendar::object::{Change, Scope};
+use mirador_calendar::time::When;
+use mirador_core::store::Store;
 
 use super::desk::{Desk, kept_book};
 use super::keys::{Keychain, Keys};
@@ -178,7 +178,7 @@ fn what_is_kept_on_disk_is_the_calendar_as_it_was() {
     });
     app.run_until_parked();
     let until = Instant::now() + Duration::from_secs(5);
-    assert!(nimbra_core::store::flush_store(&store, until));
+    assert!(mirador_core::store::flush_store(&store, until));
     let kept = kept_book(&store);
     assert_eq!(kept.index(), &book);
     let [calendar] = kept.calendars() else {

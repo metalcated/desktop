@@ -4,14 +4,15 @@
 //! profile photos.
 
 use super::*;
+use crate::gmail_sorting::Sorting;
 use crate::imap_mail::Credential;
 use crate::settings::{AccountRef, CategoryStyle};
 
 // How an account with its own servers signs in, from the keychain: the engine's.
 #[cfg(not(test))]
-use nimbra_core::accounts::stored_credential;
+use mirador_core::accounts::stored_credential;
 
-/// How long after Nimbra opens its accounts may still be opening (`accounts_opening`), and
+/// How long after Mirador opens its accounts may still be opening (`accounts_opening`), and
 /// how often what waits for them looks again.
 #[cfg(target_os = "macos")]
 const OPENING: Duration = Duration::from_secs(15);
@@ -23,7 +24,7 @@ fn no_microsoft() -> SharedString {
     t!("accounts-no-microsoft")
 }
 
-/// How an account was left as another was shown (`Nimbra::left_views`): its open mailbox
+/// How an account was left as another was shown (`Mirador::left_views`): its open mailbox
 /// and list (light, as `remember_mailbox` keeps it), the thread picked and how far the list
 /// was scrolled, its own mailboxes' lists, and what they go on from. Switching back puts it
 /// on screen at once; its store's read and a check bring it up to date after.
@@ -45,6 +46,13 @@ pub(super) struct LeftView {
     initials: SharedString,
 }
 
+impl LeftView {
+    /// The mailbox it was left on.
+    pub(super) fn mailbox(&self) -> View {
+        self.mailbox
+    }
+}
+
 /// A browser can finish after the account has been removed. The empty ID is
 /// also a valid legacy Gmail account, so comparing account IDs alone is unsafe.
 struct BrowserLogin {
@@ -54,7 +62,7 @@ struct BrowserLogin {
 }
 
 impl BrowserLogin {
-    fn new(app: &Nimbra) -> Self {
+    fn new(app: &Mirador) -> Self {
         Self {
             id: app.account_id.clone(),
             generation: app.account_gen,
@@ -69,7 +77,7 @@ impl BrowserLogin {
     /// Gmail's exchange stores the token before returning. A switched-away
     /// account keeps it, but a removed one must not regain it: the token is
     /// forgotten off the UI thread, as signing out does (never revoked at Google, which
-    /// would sign the account out of Nimbra on every other device too).
+    /// would sign the account out of Mirador on every other device too).
     /// Whether the sign-in that finished (`saved`: its token is in the keychain) belongs
     /// to an account removed meanwhile (`listed`: whether it is listed now), whose token must
     /// not stay.
@@ -77,7 +85,7 @@ impl BrowserLogin {
         saved && self.listed && !listed
     }
 
-    fn accept_google(&self, app: &Nimbra, saved: bool) -> bool {
+    fn accept_google(&self, app: &Mirador, saved: bool) -> bool {
         let listed = app.account_ref(&self.id).is_some();
         if self.must_forget(saved, listed) {
             let removed = self.id.clone();
@@ -87,7 +95,7 @@ impl BrowserLogin {
     }
 }
 
-/// A list of every account's mail as it is on screen, with its Undo (`Nimbra::every_list`).
+/// A list of every account's mail as it is on screen, with its Undo (`Mirador::every_list`).
 struct EveryList {
     mailbox: View,
     mails: Vec<Mail>,
@@ -106,7 +114,7 @@ struct EveryList {
     left_folder: HashMap<ThreadKey, String>,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Opens Google's consent page in the browser and waits for it in the background. For
     /// an account with its own servers, asks for its password again instead, and for a
     /// JMAP account its API token.
@@ -276,7 +284,7 @@ impl Nimbra {
         let listed = |view: &View| {
             styles
                 .iter()
-                .any(|s| nimbra_core::listing::split_mailboxes(*s).contains(view))
+                .any(|s| mirador_core::listing::split_mailboxes(*s).contains(view))
         };
         [
             View::Inbox,
@@ -355,7 +363,7 @@ impl Nimbra {
         self.settings
             .accounts
             .iter()
-            .any(|a| a.id == id && nimbra_core::accounts::is_microsoft(a))
+            .any(|a| a.id == id && mirador_core::accounts::is_microsoft(a))
     }
 
     /// What reading an account's credential needs (see `stored_credential`): Microsoft's
@@ -655,12 +663,10 @@ impl Nimbra {
         self.leave_out_gone(&mut mails);
         self.cache.insert(mailbox, mails.clone());
         let (mails, overlap) = self.deduplicate_rows(mailbox, mails);
-        if mailbox == View::ALL_INBOXES {
-            self.duplicate_unread_overlap = overlap;
-        }
         self.mailbox = mailbox;
         self.done = vec![false; mails.len()];
         self.mails = mails;
+        self.keep_overlap(mailbox, overlap);
         // Its conversation gone with its account: no other opens in its place.
         let gone = |(_, of): &(String, String)| !self.is_on(of);
         self.reader_idle = left.reader_idle || left.open.as_ref().is_some_and(gone);
@@ -687,9 +693,9 @@ impl Nimbra {
             let Ok(microsoft) = self.credential_setup(id) else {
                 return Some(Err(()));
             };
-            let split = crate::gmail_sorting::sorts(&self.settings, &account);
+            let sorting = Sorting::of(&self.settings, &account);
             return Some(Ok(Box::new(move || {
-                stored_connection(&account, microsoft.as_ref(), split)
+                stored_connection(&account, microsoft.as_ref(), sorting)
             })));
         }
         let config = self.config.clone()?;
@@ -783,7 +789,7 @@ impl Nimbra {
             Keychain::Refused => {
                 let why = match &connection {
                     Err(error) => {
-                        eprintln!("nimbra: {error:#}");
+                        eprintln!("mirador: {error:#}");
                         crate::app::keyring_unavailable(error)
                     }
                     Ok(_) => None,
@@ -834,7 +840,7 @@ impl Nimbra {
         cx.notify();
     }
 
-    /// Whether Nimbra was just opened and an account's mail or connection isn't there yet:
+    /// Whether Mirador was just opened and an account's mail or connection isn't there yet:
     /// each opens in its own time. One that can't open is not waited for past `OPENING`.
     #[cfg(target_os = "macos")]
     pub(super) fn accounts_opening(&self) -> bool {
@@ -862,12 +868,12 @@ impl Nimbra {
         let (own, missing): (Vec<String>, Vec<String>) =
             missing.into_iter().partition(|id| self.not_gmail(id));
         // A Microsoft account without Microsoft's setup here waits until it is shown.
-        let own: Vec<(AccountRef, Option<crate::microsoft::Config>, bool)> = own
+        let own: Vec<(AccountRef, Option<crate::microsoft::Config>, Sorting)> = own
             .into_iter()
             .filter_map(|id| {
                 let account = self.settings.accounts.iter().find(|a| a.id == id)?;
-                let split = crate::gmail_sorting::sorts(&self.settings, account);
-                Some((account.clone(), self.credential_setup(&id).ok()?, split))
+                let sorting = Sorting::of(&self.settings, account);
+                Some((account.clone(), self.credential_setup(&id).ok()?, sorting))
             })
             .collect();
         if !own.is_empty() {
@@ -876,9 +882,9 @@ impl Nimbra {
                     .background_executor()
                     .spawn(async move {
                         own.into_iter()
-                            .filter_map(|(account, microsoft, split)| {
+                            .filter_map(|(account, microsoft, sorting)| {
                                 let connection =
-                                    stored_connection(&account, microsoft.as_ref(), split)
+                                    stored_connection(&account, microsoft.as_ref(), sorting)
                                         .ok()??;
                                 Some((connection, account))
                             })
@@ -897,6 +903,8 @@ impl Nimbra {
                             && this.reads_as(&account)
                         {
                             this.others.insert(id.clone(), connection);
+                            // By the settings as they are now, before it lists anything.
+                            this.sorting_changed(&id);
                             this.open_other_store(id.clone(), cx);
                             this.file_copies_chosen(&id, cx);
                         }
@@ -963,22 +971,22 @@ impl Nimbra {
                 .background_executor()
                 .spawn(async move {
                     let store = Arc::new(crate::store::Store::open_quietly(&key)?);
-                    if nimbra_core::outbox::recover(&store).is_err() {
-                        eprintln!("nimbra: could not queue the changes left on their way");
+                    if mirador_core::outbox::recover(&store).is_err() {
+                        eprintln!("mirador: could not queue the changes left on their way");
                     }
                     client.keep_rows_in(&store);
                     let waiting = super::queue::Waiting::of(
                         &store.load::<Outbox>("outbox").unwrap_or_default().changes,
                     );
                     let snoozed: Vec<Snooze> =
-                        store.load(nimbra_core::snooze::LIST).unwrap_or_default();
+                        store.load(mirador_core::snooze::LIST).unwrap_or_default();
                     let inbox_empty = crate::store::Store::saved_empty(&key, &inbox_record);
                     let db = Self::open_db(&store, window);
                     let tally = store.load::<crate::tally::Kept>(crate::tally::RECORD);
                     // Its labels as its store last kept them, for every account's mailboxes:
                     // read here, as the window waits on nothing it reads (`refresh_every_labels`).
                     let labels = store.load::<Saved>("meta").map(|saved| saved.labels);
-                    // Its messages that did not go before Nimbra last closed.
+                    // Its messages that did not go before Mirador last closed.
                     let unsent = Job::left_behind(&key, &client, &store);
                     anyhow::Ok((
                         store,
@@ -1093,7 +1101,7 @@ impl Nimbra {
                     Ok(true) => {}
                     Ok(false) => break,
                     Err(error) => {
-                        eprintln!("nimbra: could not read the people of past mail: {error:#}");
+                        eprintln!("mirador: could not read the people of past mail: {error:#}");
                         break;
                     }
                 }
@@ -1107,7 +1115,7 @@ impl Nimbra {
     /// Tells the account's connection whether it sorts the inbox, as its settings are now.
     pub(super) fn sorting_changed(&self, id: &str) {
         if let (Some(account), Some(client)) = (self.account_ref(id), self.client_for(Some(id))) {
-            client.sort_inbox(crate::gmail_sorting::sorts(&self.settings, account));
+            Sorting::of(&self.settings, account).tell(&*client);
         }
     }
 
@@ -1181,6 +1189,7 @@ impl Nimbra {
             Vec::new()
         };
         let all_inboxes_whole = self.all_inboxes_whole;
+        let tabs_whole = self.tabs_whole.clone();
         // While it was shown its count was kept in `counts`: hand that on, or the sidebar
         // and the Dock go back to the number from before it was shown.
         if listed(&self.account_id) && self.counts.contains_key("INBOX") {
@@ -1264,7 +1273,7 @@ impl Nimbra {
         self.prefetching = false;
         self.loading_more = false;
         self.body_failed.clear();
-        self.mailbox = View::Inbox;
+        self.mailbox = self.inbox_home(View::Inbox);
         self.mails.clear();
         self.done.clear();
         self.forget_undo();
@@ -1336,6 +1345,8 @@ impl Nimbra {
         for (view, mails) in every {
             if view == View::ALL_INBOXES {
                 self.all_inboxes_whole = all_inboxes_whole;
+            } else if tabs_whole.contains(&view) {
+                self.tabs_whole.insert(view);
             }
             self.cache.insert(view, mails);
         }
@@ -1353,8 +1364,10 @@ impl Nimbra {
         let unread = self.account_unread.get(id).is_some_and(|n| *n > 0);
         let listed = self
             .cache
-            .get(&View::ALL_INBOXES)
-            .is_some_and(|mails| mails.iter().any(|mail| mail.account.as_deref() == Some(id)));
+            .iter()
+            .filter(|(view, _)| self.all_inboxes_view(**view))
+            .flat_map(|(_, mails)| mails)
+            .any(|mail| mail.account.as_deref() == Some(id));
         unread || listed
     }
 
@@ -1363,15 +1376,15 @@ impl Nimbra {
     pub(super) fn remember_account(&mut self, email: &str, cx: &mut Context<Self>) {
         let id = self.account_id.clone();
         if let Some(other) =
-            nimbra_core::accounts::duplicate_of(&self.settings, email, &id).map(|a| a.id.clone())
+            mirador_core::accounts::duplicate_of(&self.settings, email, &id).map(|a| a.id.clone())
         {
             // The same Google account twice: drop the new sign-in, show the existing one,
             // turned on again if it was off.
-            if nimbra_core::accounts::turn_on(&mut self.settings, &other) {
+            if mirador_core::accounts::turn_on(&mut self.settings, &other) {
                 self.save_settings(cx);
             }
             let duplicate = id.clone();
-            std::thread::spawn(move || nimbra_core::accounts::forget_secrets_and_mail(&duplicate));
+            std::thread::spawn(move || mirador_core::accounts::forget_secrets_and_mail(&duplicate));
             self.notice = Some(t!("accounts-already-there"));
             self.switch_account(other, cx);
             return;
@@ -1429,9 +1442,9 @@ impl Nimbra {
                     .spawn(async move {
                         let card = crate::system_contacts::my_photo(&email_kept);
                         (
-                            nimbra_core::accounts::shown_photo(&store, card, gravatar_on)
+                            mirador_core::accounts::shown_photo(&store, card, gravatar_on)
                                 .and_then(|(_, bytes)| photo_image(bytes)),
-                            nimbra_core::accounts::chosen_photo(&store).is_some(),
+                            mirador_core::accounts::chosen_photo(&store).is_some(),
                         )
                     })
                     .await;
@@ -1460,7 +1473,7 @@ impl Nimbra {
                     // Read on this Mac, off the main thread.
                     let card = crate::system_contacts::my_photo(&email);
                     match &store {
-                        Some(store) => nimbra_core::accounts::refresh_photo(
+                        Some(store) => mirador_core::accounts::refresh_photo(
                             store,
                             &*client,
                             &email,
@@ -1488,7 +1501,7 @@ impl Nimbra {
                     Ok(answered) => answered,
                     Err(error) => {
                         // Never the address or the photo's link.
-                        eprintln!("nimbra: profile photo not loaded ({error})");
+                        eprintln!("mirador: profile photo not loaded ({error})");
                         this.photos_asked.remove(&account); // asked again next time
                         return;
                     }
@@ -1517,8 +1530,8 @@ impl Nimbra {
     /// Whether the Gravatar source is on (Settings › Appearance › Profile Pictures), which
     /// also asks Gravatar for the picture of the user's own addresses.
     pub(super) fn own_gravatar_on(&self) -> bool {
-        nimbra_core::avatars::enabled(&self.settings.avatar_sources)
-            .contains(&nimbra_core::avatars::Source::Gravatar)
+        mirador_core::avatars::enabled(&self.settings.avatar_sources)
+            .contains(&mirador_core::avatars::Source::Gravatar)
     }
 
     /// Notes whether the account has a picture the user chose (Settings › Accounts: the ×
@@ -1613,7 +1626,7 @@ impl Nimbra {
     }
 
     /// Settings › Accounts › Sign in again, on a Microsoft account that signed in before
-    /// Nimbra asked for its profile: Microsoft's sign-in again (in the browser, from the main
+    /// Mirador asked for its profile: Microsoft's sign-in again (in the browser, from the main
     /// window, which comes forward), after which its photo is asked for anew.
     pub(super) fn sign_in_again_for_photo(&mut self, account: String, cx: &mut Context<Self>) {
         if !self.is_microsoft(&account) {
@@ -1673,7 +1686,7 @@ impl Nimbra {
         };
         cx.spawn(async move |this, cx| {
             cx.background_executor()
-                .spawn(async move { nimbra_core::accounts::clear_chosen_photo(&store) })
+                .spawn(async move { mirador_core::accounts::clear_chosen_photo(&store) })
                 .await;
             this.update(cx, |this, cx| {
                 if !this.keeps(&account) {
@@ -1843,9 +1856,7 @@ impl Nimbra {
             self.unsnooze_answered(&fresh);
         }
         let (fresh, overlap) = self.deduplicate_rows(self.mailbox, fresh);
-        if self.mailbox == View::ALL_INBOXES {
-            self.duplicate_unread_overlap = overlap;
-        } else if !self.look.deduplicate_mail {
+        if !self.look.deduplicate_mail {
             self.duplicate_unread_overlap = 0;
         }
         // Everything kept by position follows its thread into the new list.
@@ -1887,6 +1898,7 @@ impl Nimbra {
         for i in &self.history {
             self.done[*i] = true;
         }
+        self.keep_overlap(self.mailbox, overlap);
         // Discarded drafts stay hidden while their delete is on its way, and until the
         // listing no longer has them.
         // Only in Drafts: a reply's draft has its conversation's id (`leave_out_hidden_drafts`).
@@ -1956,7 +1968,7 @@ impl Nimbra {
         }
         // Counts only; never log addresses, subjects or message text.
         eprintln!(
-            "nimbra: {:?} listed ({} threads, {} already in memory, {} sidebar counts)",
+            "mirador: {:?} listed ({} threads, {} already in memory, {} sidebar counts)",
             self.mailbox,
             self.mails.len(),
             self.mails.iter().filter(|m| m.loaded).count(),
@@ -2079,7 +2091,7 @@ impl Nimbra {
             });
         }
         self.clear_pictures(cx);
-        // What Nimbra kept from Apple Contacts goes too, and the switch goes off.
+        // What Mirador kept from Apple Contacts goes too, and the switch goes off.
         self.reset_apple_contacts(cx);
         self.mail_cleared(cx);
     }
@@ -2147,7 +2159,7 @@ impl Nimbra {
             if !others.is_empty() {
                 let _ = super::scheduled_view::hand_over(&gone, &others);
             }
-            nimbra_core::accounts::sign_out(&gone);
+            mirador_core::accounts::sign_out(&gone);
             forget_previews(&gone);
             for (id, store) in others {
                 // One turned off has no store open: it is opened for this.
@@ -2158,7 +2170,7 @@ impl Nimbra {
                     .and_then(|store| forget_mail_in(&store, &gone))
                     .is_err()
                 {
-                    eprintln!("nimbra: could not clear a signed-out account from another's lists");
+                    eprintln!("mirador: could not clear a signed-out account from another's lists");
                 }
             }
         });
@@ -2190,7 +2202,7 @@ impl Nimbra {
         }
         self.abandon_sends(&account);
         self.wipe_account(&account, cx);
-        nimbra_core::accounts::remove(&mut self.settings, &account);
+        mirador_core::accounts::remove(&mut self.settings, &account);
         crate::gmail_sorting::set(&account, false);
         self.set_account_images(&account, false, cx);
         self.detach_account(&account, cx);
@@ -2248,7 +2260,7 @@ impl Nimbra {
                 self.put_back_every(every, cx);
             }
         }
-        if !nimbra_core::accounts::turn_off(&mut self.settings, &account) {
+        if !mirador_core::accounts::turn_off(&mut self.settings, &account) {
             return;
         }
         self.detach_account(&account, cx);
@@ -2270,7 +2282,7 @@ impl Nimbra {
     /// Settings › Accounts › an account's switch, on: back in the main window, connected
     /// and checked again, so what changed on its server meanwhile comes in.
     pub(super) fn turn_account_on(&mut self, account: String, cx: &mut Context<Self>) {
-        if !nimbra_core::accounts::turn_on(&mut self.settings, &account) {
+        if !mirador_core::accounts::turn_on(&mut self.settings, &account) {
             return;
         }
         self.save_settings(cx);
@@ -2419,10 +2431,10 @@ impl Nimbra {
         crate::gmail_sorting::set(&account, false);
         self.set_account_images(&account, false, cx);
         // The last account on gone, the first one turned off comes on (and is shown below),
-        // rather than Nimbra signing out with accounts still here.
+        // rather than Mirador signing out with accounts still here.
         let none_on = self.settings.on_accounts().next().is_none();
         if none_on && let Some(first) = self.settings.accounts.first().map(|a| a.id.clone()) {
-            nimbra_core::accounts::turn_on(&mut self.settings, &first);
+            mirador_core::accounts::turn_on(&mut self.settings, &first);
             self.save_settings(cx);
         }
         self.detach_account(&account, cx);
@@ -2451,7 +2463,7 @@ impl Nimbra {
         self.settings.active = String::new();
         self.account_id = String::new();
         self.save_settings(cx);
-        // The last account: what Nimbra kept from Apple Contacts goes, and the switch goes off.
+        // The last account: what Mirador kept from Apple Contacts goes, and the switch goes off.
         self.reset_apple_contacts(cx);
         self.connection = None;
         self.store = None;
@@ -2558,7 +2570,7 @@ impl Nimbra {
     pub(super) fn set_mailbox(
         &mut self,
         account: &str,
-        role: nimbra_core::mail::Role,
+        role: mirador_core::mail::Role,
         label: Option<String>,
         cx: &mut Context<Self>,
     ) {
@@ -2570,7 +2582,7 @@ impl Nimbra {
         }
         entry.mailboxes.set(role, label.as_deref());
         // Its kept copies wait for a Sent folder: filed once the new connection has it.
-        if role == nimbra_core::mail::Role::Sent {
+        if role == mirador_core::mail::Role::Sent {
             self.sent_chosen.insert(account.to_string());
         }
         let connection = self.client_for(Some(account));
@@ -2705,7 +2717,7 @@ fn check_shared_mailbox(
     let credential = stored_credential(&account.id, microsoft)?.ok_or_else(|| mail::SignedOut {
         account: account.id.clone(),
     })?;
-    nimbra_core::accounts::check_shared_mailbox(account, credential, address)
+    mirador_core::accounts::check_shared_mailbox(account, credential, address)
 }
 
 /// In tests, what a test said Microsoft answers for the address (`app_tests::
@@ -2725,14 +2737,14 @@ fn check_shared_mailbox(
 /// the accounts turned off), keeping the picture the user chose and the messages to send
 /// later, with the records of those on their way.
 pub(super) fn clear_store(store: &Arc<crate::store::Store>) {
-    let chosen = store.load::<serde_json::Value>(nimbra_core::accounts::CHOSEN_PHOTO);
+    let chosen = store.load::<serde_json::Value>(mirador_core::accounts::CHOSEN_PHOTO);
     // Gatekeeper's switch and answers stay too.
-    nimbra_core::screener::clear_mail_soon(store);
+    mirador_core::screener::clear_mail_soon(store);
     if let Some(chosen) = chosen {
-        store.save_soon(nimbra_core::accounts::CHOSEN_PHOTO, chosen);
+        store.save_soon(mirador_core::accounts::CHOSEN_PHOTO, chosen);
     }
     // Its database whether or not it is open: through its writer, or its files.
-    nimbra_core::mailstore::clear(store);
+    mirador_core::mailstore::clear(store);
 }
 
 /// Takes `account`'s mail out of what another account's `store` keeps: the rows of its Snoozed
@@ -2757,7 +2769,7 @@ pub(super) fn forget_mail_in(store: &crate::store::Store, account: &str) -> anyh
     Ok(())
 }
 
-/// Reads an account's connection (`Nimbra::reader`). Blocking: the keychain.
+/// Reads an account's connection (`Mirador::reader`). Blocking: the keychain.
 type Reader = Box<dyn FnOnce() -> anyhow::Result<Option<Arc<mail::Client>>> + Send>;
 
 /// Whether a message from `account` is on its way to its server: being sent, not waiting in
@@ -2818,19 +2830,20 @@ fn after_keychain<T>(read: &anyhow::Result<Option<T>>, sign_in: bool) -> Keychai
 pub(super) fn stored_connection(
     account: &AccountRef,
     microsoft: Option<&crate::microsoft::Config>,
-    split: bool,
+    sorting: Sorting,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
     let connection = match account.kind() {
-        AccountKind::Jmap => {
-            nimbra_core::accounts::jmap_connection(account, crate::jmap::stored_token(&account.id)?)
-        }
-        _ => nimbra_core::accounts::imap_connection(
+        AccountKind::Jmap => mirador_core::accounts::jmap_connection(
+            account,
+            crate::jmap::stored_token(&account.id)?,
+        ),
+        _ => mirador_core::accounts::imap_connection(
             account,
             stored_credential(&account.id, microsoft)?,
         ),
     };
     if let Some(connection) = &connection {
-        connection.sort_inbox(split);
+        sorting.tell(&**connection);
     }
     Ok(connection)
 }
@@ -2841,7 +2854,7 @@ pub(super) fn stored_connection(
 pub(super) fn stored_connection(
     account: &AccountRef,
     _: Option<&crate::microsoft::Config>,
-    _: bool,
+    _: Sorting,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
     Ok(super::app_tests::sign_in_of(&account.id))
 }
@@ -2853,7 +2866,7 @@ fn read_picture(path: &std::path::Path) -> anyhow::Result<Vec<u8>> {
     let file = std::fs::File::open(path)
         .map_err(|_| anyhow::anyhow!(t!("accounts-picture-not-opened").to_string()))?;
     let mut bytes = Vec::new();
-    file.take(nimbra_core::accounts::MAX_CHOSEN_PHOTO as u64 + 1)
+    file.take(mirador_core::accounts::MAX_CHOSEN_PHOTO as u64 + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| anyhow::anyhow!(t!("accounts-picture-not-read").to_string()))?;
     Ok(bytes)
@@ -2862,7 +2875,7 @@ fn read_picture(path: &std::path::Path) -> anyhow::Result<Vec<u8>> {
 /// Keeps a picture the user chose (`accounts::choose_photo`, which checks it), giving its
 /// bytes back to be shown.
 fn keep_picture(store: &crate::store::Store, bytes: Vec<u8>) -> anyhow::Result<Vec<u8>> {
-    nimbra_core::accounts::choose_photo(store, &bytes)?;
+    mirador_core::accounts::choose_photo(store, &bytes)?;
     Ok(bytes)
 }
 
@@ -2893,7 +2906,7 @@ mod tests {
     }
 
     fn job(account: &str) -> Arc<Job> {
-        let client = nimbra_core::testing::Fake::new("me@x.example") as Arc<mail::Client>;
+        let client = mirador_core::testing::Fake::new("me@x.example") as Arc<mail::Client>;
         let mail = QueuedMail {
             draft_id: None,
             outgoing: mail::Outgoing::default(),
@@ -2936,7 +2949,7 @@ mod tests {
             accounts: listed,
             ..Default::default()
         };
-        assert!(nimbra_core::accounts::turn_off(&mut settings, "c3"));
+        assert!(mirador_core::accounts::turn_off(&mut settings, "c3"));
         assert_eq!(to_connect(settings.on_accounts(), "a1", connected), [""]);
     }
 
@@ -2981,9 +2994,9 @@ mod tests {
 
     #[test]
     fn a_picked_file_is_read_no_further_than_the_largest_picture_taken() {
-        let dir = std::env::temp_dir().join(format!("nimbra-picture-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mirador-picture-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let most = nimbra_core::accounts::MAX_CHOSEN_PHOTO;
+        let most = mirador_core::accounts::MAX_CHOSEN_PHOTO;
         let small = dir.join("small.png");
         std::fs::write(&small, b"picture").unwrap();
         assert_eq!(read_picture(&small).unwrap(), b"picture");
@@ -2994,7 +3007,7 @@ mod tests {
         // A file that is not there is said plainly.
         let error = read_picture(&dir.join("gone.png")).unwrap_err().to_string();
         assert!(
-            error.starts_with("Nimbra could not open that file."),
+            error.starts_with("Mirador could not open that file."),
             "{error}"
         );
         std::fs::remove_dir_all(&dir).ok();

@@ -13,7 +13,7 @@
 //!   Keys go to WebKit as X keysyms and keycodes (`super::keys`).
 //! - The system's clipboard is put in WebKit's before a paste (`seed_clipboard`); what the
 //!   page copies comes back with its HTML (`super::Event::CopiedHtml`).
-//! - A right-click opens Nimbra's own menu (`super::EmailMenu`): spelling suggestions, Cut,
+//! - A right-click opens Mirador's own menu (`super::EmailMenu`): spelling suggestions, Cut,
 //!   Copy, Paste and Select all.
 
 use std::cell::{Cell, RefCell};
@@ -37,7 +37,7 @@ use super::{Event, Sink, fns, loader, run};
 /// WebKit's colour until the theme arrives: the page's own default `--bg` (`editor.html`).
 const PAGE: (u8, u8, u8) = (0x16, 0x15, 0x1c);
 
-/// The glue's right-click flags (`NIMBRA_WPE_MENU_*`).
+/// The glue's right-click flags (`MIRADOR_WPE_MENU_*`).
 const SELECTION: i32 = 1;
 const EDITABLE: i32 = 2;
 
@@ -151,7 +151,7 @@ impl WpeEditor {
                     size: Cell::new((0, 0)),
                 }));
                 // SAFETY: WebKit's thread; the sink lives until the view is freed (`drop`).
-                let view = unsafe { (fns.nimbra_wpe_editor_new)(sink.cast(), 1, 1, scale as f64) };
+                let view = unsafe { (fns.mirador_wpe_editor_new)(sink.cast(), 1, 1, scale as f64) };
                 if view.is_null() {
                     // SAFETY: made just above, handed to nothing.
                     drop(unsafe { Box::from_raw(sink) });
@@ -160,13 +160,13 @@ impl WpeEditor {
                 let (r, g, b) = PAGE;
                 // SAFETY: a view just made; a NUL-terminated page.
                 unsafe {
-                    (fns.nimbra_wpe_view_set_background)(
+                    (fns.mirador_wpe_view_set_background)(
                         view,
                         r as f64 / 255.,
                         g as f64 / 255.,
                         b as f64 / 255.,
                     );
-                    (fns.nimbra_wpe_view_load_html)(view, page.as_ptr());
+                    (fns.mirador_wpe_view_load_html)(view, page.as_ptr());
                 }
                 MADE.with(|made| made.borrow_mut().insert(id, (view, sink)));
             }
@@ -217,7 +217,12 @@ impl WpeEditor {
         on_view(self.shared.id, move |fns, view, _| {
             // SAFETY: a live view, a NUL-terminated script; `ignored` keeps nothing.
             unsafe {
-                (fns.nimbra_wpe_view_evaluate)(view, script.as_ptr(), ignored, std::ptr::null_mut())
+                (fns.mirador_wpe_view_evaluate)(
+                    view,
+                    script.as_ptr(),
+                    ignored,
+                    std::ptr::null_mut(),
+                )
             };
         });
     }
@@ -238,7 +243,7 @@ impl WpeEditor {
         on_view(self.shared.id, move |fns, view, _| {
             // SAFETY: a live view.
             unsafe {
-                (fns.nimbra_wpe_view_set_background)(
+                (fns.mirador_wpe_view_set_background)(
                     view,
                     r as f64 / 255.,
                     g as f64 / 255.,
@@ -255,7 +260,7 @@ impl WpeEditor {
         if scale > 0. && self.shared.scale.replace(scale) != scale {
             on_view(self.shared.id, move |fns, view, _| {
                 // SAFETY: a live view.
-                unsafe { (fns.nimbra_wpe_view_set_scale)(view, scale as f64) };
+                unsafe { (fns.mirador_wpe_view_set_scale)(view, scale as f64) };
             });
         }
     }
@@ -264,7 +269,7 @@ impl WpeEditor {
     pub fn set_zoom(&self, zoom: f32) {
         on_view(self.shared.id, move |fns, view, _| {
             // SAFETY: a live view.
-            unsafe { (fns.nimbra_wpe_view_set_zoom)(view, zoom as f64) };
+            unsafe { (fns.mirador_wpe_view_set_zoom)(view, zoom as f64) };
         });
     }
 
@@ -276,7 +281,7 @@ impl WpeEditor {
         if s.given.replace(size) != size {
             on_view(s.id, move |fns, view, _| {
                 // SAFETY: a live view.
-                unsafe { (fns.nimbra_wpe_view_resize)(view, size.0, size.1) };
+                unsafe { (fns.mirador_wpe_view_resize)(view, size.0, size.1) };
             });
         }
         self.update_visible();
@@ -300,7 +305,7 @@ impl WpeEditor {
         if s.visible.replace(visible) != visible {
             on_view(s.id, move |fns, view, _| {
                 // SAFETY: a live view.
-                unsafe { (fns.nimbra_wpe_view_set_visible)(view, c_int::from(visible)) };
+                unsafe { (fns.mirador_wpe_view_set_visible)(view, c_int::from(visible)) };
             });
         }
     }
@@ -411,7 +416,7 @@ impl WpeEditor {
                 modifiers(&event.modifiers, s.pressed.get()),
             );
             s.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_pointer)(view, 0, x, y, button, count, mods)
+                (fns.mirador_wpe_view_pointer)(view, 0, x, y, button, count, mods)
             });
             cx.stop_propagation();
         });
@@ -428,7 +433,7 @@ impl WpeEditor {
                 modifiers(&event.modifiers, s.pressed.get()),
             );
             s.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_pointer)(view, 1, x, y, button, 0, mods)
+                (fns.mirador_wpe_view_pointer)(view, 1, x, y, button, 0, mods)
             });
             cx.stop_propagation();
         });
@@ -443,11 +448,11 @@ impl WpeEditor {
                 s.inside.set(inside);
                 let mods = modifiers(&event.modifiers, s.pressed.get());
                 s.send(move |fns, view| unsafe {
-                    (fns.nimbra_wpe_view_pointer)(view, 2, x, y, 0, 0, mods)
+                    (fns.mirador_wpe_view_pointer)(view, 2, x, y, 0, 0, mods)
                 });
             } else if s.inside.replace(false) {
                 s.send(move |fns, view| unsafe {
-                    (fns.nimbra_wpe_view_pointer)(view, 3, x, y, 0, 0, 0)
+                    (fns.mirador_wpe_view_pointer)(view, 3, x, y, 0, 0, 0)
                 });
             }
         });
@@ -464,7 +469,7 @@ impl WpeEditor {
             let (x, y) = s.local(event.position);
             let mods = modifiers(&event.modifiers, 0);
             s.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_scroll)(view, dx as f64, dy as f64, precise, x, y, mods)
+                (fns.mirador_wpe_view_scroll)(view, dx as f64, dy as f64, precise, x, y, mods)
             });
             cx.stop_propagation();
         });
@@ -478,7 +483,7 @@ impl WpeEditor {
             if let Some(key) = keys::wpe_key(&event.keystroke, shift) {
                 let mods = keys::modifiers(&event.keystroke, shift);
                 s.send(move |fns, view| unsafe {
-                    (fns.nimbra_wpe_view_key)(view, 0, key.keycode, key.keyval, mods)
+                    (fns.mirador_wpe_view_key)(view, 0, key.keycode, key.keyval, mods)
                 });
             }
             cx.stop_propagation();
@@ -495,7 +500,7 @@ impl Shared {
         let command = c_string(command);
         // SAFETY: a live view, a NUL-terminated command.
         self.send(move |fns, view| unsafe {
-            (fns.nimbra_wpe_view_editing_command)(view, command.as_ptr())
+            (fns.mirador_wpe_view_editing_command)(view, command.as_ptr())
         });
     }
 
@@ -518,7 +523,7 @@ impl Shared {
         if self.told.replace(focused) != focused {
             // SAFETY: a live view.
             self.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_focus)(view, c_int::from(focused))
+                (fns.mirador_wpe_view_focus)(view, c_int::from(focused))
             });
         }
     }
@@ -547,7 +552,7 @@ impl Shared {
                 let text = c_string(&text);
                 // SAFETY: a live view, a NUL-terminated text.
                 self.send(move |fns, view| unsafe {
-                    (fns.nimbra_wpe_view_key_ending)(
+                    (fns.mirador_wpe_view_key_ending)(
                         view,
                         key.keycode,
                         key.keyval,
@@ -558,7 +563,7 @@ impl Shared {
             }
             // SAFETY: a live view.
             None => self.send(move |fns, view| unsafe {
-                (fns.nimbra_wpe_view_key)(view, 1, key.keycode, key.keyval, modifiers)
+                (fns.mirador_wpe_view_key)(view, 1, key.keycode, key.keyval, modifiers)
             }),
         }
     }
@@ -567,14 +572,14 @@ impl Shared {
         let text = c_string(text);
         // SAFETY: a live view, a NUL-terminated text.
         self.send(move |fns, view| unsafe {
-            (fns.nimbra_wpe_im_preedit)(view, text.as_ptr(), cursor as c_uint)
+            (fns.mirador_wpe_im_preedit)(view, text.as_ptr(), cursor as c_uint)
         });
     }
 
     fn commit(&self, text: &str) {
         let text = c_string(text);
         // SAFETY: a live view, a NUL-terminated text.
-        self.send(move |fns, view| unsafe { (fns.nimbra_wpe_im_commit)(view, text.as_ptr()) });
+        self.send(move |fns, view| unsafe { (fns.mirador_wpe_im_commit)(view, text.as_ptr()) });
     }
 
     /// `at` (window points) in the view's own points.
@@ -602,7 +607,7 @@ impl Shared {
         on_view(self.id, move |fns, view, sink| {
             sink.loads.set(sink.loads.get() + 1);
             // SAFETY: a live view, a NUL-terminated page.
-            unsafe { (fns.nimbra_wpe_view_load_html)(view, page.as_ptr()) };
+            unsafe { (fns.mirador_wpe_view_load_html)(view, page.as_ptr()) };
         });
     }
 
@@ -627,7 +632,7 @@ impl Shared {
                 let index = *index as c_int;
                 // SAFETY: a live view.
                 self.send(move |fns, view| unsafe {
-                    (fns.nimbra_wpe_view_menu_guess)(view, index)
+                    (fns.mirador_wpe_view_menu_guess)(view, index)
                 });
             }
             EmailMenuItem::Cut => self.editing("Cut"),
@@ -696,7 +701,7 @@ fn seed_clipboard(cx: &mut App) {
             });
         // SAFETY: NUL-terminated strings or null, and `bytes.len()` bytes, alive for the call.
         unsafe {
-            (fns.nimbra_wpe_set_clipboard_rich)(
+            (fns.mirador_wpe_set_clipboard_rich)(
                 pointer(&text),
                 pointer(&html),
                 mime,
@@ -797,7 +802,7 @@ impl Drop for WpeEditor {
             };
             if let Some(fns) = fns() {
                 // SAFETY: made in `new`, freed once, here; no callback reaches the sink after.
-                unsafe { (fns.nimbra_wpe_view_free)(view) };
+                unsafe { (fns.mirador_wpe_view_free)(view) };
             }
             // SAFETY: made in `new`, its view gone.
             drop(unsafe { Box::from_raw(sink) });

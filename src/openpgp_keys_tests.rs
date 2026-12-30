@@ -3,7 +3,7 @@
 
 use super::app_tests::launched_with;
 use crate::smime::{Protection, Scheme};
-use nimbra_core::testing::Fake;
+use mirador_core::testing::Fake;
 
 fn sample_key() -> crate::openpgp::KeyInfo {
     crate::data::sample_openpgp().0
@@ -13,17 +13,17 @@ fn sample_key() -> crate::openpgp::KeyInfo {
 fn an_account_with_only_an_openpgp_key_writes_with_openpgp() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[fake]);
+    let (_one, ids, mirador, cx) = launched_with(&mut app, &[fake]);
     let id = ids[0].clone();
-    nimbra.update(cx, |nimbra, cx| {
+    mirador.update(cx, |mirador, cx| {
         // No key, no certificate: nothing changes.
-        assert_eq!(nimbra.scheme_for(&id), None);
-        assert_eq!(nimbra.new_protection(&id), Protection::default());
+        assert_eq!(mirador.scheme_for(&id), None);
+        assert_eq!(mirador.new_protection(&id), Protection::default());
 
-        nimbra.openpgp_key_set(id.clone(), sample_key(), cx);
-        assert_eq!(nimbra.scheme_for(&id), Some(Scheme::OpenPgp));
+        mirador.openpgp_key_set(id.clone(), sample_key(), cx);
+        assert_eq!(mirador.scheme_for(&id), Some(Scheme::OpenPgp));
         // Nothing asked by default, but in OpenPGP, so the composer's switches use it.
-        let fresh = nimbra.new_protection(&id);
+        let fresh = mirador.new_protection(&id);
         assert!(!fresh.any());
         assert_eq!(fresh.scheme, Scheme::OpenPgp);
 
@@ -32,14 +32,14 @@ fn an_account_with_only_an_openpgp_key_writes_with_openpgp() {
             encrypt: false,
             scheme: Scheme::OpenPgp,
         };
-        nimbra.settings.set_openpgp_of(&id, sign);
-        assert_eq!(nimbra.new_protection(&id), sign);
+        mirador.settings.set_openpgp_of(&id, sign);
+        assert_eq!(mirador.new_protection(&id), sign);
 
-        nimbra.remove_openpgp_key(&id, cx);
-        assert!(nimbra.openpgp_key_of(&id).is_none());
-        assert_eq!(nimbra.new_protection(&id), Protection::default());
+        mirador.remove_openpgp_key(&id, cx);
+        assert!(mirador.openpgp_key_of(&id).is_none());
+        assert_eq!(mirador.new_protection(&id), Protection::default());
         // A key imported again starts with nothing asked for.
-        assert!(!nimbra.settings.openpgp_of(&id).any());
+        assert!(!mirador.settings.openpgp_of(&id).any());
     });
 }
 
@@ -47,39 +47,39 @@ fn an_account_with_only_an_openpgp_key_writes_with_openpgp() {
 fn with_both_the_picked_standard_takes_the_defaults_with_it() {
     let fake = Fake::new("me@example.com");
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[fake]);
+    let (_one, ids, mirador, cx) = launched_with(&mut app, &[fake]);
     let id = ids[0].clone();
-    nimbra.update(cx, |nimbra, cx| {
-        nimbra.certificate_imported(id.clone(), crate::data::sample_certificate(), cx);
+    mirador.update(cx, |mirador, cx| {
+        mirador.certificate_imported(id.clone(), crate::data::sample_certificate(), cx);
         let both = Protection {
             sign: true,
             encrypt: true,
             scheme: Scheme::Smime,
         };
-        nimbra.settings.set_smime_of(&id, both);
-        nimbra.openpgp_key_set(id.clone(), sample_key(), cx);
+        mirador.settings.set_smime_of(&id, both);
+        mirador.openpgp_key_set(id.clone(), sample_key(), cx);
         // S/MIME was there first and asks for something: it stays.
-        assert_eq!(nimbra.scheme_for(&id), Some(Scheme::Smime));
-        assert_eq!(nimbra.new_protection(&id), both);
+        assert_eq!(mirador.scheme_for(&id), Some(Scheme::Smime));
+        assert_eq!(mirador.new_protection(&id), both);
 
-        nimbra.pick_scheme(&id, Scheme::OpenPgp, cx);
-        assert_eq!(nimbra.scheme_for(&id), Some(Scheme::OpenPgp));
-        let moved = nimbra.new_protection(&id);
+        mirador.pick_scheme(&id, Scheme::OpenPgp, cx);
+        assert_eq!(mirador.scheme_for(&id), Some(Scheme::OpenPgp));
+        let moved = mirador.new_protection(&id);
         assert!(moved.sign && moved.encrypt);
         assert_eq!(moved.scheme, Scheme::OpenPgp);
-        assert!(!nimbra.settings.smime_of(&id).any());
+        assert!(!mirador.settings.smime_of(&id).any());
         // The engine agrees on what new mail asks for.
-        assert_eq!(nimbra.settings.protection_of(&id), moved);
+        assert_eq!(mirador.settings.protection_of(&id), moved);
 
         // Picked with nothing asked for, it still holds.
-        nimbra.settings.set_openpgp_of(&id, Protection::default());
-        assert_eq!(nimbra.scheme_for(&id), Some(Scheme::OpenPgp));
-        nimbra.pick_scheme(&id, Scheme::Smime, cx);
-        assert_eq!(nimbra.scheme_for(&id), Some(Scheme::Smime));
+        mirador.settings.set_openpgp_of(&id, Protection::default());
+        assert_eq!(mirador.scheme_for(&id), Some(Scheme::OpenPgp));
+        mirador.pick_scheme(&id, Scheme::Smime, cx);
+        assert_eq!(mirador.scheme_for(&id), Some(Scheme::Smime));
         // Kept in Settings, so it holds at the next launch.
-        assert_eq!(nimbra.settings.scheme_of(&id), Some(Scheme::Smime));
+        assert_eq!(mirador.settings.scheme_of(&id), Some(Scheme::Smime));
         // Even when the other one's defaults ask for something.
-        nimbra.settings.set_openpgp_of(
+        mirador.settings.set_openpgp_of(
             &id,
             Protection {
                 sign: true,
@@ -87,12 +87,12 @@ fn with_both_the_picked_standard_takes_the_defaults_with_it() {
                 scheme: Scheme::OpenPgp,
             },
         );
-        assert_eq!(nimbra.scheme_for(&id), Some(Scheme::Smime));
-        assert_eq!(nimbra.settings.protection_of(&id).scheme, Scheme::Smime);
+        assert_eq!(mirador.scheme_for(&id), Some(Scheme::Smime));
+        assert_eq!(mirador.settings.protection_of(&id).scheme, Scheme::Smime);
         // With the certificate gone, nothing is left to choose between.
-        nimbra.remove_certificate(&id, cx);
-        assert_eq!(nimbra.settings.scheme_of(&id), None);
-        assert_eq!(nimbra.scheme_for(&id), Some(Scheme::OpenPgp));
+        mirador.remove_certificate(&id, cx);
+        assert_eq!(mirador.settings.scheme_of(&id), None);
+        assert_eq!(mirador.scheme_for(&id), Some(Scheme::OpenPgp));
     });
     cx.run_until_parked();
     crate::settings::flush();

@@ -1,13 +1,13 @@
 # The menu bar (macOS), its menus and their items. A key shown after an item's name, as in
 # "Reply  (R)", is added by the app.
 
-menu-app-about-nimbra = Over Nimbra
+menu-app-about-mirador = Over Mirador
 menu-app-check-for-updates = Zoek naar updates…
 menu-app-settings = Instellingen…
-menu-app-hide-nimbra = Verberg Nimbra
+menu-app-hide-mirador = Verberg Mirador
 menu-app-hide-others = Verberg andere
 menu-app-show-all = Toon alles
-menu-app-quit-nimbra = Stop Nimbra
+menu-app-quit-mirador = Stop Mirador
 
 menu-file = Archief
 menu-file-new-message = Nieuw bericht
@@ -71,7 +71,7 @@ menu-help-keyboard-shortcuts = Sneltoetsen
 menu-help-release-notes = Releasenotes
 menu-help-diagnostics = Diagnose…
 
-# The menu of Nimbra's icon in the Dock.
+# The menu of Mirador's icon in the Dock.
 menu-dock-new-message = Nieuw bericht
 menu-dock-inbox = Inbox
 menu-dock-starred = Met ster

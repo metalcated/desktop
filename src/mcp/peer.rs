@@ -1,15 +1,15 @@
 //! The server's end of the helper's connection on each system, and who is on the other end:
-//! whether it is this user's (and on a Mac, a program signed by Nimbra's team), and which
+//! whether it is this user's (and on a Mac, a program signed by Mirador's team), and which
 //! app started the helper, to name it when asking the user.
 //!
 //! Naming the app is best effort: any program the user runs can start the helper, so the
 //! name only tells well-behaved assistants apart. What the user allows each account to do,
-//! and confirming each send in Nimbra, is what keeps mail safe.
+//! and confirming each send in Mirador, is what keeps mail safe.
 
 /// One accepted connection.
 pub struct Connection {
     pub stream: Stream,
-    /// The process is this user's (and on a Mac, signed as Nimbra's helper).
+    /// The process is this user's (and on a Mac, signed as Mirador's helper).
     pub trusted: bool,
     /// The app that started the helper ("Claude", "Cursor", "claude"…).
     pub client: String,
@@ -40,7 +40,7 @@ mod unix {
 
     impl Listener {
         /// Listens at `place::socket()`, in a folder only this user can open, as a socket
-        /// only they can use. One left by an app that ended is replaced; one another Nimbra
+        /// only they can use. One left by an app that ended is replaced; one another Mirador
         /// still answers on is not.
         pub fn bind() -> anyhow::Result<Listener> {
             Self::bind_at(place::socket().context("no folder for the assistants' socket")?)
@@ -78,7 +78,7 @@ mod unix {
     }
 
     /// Listens at `path`, in a folder only this user can open, as a socket only they can
-    /// use. One left by an app that ended is replaced; one another Nimbra still answers on
+    /// use. One left by an app that ended is replaced; one another Mirador still answers on
     /// is not. Also the desktop widgets' socket (`widgets`).
     pub(crate) fn listen_privately(
         path: &std::path::Path,
@@ -102,11 +102,11 @@ mod unix {
             );
         }
         if UnixStream::connect(path).is_ok() {
-            anyhow::bail!("another Nimbra is already listening there");
+            anyhow::bail!("another Mirador is already listening there");
         }
         let _ = std::fs::remove_file(path);
         // Closed to others before it takes its name: bound under a short name of this
-        // process's, made the user's only, then linked (which fails if another Nimbra
+        // process's, made the user's only, then linked (which fails if another Mirador
         // got there first). Not through umask: every thread shares it, and folders they
         // made meanwhile lost their x bit.
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
@@ -128,17 +128,17 @@ const TEAM: &str = "77Y6MT9465";
 
 /// The assistants' helper, as its signature names it.
 #[cfg(target_os = "macos")]
-pub(super) const HELPER: &str = "com.riangle.nimbra.mcp";
+pub(super) const HELPER: &str = "dev.metalcated.mirador.mcp";
 
 #[cfg(target_os = "macos")]
 fn signed_as_helper(stream: &tokio::net::UnixStream) -> bool {
     signed_as(stream, HELPER)
 }
 
-/// Whether the process on the other end of `stream` is the part of Nimbra named
-/// `identifier`, as its code signature says (Nimbra's team and that identifier), checked by
+/// Whether the process on the other end of `stream` is the part of Mirador named
+/// `identifier`, as its code signature says (Mirador's team and that identifier), checked by
 /// the audit token the kernel gives for the connection (a process id could have been
-/// reused). A build of the app that isn't signed by Nimbra's team (development) trusts any
+/// reused). A build of the app that isn't signed by Mirador's team (development) trusts any
 /// process of the user's, as Linux does.
 #[cfg(target_os = "macos")]
 pub(crate) fn signed_as(stream: &impl std::os::fd::AsRawFd, identifier: &str) -> bool {
@@ -186,7 +186,7 @@ pub(super) fn signed_by_team_as(stream: &impl std::os::fd::AsRawFd, identifier: 
         .is_ok_and(|requirement| code.check_validity(Flags::NONE, &requirement).is_ok())
 }
 
-/// Whether this app is signed by Nimbra's team (a release or a signed build), once.
+/// Whether this app is signed by Mirador's team (a release or a signed build), once.
 #[cfg(target_os = "macos")]
 fn signed_by_team() -> bool {
     use security_framework::os::macos::code_signing::{Flags, SecCode, SecRequirement};
@@ -362,7 +362,7 @@ mod windows_pipe {
             let security = Security(only_this_user()?);
             // The first instance, so another program can't have made the pipe first.
             let first = make(&name, &security, true)
-                .context("another Nimbra is already listening for assistants")?;
+                .context("another Mirador is already listening for assistants")?;
             Ok(Listener {
                 name,
                 security,

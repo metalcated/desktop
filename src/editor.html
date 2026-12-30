@@ -24,7 +24,7 @@ body { font: 15px/1.6 Geist, -apple-system, BlinkMacSystemFont, sans-serif; -web
 #editor [style*="background-color"], #signature [style*="background-color"] { color: #202124; }
 /* What is being written in a colour the page all but hides (black on the dark theme):
    drawn in the page's text colour, only on screen. */
-#editor [data-nimbra-dim], #signature [data-nimbra-dim] { color: var(--text) !important; }
+#editor [data-mirador-dim], #signature [data-mirador-dim] { color: var(--text) !important; }
 #editor blockquote:not([style]), #editor blockquote[style*="border-left"] { margin: 0 0 0 2px; padding-left: 12px; border-left: 2px solid var(--line); color: var(--dim); }
 #editor ul, #editor ol { padding-left: 24px; margin: 4px 0; }
 #editor img { max-width: 100%; height: auto; border-radius: 4px; }
@@ -74,11 +74,11 @@ body { font: 15px/1.6 Geist, -apple-system, BlinkMacSystemFont, sans-serif; -web
 #signature table { border-collapse: collapse; }
 #signature img { display: none; }
 /* At the size its width and height give it, as it is sent; its own size without them. */
-#signature img.nimbra-picture { display: inline-block; max-width: 100%; max-height: 160px; object-fit: contain; }
+#signature img.mirador-picture { display: inline-block; max-width: 100%; max-height: 160px; object-fit: contain; }
 /* One given a size (sized in the editor, Full width too) is shown at it, as it is sent;
    the cap is for one that came without. */
-#signature img.nimbra-picture[width] { max-height: none; height: auto; }
-.nimbra-image { display: inline-block; padding: 0 6px; border: 1px solid var(--line) !important; border-radius: 4px; font-size: 11px; line-height: 16px; white-space: nowrap; }
+#signature img.mirador-picture[width] { max-height: none; height: auto; }
+.mirador-image { display: inline-block; padding: 0 6px; border: 1px solid var(--line) !important; border-radius: 4px; font-size: 11px; line-height: 16px; white-space: nowrap; }
 #more { display: none; margin-top: 12px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--dim); font: inherit; line-height: 18px; cursor: pointer; transition: color .12s, background-color .12s, border-color .12s; }
 #more:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 28%, transparent); background: color-mix(in srgb, var(--text) 7%, transparent); }
 @media (prefers-reduced-motion: reduce) { #more { transition: none; } }
@@ -87,9 +87,9 @@ body { font: 15px/1.6 Geist, -apple-system, BlinkMacSystemFont, sans-serif; -web
 @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
 #quote { display: none; outline: none; caret-color: var(--accent); margin-top: 10px; color: var(--dim); font-size: 14px; line-height: 22px; overflow-wrap: break-word; }
 #quote.open { display: block; }
-[data-nimbra-dim] { color: var(--dim) !important; }
-[data-nimbra-clear] { background-color: transparent !important; }
-a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
+[data-mirador-dim] { color: var(--dim) !important; }
+[data-mirador-clear] { background-color: transparent !important; }
+a[data-mirador-dim] { color: var(--link, var(--accent)) !important; }
 #linkbar, #altbar { position: fixed; display: none; gap: 6px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 14px 36px -6px var(--shadow); }
 #linkbar.open, #altbar.open { display: flex; }
 /* Under a link the cursor is in: where it goes, and Change or Remove (Gmail's). */
@@ -204,7 +204,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   let sigPictures = false;
   const images = new Map();
   const DATA_IMG = /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+\/=]+$/i;
-  const REF_IMG = /^nimbra-img:([a-z0-9_-]{1,64})$/i;
+  const REF_IMG = /^mirador-img:([a-z0-9_-]{1,64})$/i;
   let saved = null;
   // Where the toolbar and the link bar act: the message, or the signature (edited for this
   // message) when the cursor was last there.
@@ -359,7 +359,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
         } else if (node.nodeType === 1 && node.tagName === 'IMG' && allowImages) {
           const rawSrc = (node.getAttribute('src') || '').trim();
           const refMatch = rawSrc.match(REF_IMG);
-          const refId = (node.getAttribute('data-nimbra-img') || (refMatch && refMatch[1]) || '').trim();
+          const refId = (node.getAttribute('data-mirador-img') || (refMatch && refMatch[1]) || '').trim();
           let resolved = null;
           let keptId = null;
           if (refId && images.has(refId)) {
@@ -371,7 +371,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
           if (resolved) {
             const img = document.createElement('img');
             img.setAttribute('src', resolved);
-            if (keptId) img.setAttribute('data-nimbra-img', keptId);
+            if (keptId) img.setAttribute('data-mirador-img', keptId);
             for (const attr of ['alt', 'width', 'height']) {
               const val = node.getAttribute(attr);
               if (val) img.setAttribute(attr, val);
@@ -417,7 +417,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 
   // Quoted text whose colour barely shows on the page (black mail text on the dark theme,
   // white on the light one) is drawn in the page's own: only on screen, never sent.
-  const DIM = 'data-nimbra-dim';
+  const DIM = 'data-mirador-dim';
   const parseRgb = (value) => (value.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => [r, g, b].map((v) => {
     v /= 255;
@@ -444,7 +444,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // layout, on the dark theme takes the page around it, as the reader darkens it: only on
   // screen, never sent. One on a colour the mail painted itself stays, as do brand colours,
   // pictures and highlights.
-  const CLEAR = 'data-nimbra-clear';
+  const CLEAR = 'data-mirador-clear';
   function clearLight(root) {
     root.querySelectorAll(`[${CLEAR}]`).forEach((el) => el.removeAttribute(CLEAR));
     const page = backOf(root);
@@ -479,11 +479,11 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   function written() {
     const copy = document.createElement('div');
     copy.innerHTML = bare(editor);
-    // Pasted pictures go back to their `nimbra-img:<id>` placeholders: the app keeps their
+    // Pasted pictures go back to their `mirador-img:<id>` placeholders: the app keeps their
     // bytes, so typing never sends megabytes of base64 over the bridge on every keystroke.
-    for (const img of copy.querySelectorAll('img[data-nimbra-img]')) {
-      const id = img.getAttribute('data-nimbra-img');
-      if (id) img.setAttribute('src', 'nimbra-img:' + id);
+    for (const img of copy.querySelectorAll('img[data-mirador-img]')) {
+      const id = img.getAttribute('data-mirador-img');
+      if (id) img.setAttribute('src', 'mirador-img:' + id);
     }
     return sendable(copy).innerHTML;
   }
@@ -1112,7 +1112,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // Its alt text is the writer's own: not the file's name it came in with.
   function altEdited(img) {
     const text = img.getAttribute('alt') || '';
-    const name = names.get(img.getAttribute('data-nimbra-img'));
+    const name = names.get(img.getAttribute('data-mirador-img'));
     return name !== undefined ? text !== name : text !== '' && !FILE_NAME.test(text);
   }
   // The widest a picture goes in at: the width most mail is laid out to, so it reads
@@ -1208,7 +1208,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // first cell and the rest in the second. Inline: the picture on a line of its own again,
   // the text after it. Each through the editing commands, so Undo takes it back.
   function placePicture(img) {
-    const id = img.getAttribute('data-nimbra-img');
+    const id = img.getAttribute('data-mirador-img');
     const table = besideOf(img);
     const range = document.createRange();
     let html;
@@ -1236,7 +1236,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     selection.removeAllRanges();
     selection.addRange(range);
     document.execCommand('insertHTML', false, html);
-    const moved = id && Array.from(editor.querySelectorAll('img[data-nimbra-img]')).find((el) => el.getAttribute('data-nimbra-img') === id);
+    const moved = id && Array.from(editor.querySelectorAll('img[data-mirador-img]')).find((el) => el.getAttribute('data-mirador-img') === id);
     if (moved) pick(moved);
   }
   // A table whose picture's cell lost its picture (taken out, or moved away) is no longer
@@ -1383,8 +1383,8 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       selection.removeAllRanges();
       selection.addRange(range);
       document.execCommand('delete');
-      const id = img.getAttribute('data-nimbra-img');
-      moved = Array.from(editor.querySelectorAll('img')).find((el) => (id ? el.getAttribute('data-nimbra-img') === id : el.src === img.src)) || null;
+      const id = img.getAttribute('data-mirador-img');
+      moved = Array.from(editor.querySelectorAll('img')).find((el) => (id ? el.getAttribute('data-mirador-img') === id : el.src === img.src)) || null;
       changed();
       state();
     }
@@ -1770,7 +1770,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // (anything that would load from the internet) is taken out.
     const PICTURE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/;
     for (const node of Array.from(body.querySelectorAll('*'))) {
-      if (node.tagName === 'IMG' && node.classList.contains('nimbra-picture') && PICTURE.test(node.getAttribute('src') || '')) {
+      if (node.tagName === 'IMG' && node.classList.contains('mirador-picture') && PICTURE.test(node.getAttribute('src') || '')) {
         // A signature's own picture stands in the middle of its line, as it is sent
         // (the engine writes it so); of its style, only that is kept.
         const middle = node.style.verticalAlign === 'middle';
@@ -1820,7 +1820,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   function signatureHtml() {
     const body = parsed(sig.innerHTML);
     body.querySelectorAll(`[${DIM}]`).forEach((el) => el.removeAttribute(DIM));
-    for (const placeholder of Array.from(body.querySelectorAll('span.nimbra-image[data-src]'))) {
+    for (const placeholder of Array.from(body.querySelectorAll('span.mirador-image[data-src]'))) {
       const img = body.ownerDocument.createElement('img');
       img.setAttribute('src', placeholder.dataset.src);
       img.setAttribute('alt', placeholder.textContent);
@@ -1865,7 +1865,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     }
   });
 
-  window.nimbra = {
+  window.mirador = {
     keys(given) {
       if (given && typeof given === 'object') keys = given;
     },
@@ -1913,13 +1913,13 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       }
       const img = document.createElement('img');
       img.setAttribute('src', src);
-      img.setAttribute('data-nimbra-img', id);
+      img.setAttribute('data-mirador-img', id);
       if (typeof name === 'string' && name) {
         img.setAttribute('alt', name);
         names.set(id, name);
       }
       document.execCommand('insertHTML', false, img.outerHTML);
-      const put = Array.from(editor.querySelectorAll('img[data-nimbra-img]')).find((el) => el.getAttribute('data-nimbra-img') === id);
+      const put = Array.from(editor.querySelectorAll('img[data-mirador-img]')).find((el) => el.getAttribute('data-mirador-img') === id);
       if (put) {
         const fit = () => { sizeTo(put, widths(put).fit); changed(); pick(put); };
         if (put.complete) fit(); else put.addEventListener('load', fit, { once: true });
@@ -2199,7 +2199,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   sig.addEventListener('keydown', (event) => {
     if (appKey(event) || lineBreak(event)) return;
     for (const command of ['bold', 'italic', 'underline', 'link']) {
-      if (is(event, command)) { event.preventDefault(); field = sig; window.nimbra.exec(command); return; }
+      if (is(event, command)) { event.preventDefault(); field = sig; window.mirador.exec(command); return; }
     }
   });
   // The quoted message, edited and formatted in place: parts of it, or all of it, can go.
@@ -2207,7 +2207,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   quote.addEventListener('keydown', (event) => {
     if (appKey(event) || lineBreak(event)) return;
     for (const command of ['bold', 'italic', 'underline', 'link']) {
-      if (is(event, command)) { event.preventDefault(); field = quote; window.nimbra.exec(command); return; }
+      if (is(event, command)) { event.preventDefault(); field = quote; window.mirador.exec(command); return; }
     }
   });
   quote.addEventListener('paste', pasteText);
@@ -2332,7 +2332,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   editor.addEventListener('keydown', (event) => {
     const mod = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
-    const run = (command) => { event.preventDefault(); window.nimbra.exec(command); };
+    const run = (command) => { event.preventDefault(); window.mirador.exec(command); };
     // Paste without formatting: ⇧⌘V, as on the web, and ⌥⇧⌘V, the Mac's Paste and Match
     // Style, unless Settings › Shortcuts says otherwise. The page cannot read the clipboard
     // by itself, so it asks the app for the text.

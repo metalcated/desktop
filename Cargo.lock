@@ -3958,7 +3958,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/nimbra-mail/core?rev=2ce345d3e1ee867be9f683c13f6e660e06b9f70b#2ce345d3e1ee867be9f683c13f6e660e06b9f70b"
+source = "git+https://github.com/metalcated/mirador-core?rev=1d0ceb625471e93b36e633e5ab05c5061a21b7f1#1d0ceb625471e93b36e633e5ab05c5061a21b7f1"
 dependencies = [
  "nom 7.1.3",
 ]
@@ -4640,6 +4640,149 @@ dependencies = [
 ]
 
 [[package]]
+name = "mirador"
+version = "0.1.88"
+dependencies = [
+ "accesskit_unix",
+ "anyhow",
+ "ashpd",
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "block2 0.6.2",
+ "chrono",
+ "core-foundation",
+ "ego-tree",
+ "flate2",
+ "fluent-bundle",
+ "fluent-syntax",
+ "futures",
+ "getrandom 0.4.4",
+ "gio",
+ "glib",
+ "gpui",
+ "gpui_platform",
+ "gpui_platform_linux",
+ "gpui_platform_windows",
+ "image",
+ "inventory",
+ "jiff 0.2.46",
+ "libc",
+ "libsqlite3-sys",
+ "log",
+ "mirador-calendar",
+ "mirador-core",
+ "mirador-signature",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-contacts",
+ "objc2-foundation 0.3.2",
+ "objc2-web-kit",
+ "qrcodegen",
+ "raw-window-handle",
+ "rmcp",
+ "rustls",
+ "schemars",
+ "scraper",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sys-locale",
+ "tokio",
+ "unic-langid",
+ "unicode-normalization",
+ "unicode-segmentation",
+ "ureq",
+ "url",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
+ "webview2-com",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "winresource",
+ "wry",
+ "x11rb",
+ "zbus 6.8.0",
+]
+
+[[package]]
+name = "mirador-calendar"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "jiff 0.2.46",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "sha2",
+ "url",
+]
+
+[[package]]
+name = "mirador-core"
+version = "0.1.132010"
+source = "git+https://github.com/metalcated/mirador-core?rev=1d0ceb625471e93b36e633e5ab05c5061a21b7f1#1d0ceb625471e93b36e633e5ab05c5061a21b7f1"
+dependencies = [
+ "anyhow",
+ "apple-native-keyring-store",
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "chrono",
+ "ego-tree",
+ "flate2",
+ "futures",
+ "getrandom 0.4.4",
+ "html2text",
+ "icu_normalizer",
+ "icu_properties",
+ "if-addrs",
+ "image",
+ "imagesize",
+ "imap",
+ "imap-proto",
+ "keyring-core",
+ "mail-parser",
+ "openssl",
+ "pgp",
+ "psl",
+ "rand 0.10.5",
+ "regex",
+ "resvg 0.51.0",
+ "roxmltree",
+ "rusqlite",
+ "rustls",
+ "rustls-platform-verifier",
+ "schannel",
+ "scraper",
+ "secret-service",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tungstenite",
+ "ureq",
+ "url",
+ "webpki-root-certs",
+ "webpki-roots",
+ "windows-native-keyring-store",
+ "windows-sys 0.61.2",
+ "zbus-secret-service-keyring-store",
+]
+
+[[package]]
+name = "mirador-signature"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "image",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4744,149 +4887,6 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
-
-[[package]]
-name = "nimbra"
-version = "0.1.88"
-dependencies = [
- "accesskit_unix",
- "anyhow",
- "ashpd",
- "aws-lc-rs",
- "base64 0.23.1",
- "block2 0.6.2",
- "chrono",
- "core-foundation",
- "ego-tree",
- "flate2",
- "fluent-bundle",
- "fluent-syntax",
- "futures",
- "getrandom 0.4.4",
- "gio",
- "glib",
- "gpui",
- "gpui_platform",
- "gpui_platform_linux",
- "gpui_platform_windows",
- "image",
- "inventory",
- "jiff 0.2.46",
- "libc",
- "libsqlite3-sys",
- "log",
- "nimbra-calendar",
- "nimbra-core",
- "nimbra-signature",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-contacts",
- "objc2-foundation 0.3.2",
- "objc2-web-kit",
- "qrcodegen",
- "raw-window-handle",
- "rmcp",
- "rustls",
- "schemars",
- "scraper",
- "security-framework",
- "serde",
- "serde_json",
- "sha2",
- "sys-locale",
- "tokio",
- "unic-langid",
- "unicode-normalization",
- "unicode-segmentation",
- "ureq",
- "url",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-wlr",
- "webview2-com",
- "windows 0.62.2",
- "windows-core 0.62.2",
- "winresource",
- "wry",
- "x11rb",
- "zbus 6.8.0",
-]
-
-[[package]]
-name = "nimbra-calendar"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.23.1",
- "jiff 0.2.46",
- "roxmltree",
- "serde",
- "serde_json",
- "sha2",
- "url",
-]
-
-[[package]]
-name = "nimbra-core"
-version = "0.1.132006"
-source = "git+https://github.com/metalcated/core?rev=d02d6b4f765cb81931b1a15505536108f72ab989#d02d6b4f765cb81931b1a15505536108f72ab989"
-dependencies = [
- "anyhow",
- "apple-native-keyring-store",
- "aws-lc-rs",
- "base64 0.23.1",
- "chrono",
- "ego-tree",
- "flate2",
- "futures",
- "getrandom 0.4.4",
- "html2text",
- "icu_normalizer",
- "icu_properties",
- "if-addrs",
- "image",
- "imagesize",
- "imap",
- "imap-proto",
- "keyring-core",
- "mail-parser",
- "openssl",
- "pgp",
- "psl",
- "rand 0.10.5",
- "regex",
- "resvg 0.51.0",
- "roxmltree",
- "rusqlite",
- "rustls",
- "rustls-platform-verifier",
- "schannel",
- "scraper",
- "secret-service",
- "security-framework",
- "serde",
- "serde_json",
- "sha2",
- "tungstenite",
- "ureq",
- "url",
- "webpki-root-certs",
- "webpki-roots",
- "windows-native-keyring-store",
- "windows-sys 0.61.2",
- "zbus-secret-service-keyring-store",
-]
-
-[[package]]
-name = "nimbra-signature"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "image",
- "serde",
- "serde_json",
- "url",
-]
 
 [[package]]
 name = "no_std_io2"

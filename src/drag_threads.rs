@@ -224,7 +224,7 @@ pub(super) fn accepts(view: View, onto: Option<&str>, dragged: Option<&str>) -> 
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// `rows` become what the next action applies to, as if picked: several are picked,
     /// one is opened.
     pub(super) fn act_on(&mut self, rows: &[usize], cx: &mut Context<Self>) {

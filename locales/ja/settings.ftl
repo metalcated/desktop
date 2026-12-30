@@ -35,7 +35,7 @@ settings-search-empty = 一致する設定はありません
 
 # Settings › Diagnostics
 
-settings-diagnostics-detail = Nimbraの状態をまとめたレポートです。読み込みが終わらないアカウントなどの問題の解決に役立ちます。レポートはこのコンピュータで作成され、送信またはコピーするまでどこにも送られません。アドレス、パスワード、サインイン情報は伏せられ、メールは一切含まれません。
+settings-diagnostics-detail = Miradorの状態をまとめたレポートです。読み込みが終わらないアカウントなどの問題の解決に役立ちます。レポートはこのコンピュータで作成され、送信またはコピーするまでどこにも送られません。アドレス、パスワード、サインイン情報は伏せられ、メールは一切含まれません。
 settings-diagnostics-making = レポートを作成中…
 settings-diagnostics-email = サポートにメール
 # { $address } is support's email address.
@@ -46,7 +46,7 @@ settings-diagnostics-log = ログファイルを表示
 settings-diagnostics-refresh = 更新
 # The page's explanation, and under it, beside a lock, what is never in the report
 # (settings-diagnostics-detail, in two).
-settings-diagnostics-intro = Nimbraの状態をまとめたレポートです。読み込みが終わらないアカウントなどの問題の解決に役立ちます。レポートはこのコンピュータで作成され、送信またはコピーするまでどこにも送られません。
+settings-diagnostics-intro = Miradorの状態をまとめたレポートです。読み込みが終わらないアカウントなどの問題の解決に役立ちます。レポートはこのコンピュータで作成され、送信またはコピーするまでどこにも送られません。
 settings-diagnostics-private = アドレス、パスワード、サインイン情報は伏せられ、メールは一切含まれません。
 # The summary card: when the report was made, and the mailbox shown with its state.
 settings-diagnostics-made = レポート作成
@@ -106,7 +106,7 @@ settings-diagnostics-wrap = 行を折り返す
 # Clear log, in the log's title, and the question it asks first.
 settings-diagnostics-clear = ログを消去
 settings-diagnostics-clear-title = ログを消去しますか？
-settings-diagnostics-clear-detail = このコンピュータにあるNimbraのログが空になり、新しい行はここから記録されます。この操作は取り消せません。
+settings-diagnostics-clear-detail = このコンピュータにあるMiradorのログが空になり、新しい行はここから記録されます。この操作は取り消せません。
 settings-diagnostics-clear-confirm = 消去
 settings-diagnostics-clear-failed = ログを消去できませんでした。
 
@@ -123,24 +123,24 @@ settings-blocked-unblock = ブロック解除
 # Beside "Blocked senders" when no one is blocked (else the number).
 settings-blocked-count-none = なし
 
-# A notice when the system refused to make Nimbra the default mail app.
+# A notice when the system refused to make Mirador the default mail app.
 settings-mail-app-not-made =
     { $os ->
-        [macos] macOSでNimbraをデフォルトのメールアプリにできませんでした。しばらくしてからもう一度お試しください。
-        [windows] WindowsでNimbraを既定のメールアプリにできませんでした。しばらくしてからもう一度お試しください。
-       *[linux] システムでNimbraをデフォルトのメールアプリにできませんでした。しばらくしてからもう一度お試しください。
+        [macos] macOSでMiradorをデフォルトのメールアプリにできませんでした。しばらくしてからもう一度お試しください。
+        [windows] WindowsでMiradorを既定のメールアプリにできませんでした。しばらくしてからもう一度お試しください。
+       *[linux] システムでMiradorをデフォルトのメールアプリにできませんでした。しばらくしてからもう一度お試しください。
     }
 
 # The dialog before removing an account.
 settings-sign-out = サインアウト
 # { $email } is the account's address.
 settings-sign-out-title = { $email }からサインアウトしますか？
-settings-sign-out-detail = Nimbraはこのアカウントからサインアウトし、そのメールとメールに付けたメモをこの{ -device }から削除します。サーバー上のメールとほかのアカウントはそのまま残ります。
+settings-sign-out-detail = Miradorはこのアカウントからサインアウトし、そのメールとメールに付けたメモをこの{ -device }から削除します。サーバー上のメールとほかのアカウントはそのまま残ります。
 # Under it, when the account still has something waiting; { $n } is how many.
 settings-sign-out-unsent = { $n }件のメッセージがまだ送信されていません。サインアウトすると削除されます。
 settings-sign-out-changes = { $n }件の変更がまだサーバーに反映されていません。サインアウトすると失われます。
 settings-sign-out-scheduled = 送信予定の{ $n }件のメッセージは送信されません。下書きに残ります。
-# The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
+# The switch beside each account in Settings › Accounts: off, Mirador stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = アカウントをオフにする
 settings-account-turn-on = アカウントをオンにする
@@ -149,7 +149,7 @@ settings-account-last-on = 少なくとも1つのアカウントはオンのま�
 
 # Settings › General
 
-settings-login = ログイン時にNimbraを開く
+settings-login = ログイン時にMiradorを開く
 settings-check-every = 新着メールを確認
 # The choices of how often to check: "10 s", "1 min".
 settings-seconds = { $n }秒
@@ -163,32 +163,35 @@ settings-save-ask = 毎回確認
 settings-save-choose = 選択
 # { $folder } is the folder's name.
 settings-save-ask-detail = ファイルごとに保存先を確認します。最初は{ $folder }が開きます。
-# Nimbra's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
+# Mirador's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
 settings-tray =
     { $os ->
-        [macos] メニューバーにNimbraを表示
-       *[other] 通知領域にNimbraを常駐させる
+        [macos] メニューバーにMiradorを表示
+       *[other] 通知領域にMiradorを常駐させる
     }
 settings-tray-detail =
     { $os ->
-        [macos] メニューバーのアイコンから、Nimbraを開いたり、新着メールを確認したり、終了したりできます。
-       *[other] ウインドウを閉じてもNimbraは通知領域で動作を続け、新着メールを確認して通知します。終了するには、アイコンのメニューを使います。
+        [macos] メニューバーのアイコンから、Miradorを開いたり、新着メールを確認したり、終了したりできます。
+       *[other] ウインドウを閉じてもMiradorは通知領域で動作を続け、新着メールを確認して通知します。終了するには、アイコンのメニューを使います。
     }
 # Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
-settings-tray-none = Nimbraをバックグラウンドで動作させ続ける
-settings-tray-none-detail = ウインドウを閉じてもNimbraは動作を続け、新着メールを確認して通知します。もう一度Nimbraを開くとウインドウが戻ります。終了するには、ウインドウで{ -mod }Qを押します。
+settings-tray-none = Miradorをバックグラウンドで動作させ続ける
+settings-tray-none-detail = ウインドウを閉じてもMiradorは動作を続け、新着メールを確認して通知します。もう一度Miradorを開くとウインドウが戻ります。終了するには、ウインドウで{ -mod }Qを押します。
 settings-auto-update = 自動的にアップデート
-# What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
-# Windows' on Nimbra's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
-        [macos] 数時間ごとにnimbra.meで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
-        [windows] 数時間ごとにGitHub上のNimbraのリリースで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
-       *[linux] 数時間ごとにnimbra.meで新しいバージョンを確認してお知らせします。システムがNimbraのパッケージソースからインストールしたら、再起動してください。確認の際にはリクエスト以外何も送信されません。
+        [macos] 数時間ごとにGitHubで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
+        [windows] 数時間ごとにGitHub上のMiradorのリリースで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
+       *[linux] 数時間ごとにGitHub上のMiradorのリリースで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = 数時間ごとにMicrosoft Storeで新しいバージョンを確認し、見つかったらお知らせします。インストールはStoreが行います。
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = 数時間ごとにGitHubで新しいバージョンを確認し、ダウンロードできるものがあればお知らせします。確認の際にはリクエスト以外何も送信されません。
 settings-mail-app = デフォルトのメールアプリ
 settings-mail-app-make-default = デフォルトにする
-settings-mail-app-windows = Windowsの設定が開きます。そこでメールにNimbraを選択してください。
+settings-mail-app-windows = Windowsの設定が開きます。そこでメールにMiradorを選択してください。
 
 # Settings › Accounts
 
@@ -210,7 +213,7 @@ settings-account-photo-google = Googleの写真を表示
 settings-account-photo-google-detail = このアカウントで、ブラウザで基本プロフィールへのアクセスを一度許可してください。
 settings-account-photo-allow = 許可
 settings-account-photo-letter = 写真ではなく文字が表示されていますか？
-settings-account-photo-letter-detail = Googleはすべてのアプリにこの画像を渡します。ご自身の写真を表示するには、NimbraのGoogle CloudプロジェクトでPeople APIが有効になっている必要があります。
+settings-account-photo-letter-detail = Googleはすべてのアプリにこの画像を渡します。ご自身の写真を表示するには、MiradorのGoogle CloudプロジェクトでPeople APIが有効になっている必要があります。
 settings-account-photo-check-again = もう一度確認
 settings-account-photo-none = Googleにはこのアカウントの写真がありません
 settings-account-photo-none-detail = 写真を設定している場合は、Workspaceの管理者がアプリへの公開を制限している可能性があります。
@@ -223,7 +226,7 @@ settings-theme-light = ライト
 settings-theme-dark = ダーク
 settings-colors = カラー
 # The sets of colours' names.
-settings-colors-nimbra = Nimbra
+settings-colors-mirador = Mirador
 settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
@@ -269,7 +272,7 @@ settings-custom-hex-detail = 16進カラー、またはこれらから選択
 settings-custom-low-contrast = 背景によっては読みにくいテキストがあります
 settings-custom-send = 送信
 settings-interface-size = インターフェイスのサイズ
-settings-interface-size-detail = Nimbraのウインドウ内のすべて（{ -alt }{ -mod }+と{ -alt }{ -mod }−）
+settings-interface-size-detail = Miradorのウインドウ内のすべて（{ -alt }{ -mod }+と{ -alt }{ -mod }−）
 settings-follow-text-size = システムの文字サイズに合わせる
 settings-follow-text-size-detail = システムのアクセシビリティ設定の文字サイズに合わせてインターフェイスのサイズが大きくなります
 settings-text-size = メールの文字サイズ
@@ -340,24 +343,10 @@ settings-text-size-named = 文字サイズ：{ $size }
 settings-text-size-back-to-default = デフォルトに戻す
 
 # The app icons' names (Settings › Appearance › App Icon).
-settings-app-icon-nimbra = 自動
-settings-app-icon-nimbra-light = Nimbra ライト
-settings-app-icon-nimbra-dark = Nimbra ダーク
-settings-app-icon-daybreak = 夜明け
-settings-app-icon-borealis = オーロラ
-settings-app-icon-ember = 残り火
-settings-app-icon-tide = 潮
-settings-app-icon-graphite = グラファイト
-settings-app-icon-paper = 紙
-settings-app-icon-full-moon = 満月
-settings-app-icon-synthwave = シンセウェーブ
-settings-app-icon-sakura = 桜
-settings-app-icon-spectrum = スペクトル
-settings-app-icon-luxe = リュクス
-settings-app-icon-blue-moon = ブルームーン
-settings-app-icon-lunar-tide = 月の潮
-settings-app-icon-starlight = 星明かり
-settings-app-icon-detail = Nimbraを閉じているときも{ -dock }に表示されます。
+settings-app-icon-mirador = 自動
+settings-app-icon-mirador-light = Sealed ライト
+settings-app-icon-mirador-dark = Sealed ダーク
+settings-app-icon-detail = Miradorを閉じているときも{ -dock }に表示されます。
 
 # Settings › Privacy & Security › Contacts and Profile Pictures
 
@@ -437,13 +426,13 @@ settings-addresses-default-detail = このアカウントと「すべての受�
 settings-addresses-remove = アドレスを削除
 settings-addresses-unaligned = Gmailは自身のサーバーからこのアドレスで送信するため、一部の受信者には迷惑メールとして扱われる可能性があります。Gmailで、このアドレス独自のSMTPサーバー経由で送信するよう設定するか、ドメインのSPFとDKIMにGmailを追加してください。
 settings-addresses-add-gmail = アドレスを追加
-settings-addresses-add-gmail-detail = Gmailが最初に本人のアドレスか確認します。準備ができるとNimbraに反映されます。
+settings-addresses-add-gmail-detail = Gmailが最初に本人のアドレスか確認します。準備ができるとMiradorに反映されます。
 settings-addresses-open-gmail = Gmailの設定を開く
 settings-addresses-add = 追加
 # Under the card of addresses.
 settings-addresses-caption-gmail = これらはGmailの送信元アドレスの設定から取得され、Gmailと同期されます。Gmailは確認済みのアドレスからのみ送信します。
-settings-addresses-caption-jmap = 先にプロバイダの設定でアドレスをIDとして追加してください。準備ができるとNimbraに反映されます。入力したアドレスからは、IDで扱われる場合にのみ送信します。
-settings-addresses-caption-other = 先にメールプロバイダでアドレスを設定してください。Nimbraはこのアカウントのサーバー経由で送信します。アドレスを認識しないサーバーは、メッセージを拒否するか、アカウント自体のアドレスから送信することがあります。
+settings-addresses-caption-jmap = 先にプロバイダの設定でアドレスをIDとして追加してください。準備ができるとMiradorに反映されます。入力したアドレスからは、IDで扱われる場合にのみ送信します。
+settings-addresses-caption-other = 先にメールプロバイダでアドレスを設定してください。Miradorはこのアカウントのサーバー経由で送信します。アドレスを認識しないサーバーは、メッセージを拒否するか、アカウント自体のアドレスから送信することがあります。
 # Why an address typed in could not be added.
 settings-addresses-not-an-address = メールアドレスではありません。
 settings-addresses-own-address = それはアカウント自体のアドレスです。
@@ -463,7 +452,7 @@ settings-signatures-account = 各アカウントの署名と、すべてのア�
 # A notice: { $n } is how many signatures an account can have.
 settings-signature-limit = 1つのアカウントで使える署名は{ $n }個までです。
 settings-signature-new = 新規署名
-settings-signature-sent-with = Nimbra から送信
+settings-signature-sent-with = Mirador から送信
 # Beside the default signature, and its badge.
 settings-signature-default = デフォルト
 settings-signature-make-default = デフォルトにする
@@ -511,7 +500,7 @@ settings-signature-picture-prompt = 選択
 # Why the file chosen could not be the picture.
 settings-signature-picture-unreadable = ファイルを読み込めませんでした。
 settings-signature-picture-too-large = このファイルは10 MBを超えています。もっと小さいファイルを選んでください。
-settings-signature-picture-not-picture = Nimbraはこのファイルを使用できません。PNG、JPEG、GIF、WebPの画像を選んでください。
+settings-signature-picture-not-picture = Miradorはこのファイルを使用できません。PNG、JPEG、GIF、WebPの画像を選んでください。
 settings-signature-picture-too-detailed = この画像は署名には細かすぎます。シンプルなロゴがおすすめです。
 settings-signature-picture-not-saved = 画像をこの{ -device }に保存できませんでした。
 
@@ -522,7 +511,7 @@ settings-signature-delete-detail = 新規メッセージでは使えなくなり
 settings-signature-delete-confirm = 削除
 
 # Settings › Shortcuts
-# { $preset } is a set of keys to start from, named after an app: Nimbra, Gmail, Apple
+# { $preset } is a set of keys to start from, named after an app: Mirador, Gmail, Apple
 # Mail or Outlook.
 
 settings-shortcuts-keys-like = キー配置
@@ -556,37 +545,37 @@ settings-notify = 新着メールを通知
 settings-mute-new-mail = 新着メールの通知をミュート
 settings-mute-spaces = スペースをミュート
 # Under a switch the system's settings keep from working.
-settings-notifications-blocked = { -notification-settings }でNimbraの通知がオフになっています。
+settings-notifications-blocked = { -notification-settings }でMiradorの通知がオフになっています。
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = テストを送信
 settings-notification-testing = システムを待っています…
 settings-notification-failed = 通知を送信できませんでした。システム設定を確認してください。
 settings-guide-ask = 新着メールの通知を許可
-settings-guide-ask-detail = Nimbraが通知を送信してよいか、{ -device }から確認が表示されます。
+settings-guide-ask-detail = Miradorが通知を送信してよいか、{ -device }から確認が表示されます。
 settings-guide-allow = 許可をリクエスト
 settings-guide-prompt = 許可を待っています
 settings-guide-prompt-detail = { -os }の通知リクエストで「許可」を選択してください。
 settings-guide-checking = 通知設定を確認しています…
-settings-guide-bundle = 通知を設定するにはNimbra.appを開いてください。
+settings-guide-bundle = 通知を設定するにはMirador.appを開いてください。
 settings-guide-unavailable = 通知設定にアクセスできませんでした
-settings-guide-manual = システム設定 › 通知 › Nimbraを開き、ここに戻ってください。
-settings-guide-blocked = この{ -device }ではNimbraの通知がオフになっています
+settings-guide-manual = システム設定 › 通知 › Miradorを開き、ここに戻ってください。
+settings-guide-blocked = この{ -device }ではMiradorの通知がオフになっています
 settings-guide-still-blocked = システム設定で通知がまだオフです
 settings-guide-still-quiet = システム設定でバナーがまだオフです
-settings-guide-allow-detail = システム設定 › 通知 › Nimbraで「通知を許可」をオンにしてください。テストするにはここに戻ってください。
+settings-guide-allow-detail = システム設定 › 通知 › Miradorで「通知を許可」をオンにしてください。テストするにはここに戻ってください。
 settings-guide-quiet = バナーがオフです
-settings-guide-banner-detail = システム設定 › 通知 › Nimbraで「バナー」または「通知パネル」を選択してください。テストするにはここに戻ってください。
+settings-guide-banner-detail = システム設定 › 通知 › Miradorで「バナー」または「通知パネル」を選択してください。テストするにはここに戻ってください。
 settings-guide-open = システム設定を開く
 settings-guide-check = もう一度確認
 settings-guide-ready = 通知は許可されています
-settings-guide-sample = これはNimbraからのテスト通知です。
+settings-guide-sample = これはMiradorからのテスト通知です。
 settings-guide-test-detail = メールを使わずにテストバナーを送信します。
 settings-guide-confirm = テストバナーは表示されましたか？
 settings-guide-seen = はい、表示されました
 settings-guide-not-seen = いいえ
 settings-guide-done = 通知は機能しています
 settings-guide-missing = 集中モードとバナーの設定を確認
-settings-guide-focus = コントロールセンターで、集中モードがNimbraを消音していないか確認してください。システム設定 › 通知 › Nimbraで「バナー」または「通知パネル」を選択してから、もう一度お試しください。
+settings-guide-focus = コントロールセンターで、集中モードがMiradorを消音していないか確認してください。システム設定 › 通知 › Miradorで「バナー」または「通知パネル」を選択してから、もう一度お試しください。
 settings-notify-about = 通知の対象
 settings-notify-inbox = 受信ボックス
 settings-notify-all-folders = すべてのフォルダ
@@ -596,10 +585,10 @@ settings-sound-hear = 再生
 settings-notification-pictures = 送信者の画像を表示
 settings-notification-buttons = 通知のボタン
 settings-badge = アプリアイコンにバッジを表示
-# macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
+# macOS: the unread count beside Mirador's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = メニューバーに未読数を表示
-settings-menu-bar-count-off = 使用するには、「一般」で「メニューバーにNimbraを表示」をオンにしてください。
+settings-menu-bar-count-off = 使用するには、「一般」で「メニューバーにMiradorを表示」をオンにしてください。
 settings-badge-counts = バッジの数
 settings-badge-spaces = バッジに含めるスペース
 
@@ -624,7 +613,7 @@ settings-keep-years =
 settings-keep-everything = すべて
 settings-clear = この{ -device }に保存されたメールを消去
 settings-clear-detail = メールはサーバーに残り、必要に応じて再ダウンロードされます。
-settings-clear-detail-contacts = メールはサーバーに残り、必要に応じて再ダウンロードされます。NimbraがApple連絡先から保存したデータも削除され、Apple連絡先はオフになります。
+settings-clear-detail-contacts = メールはサーバーに残り、必要に応じて再ダウンロードされます。MiradorがApple連絡先から保存したデータも削除され、Apple連絡先はオフになります。
 settings-clear-button = 消去
 # Privacy's Clear: every account's mail.
 settings-clear-all-button = すべて消去
@@ -643,14 +632,14 @@ settings-messages =
        *[other] { $count }件のメッセージ
     }
 # The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
-settings-storage-nimbra = Nimbra · { $size }
+settings-storage-mirador = Mirador · { $size }
 settings-storage-this-account = このアカウント · { $size }
 settings-storage-other-accounts = ほかのアカウント · { $size }
 settings-storage-other-apps = ほかのアプリ · { $size }
 settings-storage-free = 空き · { $total }中{ $free }
 settings-usage-counts = 匿名の利用カウント
-settings-usage-counts-detail = 起動ごとに、アプリと{ -os }のバージョンを添えたカウントを1つ送信します。ID、アドレス、メールに関する情報は一切含まれません。Nimbraの利用者数を知るためのものです。
-# What Nimbra does to keep mail private, under the settings.
+settings-usage-counts-detail = 起動ごとに、アプリと{ -os }のバージョンを添えたカウントを1つ送信します。ID、アドレス、メールに関する情報は一切含まれません。Miradorの利用者数を知るためのものです。
+# What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = ディスク上で暗号化
 settings-fact-encrypted-detail =
     { $os ->
@@ -666,7 +655,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = パスワードとサインイン情報がファイルに書き込まれることはありません。
 settings-fact-scopes = 必要な権限のみ
-settings-fact-scopes-detail = Nimbraが求めるのは、読み取り、整理、送信の権限です。完全な削除は一度だけ許可を求めます。
+settings-fact-scopes-detail = Miradorが求めるのは、読み取り、整理、送信の権限です。完全な削除は一度だけ許可を求めます。
 settings-fact-safe = メールを安全に表示
 settings-fact-safe-detail = スクリプトは実行されず、リンクはブラウザで開きます。メールを開いたことが送信者に伝わる可能性のあるリモート画像は、「設定 › 閲覧」で選択できます。
 settings-shortcuts-how = ショートカットをクリックして変更します。escキーでキャンセルします。
@@ -698,7 +687,7 @@ settings-shortcuts-fixed = { $key }は{ $name }に使われているため、変
 
 # Settings › About
 
-# { $version } is Nimbra's version ("1.2.0").
+# { $version } is Mirador's version ("1.2.0").
 settings-about-version = バージョン { $version }
 # { $status } is what the last check for a new version found.
 settings-about-version-status = バージョン { $version } · { $status }
@@ -709,7 +698,7 @@ settings-about-check = アップデートを確認
 settings-about-checking = 確認中…
 settings-about-website = Webサイトを見る
 # Opens the newsletter question again.
-settings-about-news = Nimbraのお知らせを受け取る
+settings-about-news = Miradorのお知らせを受け取る
 settings-about-privacy = プライバシー
 settings-about-terms = 利用規約
 
@@ -765,7 +754,7 @@ settings-mailbox-use-spam = 迷惑メールとして使う
 settings-account-sign-in = サインイン
 settings-account-change-servers = サーバを変更
 # { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
-settings-account-servers-detail = 受信 { $incoming }、送信 { $outgoing }。サーバやパスワードを変更すると、Nimbra が確認してから保存します。
+settings-account-servers-detail = 受信 { $incoming }、送信 { $outgoing }。サーバやパスワードを変更すると、Mirador が確認してから保存します。
 settings-account-token-detail = Fastmail の API トークンでサインインします。古いものが使えなくなったら新しく作成してください。
 settings-account-password-detail = パスワードまたは API キーでサインインします。
 settings-account-sign-in-microsoft = ブラウザで Microsoft にサインインします。
@@ -775,7 +764,7 @@ settings-account-sign-in-google = ブラウザで Google にサインインし�
 settings-account-shared = 共有メールボックス
 settings-account-shared-detail = Microsoft 365 でフル アクセス権を持つメールボックス (support@ など) です。サイドバーの「共有」の下に表示されます。
 settings-account-shared-add = 追加
-# On the Add button while Nimbra checks with Microsoft that the mailbox can be opened.
+# On the Add button while Mirador checks with Microsoft that the mailbox can be opened.
 settings-account-shared-checking = 確認中…
 settings-account-shared-remove = 共有メールボックスを削除
 # The group title above the account's mail on this device.
@@ -788,13 +777,13 @@ settings-account-clear = このアカウントのメールを消去
 # { $size } is how much it frees, such as "1.2 GB".
 settings-account-clear-detail = 約{ $size }の空きができます。メールはサーバーに残り、必要に応じて再ダウンロードされます。アカウントはサインインしたままです。
 
-## Assistants: apps like Claude or Cursor that use Nimbra through MCP.
+## Assistants: apps like Claude or Cursor that use Mirador through MCP.
 
 settings-assistants-loading = 読み込み中…
-settings-assistants-on = アシスタントにNimbraの使用を許可
+settings-assistants-on = アシスタントにMiradorの使用を許可
 settings-assistants-on-detail = Claude、CursorなどMCPに対応したアプリは、下で許可したアカウントにアクセスできます。アカウントごとにレベルを選ぶまで、何も共有されません。
 settings-assistants-accounts = アカウント
-settings-assistants-live = 現在Nimbraを使用中
+settings-assistants-live = 現在Miradorを使用中
 settings-assistants-off = オフ
 settings-assistants-read = 読み取り
 settings-assistants-triage = 整理
@@ -804,7 +793,7 @@ settings-assistants-off-detail = アシスタントはこのアカウントを�
 settings-assistants-read-detail = アシスタントはメールと添付ファイルを検索して読むことができます。
 settings-assistants-triage-detail = さらに、アーカイブ、ゴミ箱への移動、スターやラベルを付ける、既読・未読にする操作もできます。
 settings-assistants-drafts-detail = さらに、下書きも作成できます。下書きは「下書き」に保存されるだけです。
-settings-assistants-send-detail = さらに、下書きの送信を依頼できます。Nimbraがメッセージを1通ずつ表示し、あなたが承認したときだけ送信されます。
+settings-assistants-send-detail = さらに、下書きの送信を依頼できます。Miradorがメッセージを1通ずつ表示し、あなたが承認したときだけ送信されます。
 # Settings › Assistants MCP: which files on this computer assistants may attach to their drafts.
 settings-assistants-files = この{ -device }上のファイル
 settings-assistants-files-label = 下書きへの添付
@@ -820,15 +809,15 @@ settings-assistants-files-any-warning = アシスタントは、メールに指�
 # The button of the system's folder picker.
 settings-assistants-files-choose = 許可
 settings-assistants-connect-title = アシスタントを接続
-settings-assistants-claude-code = ターミナルでこれを一度実行すると、Claude CodeにNimbraが追加されます。
+settings-assistants-claude-code = ターミナルでこれを一度実行すると、Claude CodeにMiradorが追加されます。
 settings-assistants-copy = コピー
 settings-assistants-copied = コピーしました。アシスタントが求める場所に貼り付けてください。
 settings-assistants-connect = 接続
 settings-assistants-disconnect = 接続解除
-settings-assistants-connected = { $name }はNimbraに接続されています。
-settings-assistants-not-connected = { $name }の設定にNimbraを追加します。
+settings-assistants-connected = { $name }はMiradorに接続されています。
+settings-assistants-not-connected = { $name }の設定にMiradorを追加します。
 settings-assistants-not-installed = { $name }はまだこのコンピュータに設定されていません。
-settings-assistants-restart-app = 接続しました。アプリを再起動すると、Nimbraが表示されます。
+settings-assistants-restart-app = 接続しました。アプリを再起動すると、Miradorが表示されます。
 settings-assistants-removed = 接続を解除しました。
 settings-assistants-status-connected = 接続済み
 settings-assistants-status-ready = 未接続
@@ -866,9 +855,9 @@ settings-assistants-was-refused = 拒否
 settings-assistants-failed = 失敗
 settings-assistants-facts = プライバシーと安全性
 settings-assistants-fact-provider-title = メールはアシスタントの提供元に送られます
-settings-assistants-fact-provider = アシスタントが読んだメールは、その提供元の規約に従って扱われます。Nimbraがあなたのメールを学習に使うことはありません。
+settings-assistants-fact-provider = アシスタントが読んだメールは、その提供元の規約に従って扱われます。Miradorがあなたのメールを学習に使うことはありません。
 settings-assistants-fact-send-title = すべてのメッセージをあなたが承認します
-settings-assistants-fact-send = Nimbraであなたが承認しない限り、何も送信されません。送信後も数秒間は取り消せます。
+settings-assistants-fact-send = Miradorであなたが承認しない限り、何も送信されません。送信後も数秒間は取り消せます。
 settings-assistants-fact-never-title = 一部の操作はできません
 settings-assistants-fact-never = アシスタントは、メールを完全に削除したり、設定を変更したり、サインイン情報を見たりすることはできません。フィルタの追加や削除も、あなたが承認したときだけです。
 settings-assistants-fact-injection-title = メールに指示が含まれていることがあります
@@ -885,7 +874,7 @@ settings-smime-import-prompt = 読み込む
 settings-smime-import-button = 読み込む
 settings-smime-cancel = キャンセル
 settings-smime-password = { $file }のパスワード
-settings-smime-password-detail = ファイルを書き出したときのパスワードです。Nimbraは証明書を{ -secrets }に保管し、ファイルやそのパスワードは保管しません。
+settings-smime-password-detail = ファイルを書き出したときのパスワードです。Miradorは証明書を{ -secrets }に保管し、ファイルやそのパスワードは保管しません。
 settings-smime-password-placeholder = パスワード
 settings-smime-issued = 発行元: { $issuer }、有効期限: { $date }
 settings-smime-remove = 削除
@@ -894,7 +883,7 @@ settings-smime-remove-detail = もう一度読み込むまで、この証明書�
 settings-smime-sign = 新規メッセージに署名
 settings-smime-sign-detail = メッセージがあなたからのもので、変更されていないことを受信者が確認できます。
 settings-smime-encrypt = 新規メッセージを暗号化
-settings-smime-encrypt-detail = 証明書を持つ受信者だけが読めます。受信者から署名付きメールが届くと、Nimbraはその受信者の証明書を取得します。
+settings-smime-encrypt-detail = 証明書を持つ受信者だけが読めます。受信者から署名付きメールが届くと、Miradorはその受信者の証明書を取得します。
 settings-smime-unreadable = ファイルを読み取れませんでした。
 settings-smime-wrong-password = このパスワードではファイルを開けません。
 settings-smime-no-key = ファイルに証明書はありますが、秘密鍵がありません。鍵を含めてもう一度書き出してください。
@@ -912,7 +901,7 @@ settings-openpgp-import-prompt = 読み込む
 settings-openpgp-import-button = 読み込む
 settings-openpgp-cancel = キャンセル
 settings-openpgp-passphrase = { $file }のパスフレーズ
-settings-openpgp-passphrase-detail = この鍵はパスフレーズで保護されています。Nimbraはパスフレーズを一度だけ尋ね、鍵を{ -secrets }に保管します。ファイルやそのパスフレーズは保管しません。
+settings-openpgp-passphrase-detail = この鍵はパスフレーズで保護されています。Miradorはパスフレーズを一度だけ尋ね、鍵を{ -secrets }に保管します。ファイルやそのパスフレーズは保管しません。
 settings-openpgp-passphrase-placeholder = パスフレーズ
 settings-openpgp-fingerprint = フィンガープリント { $fingerprint }
 settings-openpgp-details = { $algorithm }、作成日: { $created }
@@ -937,7 +926,7 @@ settings-openpgp-scheme-detail = このアカウントにはS/MIME証明書とOp
 settings-openpgp-sign = 新規メッセージにOpenPGPで署名
 settings-openpgp-sign-detail = メッセージがあなたからのもので、変更されていないことを受信者が確認できます。
 settings-openpgp-encrypt = 新規メッセージをOpenPGPで暗号化
-settings-openpgp-encrypt-detail = NimbraがOpenPGP鍵を持っている受信者だけが読めます。
+settings-openpgp-encrypt-detail = MiradorがOpenPGP鍵を持っている受信者だけが読めます。
 settings-openpgp-unreadable = このファイルはOpenPGP鍵ではありません。
 settings-openpgp-wrong-passphrase = このパスフレーズでは鍵のロックを解除できません。
 settings-openpgp-no-secret = これは公開鍵です。署名したり暗号化されたメールを読んだりするには、秘密鍵を読み込んでください。
@@ -946,10 +935,10 @@ settings-openpgp-unusable = この鍵は有効期限が切れているか、失�
 settings-openpgp-keychain = 鍵を{ -secrets }に保存できませんでした。
 settings-openpgp-not-created = 鍵を作成できませんでした：{ $error }
 settings-openpgp-people = 他の人のOpenPGP鍵
-settings-openpgp-people-detail = Nimbraが相手宛てのメールを暗号化し、相手の署名を確認するのに使う鍵です。
+settings-openpgp-people-detail = Miradorが相手宛てのメールを暗号化し、相手の署名を確認するのに使う鍵です。
 settings-openpgp-people-import-title = 公開鍵を読み込む
 settings-openpgp-people-empty = 鍵はまだありません
-settings-openpgp-people-empty-detail = 鍵を読み込んだとき、メール作成中に見つけたとき、またはメッセージから追加したときに、Nimbraが鍵を追加します。
+settings-openpgp-people-empty-detail = 鍵を読み込んだとき、メール作成中に見つけたとき、またはメッセージから追加したときに、Miradorが鍵を追加します。
 settings-openpgp-people-added =
     { $count ->
        *[other] { $count }個の鍵を追加しました。
@@ -968,7 +957,7 @@ settings-openpgp-verify-ask = このフィンガープリントを{ $address }�
 settings-openpgp-verify-detail = 直接会うか通話で、相手に自分のフィンガープリントを読み上げてもらってください。すべてのグループが一致した場合のみ、検証済みにしてください。
 settings-openpgp-mark-verified = 検証済みにする
 settings-openpgp-remove-key-ask = { $address }の鍵を削除しますか？
-settings-openpgp-remove-key-detail = Nimbraが再び鍵を持つまで、{ $address }宛てのメールは暗号化できません。
+settings-openpgp-remove-key-detail = Miradorが再び鍵を持つまで、{ $address }宛てのメールは暗号化できません。
 settings-notes = メモ
 settings-row-notes = リストにメモを表示
 settings-row-notes-detail = リストで各メールの下にメモを表示します。
@@ -979,7 +968,7 @@ settings-note-color-detail = リストと開いたメールのメモに使いま
 settings-filters-what = 新着メールを受信時に振り分けます。
 settings-filters-none = フィルタはありません
 settings-filters-how = 作成するには、メッセージの ⋯ メニューで「このようなメッセージをフィルタ」を選ぶか、「新しいフィルタ」を選びます。
-settings-filters-when = フィルタは新着メールを自動で振り分けます。Nimbra を閉じている間に届いたメールは、次に Nimbra を起動したときに振り分けられます。フィルタはこのコンピュータに保存されます。
+settings-filters-when = フィルタは新着メールを自動で振り分けます。Mirador を閉じている間に届いたメールは、次に Mirador を起動したときに振り分けられます。フィルタはこのコンピュータに保存されます。
 settings-filter-new = 新しいフィルタ
 settings-filter-edit = フィルタを編集
 settings-filter-edit-button = 編集

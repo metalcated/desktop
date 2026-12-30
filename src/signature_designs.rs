@@ -8,13 +8,13 @@
 //! computer, the HTML on another, where a backup gives signatures new ids. HTML that
 //! changed since was edited by hand, which the designer says before it replaces it.
 //!
-//! What the designs are is `nimbra_signature`'s, which knows nothing of this app.
+//! What the designs are is `mirador_signature`'s, which knows nothing of this app.
 
-use nimbra_core::signature_pictures;
-use nimbra_signature::check::{Finding, Seen, check};
-use nimbra_signature::html::{Pictures, Shown, render};
-use nimbra_signature::picture::{self, Looks, Ready};
-use nimbra_signature::{Design, Icons, color, links};
+use mirador_core::signature_pictures;
+use mirador_signature::check::{Finding, Seen, check};
+use mirador_signature::html::{Pictures, Shown, render};
+use mirador_signature::picture::{self, Looks, Ready};
+use mirador_signature::{Design, Icons, color, links};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -192,7 +192,7 @@ fn change<T>(
         cx.background_executor()
             .spawn(async move {
                 if let Err(error) = SAVING.write(&path, serde_json::to_vec) {
-                    eprintln!("nimbra: the signature's design was not saved: {error}");
+                    eprintln!("mirador: the signature's design was not saved: {error}");
                 }
             })
             .detach();

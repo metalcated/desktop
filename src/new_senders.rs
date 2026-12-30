@@ -9,10 +9,10 @@ use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _,
 };
-use nimbra_core::mail::{self, View};
+use mirador_core::mail::{self, View};
 
 use super::list::{ROW_PAD, ROW_RADIUS};
-use super::{Nimbra, inbox_like, short};
+use super::{Mirador, inbox_like, short};
 use crate::a11y::Accessible as _;
 use crate::data::{Mail, Row};
 use crate::theme::Theme;
@@ -39,7 +39,7 @@ pub(super) struct NewSender {
     pub more: usize,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether the lines are over the list: an inbox (All inboxes and Split Inbox's tabs
     /// too), all of it shown, while someone waits.
     pub(super) fn shows_new_senders(&self) -> bool {

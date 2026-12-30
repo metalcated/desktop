@@ -108,7 +108,7 @@ pub struct Wanted<'a> {
     /// Its remote images load although the look holds them back: its sender is one whose
     /// images always load (`reading::sender_trusted`).
     pub images: bool,
-    /// Shown as in the light theme whatever the app's (`Nimbra::light_shown`).
+    /// Shown as in the light theme whatever the app's (`Mirador::light_shown`).
     pub light: bool,
     /// Of a conversation beside the open one, loaded ahead so that moving to it shows it at
     /// once: not opened, so the open one's images setting is not its own. Its remote images
@@ -1234,7 +1234,7 @@ impl MailViews {
     pub fn handle(&mut self, event: Event) -> bool {
         match event {
             // Followed from the next frame, which has the window. (What the reader picked is
-            // its own to let go of: `Nimbra::clear_reader_selection`.)
+            // its own to let go of: `Mirador::clear_reader_selection`.)
             Event::Pressed(id) => {
                 self.pressed = Some(id);
                 true
@@ -1676,7 +1676,7 @@ pub fn lit_html<'a>(html: &'a str, words: &[String]) -> std::borrow::Cow<'a, str
         let mut done = 0;
         for range in crate::app::finder_ranges(text, words) {
             out.push_str(&text[done..range.start]);
-            let first = if marked { "" } else { " id=\"nimbra-found\"" };
+            let first = if marked { "" } else { " id=\"mirador-found\"" };
             marked = true;
             out.push_str(&format!(
                 "<mark{first} style=\"background:#f5b84a80;color:inherit\">"
@@ -1796,7 +1796,7 @@ mod tests {
     #[test]
     fn a_draft_s_server_copy_takes_over_the_view_of_what_stood_in_for_it() {
         let mut row = crate::data::Row::default();
-        row.header.message_id = "nimbra-stands-in:3".into();
+        row.header.message_id = "mirador-stands-in:3".into();
         let stood = message_key("a:dt1", &row, 0);
         // Saved as a new thread on IMAP: the row is listed under it, still standing in.
         let moved = message_key("a:dt2", &row, 0);
@@ -1858,7 +1858,7 @@ mod tests {
         let html = "<title>Wed</title><style>.wed{}</style><p class=wed>Our <b>Wedding</b>, a bywedding</p>";
         assert_eq!(
             lit_html(html, &words),
-            "<title>Wed</title><style>.wed{}</style><p class=wed>Our <b><mark id=\"nimbra-found\" style=\"background:#f5b84a80;color:inherit\">Wed</mark>ding</b>, a bywedding</p>"
+            "<title>Wed</title><style>.wed{}</style><p class=wed>Our <b><mark id=\"mirador-found\" style=\"background:#f5b84a80;color:inherit\">Wed</mark>ding</b>, a bywedding</p>"
         );
         assert_eq!(lit_html(html, &[]), html);
     }
@@ -1925,7 +1925,7 @@ mod tests {
 
     #[test]
     fn a_message_is_known_by_its_id_else_its_place() {
-        use nimbra_core::listing::{Earlier, Header, Row};
+        use mirador_core::listing::{Earlier, Header, Row};
         let header = |id: &str| Header {
             message_id: id.into(),
             ..Default::default()

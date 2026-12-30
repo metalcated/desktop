@@ -1,14 +1,14 @@
-//! Drafts as an assistant writes them, made the way Nimbra's composer makes them: a reply
+//! Drafts as an assistant writes them, made the way Mirador's composer makes them: a reply
 //! answers the message it is about (threaded by its Message-ID and References, to the
 //! people the composer would put there), goes out from the address the message was sent
 //! to, and carries the signature and the quoted message the composer would. What the
 //! assistant writes is plain text.
 
-use nimbra_core::composing::{self, Answer};
-use nimbra_core::listing::Header;
-use nimbra_core::mail::{self, Message, Outgoing, Person, ReplyTo};
-use nimbra_core::protection::{Encryption, Protection};
-use nimbra_core::settings::{AccountRef, Settings};
+use mirador_core::composing::{self, Answer};
+use mirador_core::listing::Header;
+use mirador_core::mail::{self, Message, Outgoing, Person, ReplyTo};
+use mirador_core::protection::{Encryption, Protection};
+use mirador_core::settings::{AccountRef, Settings};
 
 /// What kind of message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -244,7 +244,7 @@ fn written_part(body: &str, signature: Option<&str>) -> String {
         Some((written, _)) => written,
         None => body,
     };
-    match signature.map(nimbra_core::signature::to_text) {
+    match signature.map(mirador_core::signature::to_text) {
         Some(sig) if !sig.is_empty() => body.trim_end().trim_end_matches(&sig).to_string(),
         _ => body.to_string(),
     }
@@ -262,7 +262,7 @@ fn add(list: &mut Vec<String>, more: &[String]) {
 /// The text part: what was written, the signature after the usual "-- " line, the quote.
 fn text_body(written: &str, signature: Option<&str>, quoted: Option<&str>) -> String {
     let mut body = written.trim_end().to_string();
-    if let Some(signature) = signature.map(nimbra_core::signature::to_text)
+    if let Some(signature) = signature.map(mirador_core::signature::to_text)
         && !signature.is_empty()
     {
         body.push_str("\n\n-- \n");
@@ -281,7 +281,7 @@ fn html_body(
     quoted: Option<&str>,
     quoted_html: Option<&str>,
 ) -> String {
-    let written = nimbra_core::rich::text_to_html(written.trim_end());
+    let written = mirador_core::rich::text_to_html(written.trim_end());
     match quoted_html {
         Some(quote) => composing::message_html_quoting(&written, signature, quote),
         None => composing::message_html(&written, signature, quoted),
@@ -328,9 +328,9 @@ mod tests {
     }
 
     fn message() -> Message {
-        let fake = nimbra_core::testing::Fake::new("me@example.com");
-        fake.add(nimbra_core::testing::Fake::thread("t1", &["INBOX"], 1_000));
-        use nimbra_core::mail::Provider;
+        let fake = mirador_core::testing::Fake::new("me@example.com");
+        fake.add(mirador_core::testing::Fake::thread("t1", &["INBOX"], 1_000));
+        use mirador_core::mail::Provider;
         fake.thread("t1").expect("thread").remove(0)
     }
 
@@ -394,7 +394,7 @@ mod tests {
 
     #[test]
     fn a_draft_asks_for_what_the_accounts_new_mail_does() {
-        use nimbra_core::protection::Scheme;
+        use mirador_core::protection::Scheme;
         let mut source = message();
         let asked = |kind| Asked {
             kind,
@@ -448,7 +448,7 @@ mod tests {
 
     #[test]
     fn an_answer_to_encrypted_mail_is_encrypted_as_it_came() {
-        use nimbra_core::protection::Scheme;
+        use mirador_core::protection::Scheme;
         let mut source = message();
         let answer = |source: &Message, kind| {
             let about = About {
@@ -497,7 +497,7 @@ mod tests {
             out.body,
             out.html.as_deref().unwrap(),
         );
-        nimbra_core::mime::draft(raw.as_bytes(), "d", "m", "t1", &Default::default()).unwrap()
+        mirador_core::mime::draft(raw.as_bytes(), "d", "m", "t1", &Default::default()).unwrap()
     }
 
     fn edit(draft: &mail::Draft, body: Option<&str>) -> Outgoing {
@@ -519,7 +519,7 @@ mod tests {
     fn updating_replies_and_forwards_keeps_the_original_html_quote() {
         let mut source = message();
         let html = r#"<a href="https://example.com/plan"><b>Plan</b></a>"#;
-        source.blocks = nimbra_core::rich::from_html(html);
+        source.blocks = mirador_core::rich::from_html(html);
         source.html = Some(html.into());
         let about = About {
             thread_id: "t1",

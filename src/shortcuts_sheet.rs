@@ -32,7 +32,7 @@ struct SheetTab {
     rows: Vec<(Vec<Piece>, SharedString)>,
 }
 
-/// The tabs as they are now: Nimbra's own (`SHORTCUT_TABS`), then the quick actions that
+/// The tabs as they are now: Mirador's own (`SHORTCUT_TABS`), then the quick actions that
 /// have a key, when there are any.
 fn sheet_tabs() -> Vec<SheetTab> {
     let mut tabs: Vec<SheetTab> = SHORTCUT_TABS
@@ -79,7 +79,7 @@ fn tab_number(key: &str) -> Option<usize> {
 }
 
 pub(super) struct ShortcutsSheet {
-    owner: gpui::WeakEntity<Nimbra>,
+    owner: gpui::WeakEntity<Mirador>,
     tab: usize,
     /// The tab shown before the last switch, when that was, and how many switches so far
     /// (each switch animates once, from where the last one ended).
@@ -382,7 +382,7 @@ impl Render for ShortcutsSheet {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// ? and Help › Keyboard Shortcuts: the shortcuts window, brought forward if it is open.
     pub(super) fn open_shortcuts(&mut self, cx: &mut Context<Self>) {
         if let Some(handle) = &self.shortcuts_window
@@ -415,9 +415,9 @@ impl Nimbra {
                     cx.new(|cx| {
                         let focus = cx.focus_handle();
                         window.focus(&focus, cx);
-                        // NIMBRA_SHORTCUTS_TAB=<n> switches to tab n a second after opening
+                        // MIRADOR_SHORTCUTS_TAB=<n> switches to tab n a second after opening
                         // (screenshots of the switch).
-                        if let Some(tab) = std::env::var("NIMBRA_SHORTCUTS_TAB")
+                        if let Some(tab) = std::env::var("MIRADOR_SHORTCUTS_TAB")
                             .ok()
                             .and_then(|v| v.parse::<usize>().ok())
                         {

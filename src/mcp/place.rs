@@ -1,5 +1,5 @@
 //! Where the app listens for assistants, and the greeting that opens each connection.
-//! Shared word for word by the app (`mcp`) and the `nimbra-mcp` helper, which includes this
+//! Shared word for word by the app (`mcp`) and the `mirador-mcp` helper, which includes this
 //! file: std only.
 //!
 //! After connecting, the helper sends `GREETING` and its `VERSION`; the app answers one
@@ -20,7 +20,7 @@ pub const TURNED_OFF: u8 = 1;
 pub const UNKNOWN_VERSION: u8 = 2;
 /// The user said no to this assistant, or nobody answered.
 pub const NOT_ALLOWED: u8 = 3;
-/// The process on the other end is not this user's, or not Nimbra's helper.
+/// The process on the other end is not this user's, or not Mirador's helper.
 pub const NOT_TRUSTED: u8 = 4;
 
 /// What a refusal means, for the helper to print.
@@ -28,24 +28,24 @@ pub const NOT_TRUSTED: u8 = 4;
 pub fn refusal(code: u8) -> &'static str {
     match code {
         TURNED_OFF => {
-            "assistants are turned off: turn them on in Nimbra › Settings › Assistants MCP"
+            "assistants are turned off: turn them on in Mirador › Settings › Assistants MCP"
         }
         UNKNOWN_VERSION => {
-            "this helper doesn't match the installed Nimbra: update Nimbra, then reconnect the assistant"
+            "this helper doesn't match the installed Mirador: update Mirador, then reconnect the assistant"
         }
         NOT_ALLOWED => {
-            "Nimbra didn't allow this assistant (it can be allowed in Settings › Assistants MCP)"
+            "Mirador didn't allow this assistant (it can be allowed in Settings › Assistants MCP)"
         }
-        NOT_TRUSTED => "Nimbra didn't trust the process that connected",
-        _ => "Nimbra refused the connection",
+        NOT_TRUSTED => "Mirador didn't trust the process that connected",
+        _ => "Mirador refused the connection",
     }
 }
 
 /// Where the app listens. A development build takes another place from
-/// `NIMBRA_MCP_SOCKET` (tests, and a second copy beside the installed app); a release never.
+/// `MIRADOR_MCP_SOCKET` (tests, and a second copy beside the installed app); a release never.
 pub fn socket() -> Option<PathBuf> {
     #[cfg(debug_assertions)]
-    if let Some(path) = std::env::var_os("NIMBRA_MCP_SOCKET") {
+    if let Some(path) = std::env::var_os("MIRADOR_MCP_SOCKET") {
         return Some(PathBuf::from(path));
     }
     usual()
@@ -57,7 +57,7 @@ pub fn socket() -> Option<PathBuf> {
 #[cfg(target_os = "macos")]
 fn usual() -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
-    Some(home.join("Library/Application Support/Nimbra/mcp.sock"))
+    Some(home.join("Library/Application Support/Mirador/mcp.sock"))
 }
 
 #[cfg(target_os = "linux")]
@@ -66,7 +66,7 @@ fn usual() -> Option<PathBuf> {
     if !runtime.is_absolute() {
         return None;
     }
-    const APP_ID: &str = "com.riangle.nimbra";
+    const APP_ID: &str = "dev.metalcated.mirador";
     Some(runtime.join(APP_ID).join("mcp"))
 }
 
@@ -77,7 +77,7 @@ fn usual() -> Option<PathBuf> {
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
-    Some(PathBuf::from(format!(r"\\.\pipe\Nimbra.MCP.{user}")))
+    Some(PathBuf::from(format!(r"\\.\pipe\Mirador.MCP.{user}")))
 }
 
 /// Unix socket paths are capped (104 bytes on macOS, 108 on Linux, with the final NUL).

@@ -7,8 +7,8 @@ use crate::app::app_tests::wait;
 use gpui::{Modifiers, VisualTestContext, point, px};
 
 /// Says `text` in the main window, as a failure or not, and lets it show.
-fn say(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, text: &str, failed: bool) {
-    nimbra.update(cx, |n, cx| {
+fn say(mirador: &Entity<Mirador>, cx: &mut VisualTestContext, text: &str, failed: bool) {
+    mirador.update(cx, |n, cx| {
         if failed {
             n.say_failure(text.to_string());
         } else {
@@ -17,11 +17,11 @@ fn say(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, text: &str, failed: 
         cx.notify();
     });
     redraw(cx);
-    assert!(showing(nimbra, cx), "the notice shows");
+    assert!(showing(mirador, cx), "the notice shows");
 }
 
-fn showing(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> bool {
-    nimbra.read_with(cx, |n, _| n.notice.is_some() && n.notice_window.is_some())
+fn showing(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) -> bool {
+    mirador.read_with(cx, |n, _| n.notice.is_some() && n.notice_window.is_some())
 }
 
 /// The notice's node, whatever it is to a screen reader.
@@ -51,37 +51,37 @@ fn hover(cx: &mut VisualTestContext, text: &str, over: bool) {
 #[test]
 fn a_notice_goes_after_its_time_but_not_while_the_pointer_is_over_it() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     // Unheld, it goes after its time (4 s for a short one).
-    say(&nimbra, cx, "Labelled", false);
+    say(&mirador, cx, "Labelled", false);
     wait(cx, Duration::from_secs(5));
-    assert!(!showing(&nimbra, cx), "gone after its time");
+    assert!(!showing(&mirador, cx), "gone after its time");
 
-    say(&nimbra, cx, "Moved to Archive", false);
+    say(&mirador, cx, "Moved to Archive", false);
     wait(cx, Duration::from_secs(1));
     hover(cx, "Moved to Archive", true);
     // A minute under the pointer: still there.
     wait(cx, Duration::from_secs(60));
-    assert!(showing(&nimbra, cx), "held under the pointer");
+    assert!(showing(&mirador, cx), "held under the pointer");
     // The pointer leaves: what was left of its time, and a few seconds at least.
     hover(cx, "Moved to Archive", false);
     wait(cx, Duration::from_secs(3));
     assert!(
-        showing(&nimbra, cx),
+        showing(&mirador, cx),
         "a few seconds after the pointer leaves"
     );
     wait(cx, Duration::from_secs(2));
-    assert!(!showing(&nimbra, cx), "then gone");
+    assert!(!showing(&mirador, cx), "then gone");
 }
 
 #[test]
 fn a_failure_stays_until_it_is_put_away_and_esc_puts_it_away() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let text = "Couldn't empty Trash.";
-    say(&nimbra, cx, text, true);
+    say(&mirador, cx, text, true);
     wait(cx, Duration::from_secs(120));
-    assert!(showing(&nimbra, cx), "a failure stays");
+    assert!(showing(&mirador, cx), "a failure stays");
     // Said at once to a screen reader, as an alert, with a Dismiss button to press.
     redraw(cx);
     let tree = A11yTree::of(cx);
@@ -91,20 +91,20 @@ fn a_failure_stays_until_it_is_put_away_and_esc_puts_it_away() {
     // Esc puts it away.
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert_eq!(mirador.read_with(cx, |n, _| n.notice.clone()), None);
 }
 
 #[test]
 fn a_later_notice_with_a_failures_words_is_no_failure() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let text = "Couldn't empty Trash.";
-    say(&nimbra, cx, text, true);
+    say(&mirador, cx, text, true);
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert_eq!(mirador.read_with(cx, |n, _| n.notice.clone()), None);
     // The same words later, as an ordinary notice: said politely, and gone by itself.
-    say(&nimbra, cx, text, false);
+    say(&mirador, cx, text, false);
     redraw(cx);
     let tree = A11yTree::of(cx);
     assert!(
@@ -114,22 +114,25 @@ fn a_later_notice_with_a_failures_words_is_no_failure() {
     );
     assert_eq!(tree.expect("Status", text).live(), Some("Polite"));
     wait(cx, Duration::from_secs(10));
-    assert!(!showing(&nimbra, cx), "gone after its time");
+    assert!(!showing(&mirador, cx), "gone after its time");
 }
 
 #[test]
 fn a_notice_with_a_button_stays_until_it_is_acted_on() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let text = "Scheduled for tomorrow.";
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.notice_action = Some((text.into(), NoticeAction::ViewScheduled));
         n.notice = Some(text.into());
         cx.notify();
     });
     redraw(cx);
     wait(cx, Duration::from_secs(120));
-    assert!(showing(&nimbra, cx), "kept while it offers something to do");
+    assert!(
+        showing(&mirador, cx),
+        "kept while it offers something to do"
+    );
     redraw(cx);
     let tree = A11yTree::of(cx);
     let status = tree
@@ -147,25 +150,25 @@ fn a_notice_with_a_button_stays_until_it_is_acted_on() {
         "{label}"
     );
     // The palette has it first; picking it does what the button does.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.open_palette(crate::app::palette::PaletteMode::Commands, cx)
     });
     cx.run_until_parked();
-    let first = nimbra.read_with(cx, |n, _| n.palette_rows[0].clone());
+    let first = mirador.read_with(cx, |n, _| n.palette_rows[0].clone());
     assert_eq!(
         first.run,
         crate::app::palette::PaletteRun::Notice(NoticeAction::ViewScheduled)
     );
     assert_eq!(first.label, NoticeAction::ViewScheduled.label().to_string());
-    nimbra.update(cx, |n, cx| n.run_palette(cx));
+    mirador.update(cx, |n, cx| n.run_palette(cx));
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert_eq!(mirador.read_with(cx, |n, _| n.notice.clone()), None);
     // Gone with the notice.
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.open_palette(crate::app::palette::PaletteMode::Commands, cx)
     });
     cx.run_until_parked();
-    let notice_rows = nimbra.read_with(cx, |n, _| {
+    let notice_rows = mirador.read_with(cx, |n, _| {
         n.palette_rows
             .iter()
             .filter(|r| matches!(r.run, crate::app::palette::PaletteRun::Notice(_)))
@@ -177,8 +180,8 @@ fn a_notice_with_a_button_stays_until_it_is_acted_on() {
 #[test]
 fn an_info_notice_is_a_polite_status_said_once() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    say(&nimbra, cx, "Labelled Work", false);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    say(&mirador, cx, "Labelled Work", false);
     redraw(cx);
     let tree = A11yTree::of(cx);
     let said: Vec<_> = tree
@@ -196,15 +199,15 @@ fn an_info_notice_is_a_polite_status_said_once() {
 #[test]
 fn the_undo_pill_waits_under_the_pointer() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    nimbra.update(cx, |n, cx| n.offer_undo("Archived", cx));
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    mirador.update(cx, |n, cx| n.offer_undo("Archived", cx));
     redraw(cx);
-    let open = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.undo_window.is_some());
+    let open = |cx: &mut VisualTestContext| mirador.read_with(cx, |n, _| n.undo_window.is_some());
     assert!(open(cx));
-    nimbra.update(cx, |n, cx| n.notice_hovered(Slot::Undo, true, cx));
+    mirador.update(cx, |n, cx| n.notice_hovered(Slot::Undo, true, cx));
     wait(cx, Duration::from_secs(60));
     assert!(open(cx), "held under the pointer");
-    nimbra.update(cx, |n, cx| n.notice_hovered(Slot::Undo, false, cx));
+    mirador.update(cx, |n, cx| n.notice_hovered(Slot::Undo, false, cx));
     // Under the pointer from the start: its whole 6 seconds again, then gone.
     wait(cx, UNDO_SHOWN - Duration::from_millis(100));
     assert!(open(cx), "what was left of its time");
@@ -218,9 +221,9 @@ fn the_undo_pill_never_covers_a_notice_whichever_came_first() {
     let cases = [true, false].map(|first| [(first, None), (first, message)]);
     for (notice_first, sending) in cases.into_iter().flatten() {
         let mut app = gpui::TestAppContext::single();
-        let (_one, nimbra, cx) = launched_accessible(&mut app);
+        let (_one, mirador, cx) = launched_accessible(&mut app);
         let notice = |cx: &mut VisualTestContext| {
-            nimbra.update(cx, |n, cx| {
+            mirador.update(cx, |n, cx| {
                 n.say_failure("You're offline.");
                 cx.notify();
             });
@@ -229,12 +232,12 @@ fn the_undo_pill_never_covers_a_notice_whichever_came_first() {
         if notice_first {
             notice(cx);
         }
-        nimbra.update(cx, |n, cx| n.offer_undo_for("Sending…", sending, cx));
+        mirador.update(cx, |n, cx| n.offer_undo_for("Sending…", sending, cx));
         redraw(cx);
         if !notice_first {
             notice(cx);
         }
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             let (notice, pill) = (n.notice_window.as_ref(), n.undo_window.as_ref());
             let (notice, pill) = (notice.expect("the notice"), pill.expect("the pill"));
             // In pop-ups of their own (macOS, Windows), they are placed by the same sum.
@@ -253,23 +256,23 @@ fn the_undo_pill_never_covers_a_notice_whichever_came_first() {
 #[test]
 fn a_failure_over_a_message_window_stays_is_said_there_and_esc_there_puts_it_away() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     crate::app::app_tests::open_the_top(cx);
     cx.simulate_keystrokes("o");
     cx.run_until_parked();
-    let opened = nimbra
+    let opened = mirador
         .read_with(cx, |n, _| n.message_windows.last().copied())
         .expect("the thread opens in a window of its own");
     let here = gpui::AnyWindowHandle::from(opened);
     let text = "Couldn't save the attachment.";
-    nimbra.update(cx, |n, cx| {
+    mirador.update(cx, |n, cx| {
         n.say_failure_in(Some(here), text.to_string());
         cx.notify();
     });
     let mut over = VisualTestContext::from_window(here, &cx.cx);
     crate::app::a11y_tests::screen_reader_on(&mut over);
     let shown = |cx: &mut VisualTestContext| {
-        nimbra.read_with(cx, |n, _| {
+        mirador.read_with(cx, |n, _| {
             n.window_notice_popup.is_some() && n.window_notice.is_some()
         })
     };
@@ -291,8 +294,8 @@ fn a_failure_over_a_message_window_stays_is_said_there_and_esc_there_puts_it_awa
 }
 
 /// The main window's notice, as a pop-up of its own (`OWN_WINDOW`).
-fn notice_popup(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> gpui::AnyWindowHandle {
-    nimbra
+fn notice_popup(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) -> gpui::AnyWindowHandle {
+    mirador
         .read_with(cx, |n, _| match &n.notice_window {
             Some(Floating::Window(handle)) => Some(gpui::AnyWindowHandle::from(*handle)),
             _ => None,
@@ -307,21 +310,21 @@ fn notice_popup(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> gpui::An
 fn in_pop_ups_a_failure_stays_and_a_notice_waits_under_the_pointer() {
     OWN_WINDOW.set(true);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (_one, mirador, cx) = launched_accessible(&mut app);
     let text = "Couldn't empty Trash.";
-    say(&nimbra, cx, text, true);
+    say(&mirador, cx, text, true);
     wait(cx, Duration::from_secs(120));
-    assert!(showing(&nimbra, cx), "a failure stays");
-    let shown = popup_tree(notice_popup(&nimbra, cx), cx);
+    assert!(showing(&mirador, cx), "a failure stays");
+    let shown = popup_tree(notice_popup(&mirador, cx), cx);
     shown.expect("Button", &t!("actions-menu-dismiss"));
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert_eq!(mirador.read_with(cx, |n, _| n.notice.clone()), None);
 
     let text = "Moved to Archive";
-    say(&nimbra, cx, text, false);
+    say(&mirador, cx, text, false);
     wait(cx, Duration::from_secs(1));
-    let handle = notice_popup(&nimbra, cx);
+    let handle = notice_popup(&mirador, cx);
     let mut popup = VisualTestContext::from_window(handle, &cx.cx);
     crate::app::a11y_tests::screen_reader_on(&mut popup);
     let scale = popup.update(|window, _| window.scale_factor());
@@ -340,7 +343,7 @@ fn in_pop_ups_a_failure_stays_and_a_notice_waits_under_the_pointer() {
     );
     cx.run_until_parked();
     wait(cx, Duration::from_secs(60));
-    assert!(showing(&nimbra, cx), "held under the pointer");
+    assert!(showing(&mirador, cx), "held under the pointer");
     OWN_WINDOW.set(false);
 }
 
@@ -365,9 +368,9 @@ fn labelled(tree: &A11yTree, text: &str) -> Vec<A11yNode> {
 fn in_pop_ups_the_notice_and_the_undo_pill_are_said_from_the_main_window() {
     OWN_WINDOW.set(true);
     let mut app = gpui::TestAppContext::single();
-    let (_one, nimbra, cx) = launched_accessible(&mut app);
-    say(&nimbra, cx, "Labelled Work", false);
-    assert!(nimbra.read_with(cx, |n, _| matches!(
+    let (_one, mirador, cx) = launched_accessible(&mut app);
+    say(&mirador, cx, "Labelled Work", false);
+    assert!(mirador.read_with(cx, |n, _| matches!(
         n.notice_window,
         Some(Floating::Window(_))
     )));
@@ -377,7 +380,7 @@ fn in_pop_ups_the_notice_and_the_undo_pill_are_said_from_the_main_window() {
     assert_eq!(said.len(), 1, "{}", main.dump());
     assert_eq!(said[0].role(), "Status");
     assert_eq!(said[0].live(), Some("Polite"));
-    let handle = nimbra
+    let handle = mirador
         .read_with(cx, |n, _| match &n.notice_window {
             Some(Floating::Window(handle)) => Some(gpui::AnyWindowHandle::from(*handle)),
             _ => None,
@@ -392,9 +395,9 @@ fn in_pop_ups_the_notice_and_the_undo_pill_are_said_from_the_main_window() {
         "not said a second time from the pop-up"
     );
 
-    nimbra.update(cx, |n, cx| n.offer_undo("Archived", cx));
+    mirador.update(cx, |n, cx| n.offer_undo("Archived", cx));
     redraw(cx);
-    assert!(nimbra.read_with(cx, |n, _| matches!(
+    assert!(mirador.read_with(cx, |n, _| matches!(
         n.undo_window,
         Some(Floating::Window(_))
     )));

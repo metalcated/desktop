@@ -3,13 +3,13 @@
 
 # The undo pill while a sent message can still be taken back.
 sending-sending = Enviando…
-sending-recovery-incomplete = O Nimbra não conseguiu verificar todas as mensagens em espera. Confira Enviados e Rascunhos antes de enviar de novo.
+sending-recovery-incomplete = O Mirador não conseguiu verificar todas as mensagens em espera. Confira Enviados e Rascunhos antes de enviar de novo.
 sending-sent = Mensagem enviada.
 # { $subject } is the message's subject, shortened.
 sending-sent-waiting = “{ $subject }”, que estava esperando, foi enviada.
-sending-copy-later = O Nimbra guarda uma cópia e a coloca em Enviados quando o servidor permitir.
-sending-copy-unconfirmed = O Nimbra não conseguiu verificar se Enviados tem uma cópia.
-sending-copy-no-sent = Esta conta não tem pasta de Enviados, então o Nimbra guarda uma cópia. Escolha uma em Ajustes › Contas e o Nimbra a coloca lá.
+sending-copy-later = O Mirador guarda uma cópia e a coloca em Enviados quando o servidor permitir.
+sending-copy-unconfirmed = O Mirador não conseguiu verificar se Enviados tem uma cópia.
+sending-copy-no-sent = Esta conta não tem pasta de Enviados, então o Mirador guarda uma cópia. Escolha uma em Ajustes › Contas e o Mirador a coloca lá.
 sending-choose-sent = Escolher pasta de Enviados
 
 # Send, while the From address is changing and the files are still being moved.
@@ -23,7 +23,7 @@ sending-not-sent-error = Não enviada: { $error }
 
 # Offline
 sending-offline-queued = Você está off-line. A mensagem será enviada quando a conexão voltar.
-sending-offline-not-kept = Você está off-line e a mensagem não pode ser guardada neste { -device }. Não saia do Nimbra até ela ser enviada.
+sending-offline-not-kept = Você está off-line e a mensagem não pode ser guardada neste { -device }. Não saia do Mirador até ela ser enviada.
 sending-busy-queued = O servidor de e-mail está ocupado. A mensagem será enviada daqui a pouco.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
@@ -56,7 +56,7 @@ sending-forwarded-gone = “{ $subject }” não foi enviada: a mensagem encamin
 # { $why } is one of the sentences above; these say where the message is now.
 sending-why-in-drafts = { $why } Ela está em Rascunhos.
 sending-why-kept = { $why } Ela está guardada neste { -device }.
-sending-why-lost = { $why } Não foi possível salvá-la em lugar nenhum, então sair do Nimbra a perde.
+sending-why-lost = { $why } Não foi possível salvá-la em lugar nenhum, então sair do Mirador a perde.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -65,10 +65,10 @@ sending-called-back =
        *[other] As mensagens não serão enviadas. Elas vão para Rascunhos quando a conexão voltar.
     }
 
-# A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
+# A message found unfinished when Mirador opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Uma mensagem
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = { $what } estava sendo escrita quando o Nimbra foi encerrado.
-sending-quit-unscheduled = { $what } não foi programada antes de o Nimbra ser encerrado.
+sending-quit-writing = { $what } estava sendo escrita quando o Mirador foi encerrado.
+sending-quit-unscheduled = { $what } não foi programada antes de o Mirador ser encerrado.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Ela está salva localmente e vai para Rascunhos assim que o servidor responder.

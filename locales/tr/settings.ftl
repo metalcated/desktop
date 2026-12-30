@@ -35,7 +35,7 @@ settings-search-empty = Eşleşen ayar yok
 
 # Settings › Diagnostics
 
-settings-diagnostics-detail = Nimbra’nın durumunu gösteren ve yüklenmeyi bitirmeyen bir hesap gibi sorunlarda yardımcı olan bir rapor. Bu bilgisayarda oluşturulur ve siz gönderene veya kopyalayana kadar hiçbir yere gitmez. Adresler, parolalar ve oturum bilgileri gizlenir; postalarınızın hiçbiri raporda yer almaz.
+settings-diagnostics-detail = Mirador’un durumunu gösteren ve yüklenmeyi bitirmeyen bir hesap gibi sorunlarda yardımcı olan bir rapor. Bu bilgisayarda oluşturulur ve siz gönderene veya kopyalayana kadar hiçbir yere gitmez. Adresler, parolalar ve oturum bilgileri gizlenir; postalarınızın hiçbiri raporda yer almaz.
 settings-diagnostics-making = Rapor oluşturuluyor…
 settings-diagnostics-email = Desteğe e-posta gönder
 # { $address } is support's email address.
@@ -46,7 +46,7 @@ settings-diagnostics-log = Günlük dosyasını göster
 settings-diagnostics-refresh = Yenile
 # The page's explanation, and under it, beside a lock, what is never in the report
 # (settings-diagnostics-detail, in two).
-settings-diagnostics-intro = Nimbra’nın durumunu gösteren ve yüklenmeyi bitirmeyen bir hesap gibi sorunlarda yardımcı olan bir rapor. Bu bilgisayarda oluşturulur ve siz gönderene veya kopyalayana kadar hiçbir yere gitmez.
+settings-diagnostics-intro = Mirador’un durumunu gösteren ve yüklenmeyi bitirmeyen bir hesap gibi sorunlarda yardımcı olan bir rapor. Bu bilgisayarda oluşturulur ve siz gönderene veya kopyalayana kadar hiçbir yere gitmez.
 settings-diagnostics-private = Adresler, parolalar ve oturum bilgileri gizlenir; postalarınızın hiçbiri raporda yer almaz.
 # The summary card: when the report was made, and the mailbox shown with its state.
 settings-diagnostics-made = Rapor oluşturuldu
@@ -111,7 +111,7 @@ settings-diagnostics-wrap = Satırları kaydır
 # Clear log, in the log's title, and the question it asks first.
 settings-diagnostics-clear = Günlüğü temizle
 settings-diagnostics-clear-title = Günlük temizlensin mi?
-settings-diagnostics-clear-detail = Nimbra’nın bu bilgisayardaki günlüğü boşaltılır ve yeni satırlar bundan sonra başlar. Bu işlem geri alınamaz.
+settings-diagnostics-clear-detail = Mirador’un bu bilgisayardaki günlüğü boşaltılır ve yeni satırlar bundan sonra başlar. Bu işlem geri alınamaz.
 settings-diagnostics-clear-confirm = Temizle
 settings-diagnostics-clear-failed = Günlük temizlenemedi.
 
@@ -128,24 +128,24 @@ settings-blocked-unblock = Engeli kaldır
 # Beside "Blocked senders" when no one is blocked (else the number).
 settings-blocked-count-none = Yok
 
-# A notice when the system refused to make Nimbra the default mail app.
+# A notice when the system refused to make Mirador the default mail app.
 settings-mail-app-not-made =
     { $os ->
-        [macos] macOS, Nimbra’yı varsayılan posta uygulaması yapmadı. Birazdan yeniden deneyin.
-        [windows] Windows, Nimbra’yı varsayılan posta uygulaması yapmadı. Birazdan yeniden deneyin.
-       *[linux] Sisteminiz, Nimbra’yı varsayılan posta uygulaması yapmadı. Birazdan yeniden deneyin.
+        [macos] macOS, Mirador’u varsayılan posta uygulaması yapmadı. Birazdan yeniden deneyin.
+        [windows] Windows, Mirador’u varsayılan posta uygulaması yapmadı. Birazdan yeniden deneyin.
+       *[linux] Sisteminiz, Mirador’u varsayılan posta uygulaması yapmadı. Birazdan yeniden deneyin.
     }
 
 # The dialog before removing an account.
 settings-sign-out = Oturumu kapat
 # { $email } is the account's address.
 settings-sign-out-title = { $email } hesabının oturumu kapatılsın mı?
-settings-sign-out-detail = Nimbra bu hesabın oturumunu kapatır ve postalarını ve onlara eklediğiniz notları bu { -device } üzerinden siler. Sunucudaki postaları ve diğer hesaplarınız olduğu gibi kalır.
+settings-sign-out-detail = Mirador bu hesabın oturumunu kapatır ve postalarını ve onlara eklediğiniz notları bu { -device } üzerinden siler. Sunucudaki postaları ve diğer hesaplarınız olduğu gibi kalır.
 # Under it, when the account still has something waiting; { $n } is how many.
 settings-sign-out-unsent = { $n } ileti henüz gönderilmedi. Oturumu kapatınca silinir.
 settings-sign-out-changes = { $n } değişiklik henüz sunucuya ulaşmadı. Oturumu kapatınca kaybolur.
 settings-sign-out-scheduled = { $n } planlanmış ileti gönderilmeyecek. Taslaklarda kalır.
-# The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
+# The switch beside each account in Settings › Accounts: off, Mirador stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Hesabı devre dışı bırak
 settings-account-turn-on = Hesabı etkinleştir
@@ -154,7 +154,7 @@ settings-account-last-on = En az bir hesap etkin kalır
 
 # Settings › General
 
-settings-login = Girişte Nimbra’yı aç
+settings-login = Girişte Mirador’u aç
 settings-check-every = Yeni postaları denetle
 # The choices of how often to check: "10 s", "1 min".
 settings-seconds = { $n } sn
@@ -168,32 +168,35 @@ settings-save-ask = Her seferinde sor
 settings-save-choose = Seç
 # { $folder } is the folder's name.
 settings-save-ask-detail = Her dosya için sorar; { $folder } klasöründen başlar.
-# Nimbra's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
+# Mirador's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
 settings-tray =
     { $os ->
-        [macos] Nimbra’yı menü çubuğunda göster
-       *[other] Nimbra’yı bildirim alanında tut
+        [macos] Mirador’u menü çubuğunda göster
+       *[other] Mirador’u bildirim alanında tut
     }
 settings-tray-detail =
     { $os ->
-        [macos] Menü çubuğundaki simgesinden Nimbra’yı açın, yeni postaları denetleyin veya Nimbra’dan çıkın.
-       *[other] Pencereyi kapattığınızda Nimbra bildirim alanında çalışmaya devam eder, yeni postaları denetler ve sizi bilgilendirir. Simgenin menüsünden çıkabilirsiniz.
+        [macos] Menü çubuğundaki simgesinden Mirador’u açın, yeni postaları denetleyin veya Mirador’dan çıkın.
+       *[other] Pencereyi kapattığınızda Mirador bildirim alanında çalışmaya devam eder, yeni postaları denetler ve sizi bilgilendirir. Simgenin menüsünden çıkabilirsiniz.
     }
 # Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
-settings-tray-none = Nimbra’yı arka planda çalışır durumda tut
-settings-tray-none-detail = Pencereyi kapattığınızda Nimbra çalışmaya devam eder, yeni postaları denetler ve sizi bilgilendirir. Pencereyi geri getirmek için Nimbra’yı yeniden açın, çıkmak için pencerede { -mod }Q tuşlarına basın.
+settings-tray-none = Mirador’u arka planda çalışır durumda tut
+settings-tray-none-detail = Pencereyi kapattığınızda Mirador çalışmaya devam eder, yeni postaları denetler ve sizi bilgilendirir. Pencereyi geri getirmek için Mirador’u yeniden açın, çıkmak için pencerede { -mod }Q tuşlarına basın.
 settings-auto-update = Otomatik olarak güncelle
-# What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
-# Windows' on Nimbra's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
-        [macos] Birkaç saatte bir nimbra.me’de yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
-        [windows] Birkaç saatte bir GitHub’daki Nimbra sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
-       *[linux] Birkaç saatte bir nimbra.me’de yeni sürüm olup olmadığını denetler ve sunar. Sisteminiz onu Nimbra’nın paket kaynağından yükler, ardından siz yeniden başlatırsınız. Denetim, istek dışında hiçbir şey göndermez.
+        [macos] Birkaç saatte bir GitHub’da yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
+        [windows] Birkaç saatte bir GitHub’daki Mirador sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
+       *[linux] Birkaç saatte bir GitHub’daki Mirador sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Birkaç saatte bir Microsoft Store’a yeni sürüm olup olmadığını sorar ve varsa size bildirir. Sürümü Store yükler.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Birkaç saatte bir GitHub’da yeni sürüm olup olmadığını denetler ve indirebileceğiniz bir sürüm varsa size bildirir. Denetim, istek dışında hiçbir şey göndermez.
 settings-mail-app = Varsayılan posta uygulaması
 settings-mail-app-make-default = Varsayılan yap
-settings-mail-app-windows = Windows Ayarlar’ı açar; orada e-posta için Nimbra’yı seçin.
+settings-mail-app-windows = Windows Ayarlar’ı açar; orada e-posta için Mirador’u seçin.
 
 # Settings › Accounts
 
@@ -215,7 +218,7 @@ settings-account-photo-google = Google fotoğrafınızı gösterin
 settings-account-photo-google-detail = Tarayıcınızda, bu hesapla bir kez temel profilinize izin verin.
 settings-account-photo-allow = İzin ver
 settings-account-photo-letter = Fotoğrafınız yerine bir harf mi?
-settings-account-photo-letter-detail = Google her uygulamaya bu resmi verir. Kendi fotoğrafınız için Nimbra’nın Google Cloud projesinde People API’nin açık olması gerekir.
+settings-account-photo-letter-detail = Google her uygulamaya bu resmi verir. Kendi fotoğrafınız için Mirador’un Google Cloud projesinde People API’nin açık olması gerekir.
 settings-account-photo-check-again = Yeniden kontrol et
 settings-account-photo-none = Google’da bu hesap için fotoğraf yok
 settings-account-photo-none-detail = Bir fotoğraf ayarladıysanız Workspace yöneticiniz onu uygulamalardan saklıyor olabilir.
@@ -228,7 +231,7 @@ settings-theme-light = Açık
 settings-theme-dark = Koyu
 settings-colors = Renkler
 # The sets of colours' names.
-settings-colors-nimbra = Nimbra
+settings-colors-mirador = Mirador
 settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
@@ -274,7 +277,7 @@ settings-custom-hex-detail = Bir hex rengi veya bunlardan biri
 settings-custom-low-contrast = Bazı metinler arka planında zor okunabilir
 settings-custom-send = Gönder
 settings-interface-size = Arayüz boyutu
-settings-interface-size-detail = Nimbra pencerelerindeki her şey ({ -alt }{ -mod }+ ve { -alt }{ -mod }−)
+settings-interface-size-detail = Mirador pencerelerindeki her şey ({ -alt }{ -mod }+ ve { -alt }{ -mod }−)
 settings-follow-text-size = Sistemin metin boyutunu izle
 settings-follow-text-size-detail = Arayüz boyutu, sistemin erişilebilirlik ayarlarında seçilen metin boyutuyla birlikte büyür
 settings-text-size = Posta metin boyutu
@@ -345,24 +348,10 @@ settings-text-size-named = { $size } metin boyutu
 settings-text-size-back-to-default = Varsayılana dön
 
 # The app icons' names (Settings › Appearance › App Icon).
-settings-app-icon-nimbra = Otomatik
-settings-app-icon-nimbra-light = Nimbra açık
-settings-app-icon-nimbra-dark = Nimbra koyu
-settings-app-icon-daybreak = Şafak
-settings-app-icon-borealis = Kutup Işığı
-settings-app-icon-ember = Kor
-settings-app-icon-tide = Gelgit
-settings-app-icon-graphite = Grafit
-settings-app-icon-paper = Kâğıt
-settings-app-icon-full-moon = Dolunay
-settings-app-icon-synthwave = Synthwave
-settings-app-icon-sakura = Sakura
-settings-app-icon-spectrum = Tayf
-settings-app-icon-luxe = Lüks
-settings-app-icon-blue-moon = Mavi ay
-settings-app-icon-lunar-tide = Ay gelgiti
-settings-app-icon-starlight = Yıldız ışığı
-settings-app-icon-detail = Nimbra kapalıyken de { -dock } üzerinde gösterilir.
+settings-app-icon-mirador = Otomatik
+settings-app-icon-mirador-light = Sealed açık
+settings-app-icon-mirador-dark = Sealed koyu
+settings-app-icon-detail = Mirador kapalıyken de { -dock } üzerinde gösterilir.
 
 # Settings › Privacy & Security › Contacts and Profile Pictures
 
@@ -443,13 +432,13 @@ settings-addresses-default-detail = Bu hesapta ve Tüm gelen kutularında yeni i
 settings-addresses-remove = Adresi kaldır
 settings-addresses-unaligned = Gmail bunu kendi sunucularından gönderir; bu yüzden bazı alıcılar spam sayabilir. Gmail’de kendi SMTP sunucusu üzerinden gönderin veya Gmail’i alan adının SPF ve DKIM kayıtlarına ekleyin.
 settings-addresses-add-gmail = Adres ekle
-settings-addresses-add-gmail-detail = Gmail önce adresin size ait olduğunu doğrular. Hazır olduğunda Nimbra onu alır.
+settings-addresses-add-gmail-detail = Gmail önce adresin size ait olduğunu doğrular. Hazır olduğunda Mirador onu alır.
 settings-addresses-open-gmail = Gmail ayarlarını aç
 settings-addresses-add = Ekle
 # Under the card of addresses.
 settings-addresses-caption-gmail = Bunlar Gmail’deki Postayı farklı gönder bölümünden gelir ve onunla eşit kalır. Gmail bir adresten ancak orada onaylandıktan sonra gönderir.
-settings-addresses-caption-jmap = Önce adresi sağlayıcınızın ayarlarında bir kimlik olarak ekleyin. Hazır olduğunda Nimbra onu alır; yazılan bir adresten yalnızca bir kimlik onu kapsıyorsa gönderir.
-settings-addresses-caption-other = Önce adresi posta sağlayıcınızda ayarlayın. Nimbra bu adresten bu hesabın sunucusu üzerinden gönderir; adresi tanımayan bir sunucu iletiyi reddedebilir veya kendi adresinizden gönderebilir.
+settings-addresses-caption-jmap = Önce adresi sağlayıcınızın ayarlarında bir kimlik olarak ekleyin. Hazır olduğunda Mirador onu alır; yazılan bir adresten yalnızca bir kimlik onu kapsıyorsa gönderir.
+settings-addresses-caption-other = Önce adresi posta sağlayıcınızda ayarlayın. Mirador bu adresten bu hesabın sunucusu üzerinden gönderir; adresi tanımayan bir sunucu iletiyi reddedebilir veya kendi adresinizden gönderebilir.
 # Why an address typed in could not be added.
 settings-addresses-not-an-address = Bu bir e-posta adresi değil.
 settings-addresses-own-address = Bu, hesabın kendi adresi.
@@ -469,7 +458,7 @@ settings-signatures-account = Her hesabın kendi imzaları ve tümüyle paylaş�
 # A notice: { $n } is how many signatures an account can have.
 settings-signature-limit = Bir hesabın en fazla { $n } imzası olabilir.
 settings-signature-new = Yeni imza
-settings-signature-sent-with = Nimbra ile gönderildi
+settings-signature-sent-with = Mirador ile gönderildi
 # Beside the default signature, and its badge.
 settings-signature-default = Varsayılan
 settings-signature-make-default = Varsayılan yap
@@ -517,7 +506,7 @@ settings-signature-picture-prompt = Seç
 # Why the file chosen could not be the picture.
 settings-signature-picture-unreadable = Dosya okunamadı.
 settings-signature-picture-too-large = Bu dosya 10 MB’tan büyük. Daha küçük bir dosya seçin.
-settings-signature-picture-not-picture = Nimbra bu dosyayı kullanamıyor. PNG, JPEG, GIF veya WebP biçiminde bir resim seçin.
+settings-signature-picture-not-picture = Mirador bu dosyayı kullanamıyor. PNG, JPEG, GIF veya WebP biçiminde bir resim seçin.
 settings-signature-picture-too-detailed = Bu resim bir imza için fazla ayrıntılı. En iyisi daha sade bir logo.
 settings-signature-picture-not-saved = Resim bu { -device } üzerine kaydedilemedi.
 
@@ -528,7 +517,7 @@ settings-signature-delete-detail = Yeni iletiler artık bunu kullanamaz. Gönder
 settings-signature-delete-confirm = Sil
 
 # Settings › Shortcuts
-# { $preset } is a set of keys to start from, named after an app: Nimbra, Gmail, Apple
+# { $preset } is a set of keys to start from, named after an app: Mirador, Gmail, Apple
 # Mail or Outlook.
 
 settings-shortcuts-keys-like = Tuş düzeni
@@ -566,37 +555,37 @@ settings-notify = Yeni postalar için bildirim gönder
 settings-mute-new-mail = Yeni e-posta bildirimlerini sessize al
 settings-mute-spaces = Alanları sessize al
 # Under a switch the system's settings keep from working.
-settings-notifications-blocked = { -notification-settings } bölümünde Nimbra için kapalı.
+settings-notifications-blocked = { -notification-settings } bölümünde Mirador için kapalı.
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = Test gönder
 settings-notification-testing = Sistem bekleniyor…
 settings-notification-failed = Bildirim gönderilemedi. Sistem ayarlarınızı denetleyin.
 settings-guide-ask = Yeni posta bildirimlerine izin ver
-settings-guide-ask-detail = { -device }, Nimbra’nın size bildirim gönderip gönderemeyeceğini soracak.
+settings-guide-ask-detail = { -device }, Mirador’un size bildirim gönderip gönderemeyeceğini soracak.
 settings-guide-allow = İzin iste
 settings-guide-prompt = İzin bekleniyor
 settings-guide-prompt-detail = { -os } isteğinde “İzin Ver”i seçin.
 settings-guide-checking = Bildirim ayarları denetleniyor…
-settings-guide-bundle = Bildirimleri ayarlamak için Nimbra.app’i açın.
+settings-guide-bundle = Bildirimleri ayarlamak için Mirador.app’i açın.
 settings-guide-unavailable = Bildirim ayarlarına erişilemedi
-settings-guide-manual = Sistem Ayarları › Bildirimler › Nimbra’yı açın, sonra buraya dönün.
-settings-guide-blocked = Bu { -device } aygıtında Nimbra bildirimleri kapalı
+settings-guide-manual = Sistem Ayarları › Bildirimler › Mirador’u açın, sonra buraya dönün.
+settings-guide-blocked = Bu { -device } aygıtında Mirador bildirimleri kapalı
 settings-guide-still-blocked = Bildirimler Sistem Ayarları’nda hâlâ kapalı
 settings-guide-still-quiet = Afişler Sistem Ayarları’nda hâlâ kapalı
-settings-guide-allow-detail = Sistem Ayarları › Bildirimler › Nimbra’da “Bildirimlere İzin Ver”i açın. Test için buraya dönün.
+settings-guide-allow-detail = Sistem Ayarları › Bildirimler › Mirador’da “Bildirimlere İzin Ver”i açın. Test için buraya dönün.
 settings-guide-quiet = Afişler kapalı
-settings-guide-banner-detail = Sistem Ayarları › Bildirimler › Nimbra’da “Afişler” veya “Uyarılar”ı seçin. Test için buraya dönün.
+settings-guide-banner-detail = Sistem Ayarları › Bildirimler › Mirador’da “Afişler” veya “Uyarılar”ı seçin. Test için buraya dönün.
 settings-guide-open = Sistem Ayarları’nı Aç
 settings-guide-check = Yeniden denetle
 settings-guide-ready = Bildirimlere izin verildi
-settings-guide-sample = Bu, Nimbra’dan bir test bildirimidir.
+settings-guide-sample = Bu, Mirador’dan bir test bildirimidir.
 settings-guide-test-detail = Postalarınızı kullanmadan bir test afişi gönderin.
 settings-guide-confirm = Test afişini gördünüz mü?
 settings-guide-seen = Evet, gördüm
 settings-guide-not-seen = Hayır
 settings-guide-done = Bildirimler çalışıyor
 settings-guide-missing = Odak ve afiş ayarlarını denetleyin
-settings-guide-focus = Denetim Merkezi’nde bir Odak’ın Nimbra’yı sessize alıp almadığını denetleyin. Sistem Ayarları › Bildirimler › Nimbra’da “Afişler” veya “Uyarılar”ı seçin. Sonra yeniden deneyin.
+settings-guide-focus = Denetim Merkezi’nde bir Odak’ın Mirador’u sessize alıp almadığını denetleyin. Sistem Ayarları › Bildirimler › Mirador’da “Afişler” veya “Uyarılar”ı seçin. Sonra yeniden deneyin.
 settings-notify-about = Bildirilen klasörler
 settings-notify-inbox = Gelen Kutusu
 settings-notify-all-folders = Tüm klasörler
@@ -606,10 +595,10 @@ settings-sound-hear = Dinle
 settings-notification-pictures = Gönderen resimlerini göster
 settings-notification-buttons = Bildirim düğmeleri
 settings-badge = Uygulama simgesinde sayı göster
-# macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
+# macOS: the unread count beside Mirador's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = Okunmamış sayısını menü çubuğunda göster
-settings-menu-bar-count-off = Kullanmak için Genel’de Nimbra’yı menü çubuğunda göster’i açın.
+settings-menu-bar-count-off = Kullanmak için Genel’de Mirador’u menü çubuğunda göster’i açın.
 settings-badge-counts = Sayılan klasörler
 settings-badge-spaces = Sayıdaki alanlar
 
@@ -637,7 +626,7 @@ settings-keep-years =
 settings-keep-everything = Tümü
 settings-clear = Bu { -device } üzerinde tutulan postaları temizle
 settings-clear-detail = Postalarınız sunucuda kalır ve gerektikçe yeniden indirilir.
-settings-clear-detail-contacts = Postalarınız sunucuda kalır ve gerektikçe yeniden indirilir. Nimbra’nın Apple Kişiler’den tuttukları da silinir ve Apple Kişiler kapatılır.
+settings-clear-detail-contacts = Postalarınız sunucuda kalır ve gerektikçe yeniden indirilir. Mirador’un Apple Kişiler’den tuttukları da silinir ve Apple Kişiler kapatılır.
 settings-clear-button = Temizle
 # Privacy's Clear: every account's mail.
 settings-clear-all-button = Tümünü temizle
@@ -658,14 +647,14 @@ settings-messages =
        *[other] { $count } ileti
     }
 # The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
-settings-storage-nimbra = Nimbra · { $size }
+settings-storage-mirador = Mirador · { $size }
 settings-storage-this-account = Bu hesap · { $size }
 settings-storage-other-accounts = Diğer hesaplar · { $size }
 settings-storage-other-apps = Diğer uygulamalar · { $size }
 settings-storage-free = Boş · { $free } / { $total }
 settings-usage-counts = Anonim kullanım sayıları
-settings-usage-counts-detail = Her açılışta uygulama ve { -os } sürümleriyle birlikte tek bir sayım gönderilir: kimlik yok, adres yok, postalarınızla ilgili hiçbir şey yok. Bize Nimbra’yı kaç kişinin kullandığını söyler.
-# What Nimbra does to keep mail private, under the settings.
+settings-usage-counts-detail = Her açılışta uygulama ve { -os } sürümleriyle birlikte tek bir sayım gönderilir: kimlik yok, adres yok, postalarınızla ilgili hiçbir şey yok. Bize Mirador’u kaç kişinin kullandığını söyler.
+# What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Diskte şifreli
 settings-fact-encrypted-detail =
     { $os ->
@@ -681,7 +670,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = Parolalar ve oturum bilgileri asla bir dosyaya yazılmaz.
 settings-fact-scopes = Yalnızca gerekeni ister
-settings-fact-scopes-detail = Nimbra okuma, düzenleme ve gönderme izni ister. Kalıcı silme için bir kez sorar.
+settings-fact-scopes-detail = Mirador okuma, düzenleme ve gönderme izni ister. Kalıcı silme için bir kez sorar.
 settings-fact-safe = Postalar güvenle gösterilir
 settings-fact-safe-detail = Betikler asla çalışmaz ve bağlantılar tarayıcınızda açılır. Gönderenlere postalarını açtığınızı bildirebilen uzak resimler, Ayarlar › Okuma’da sizin tercihinizdir.
 settings-shortcuts-how = Değiştirmek için bir kısayola tıklayın. Esc iptal eder.
@@ -713,7 +702,7 @@ settings-shortcuts-fixed = { $key } değiştirilemez; şunun için kullanılıyo
 
 # Settings › About
 
-# { $version } is Nimbra's version ("1.2.0").
+# { $version } is Mirador's version ("1.2.0").
 settings-about-version = Sürüm { $version }
 # { $status } is what the last check for a new version found.
 settings-about-version-status = Sürüm { $version } · { $status }
@@ -724,7 +713,7 @@ settings-about-check = Güncellemeleri denetle
 settings-about-checking = Denetleniyor…
 settings-about-website = Web sitesini ziyaret et
 # Opens the newsletter question again.
-settings-about-news = Nimbra haberlerini al
+settings-about-news = Mirador haberlerini al
 settings-about-privacy = Gizlilik
 settings-about-terms = Koşullar
 
@@ -780,7 +769,7 @@ settings-mailbox-use-spam = Spam olarak kullan
 settings-account-sign-in = Oturum açma
 settings-account-change-servers = Sunucuları değiştir
 # { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
-settings-account-servers-detail = Gelen { $incoming }, giden { $outgoing }. Bunları veya parolayı değiştirin: Nimbra kaydetmeden önce denetler.
+settings-account-servers-detail = Gelen { $incoming }, giden { $outgoing }. Bunları veya parolayı değiştirin: Mirador kaydetmeden önce denetler.
 settings-account-token-detail = Fastmail’den bir API belirteciyle oturum açar. Eskisi çalışmayı bıraktıysa yenisini oluşturun.
 settings-account-password-detail = Parolası veya bir API anahtarıyla oturum açar.
 settings-account-sign-in-microsoft = Tarayıcınızda Microsoft ile oturum açar.
@@ -790,7 +779,7 @@ settings-account-sign-in-google = Tarayıcınızda Google ile oturum açar.
 settings-account-shared = Paylaşılan posta kutuları
 settings-account-shared-detail = Microsoft 365’te Tam Erişim izniniz olan posta kutuları, örneğin support@. Kenar çubuğunda Paylaşılan altında görünürler.
 settings-account-shared-add = Ekle
-# On the Add button while Nimbra checks with Microsoft that the mailbox can be opened.
+# On the Add button while Mirador checks with Microsoft that the mailbox can be opened.
 settings-account-shared-checking = Denetleniyor…
 settings-account-shared-remove = Paylaşılan posta kutusunu kaldır
 # The group title above the account's mail on this device.
@@ -803,13 +792,13 @@ settings-account-clear = Bu hesabın postalarını temizle
 # { $size } is how much it frees, such as "1.2 GB".
 settings-account-clear-detail = Yaklaşık { $size } yer açar. Postaları sunucuda kalır ve gerektikçe yeniden indirilir. Hesabın oturumu açık kalır.
 
-## Assistants: apps like Claude or Cursor that use Nimbra through MCP.
+## Assistants: apps like Claude or Cursor that use Mirador through MCP.
 
 settings-assistants-loading = Yükleniyor…
-settings-assistants-on = Asistanların Nimbra’yı kullanmasına izin ver
+settings-assistants-on = Asistanların Mirador’u kullanmasına izin ver
 settings-assistants-on-detail = Claude, Cursor ve MCP destekleyen diğer uygulamalar, aşağıda izin verdiğiniz hesaplara erişebilir. Bir hesabın düzeyini seçene kadar hiçbir şey paylaşılmaz.
 settings-assistants-accounts = Hesaplar
-settings-assistants-live = Şu anda Nimbra’yı kullananlar
+settings-assistants-live = Şu anda Mirador’u kullananlar
 settings-assistants-off = Kapalı
 settings-assistants-read = Okuma
 settings-assistants-triage = Düzenleme
@@ -819,7 +808,7 @@ settings-assistants-off-detail = Asistanlar bu hesabı göremez.
 settings-assistants-read-detail = Asistanlar bu hesabın postalarında ve eklerinde arama yapabilir ve onları okuyabilir.
 settings-assistants-triage-detail = Ayrıca postaları arşivleyebilir, çöpe atabilir, yıldızlayabilir, etiketleyebilir ve okundu ya da okunmadı olarak işaretleyebilir.
 settings-assistants-drafts-detail = Ayrıca taslak yazabilir. Taslaklar yalnızca Taslaklar’a kaydedilir.
-settings-assistants-send-detail = Ayrıca bir taslağın gönderilmesini isteyebilir. Nimbra her iletiyi size gösterir ve yalnızca siz “evet” derseniz gönderir.
+settings-assistants-send-detail = Ayrıca bir taslağın gönderilmesini isteyebilir. Mirador her iletiyi size gösterir ve yalnızca siz “evet” derseniz gönderir.
 # Settings › Assistants MCP: which files on this computer assistants may attach to their drafts.
 settings-assistants-files = Bu { -device } üzerindeki dosyalar
 settings-assistants-files-label = Taslaklara ekle
@@ -835,15 +824,15 @@ settings-assistants-files-any-warning = Bir asistan, bir e-posta ona bunu söyle
 # The button of the system's folder picker.
 settings-assistants-files-choose = İzin ver
 settings-assistants-connect-title = Bir asistan bağlayın
-settings-assistants-claude-code = Nimbra’yı Claude Code’a eklemek için bunu bir terminalde bir kez çalıştırın.
+settings-assistants-claude-code = Mirador’u Claude Code’a eklemek için bunu bir terminalde bir kez çalıştırın.
 settings-assistants-copy = Kopyala
 settings-assistants-copied = Kopyalandı. Asistanın istediği yere yapıştırın.
 settings-assistants-connect = Bağla
 settings-assistants-disconnect = Bağlantıyı kes
-settings-assistants-connected = { $name }, Nimbra’ya bağlı.
-settings-assistants-not-connected = Nimbra’yı { $name } uygulamasının ayarlarına ekler.
+settings-assistants-connected = { $name }, Mirador’a bağlı.
+settings-assistants-not-connected = Mirador’u { $name } uygulamasının ayarlarına ekler.
 settings-assistants-not-installed = { $name } bu bilgisayarda henüz kurulu değil.
-settings-assistants-restart-app = Bağlandı. Nimbra’yı içinde görmek için uygulamayı yeniden başlatın.
+settings-assistants-restart-app = Bağlandı. Mirador’u içinde görmek için uygulamayı yeniden başlatın.
 settings-assistants-removed = Bağlantı kesildi.
 settings-assistants-status-connected = Bağlı
 settings-assistants-status-ready = Bağlı değil
@@ -881,9 +870,9 @@ settings-assistants-was-refused = Reddedildi
 settings-assistants-failed = Başarısız
 settings-assistants-facts = Gizlilik ve güvenlik
 settings-assistants-fact-provider-title = Postalarınız asistanın sağlayıcısına gider
-settings-assistants-fact-provider = Bir asistanın okuduğu postalar o sağlayıcının koşullarına göre işlenir. Nimbra postalarınızı asla model eğitmek için kullanmaz.
+settings-assistants-fact-provider = Bir asistanın okuduğu postalar o sağlayıcının koşullarına göre işlenir. Mirador postalarınızı asla model eğitmek için kullanmaz.
 settings-assistants-fact-send-title = Her iletiyi siz onaylarsınız
-settings-assistants-fact-send = Nimbra’da siz “evet” demeden hiçbir şey gönderilmez ve sonrasında birkaç saniye boyunca yine de geri alabilirsiniz.
+settings-assistants-fact-send = Mirador’da siz “evet” demeden hiçbir şey gönderilmez ve sonrasında birkaç saniye boyunca yine de geri alabilirsiniz.
 settings-assistants-fact-never-title = Bazı şeyler her zaman yasak
 settings-assistants-fact-never = Asistanlar postaları asla kalıcı olarak silemez, ayarları değiştiremez ve oturum açma bilgilerinizi göremez. Yalnızca siz onaylarsanız filtre ekleyebilir veya silebilir.
 settings-assistants-fact-injection-title = Postalar talimat taşıyabilir
@@ -900,7 +889,7 @@ settings-smime-import-prompt = İçe aktar
 settings-smime-import-button = İçe aktar
 settings-smime-cancel = Vazgeç
 settings-smime-password = { $file } için parola
-settings-smime-password-detail = Dosya dışa aktarılırken kullanılan parola. Nimbra sertifikayı { -secrets } içinde saklar; dosyayı ya da parolasını asla saklamaz.
+settings-smime-password-detail = Dosya dışa aktarılırken kullanılan parola. Mirador sertifikayı { -secrets } içinde saklar; dosyayı ya da parolasını asla saklamaz.
 settings-smime-password-placeholder = Parola
 settings-smime-issued = Veren: { $issuer }, { $date } tarihine kadar geçerli
 settings-smime-remove = Kaldır
@@ -909,7 +898,7 @@ settings-smime-remove-detail = Bu sertifika için şifrelenmiş postalar, siz on
 settings-smime-sign = Yeni iletileri imzala
 settings-smime-sign-detail = Alıcılar iletinin sizden geldiğini ve değişmediğini görebilir.
 settings-smime-encrypt = Yeni iletileri şifrele
-settings-smime-encrypt-detail = Bunları yalnızca sertifikası olan alıcılar okuyabilir. Nimbra, bir alıcının sertifikasını o kişi size imzalı posta gönderdiğinde edinir.
+settings-smime-encrypt-detail = Bunları yalnızca sertifikası olan alıcılar okuyabilir. Mirador, bir alıcının sertifikasını o kişi size imzalı posta gönderdiğinde edinir.
 settings-smime-unreadable = Bu dosya okunamadı.
 settings-smime-wrong-password = Bu parola dosyayı açmıyor.
 settings-smime-no-key = Dosyada sertifika var ama özel anahtar yok. Dosyayı anahtarıyla birlikte yeniden dışa aktarın.
@@ -927,7 +916,7 @@ settings-openpgp-import-prompt = İçe aktar
 settings-openpgp-import-button = İçe aktar
 settings-openpgp-cancel = Vazgeç
 settings-openpgp-passphrase = { $file } için parola ifadesi
-settings-openpgp-passphrase-detail = Bu anahtar bir parola ifadesiyle korunuyor. Nimbra bunu bir kez sorar ve anahtarı { -secrets } içinde saklar; dosyayı ya da parola ifadesini asla saklamaz.
+settings-openpgp-passphrase-detail = Bu anahtar bir parola ifadesiyle korunuyor. Mirador bunu bir kez sorar ve anahtarı { -secrets } içinde saklar; dosyayı ya da parola ifadesini asla saklamaz.
 settings-openpgp-passphrase-placeholder = Parola ifadesi
 settings-openpgp-fingerprint = Parmak izi { $fingerprint }
 settings-openpgp-details = { $algorithm }, oluşturulma: { $created }
@@ -952,7 +941,7 @@ settings-openpgp-scheme-detail = Bu hesabın hem S/MIME sertifikası hem de Open
 settings-openpgp-sign = Yeni iletileri OpenPGP ile imzala
 settings-openpgp-sign-detail = Alıcılar iletinin sizden geldiğini ve değişmediğini görebilir.
 settings-openpgp-encrypt = Yeni iletileri OpenPGP ile şifrele
-settings-openpgp-encrypt-detail = Bunları yalnızca Nimbra’da OpenPGP anahtarı bulunan alıcılar okuyabilir.
+settings-openpgp-encrypt-detail = Bunları yalnızca Mirador’da OpenPGP anahtarı bulunan alıcılar okuyabilir.
 settings-openpgp-unreadable = Bu dosya bir OpenPGP anahtarı değil.
 settings-openpgp-wrong-passphrase = Bu parola ifadesi anahtarın kilidini açmıyor.
 settings-openpgp-no-secret = Bu bir açık anahtar. İmzalamak ve şifreli postaları okumak için gizli anahtarı içe aktarın.
@@ -961,10 +950,10 @@ settings-openpgp-unusable = Bu anahtarın süresi dolmuş, iptal edilmiş ya da 
 settings-openpgp-keychain = Anahtar { -secrets } içine kaydedilemedi.
 settings-openpgp-not-created = Anahtar oluşturulamadı: { $error }
 settings-openpgp-people = Kişilerin OpenPGP anahtarları
-settings-openpgp-people-detail = Nimbra’nın kişilere giden postaları şifrelemek ve imzalarını denetlemek için kullandığı anahtarlar.
+settings-openpgp-people-detail = Mirador’un kişilere giden postaları şifrelemek ve imzalarını denetlemek için kullandığı anahtarlar.
 settings-openpgp-people-import-title = Açık anahtar içe aktar
 settings-openpgp-people-empty = Henüz anahtar yok
-settings-openpgp-people-empty-detail = Bir anahtarı içe aktardığınızda, yazarken bulduğunuzda ya da bir iletiden eklediğinizde Nimbra onu ekler.
+settings-openpgp-people-empty-detail = Bir anahtarı içe aktardığınızda, yazarken bulduğunuzda ya da bir iletiden eklediğinizde Mirador onu ekler.
 settings-openpgp-people-added =
     { $count ->
         [one] { $count } anahtar eklendi.
@@ -984,7 +973,7 @@ settings-openpgp-verify-ask = Bu parmak izini { $address } ile karşılaştırı
 settings-openpgp-verify-detail = Kişiden kendi parmak izini size yüz yüze ya da bir aramada okumasını isteyin. Yalnızca her grup eşleşirse doğrulandı olarak işaretleyin.
 settings-openpgp-mark-verified = Doğrulandı olarak işaretle
 settings-openpgp-remove-key-ask = { $address } için anahtar kaldırılsın mı?
-settings-openpgp-remove-key-detail = Nimbra’da yeniden bir anahtar olana kadar { $address } adresine giden postalar şifrelenemez.
+settings-openpgp-remove-key-detail = Mirador’da yeniden bir anahtar olana kadar { $address } adresine giden postalar şifrelenemez.
 settings-notes = Notlar
 settings-row-notes = Notları listede göster
 settings-row-notes-detail = Listede her notu e-postasının altında gösterir.
@@ -995,7 +984,7 @@ settings-note-color-detail = Listedeki ve açık e-postalardaki notlar için.
 settings-filters-what = Yeni postaları geldikçe sırala.
 settings-filters-none = Filtre yok
 settings-filters-how = Oluşturmak için bir iletinin ⋯ menüsünden Bunun gibi iletileri filtrele'yi ya da Yeni filtre'yi seçin.
-settings-filters-when = Filtreler yeni postaları otomatik olarak sıralar. Nimbra kapalıyken gelen postalar, Nimbra'yı bir sonraki açışınızda sıralanır. Filtreler bu bilgisayarda saklanır.
+settings-filters-when = Filtreler yeni postaları otomatik olarak sıralar. Mirador kapalıyken gelen postalar, Mirador'u bir sonraki açışınızda sıralanır. Filtreler bu bilgisayarda saklanır.
 settings-filter-new = Yeni filtre
 settings-filter-edit = Filtreyi düzenle
 settings-filter-edit-button = Düzenle

@@ -6,22 +6,22 @@ app-notice-view = Προβολή
 app-cancel = Ακύρωση
 app-settings-window = Ρυθμίσεις
 
-## Where Nimbra keeps sign-ins and mail on this computer.
+## Where Mirador keeps sign-ins and mail on this computer.
 
-app-keychain-refused = Το Nimbra δεν μπόρεσε να διαβάσει τη σύνδεσή σας από { -secrets }. Δεν διαγράφηκε τίποτα και παραμένετε συνδεδεμένοι. Δοκιμάστε ξανά και επιτρέψτε την πρόσβαση αν τη ζητήσει { $os ->
+app-keychain-refused = Το Mirador δεν μπόρεσε να διαβάσει τη σύνδεσή σας από { -secrets }. Δεν διαγράφηκε τίποτα και παραμένετε συνδεδεμένοι. Δοκιμάστε ξανά και επιτρέψτε την πρόσβαση αν τη ζητήσει { $os ->
         [linux] η επιφάνεια εργασίας σας
        *[other] το σύστημα { -os }
     }.
 app-keychain-waiting = { $os ->
         [linux] Η επιφάνεια εργασίας σας
        *[other] Το σύστημα { -os }
-    } ίσως ζητά το συνθηματικό ή την άδειά σας, πιθανόν πίσω από άλλο παράθυρο. Το Nimbra συνεχίζει μόλις λάβει απάντηση.
-app-store-unavailable = Το Nimbra δεν μπόρεσε να ανοίξει όσα φυλάσσει σε αυτόν τον { -device }. Δεν διαγράφηκε τίποτα. Επιτρέψτε την πρόσβαση { $os ->
+    } ίσως ζητά το συνθηματικό ή την άδειά σας, πιθανόν πίσω από άλλο παράθυρο. Το Mirador συνεχίζει μόλις λάβει απάντηση.
+app-store-unavailable = Το Mirador δεν μπόρεσε να ανοίξει όσα φυλάσσει σε αυτόν τον { -device }. Δεν διαγράφηκε τίποτα. Επιτρέψτε την πρόσβαση { $os ->
         [macos] στην Κλειδοθήκη
         [windows] στη Διαχείριση διαπιστευτηρίων
        *[linux] στην κλειδοθήκη
-    } και ανοίξτε ξανά το Nimbra.
-app-keyring-unavailable = Το Nimbra δεν μπορεί να αποθηκεύσει ή να διαβάσει τη σύνδεσή σας: η κλειδοθήκη δεν ξεκίνησε. Εγκαταστήστε ή ξεκινήστε μία που προσφέρει το Secret Service, όπως GNOME Keyring, KWallet ή KeePassXC, και δοκιμάστε ξανά.
+    } και ανοίξτε ξανά το Mirador.
+app-keyring-unavailable = Το Mirador δεν μπορεί να αποθηκεύσει ή να διαβάσει τη σύνδεσή σας: η κλειδοθήκη δεν ξεκίνησε. Εγκαταστήστε ή ξεκινήστε μία που προσφέρει το Secret Service, όπως GNOME Keyring, KWallet ή KeePassXC, και δοκιμάστε ξανά.
 
 ## Mailbox names, as titles.
 
@@ -63,7 +63,7 @@ app-list-changed = Η λίστα άλλαξε στο μεταξύ, οπότε δ
 # { $whose } is the account’s address.
 app-other-sign-in-expired = Η σύνδεση για το { $whose } έληξε. Μεταβείτε σε αυτόν τον λογαριασμό για να συνδεθείτε ξανά.
 app-another-sign-in-expired = Η σύνδεση ενός άλλου λογαριασμού έληξε. Μεταβείτε σε αυτόν για να συνδεθείτε ξανά.
-app-portable-unguarded = Το Nimbra δεν μπόρεσε να κάνει ιδιωτικούς τους φακέλους του σε αυτή τη μονάδα δίσκου. Άλλα άτομα που χρησιμοποιούν αυτόν τον υπολογιστή μπορούν να τους ανοίξουν και να τους αλλάξουν.
+app-portable-unguarded = Το Mirador δεν μπόρεσε να κάνει ιδιωτικούς τους φακέλους του σε αυτή τη μονάδα δίσκου. Άλλα άτομα που χρησιμοποιούν αυτόν τον υπολογιστή μπορούν να τους ανοίξουν και να τους αλλάξουν.
 app-microsoft-expired = Η σύνδεσή σας στη Microsoft έληξε. Συνδεθείτε ξανά για να συνεχίσετε.
 app-password-refused = Ο διακομιστής δεν δέχεται πια το συνθηματικό αυτού του λογαριασμού. Συνδεθείτε ξανά για να συνεχίσετε.
 app-token-refused = Ο διακομιστής δεν δέχεται πια το διακριτικό API αυτού του λογαριασμού. Συνδεθείτε ξανά για να συνεχίσετε.
@@ -78,9 +78,9 @@ app-delete-forever-title = { $n ->
     }
 app-delete-forever-body = Διαγράφονται οριστικά από τον διακομιστή. Αυτό δεν αναιρείται.
 app-delete-forever = Οριστική διαγραφή
-# An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
+# An assistant (Claude, Cursor…) connects to Mirador for the first time. { $name } is the app.
 app-allow-assistant-title = Να επιτραπεί το { $name };
-app-allow-assistant-body = Το { $name } θέλει να χρησιμοποιήσει τα εργαλεία βοηθών του Nimbra. Έχει πρόσβαση μόνο στους λογαριασμούς που ενεργοποιείτε στις Ρυθμίσεις › Βοηθοί MCP, και το Nimbra σάς ρωτά πριν σταλεί οτιδήποτε. Τα μηνύματα που διαβάζει πηγαίνουν στον πάροχο αυτού του βοηθού.
+app-allow-assistant-body = Το { $name } θέλει να χρησιμοποιήσει τα εργαλεία βοηθών του Mirador. Έχει πρόσβαση μόνο στους λογαριασμούς που ενεργοποιείτε στις Ρυθμίσεις › Βοηθοί MCP, και το Mirador σάς ρωτά πριν σταλεί οτιδήποτε. Τα μηνύματα που διαβάζει πηγαίνουν στον πάροχο αυτού του βοηθού.
 app-allow-assistant = Να επιτρέπεται
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Αποστολή για το { $name };
@@ -101,7 +101,7 @@ app-assistant-filter-body = Το { $name } θέλει να προσθέσει α
 app-assistant-filter-delete-title = Να επιτραπεί στο { $name } να διαγράψει ένα φίλτρο;
 app-assistant-filter-delete-body = Το { $name } θέλει να διαγράψει αυτό το φίλτρο από τον λογαριασμό { $account }. Τα μηνύματα που έχει ήδη ταξινομήσει μένουν εκεί που είναι.
 app-full-access-title = Μία ακόμη άδεια
-app-full-access-body = Η οριστική διαγραφή χρειάζεται πλήρη πρόσβαση στην αλληλογραφία Google, την οποία το Nimbra δεν ζητά μέχρι να χρειαστεί. Η Google ανοίγει στο πρόγραμμα περιήγησης για να την επιτρέψετε· τίποτα δεν διαγράφεται μέχρι να το κάνετε.
+app-full-access-body = Η οριστική διαγραφή χρειάζεται πλήρη πρόσβαση στην αλληλογραφία Google, την οποία το Mirador δεν ζητά μέχρι να χρειαστεί. Η Google ανοίγει στο πρόγραμμα περιήγησης για να την επιτρέψετε· τίποτα δεν διαγράφεται μέχρι να το κάνετε.
 app-full-access-continue = Συνέχεια στο πρόγραμμα περιήγησης
 # { $bin } is "spam" or "trash".
 app-empty-bin-title = { $bin ->
@@ -146,7 +146,7 @@ app-delete-every-label-body = { $n ->
 
 app-status-sign-in-again = Συνδεθείτε ξανά
 app-status-sign-in = Σύνδεση
-app-status-microsoft-ended = Η Microsoft τερμάτισε τη σύνδεση αυτού του λογαριασμού. Το Nimbra ανοίγει τη Microsoft στο πρόγραμμα περιήγησης για να συνδεθείτε ξανά.
+app-status-microsoft-ended = Η Microsoft τερμάτισε τη σύνδεση αυτού του λογαριασμού. Το Mirador ανοίγει τη Microsoft στο πρόγραμμα περιήγησης για να συνδεθείτε ξανά.
 app-status-waiting-microsoft = Αναμονή για τη Microsoft
 app-status-waiting-google = Αναμονή για την Google
 app-status-finish-in-browser = Ολοκληρώστε τη σύνδεση στο πρόγραμμα περιήγησης και επιστρέψτε εδώ.
@@ -157,7 +157,7 @@ app-status-own-servers = Ο διακομιστής αλληλογραφίας δ
 app-status-connect = Συνδέστε τα εισερχόμενά σας
 app-status-first-gmail = Προσθέστε το Gmail με συνθηματικό εφαρμογής από τον Λογαριασμό Google σας ή οποιαδήποτε άλλη διεύθυνση. Τα μηνύματά σας μένουν σε αυτόν τον { -device }, κρυπτογραφημένα.
 app-status-add-gmail = Προσθήκη Gmail
-app-status-google = Το Nimbra ανοίγει την Google στο πρόγραμμα περιήγησης για σύνδεση. Μπορεί να διαβάζει και να αρχειοθετεί τα μηνύματά σας και να στέλνει ό,τι γράφετε. Για οριστική διαγραφή ζητά πρώτα την άδειά σας από την Google.
+app-status-google = Το Mirador ανοίγει την Google στο πρόγραμμα περιήγησης για σύνδεση. Μπορεί να διαβάζει και να αρχειοθετεί τα μηνύματά σας και να στέλνει ό,τι γράφετε. Για οριστική διαγραφή ζητά πρώτα την άδειά σας από την Google.
 app-status-connect-gmail = Σύνδεση Gmail
 app-status-failed = Κάτι πήγε στραβά
 app-status-try-again = Δοκιμάστε ξανά
@@ -168,7 +168,7 @@ app-status-waiting-secrets = { $os ->
     }
 app-status-fetching = Λήψη των εισερχομένων σας
 app-status-few-seconds = Χρειάζεται λίγα δευτερόλεπτα.
-app-welcome-private = Το Nimbra συνδέεται μέσω του παρόχου σας. Τα μηνύματά σας μένουν σε αυτόν τον { -device }, κρυπτογραφημένα.
+app-welcome-private = Το Mirador συνδέεται μέσω του παρόχου σας. Τα μηνύματά σας μένουν σε αυτόν τον { -device }, κρυπτογραφημένα.
 app-status-other-address = Χρήση άλλης διεύθυνσης
 app-google-before = Είχατε συνδεθεί με Google στο παρελθόν;
 app-use-google-sign-in = Χρήση σύνδεσης Google
@@ -177,7 +177,7 @@ app-use-app-password = Χρήση συνθηματικού εφαρμογής
 
 ## Checking for mail, and its notifications.
 
-# The sample notification posted to check notifications work (NIMBRA_NOTIFY_TEST).
+# The sample notification posted to check notifications work (MIRADOR_NOTIFY_TEST).
 app-mailbox-notify-test = Οι γνωστοποιήσεις λειτουργούν.
 # A notification for the new mail beyond the few shown one by one.
 app-mailbox-more-new = { $n ->
@@ -190,7 +190,7 @@ app-mailbox-back-from-snooze = Επιστροφή από αναβολή
 # An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
 # is when it last answered: "9:41 PM", with the date when not today.
 app-mailbox-last-updated = { $account }: τελευταία ενημέρωση { $time }
-# The same, when it has not answered since Nimbra started.
+# The same, when it has not answered since Mirador started.
 app-mailbox-not-checked = { $account }: δεν ήταν δυνατός ο έλεγχος για νέα email
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Το πρόχειρο δεν διαγράφηκε: { $error }
@@ -210,8 +210,8 @@ app-diagnostics-body =
 
 app-contacts-about = Προτείνει διευθύνσεις, βρίσκει άτομα στην αναζήτηση και δείχνει τις φωτογραφίες τους, από τις επαφές αυτού του Mac. Δεν στέλνεται τίποτα πουθενά.
 app-contacts-restricted = Οι Επαφές Apple δεν είναι διαθέσιμες σε αυτόν τον Mac.
-app-contacts-denied = Το Nimbra δεν έχει άδεια να διαβάζει τις επαφές σας. Μπορείτε να την επιτρέψετε στις Ρυθμίσεις συστήματος.
-app-contacts-not-asked = Το Nimbra χρειάζεται την άδειά σας για να διαβάζει τις επαφές σας.
+app-contacts-denied = Το Mirador δεν έχει άδεια να διαβάζει τις επαφές σας. Μπορείτε να την επιτρέψετε στις Ρυθμίσεις συστήματος.
+app-contacts-not-asked = Το Mirador χρειάζεται την άδειά σας για να διαβάζει τις επαφές σας.
 app-contacts-waiting = Αναμονή για το macOS να σας ζητήσει πρόσβαση.
 app-contacts-not-read = Δεν ήταν δυνατή η ανάγνωση των επαφών σας.
 app-contacts-reading = Ανάγνωση των επαφών σας.
@@ -259,8 +259,8 @@ app-downloads = Λήψεις
 
 ## The loading screen, while the first load waits for the server.
 
-app-loading-slow = Ο διακομιστής αλληλογραφίας αργεί να απαντήσει: ένα μεγάλο γραμματοκιβώτιο μπορεί να χρειαστεί μερικά λεπτά την πρώτη φορά. Το Nimbra συνεχίζει να προσπαθεί μόνο του· δεν χρειάζεται να κάνετε τίποτα.
-app-loading-rate-limited = Η υπηρεσία αλληλογραφίας ζήτησε από το Nimbra να επιβραδύνει για λίγο. Συνεχίζει να προσπαθεί μόνο του· δεν χρειάζεται να κάνετε τίποτα.
+app-loading-slow = Ο διακομιστής αλληλογραφίας αργεί να απαντήσει: ένα μεγάλο γραμματοκιβώτιο μπορεί να χρειαστεί μερικά λεπτά την πρώτη φορά. Το Mirador συνεχίζει να προσπαθεί μόνο του· δεν χρειάζεται να κάνετε τίποτα.
+app-loading-rate-limited = Η υπηρεσία αλληλογραφίας ζήτησε από το Mirador να επιβραδύνει για λίγο. Συνεχίζει να προσπαθεί μόνο του· δεν χρειάζεται να κάνετε τίποτα.
 
 # The card at the bottom of the window while an account's mail service holds it back for
 # asking too much (Gmail's bandwidth limit). { $account } is its address.
@@ -271,7 +271,7 @@ app-cooldown-left = Νέα προσπάθεια σε { $time }
 app-cooldown-now = Νέα προσπάθεια…
 # The notification when that starts.
 app-cooldown-title = Ο συγχρονισμός σε παύση
-app-cooldown-body = Ο λογαριασμός { $account } έφτασε το όριο της υπηρεσίας αλληλογραφίας του. Το Nimbra θα ξαναπροσπαθήσει μόνο του σε { $time }.
+app-cooldown-body = Ο λογαριασμός { $account } έφτασε το όριο της υπηρεσίας αλληλογραφίας του. Το Mirador θα ξαναπροσπαθήσει μόνο του σε { $time }.
 
 ## For screen readers: the main window's panes.
 

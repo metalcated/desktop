@@ -26,7 +26,7 @@ const GROUP_GAP: f32 = 14.;
 const UNREAD_DOT: f32 = 8.;
 const UNREAD_RING: f32 = 1.5;
 
-impl Nimbra {
+impl Mirador {
     /// Before each frame: it comes or goes as it is turned on or off, and with full view.
     pub(super) fn follow_rail(&mut self) {
         let open = self.sidebar_prefs.slim && self.focus_restore.is_none();

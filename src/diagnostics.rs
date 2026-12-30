@@ -1,4 +1,4 @@
-//! Settings › Diagnostics: a report of how Nimbra is doing, for someone helping with a
+//! Settings › Diagnostics: a report of how Mirador is doing, for someone helping with a
 //! problem (syncing an account just added, most often). It is made on this computer and
 //! goes nowhere by itself: the user sees all of it, then copies it or sends it to support
 //! from their own account, as an attachment of a message they can still change.
@@ -12,13 +12,14 @@
 //! Diagnostics) and the report's text (`Facts::text`) are made.
 
 use super::*;
-use nimbra_core::accounts::Kind;
-use nimbra_core::mailstore::{Progress, Stalled};
+use mirador_core::accounts::Kind;
+use mirador_core::mailstore::{Progress, Stalled};
 
-/// Where a report is sent.
-pub(super) const SUPPORT: &str = "info@nimbra.me";
+/// Where a report is sent. Mirador has no address for support yet: with `None` there is only
+/// Copy, and an address here brings Email to support back.
+pub(super) const SUPPORT: Option<&str> = None;
 /// The report's file name, attached to the message.
-const FILE_NAME: &str = "nimbra-diagnostics.txt";
+const FILE_NAME: &str = "mirador-diagnostics.txt";
 /// How many of the log's last lines go in.
 const LOG_LINES: usize = 400;
 
@@ -78,7 +79,7 @@ pub(super) enum AccountKind {
 }
 
 impl AccountKind {
-    pub(super) fn of(account: &nimbra_core::settings::AccountRef) -> AccountKind {
+    pub(super) fn of(account: &mirador_core::settings::AccountRef) -> AccountKind {
         match account.kind() {
             Kind::Gmail => AccountKind::Gmail,
             Kind::Microsoft => AccountKind::Microsoft,
@@ -196,7 +197,7 @@ impl Facts {
     /// The report's first part, in English for support (the log follows it, `report`).
     pub(super) fn text(&self) -> String {
         let mut out = format!(
-            "Nimbra {} · {} {}\n",
+            "Mirador {} · {} {}\n",
             self.version, self.system, self.system_version
         );
         let shown = match &self.state {
@@ -253,7 +254,7 @@ impl Facts {
         out
     }
 
-    /// The screenshot state's (`NIMBRA_SCREEN=settings-diagnostics`): an account in each
+    /// The screenshot state's (`MIRADOR_SCREEN=settings-diagnostics`): an account in each
     /// look, all kept, downloading, paused with an error, and with changes waiting.
     pub(super) fn sample() -> Facts {
         let month = |year, month| {
@@ -326,7 +327,7 @@ impl Facts {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// What the app knows now, for the report and the page. The log is read apart
     /// (`log_tail`), off the main thread.
     pub(super) fn diagnostics_facts(&self) -> Facts {
@@ -410,6 +411,9 @@ impl Nimbra {
         report: String,
         cx: &mut Context<Self>,
     ) -> Result<(), SharedString> {
+        let Some(support) = SUPPORT else {
+            return Err(t!("app-diagnostics-not-opened"));
+        };
         if self.settings.accounts.is_empty() {
             return Err(t!("app-diagnostics-no-account"));
         }
@@ -418,8 +422,8 @@ impl Nimbra {
         }
         // The subject stays in English, for support to find the messages by.
         let link = format!(
-            "mailto:{SUPPORT}?subject={}&body={}",
-            percent("Nimbra diagnostics"),
+            "mailto:{support}?subject={}&body={}",
+            percent("Mirador diagnostics"),
             percent(&t!("app-diagnostics-body"))
         );
         self.open_mailto(&link, None, None, cx);
@@ -446,7 +450,7 @@ pub(super) fn show_main(cx: &mut App) {
 }
 
 /// An account as the report names it: its kind, never its address.
-pub(super) fn kind_of(account: &nimbra_core::settings::AccountRef) -> &'static str {
+pub(super) fn kind_of(account: &mirador_core::settings::AccountRef) -> &'static str {
     AccountKind::of(account).name()
 }
 
@@ -502,12 +506,12 @@ pub(super) fn report(summary: &str) -> Report {
 /// The screenshot state's report: `summary`, then a few lines such as a log has.
 pub(super) fn sample_report(summary: &str) -> Report {
     let lines = [
-        "09:40:58 nimbra: started, version 1.6.2",
-        "09:40:59 nimbra: opened the mail kept on this computer in 84 ms",
-        "09:41:01 nimbra: listed Inbox (50 of 2841 conversations) in 312 ms",
-        "09:41:03 nimbra: downloading Microsoft mail, 1204 conversations so far",
-        "09:41:05 nimbra: IMAP server did not answer, trying again in 30 s",
-        "09:41:07 nimbra: 3 changes wait to go out for JMAP",
+        "09:40:58 mirador: started, version 1.6.2",
+        "09:40:59 mirador: opened the mail kept on this computer in 84 ms",
+        "09:41:01 mirador: listed Inbox (50 of 2841 conversations) in 312 ms",
+        "09:41:03 mirador: downloading Microsoft mail, 1204 conversations so far",
+        "09:41:05 mirador: IMAP server did not answer, trying again in 30 s",
+        "09:41:07 mirador: 3 changes wait to go out for JMAP",
     ];
     report_of(
         summary,
@@ -734,8 +738,11 @@ mod tests {
             "indexed Inbox (300 of 412 messages) in 840 ms"
         );
         assert_eq!(
-            redact("https://nimbra.me/releases/latest.json", ""),
-            "https://nimbra.me/releases/latest.json"
+            redact(
+                "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json",
+                ""
+            ),
+            "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json"
         );
     }
 
@@ -866,7 +873,7 @@ mod tests {
         };
         assert_eq!(
             facts.text(),
-            "Nimbra 1.6.2 · macOS 26.2\n\
+            "Mirador 1.6.2 · macOS 26.2\n\
              Made at 09:41:07 (the log's times are this computer's too)\n\
              Mailbox shown: Inbox, every account's, failed (no answer); waited on the server 3 \
              times, first 40 s ago, last 2 s ago\n\
@@ -901,7 +908,7 @@ mod tests {
             assert_eq!(
                 facts.text(),
                 format!(
-                    "Nimbra 1.6.2 · macOS 26.2\n\
+                    "Mirador 1.6.2 · macOS 26.2\n\
                      Made at 09:41:07 (the log's times are this computer's too)\n\
                      Mailbox shown: Inbox, {words}\n\nAccounts\n  none\n"
                 )
@@ -911,39 +918,39 @@ mod tests {
 
     #[test]
     fn the_report_is_the_summary_then_the_log_redacted_as_one() {
-        let summary = "Nimbra 1.6.2 · Linux\n";
+        let summary = "Mirador 1.6.2 · Linux\n";
         let log = Log::Lines(vec![
-            "09:41:07 nimbra: signed in as ann@x.org".into(),
+            "09:41:07 mirador: signed in as ann@x.org".into(),
             "09:41:08 token: abc".into(),
         ]);
         let report = report_of(summary, log, "/home/ann");
         assert_eq!(
             report.text,
-            "Nimbra 1.6.2 · Linux\n\nLog\n  09:41:07 nimbra: signed in as [address]\n  \
+            "Mirador 1.6.2 · Linux\n\nLog\n  09:41:07 mirador: signed in as [address]\n  \
              09:41:08 token: [hidden]\n"
         );
         assert_eq!(
             report.log,
             Log::Lines(vec![
-                "09:41:07 nimbra: signed in as [address]".into(),
+                "09:41:07 mirador: signed in as [address]".into(),
                 "09:41:08 token: [hidden]".into(),
             ])
         );
         assert_eq!(
             report_of(summary, Log::NoFile, "").text,
-            "Nimbra 1.6.2 · Linux\n\nLog\n  no log on this system\n"
+            "Mirador 1.6.2 · Linux\n\nLog\n  no log on this system\n"
         );
         assert_eq!(
             report_of(summary, Log::Empty, "").text,
-            "Nimbra 1.6.2 · Linux\n\nLog\n  empty\n"
+            "Mirador 1.6.2 · Linux\n\nLog\n  empty\n"
         );
     }
 
     #[test]
     fn a_log_line_is_its_time_and_what_was_printed() {
         assert_eq!(
-            log_line("09:41:07 nimbra: listed Inbox"),
-            (Some("09:41:07"), "nimbra: listed Inbox")
+            log_line("09:41:07 mirador: listed Inbox"),
+            (Some("09:41:07"), "mirador: listed Inbox")
         );
         assert_eq!(log_line("  at main.rs:12"), (None, "  at main.rs:12"));
         assert_eq!(log_line("09:41"), (None, "09:41"));
@@ -955,13 +962,13 @@ mod tests {
     #[test]
     fn the_app_state_reads_into_the_same_text_as_before() {
         use super::super::app_tests::launched_with;
-        use nimbra_core::testing::Fake;
+        use mirador_core::testing::Fake;
         let mut app = gpui::TestAppContext::single();
-        let (_one, ids, nimbra, cx) = launched_with(
+        let (_one, ids, mirador, cx) = launched_with(
             &mut app,
             &[Fake::new("me@example.com"), Fake::new("you@example.org")],
         );
-        nimbra.update(cx, |n, _| {
+        mirador.update(cx, |n, _| {
             let half = std::time::Duration::from_millis(500);
             let now = std::time::Instant::now();
             n.busy_since = Some((
@@ -999,9 +1006,9 @@ mod tests {
 
     /// The report's first part as it was written straight from the app's state, before
     /// `Facts`.
-    fn summary_before(n: &Nimbra, now: chrono::DateTime<chrono::Local>) -> String {
+    fn summary_before(n: &Mirador, now: chrono::DateTime<chrono::Local>) -> String {
         let mut out = format!(
-            "Nimbra {} · {} {}\n",
+            "Mirador {} · {} {}\n",
             env!("CARGO_PKG_VERSION"),
             crate::usage::system_name(),
             crate::usage::system_version()

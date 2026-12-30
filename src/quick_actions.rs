@@ -11,12 +11,12 @@ use std::sync::{LazyLock, Mutex, RwLock};
 
 use chrono::{DateTime, Datelike, Local};
 use gpui::KeyBinding;
-use nimbra_core::snooze::{self, MenuTime};
+use mirador_core::snooze::{self, MenuTime};
 use serde::{Deserialize, Serialize};
 
 /// Runs the quick action with this id: what its key does.
 #[derive(Clone, PartialEq, Debug, gpui::Action)]
-#[action(namespace = nimbra, no_json)]
+#[action(namespace = mirador, no_json)]
 pub struct RunQuickAction(pub String);
 
 /// The longest name kept, and the most actions.
@@ -287,7 +287,7 @@ fn path() -> Option<PathBuf> {
 /// The actions saved on this computer. Missing or unreadable: none.
 pub fn load() -> Vec<QuickAction> {
     if !crate::window_frame::kept() {
-        let screen = std::env::var("NIMBRA_SCREEN").unwrap_or_default();
+        let screen = std::env::var("MIRADOR_SCREEN").unwrap_or_default();
         return if screen.contains("quick-actions") {
             sample()
         } else {
@@ -298,13 +298,13 @@ pub fn load() -> Vec<QuickAction> {
         return Vec::new();
     };
     parse(&bytes).unwrap_or_else(|| {
-        eprintln!("nimbra: the quick actions file could not be read");
+        eprintln!("mirador: the quick actions file could not be read");
         Vec::new()
     })
 }
 
-/// The screenshots' (`NIMBRA_SCREEN=quick-actions` and the like), on the folders and tags
-/// the sample offers (`Nimbra::quick_choices`).
+/// The screenshots' (`MIRADOR_SCREEN=quick-actions` and the like), on the folders and tags
+/// the sample offers (`Mirador::quick_choices`).
 fn sample() -> Vec<QuickAction> {
     vec![
         QuickAction {
@@ -350,7 +350,7 @@ pub fn save() {
         .map_err(std::io::Error::other)
         .and_then(|json| crate::folders::write_whole(&path, &json));
     if written.is_err() {
-        eprintln!("nimbra: could not save the quick actions");
+        eprintln!("mirador: could not save the quick actions");
     }
 }
 

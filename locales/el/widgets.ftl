@@ -12,7 +12,7 @@ widgets-unread-count =
        *[other] { $count } μη αναγνωσμένα
     }
 
-## The gallery where a widget is picked, and what a widget says while Nimbra is closed. Read
+## The gallery where a widget is picked, and what a widget says while Mirador is closed. Read
 ## by scripts/widget-strings.py, for macOS: plain text only, no variables or terms.
 
 widgets-gallery-unread = Μη αναγνωσμένα
@@ -25,5 +25,5 @@ widgets-gallery-inbox-about = Τα πιο πρόσφατα μηνύματά σα
 widgets-gallery-sample-lunch = Γεύμα την Πέμπτη;
 widgets-gallery-sample-photos = Φωτογραφίες από το Σαββατοκύριακο
 widgets-gallery-sample-notes = Σημειώσεις από σήμερα το πρωί
-# What a widget says while Nimbra is closed.
-widgets-closed = Ανοίξτε το Nimbra για να δείτε τα μηνύματά σας.
+# What a widget says while Mirador is closed.
+widgets-closed = Ανοίξτε το Mirador για να δείτε τα μηνύματά σας.

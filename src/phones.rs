@@ -1,13 +1,13 @@
 //! The phones set up from this computer (`settings_phone.rs`), which stay paired with it: an
 //! account added here later is offered for each of them, and goes to those the user picks the
-//! next time Nimbra is open there, on the same network (`phone_setup::Delivery`). Nothing
+//! next time Mirador is open there, on the same network (`phone_setup::Delivery`). Nothing
 //! listens while nothing waits for a phone, and no password is read before the phone is there.
 
 use std::sync::mpsc;
 
 use super::*;
 use futures::StreamExt as _;
-use nimbra_core::phone_setup::{
+use mirador_core::phone_setup::{
     self, Delivery, Hello, Here, OnPhone, PairedPhone, Pairing, Parcel, Reply,
 };
 
@@ -60,7 +60,7 @@ impl Item {
         })
     }
 
-    /// Google's calendars, for a phone whose Nimbra can't sign in to them.
+    /// Google's calendars, for a phone whose Mirador can't sign in to them.
     pub(super) fn has_no_way_in(&self, google: bool) -> bool {
         self.calendar && self.google && !google
     }
@@ -139,7 +139,7 @@ impl Reply for Door {
                 Some(Parcel { settings, sign_ins })
             }
             Err(error) => {
-                eprintln!("nimbra: a phone's new accounts could not be read: {error:#}");
+                eprintln!("mirador: a phone's new accounts could not be read: {error:#}");
                 None
             }
         }
@@ -152,7 +152,7 @@ impl Reply for Door {
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Follows what changes here for as long as the app runs: an account that comes or goes,
     /// and what waits for a phone.
     pub(super) fn watch_phones(&mut self, cx: &mut Context<Self>) {

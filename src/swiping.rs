@@ -260,7 +260,7 @@ fn full_swipe_of(buttons: &[Button], right: bool, base: View) -> Option<SwipeAct
     (!asks).then_some(outer.action)
 }
 
-impl Nimbra {
+impl Mirador {
     /// The buttons a row shows swiped right (`right`) or left. Left, from the row out (the
     /// outermost, which a full swipe runs, last).
     fn swipe_buttons(&self, t: &Theme, index: usize, right: bool) -> Vec<Button> {
@@ -1048,7 +1048,7 @@ impl Nimbra {
 
 #[cfg(test)]
 mod tests {
-    // `Nimbra` needs a running app, so these cover the slid row's state on its own. They
+    // `Mirador` needs a running app, so these cover the slid row's state on its own. They
     // keep away from `shown()` while settling and `stretch()` once timed: both read Reduce
     // Motion from AppKit, which wants the main thread.
     use super::*;

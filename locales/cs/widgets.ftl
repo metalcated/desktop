@@ -8,7 +8,7 @@ widgets-inbox = Doručená pošta
 # Beside the Inbox widget's heading. $count is at least 1.
 widgets-unread-count = nepřečtené: { $count }
 
-## The gallery where a widget is picked, and what a widget says while Nimbra is closed. Read
+## The gallery where a widget is picked, and what a widget says while Mirador is closed. Read
 ## by scripts/widget-strings.py, for macOS: plain text only, no variables or terms.
 
 widgets-gallery-unread = Nepřečtené
@@ -21,5 +21,5 @@ widgets-gallery-inbox-about = Tvoje nejnovější pošta ze všech účtů.
 widgets-gallery-sample-lunch = Oběd ve čtvrtek?
 widgets-gallery-sample-photos = Fotky z víkendu
 widgets-gallery-sample-notes = Poznámky z dnešního rána
-# What a widget says while Nimbra is closed.
-widgets-closed = Otevři Nimbru a uvidíš svou poštu.
+# What a widget says while Mirador is closed.
+widgets-closed = Otevři Mirador a uvidíš svou poštu.

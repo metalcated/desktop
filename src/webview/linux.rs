@@ -1,6 +1,6 @@
 //! The email's web view on Linux: WPE WebKit, drawn by the app itself (`wpe/`). Without it
 //! (WPE did not load, or its sandbox can't run: `wpe::chosen`) no view is made, and emails
-//! show in Nimbra's own reader.
+//! show in Mirador's own reader.
 
 pub use super::wpe::WpeView as HtmlView;
 

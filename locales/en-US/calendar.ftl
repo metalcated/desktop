@@ -308,9 +308,9 @@ calendar-edit-account = Edit the account
 # Of an account whose address is that of one calendar.
 calendar-show-whole = Show all of its calendars
 calendar-sign-in-again = Sign in again
-calendar-remove-source = Remove from Nimbra
+calendar-remove-source = Remove from Mirador
 calendar-remove-title = Remove { $name }?
-calendar-remove-body = Its calendars leave Nimbra. Nothing changes on the server, but changes that have not synced yet are lost.
+calendar-remove-body = Its calendars leave Mirador. Nothing changes on the server, but changes that have not synced yet are lost.
 calendar-remove = Remove
 
 ## Adding calendars
@@ -319,9 +319,9 @@ calendar-add = Add a calendar
 # $email (String) - a Microsoft or Google account just added for its mail.
 calendar-came-with-mail = The calendars of { $email } are in Calendar.
 # Under the address of a mail account, with the two buttons after it.
-calendar-offer = Its mail is in Nimbra, but not its calendars. Microsoft asks you to allow them once.
+calendar-offer = Its mail is in Mirador, but not its calendars. Microsoft asks you to allow them once.
 # The same, for a Google account whose mail signs in with an app password.
-calendar-offer-google = Its mail is in Nimbra, but not its calendars. The same app password opens them.
+calendar-offer-google = Its mail is in Mirador, but not its calendars. The same app password opens them.
 calendar-offer-add = Add them
 calendar-offer-not-now = No thanks
 calendar-use-login = The calendars of this mail account
@@ -381,12 +381,12 @@ calendar-elsewhere-body = The calendars are on another server than the one you e
 calendar-elsewhere-go = Sign in
 # $provider (String) - Microsoft or Google, here and below.
 calendar-browser-title = Sign in with { $provider }
-calendar-browser-body = Your browser opens { $provider }’s own page. Choose your account there and let Nimbra use its calendars. This sign-in is for your calendars only, not your mail.
+calendar-browser-body = Your browser opens { $provider }’s own page. Choose your account there and let Mirador use its calendars. This sign-in is for your calendars only, not your mail.
 calendar-browser-waiting = Waiting for your browser
 calendar-browser-open = Open the page again
 calendar-browser-again = Try again
 calendar-browser-start = The sign-in could not start. Try again.
-calendar-browser-cancelled = The sign-in was not allowed. If it is a work or school account, its administrator may have to allow Nimbra first.
+calendar-browser-cancelled = The sign-in was not allowed. If it is a work or school account, its administrator may have to allow Mirador first.
 calendar-browser-late = The browser did not come back from the sign-in.
 calendar-browser-refused = { $provider } did not take the sign-in.
 # $said (String) - the provider's own word, such as server_error.
@@ -395,13 +395,13 @@ calendar-browser-said = { $provider } did not complete the sign-in ({ $said }).
 calendar-browser-other = That was another account. Sign in as { $user }.
 calendar-browser-ended = { $provider } asks you to sign in again.
 calendar-google-refused = Google did not take that app password. Make a new one for this account and try again.
-calendar-google-closed = Google did not open this account’s calendars to Nimbra. You can still add one by its secret link.
+calendar-google-closed = Google did not open this account’s calendars to Mirador. You can still add one by its secret link.
 calendar-microsoft = Microsoft opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Outlook’s calendar settings, publish it and copy the ICS link.
 
 ## What went wrong
 
 calendar-failure-offline = The server cannot be reached.
-calendar-failure-later = The server is busy. Nimbra tries again soon.
+calendar-failure-later = The server is busy. Mirador tries again soon.
 calendar-failure-sign-in = The server did not take the password.
 calendar-failure-gone = The calendar is not there any more.
 calendar-failure-changed = It was changed somewhere else in the meantime.

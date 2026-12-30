@@ -1,22 +1,22 @@
 # atspi-check
 
-Reads Nimbra's accessibility tree through the real Linux stack, AT-SPI, as Orca gets it:
+Reads Mirador's accessibility tree through the real Linux stack, AT-SPI, as Orca gets it:
 roles, names, states, attributes, actions, values, text and caret, and the events a screen
-reader hears. The unit tests (`src/a11y_tests.rs`) check what Nimbra hands to AccessKit;
+reader hears. The unit tests (`src/a11y_tests.rs`) check what Mirador hands to AccessKit;
 this checks what comes out of AccessKit's Linux adapter, which drops or reshapes some of it.
 
 ## It never touches your desktop
 
 Everything runs in a private, headless session in its own folder
-(`ATSPI_CHECK_RUN`, by default `~/.cache/nimbra-atspi-check`):
+(`ATSPI_CHECK_RUN`, by default `~/.cache/mirador-atspi-check`):
 
 - its own `HOME` and every XDG folder, including `XDG_RUNTIME_DIR`;
 - its own D-Bus session (`dbus-daemon`), AT-SPI bus (`at-spi-bus-launcher`) and registry;
 - a headless sway (`WLR_BACKENDS=headless`) with its own Wayland socket, so keys and
   screenshots only ever reach it;
-- the demo build (`NIMBRA_DEMO=1`), run from its build folder, never installed.
+- the demo build (`MIRADOR_DEMO=1`), run from its build folder, never installed.
 
-Each part is a systemd user unit (`nimbra-atspi-check-*`), stopped by unit. `probe.py`,
+Each part is a systemd user unit (`mirador-atspi-check-*`), stopped by unit. `probe.py`,
 `enabler.py` and `check.sh keys` refuse to run on any bus or display but the check's own.
 
 ## What it needs
@@ -45,7 +45,7 @@ A node is picked by its path of child indices (`0/0/2/1`), `id:<accessibility id
 `name:<regex>` or `role:<AT-SPI role>/name:<regex>`. `act` runs an action (the first, or
 one by name such as `show-context-menu`), prints the events it caused (repeated focus
 changes or announcements are flagged as duplicates) and the tree's changes.
-`NIMBRA_BIN` runs another build; `CARGO_TARGET_DIR` is honoured.
+`MIRADOR_BIN` runs another build; `CARGO_TARGET_DIR` is honoured.
 
 ## Good to know
 

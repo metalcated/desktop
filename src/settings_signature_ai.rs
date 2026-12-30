@@ -308,7 +308,7 @@ impl SettingsWindow {
                     Err(error) => {
                         if error != AiError::Cancelled {
                             // The log says which and how (`ai::log`); never the words.
-                            eprintln!("nimbra: writing help made no signature: {error:?}");
+                            eprintln!("mirador: writing help made no signature: {error:?}");
                         }
                         if let Some(chat) = &mut this.sig_ai {
                             chat.state = SigAiState::Failed(error);

@@ -1,5 +1,5 @@
 //! Writing help from the user's own model: one on this machine (Ollama, LM Studio, …), their
-//! own API key, or their own installed Claude Code or Codex. Off until turned on; Nimbra has
+//! own API key, or their own installed Claude Code or Codex. Off until turned on; Mirador has
 //! no server in between and never sees a key's use.
 //!
 //! Every request is a stateless text job: no tools, no history, mail framed as data
@@ -97,7 +97,7 @@ fn start_with(
     let (tx, rx) = mpsc::unbounded();
     let stop = cancel.clone();
     let spawned = std::thread::Builder::new()
-        .name("nimbra-ai".into())
+        .name("mirador-ai".into())
         .spawn(move || {
             if let Some(source) = source {
                 job.voice = source.read(&job.own_words(&action), job.answered());
@@ -196,7 +196,7 @@ mod tests {
     }
 }
 
-/// Against the real Claude Code CLI, signed in: `cargo test --bin nimbra ai::live -- --ignored --nocapture`.
+/// Against the real Claude Code CLI, signed in: `cargo test --bin mirador ai::live -- --ignored --nocapture`.
 #[cfg(test)]
 mod live {
     use super::*;
@@ -243,7 +243,7 @@ mod live {
         assert!(got.to_lowercase().contains("there"));
     }
 
-    /// Theo's emails, and what is asked: `NIMBRA_VOICE_MODEL=sonnet` for another model.
+    /// Theo's emails, and what is asked: `MIRADOR_VOICE_MODEL=sonnet` for another model.
     #[test]
     #[ignore = "needs a signed-in Claude Code"]
     fn writes_like_the_user_with_claude_code() {
@@ -273,17 +273,17 @@ mod live {
                 "Bonjour,\n\nJe n'ai toujours pas reçu ma commande du 3 octobre. Vous avez un numéro de suivi ?\n\nMerci,\nThéo Marchand",
             ),
         ];
-        let rows: Vec<nimbra_core::listing::Row> = sent
+        let rows: Vec<mirador_core::listing::Row> = sent
             .iter()
             .enumerate()
-            .map(|(i, (to, text))| nimbra_core::listing::Row {
-                header: nimbra_core::listing::Header {
+            .map(|(i, (to, text))| mirador_core::listing::Row {
+                header: mirador_core::listing::Header {
                     message_id: format!("<{i}@example.com>"),
-                    from: nimbra_core::mail::Person {
+                    from: mirador_core::mail::Person {
                         name: "Théo".into(),
                         address: "theo@example.com".into(),
                     },
-                    to: vec![nimbra_core::mail::Person {
+                    to: vec![mirador_core::mail::Person {
                         name: String::new(),
                         address: to.to_string(),
                     }],
@@ -291,7 +291,7 @@ mod live {
                     own_copy: true,
                     ..Default::default()
                 },
-                body: nimbra_core::rich::from_text(
+                body: mirador_core::rich::from_text(
                     text.split("\n\n").map(str::to_string).collect(),
                 )
                 .into(),
@@ -312,7 +312,7 @@ mod live {
                 ..Default::default()
             });
             let mut settings = claude();
-            if let Ok(model) = std::env::var("NIMBRA_VOICE_MODEL") {
+            if let Ok(model) = std::env::var("MIRADOR_VOICE_MODEL") {
                 settings.claude_model = model;
             }
             let mut running = start_like(action, job, source, settings);

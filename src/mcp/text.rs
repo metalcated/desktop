@@ -1,11 +1,11 @@
-//! A message's body as an assistant reads it: plain text from the blocks Nimbra already
+//! A message's body as an assistant reads it: plain text from the blocks Mirador already
 //! made of it (`rich`: no scripts, styles, forms or remote fetches). Links keep their text
 //! and say only where they go (the site's name), never the address, so a client that shows
 //! Markdown has no link to follow or picture to load. Pictures are their description.
 //! Quoted history is left out unless asked for. Everything has a limit, and says when it
 //! was cut.
 
-use nimbra_core::rich::{Block, Kind};
+use mirador_core::rich::{Block, Kind};
 
 pub struct Body {
     pub text: String,
@@ -164,7 +164,7 @@ pub fn cut(text: &str, most: usize) -> (String, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nimbra_core::rich::Span;
+    use mirador_core::rich::Span;
 
     fn paragraph(text: &str, quote: u8) -> Block {
         Block {

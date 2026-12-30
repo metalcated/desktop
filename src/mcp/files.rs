@@ -2,8 +2,8 @@
 //! this computer (`MailStore::files`), so finding one asks no server. Its content comes
 //! from `get_attachment`, as any attachment's does.
 
-use nimbra_core::mail::FileKind;
-use nimbra_core::mailstore::{FileFilter, FileFrom, KeptFile};
+use mirador_core::mail::FileKind;
+use mirador_core::mailstore::{FileFilter, FileFrom, KeptFile};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{Json, tool, tool_router};
 use schemars::JsonSchema;
@@ -94,7 +94,7 @@ pub struct FileOut {
     /// The subject of its email.
     pub subject: String,
     pub date: String,
-    /// Opens its email in Nimbra.
+    /// Opens its email in Mirador.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
 }
@@ -105,7 +105,7 @@ fn file_out(account: &str, f: KeptFile) -> FileOut {
         thread_id: f.thread_id,
         message_id: f.attachment.message_id.clone(),
         attachment_id: f.attachment.attachment_id.clone(),
-        name: nimbra_core::mail::safe_file_name(&text::clean(&f.attachment.name)),
+        name: mirador_core::mail::safe_file_name(&text::clean(&f.attachment.name)),
         mime_type: f.attachment.mime.clone(),
         kind: kind_name(f.kind),
         size_bytes: f.attachment.size.min(i64::MAX as u64) as i64,
@@ -113,14 +113,14 @@ fn file_out(account: &str, f: KeptFile) -> FileOut {
         sent_by_user: f.own,
         subject: text::clean(&f.subject),
         date: date(f.date_ms),
-        link: nimbra_core::links::message_link(&f.message_id),
+        link: mirador_core::links::message_link(&f.message_id),
     }
 }
 
 #[tool_router(router = files_router, vis = "pub(super)")]
 impl Tools {
     #[tool(
-        description = "Finds files the user sent and received (email attachments), newest first, by words in the file name, kind and sender. Looks in the mail Nimbra keeps on this computer (Settings › Keep mail), so it asks no server; get_attachment reads a file's content.",
+        description = "Finds files the user sent and received (email attachments), newest first, by words in the file name, kind and sender. Looks in the mail Mirador keeps on this computer (Settings › Keep mail), so it asks no server; get_attachment reads a file's content.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn search_files(
@@ -164,7 +164,7 @@ impl Tools {
             let mut files = Vec::new();
             for linked in accounts {
                 let Some(kept) = linked.kept.clone() else {
-                    errors.push(format!("{}: its mail isn't open in Nimbra yet", linked.email));
+                    errors.push(format!("{}: its mail isn't open in Mirador yet", linked.email));
                     continue;
                 };
                 let filter = filter.clone();

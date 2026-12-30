@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use nimbra_calendar::book::{Calendar, Kind, Source};
-use nimbra_core::phone_setup::{CalendarLook, CalendarPassword, CalendarSignIn, calendar_mark};
+use mirador_calendar::book::{Calendar, Kind, Source};
+use mirador_core::phone_setup::{CalendarLook, CalendarPassword, CalendarSignIn, calendar_mark};
 
 use super::keys::Keys;
 
@@ -47,7 +47,7 @@ pub(super) fn offered(sources: &[Source], calendars: &[Calendar]) -> Vec<Offered
 
 /// What this computer and a phone both call a calendar account or link. `None` for one that
 /// comes with its mail there, or is on this computer alone. Phones say the same of theirs
-/// (`nimbra-ffi`).
+/// (`mirador-ffi`).
 fn mark(kind: &Kind) -> Option<String> {
     let mark = |kind: &str, at: &[&str]| Some(calendar_mark(kind, at));
     match kind {
@@ -88,7 +88,7 @@ impl ForPhone {
             }
             Ok(password) => password,
             Err(error) => {
-                eprintln!("nimbra: a calendar's sign-in could not be read: {error:#}");
+                eprintln!("mirador: a calendar's sign-in could not be read: {error:#}");
                 None
             }
         };
@@ -162,10 +162,10 @@ fn look(calendar: &Calendar) -> CalendarLook {
 mod tests {
     use super::*;
     use crate::calendar::tests::Passwords;
-    use nimbra_calendar::Url;
-    use nimbra_calendar::book::Book;
-    use nimbra_calendar::dav::Place;
-    use nimbra_calendar::graph;
+    use mirador_calendar::Url;
+    use mirador_calendar::book::Book;
+    use mirador_calendar::dav::Place;
+    use mirador_calendar::graph;
 
     /// A computer with a calendar of its own, one of each kind of account and a link.
     fn book() -> Book {
@@ -254,8 +254,8 @@ mod tests {
             let offered = super::offered(book.sources(), book.calendars());
             offered[0].mark.clone()
         };
-        assert_eq!(marks("ann@outlook.com", false), "Uca0xLu2tWGvpUHsFqQrBg");
-        assert_eq!(marks("ann@gmail.com", true), "76nzQaTwMqAtadADN3NQrg");
+        assert_eq!(marks("ann@outlook.com", false), "5D4VkPrFwuV8DuMgJENC6A");
+        assert_eq!(marks("ann@gmail.com", true), "MxouuPEPg1WNJsPmZmSTIg");
     }
 
     #[test]

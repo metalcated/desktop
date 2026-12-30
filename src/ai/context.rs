@@ -1,10 +1,10 @@
 //! A thread as the model reads it: who wrote, when, and what, as plain text. Built from the
-//! blocks Nimbra already made of each message (`mcp::text`): no scripts or hidden HTML,
+//! blocks Mirador already made of each message (`mcp::text`): no scripts or hidden HTML,
 //! links reduced to their site, invisible characters removed, quoted history left out
 //! (each earlier message is in the thread anyway). Addresses are left out; names are enough.
 //! The newest messages are kept when the whole thread doesn't fit the budget.
 
-use nimbra_core::listing::{Earlier, Row};
+use mirador_core::listing::{Earlier, Row};
 
 use crate::mcp::text;
 

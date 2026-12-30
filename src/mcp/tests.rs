@@ -1,11 +1,11 @@
 //! The server end to end: an MCP client talks to `Tools` over a pipe, on the engine's
-//! in-memory mail server (`nimbra_core::testing::Fake`). Nothing opens the keychain or the
+//! in-memory mail server (`mirador_core::testing::Fake`). Nothing opens the keychain or the
 //! network. One test, as the accounts and levels are the process's.
 
 use std::sync::{Arc, PoisonError};
 
-use nimbra_core::mail;
-use nimbra_core::testing::Fake;
+use mirador_core::mail;
+use mirador_core::testing::Fake;
 use rmcp::ServiceExt;
 use rmcp::model::{CallToolRequestParams, CallToolResult};
 use serde_json::{Value, json};
@@ -701,7 +701,7 @@ async fn drafts_and_triage_follow_the_level_and_their_writer() {
     let _ = other.cancel().await;
 }
 
-/// The helper as built beside the tests (`target/<profile>/nimbra-mcp`). `cargo test`
+/// The helper as built beside the tests (`target/<profile>/mirador-mcp`). `cargo test`
 /// builds only the tests, so a checkout that never built the helper (CI) builds it
 /// here, once, with the cargo running the tests and in their profile.
 #[cfg(target_os = "macos")]
@@ -714,7 +714,7 @@ fn helper() -> std::path::PathBuf {
             let find = || {
                 let exe = std::env::current_exe().unwrap();
                 exe.ancestors()
-                    .map(|dir| dir.join("nimbra-mcp"))
+                    .map(|dir| dir.join("mirador-mcp"))
                     .find(|helper| helper.is_file())
             };
             if let Some(helper) = find() {
@@ -735,7 +735,7 @@ fn helper() -> std::path::PathBuf {
                 .expect("the tests' target folder");
             let mut build = std::process::Command::new(env!("CARGO"));
             build
-                .args(["build", "--bin", "nimbra-mcp", "--target-dir"])
+                .args(["build", "--bin", "mirador-mcp", "--target-dir"])
                 .arg(target)
                 .current_dir(env!("CARGO_MANIFEST_DIR"));
             if !cfg!(debug_assertions) {
@@ -783,7 +783,7 @@ async fn an_assistant_reaches_the_tools_through_the_helper() {
     let socket = path.clone();
     let lines = tokio::task::spawn_blocking(move || {
         let mut child = std::process::Command::new(helper)
-            .env("NIMBRA_MCP_SOCKET", &socket)
+            .env("MIRADOR_MCP_SOCKET", &socket)
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .spawn()
@@ -813,7 +813,7 @@ async fn an_assistant_reaches_the_tools_through_the_helper() {
     .await
     .unwrap();
     let hello: Value = serde_json::from_str(&lines[0]).expect("an answer to initialize");
-    assert_eq!(hello["result"]["serverInfo"]["name"], "nimbra", "{hello}");
+    assert_eq!(hello["result"]["serverInfo"]["name"], "mirador", "{hello}");
     let tools: Value = serde_json::from_str(&lines[1]).expect("an answer to tools/list");
     // No account allows anything: only the read tools' level is offered (none above it).
     let names: Vec<&str> = tools["result"]["tools"]
@@ -910,21 +910,21 @@ async fn listening_leaves_other_threads_folders_openable() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The helper's signature decides: one signed by Nimbra's team as the helper passes, the
+/// The helper's signature decides: one signed by Mirador's team as the helper passes, the
 /// unsigned development build doesn't. Needs a signed copy (it calls codesign's output, not
-/// codesign): NIMBRA_SIGNED_HELPER=<path> cargo test signature -- --ignored
+/// codesign): MIRADOR_SIGNED_HELPER=<path> cargo test signature -- --ignored
 #[cfg(target_os = "macos")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore]
-async fn only_nimbras_signed_helper_passes_the_signature_check() {
+async fn only_miradors_signed_helper_passes_the_signature_check() {
     let signed = std::path::PathBuf::from(
-        std::env::var_os("NIMBRA_SIGNED_HELPER").expect("NIMBRA_SIGNED_HELPER"),
+        std::env::var_os("MIRADOR_SIGNED_HELPER").expect("MIRADOR_SIGNED_HELPER"),
     );
     for (helper, expected) in [(signed, true), (helper(), false)] {
         let path = std::env::temp_dir().join(format!("nmcp-s-{}.sock", std::process::id()));
         let listener = super::peer::Listener::bind_at(path.clone()).expect("listening");
         let mut child = std::process::Command::new(&helper)
-            .env("NIMBRA_MCP_SOCKET", &path)
+            .env("MIRADOR_MCP_SOCKET", &path)
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -1093,11 +1093,11 @@ fn quiet_socket(name: &str) -> std::path::PathBuf {
     path
 }
 
-/// Starting a running Nimbra again brings its window forward (macOS takes it as a click on
+/// Starting a running Mirador again brings its window forward (macOS takes it as a click on
 /// the Dock icon): with assistants off, that was every time an assistant started.
 #[cfg(unix)]
 #[test]
-fn a_running_nimbra_that_does_not_listen_is_not_started_again() {
+fn a_running_mirador_that_does_not_listen_is_not_started_again() {
     let mut starts = 0;
     let connected = super::relay::connect_or_start(
         &quiet_socket("off"),
@@ -1114,7 +1114,7 @@ fn a_running_nimbra_that_does_not_listen_is_not_started_again() {
 
 #[cfg(unix)]
 #[test]
-fn a_nimbra_that_is_not_running_is_started_once() {
+fn a_mirador_that_is_not_running_is_started_once() {
     let mut starts = 0;
     let connected = super::relay::connect_or_start(
         &quiet_socket("quit"),
@@ -1129,10 +1129,10 @@ fn a_nimbra_that_is_not_running_is_started_once() {
     assert_eq!(starts, 1);
 }
 
-/// Opened a moment ago, Nimbra runs before it listens.
+/// Opened a moment ago, Mirador runs before it listens.
 #[cfg(unix)]
 #[test]
-fn a_nimbra_still_starting_up_is_waited_for() {
+fn a_mirador_still_starting_up_is_waited_for() {
     let path = quiet_socket("starting");
     let mut listener = None;
     let connected = super::relay::connect_or_start(
@@ -1151,7 +1151,7 @@ fn a_nimbra_still_starting_up_is_waited_for() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn assistants_find_files_in_kept_mail_by_kind_sender_and_name() {
-    use nimbra_core::mailstore::{self, MailStore};
+    use mirador_core::mailstore::{self, MailStore};
     let _serial = super::tests_serial().await;
     // Within the mail kept (a year, unless the user keeps more).
     let now = chrono::Utc::now().timestamp_millis();
@@ -1256,7 +1256,7 @@ async fn assistants_find_files_in_kept_mail_by_kind_sender_and_name() {
     );
     assert_eq!(
         all["errors"][0],
-        json!("home@example.com: its mail isn't open in Nimbra yet")
+        json!("home@example.com: its mail isn't open in Mirador yet")
     );
     let first = &all["files"][0];
     assert_eq!(first["account"], json!("work@example.com"));

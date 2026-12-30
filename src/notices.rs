@@ -3,7 +3,7 @@
 //! - A notice that only says something stays long enough to read it (`reading_time`), and
 //!   its time stands still while the pointer is over it: once the pointer leaves, it has
 //!   what was left of it again, and a few seconds at least (`AFTER_HOVER`).
-//! - One that reports a failure (`Nimbra::say_failure`) or offers a button that does something
+//! - One that reports a failure (`Mirador::say_failure`) or offers a button that does something
 //!   (`NoticeAction`) stays until it is put away: Dismiss, its button, Esc, or a newer
 //!   notice in its place.
 //! - The Undo pill after a thread action stands still under the pointer too (Z still
@@ -50,7 +50,7 @@ impl NoticeClock {
     }
 
     /// The pointer came over the notice (`on`), or left it. True when its time runs again,
-    /// so a timer is to be set (`Nimbra::run_notice_clock`).
+    /// so a timer is to be set (`Mirador::run_notice_clock`).
     pub(crate) fn hover(&mut self, on: bool, now: Instant) -> bool {
         if self.keep {
             return false;
@@ -90,15 +90,15 @@ impl NoticeClock {
 /// Which of the window's notices a clock is for.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Slot {
-    /// The main window's (`Nimbra::notice`).
+    /// The main window's (`Mirador::notice`).
     Main,
-    /// The one over a message window (`Nimbra::window_notice`).
+    /// The one over a message window (`Mirador::window_notice`).
     OverWindow,
-    /// The Undo pill after a thread action (`Nimbra::open_undo`).
+    /// The Undo pill after a thread action (`Mirador::open_undo`).
     Undo,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Says `text` as a failure: it stays until it is put away, and a screen reader is told
     /// it at once (an `Alert`).
     pub(crate) fn say_failure(&mut self, text: impl Into<SharedString>) {
@@ -118,7 +118,7 @@ impl Nimbra {
         self.say_in(shown_in, text);
     }
 
-    /// `tell` for a failure: shown once Nimbra is in use again, and kept until put away.
+    /// `tell` for a failure: shown once Mirador is in use again, and kept until put away.
     pub(crate) fn tell_failure(&mut self, text: impl Into<SharedString>) {
         let text = text.into();
         self.notice_failure = Some(text.clone());

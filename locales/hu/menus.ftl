@@ -1,13 +1,13 @@
 # The menu bar (macOS), its menus and their items. A key shown after an item's name, as in
 # "Reply  (R)", is added by the app.
 
-menu-app-about-nimbra = A Nimbra névjegye
+menu-app-about-mirador = A Mirador névjegye
 menu-app-check-for-updates = Frissítések keresése…
 menu-app-settings = Beállítások…
-menu-app-hide-nimbra = Nimbra elrejtése
+menu-app-hide-mirador = Mirador elrejtése
 menu-app-hide-others = A többi elrejtése
 menu-app-show-all = Az összes megjelenítése
-menu-app-quit-nimbra = Kilépés a Nimbrából
+menu-app-quit-mirador = Kilépés a Miradorból
 
 menu-file = Fájl
 menu-file-new-message = Új üzenet
@@ -71,7 +71,7 @@ menu-help-keyboard-shortcuts = Billentyűparancsok
 menu-help-release-notes = Kiadási megjegyzések
 menu-help-diagnostics = Diagnosztika…
 
-# The menu of Nimbra's icon in the Dock.
+# The menu of Mirador's icon in the Dock.
 menu-dock-new-message = Új üzenet
 menu-dock-inbox = Bejövő
 menu-dock-starred = Csillagozott

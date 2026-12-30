@@ -33,11 +33,11 @@ pub fn for_webkit() -> Option<Device> {
     let device = choose(Path::new("/sys"), device_id.as_deref(), compositor);
     match &device {
         Some(device) => eprintln!(
-            "nimbra: WebKit's GPU is {}, the one the windows are drawn on",
+            "mirador: WebKit's GPU is {}, the one the windows are drawn on",
             device.render.display()
         ),
         None if render_nodes(Path::new("/sys")).len() > 1 => {
-            eprintln!("nimbra: WebKit's GPU is the system's default (the windows' one unknown)")
+            eprintln!("mirador: WebKit's GPU is the system's default (the windows' one unknown)")
         }
         None => {}
     }
@@ -126,7 +126,7 @@ mod tests {
     /// A `sys` folder with a GPU for each of `gpus`: its render node, primary node, PCI
     /// device id, and its device number's minor.
     fn sys(name: &str, gpus: &[(&str, &str, &str, u32)]) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("nimbra-gpu-{}-{name}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("mirador-gpu-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for (render, card, id, minor) in gpus {
             for node in [render, card] {

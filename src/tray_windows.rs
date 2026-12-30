@@ -1,6 +1,6 @@
-//! Windows: Nimbra's icon in the notification area (`Shell_NotifyIconW`), on a hidden window
+//! Windows: Mirador's icon in the notification area (`Shell_NotifyIconW`), on a hidden window
 //! of its own on the main thread, whose messages GPUI's loop delivers. A click on the icon
-//! opens Nimbra; a right-click shows its menu (Open Nimbra, Check for Mail, Quit Nimbra).
+//! opens Mirador; a right-click shows its menu (Open Mirador, Check for Mail, Quit Mirador).
 //! With unread mail the icon has the taskbar button's badge (`tray_badge_windows`).
 //! When Explorer restarts, the icon is added again (`TaskbarCreated`).
 
@@ -28,10 +28,10 @@ use crate::integration::{Event, post};
 mod badge;
 
 /// The window class of the icon's hidden window.
-const CLASS: PCWSTR = w!("Nimbra.Tray");
+const CLASS: PCWSTR = w!("Mirador.Tray");
 /// What the icon sends its window.
 const CALLBACK: u32 = WM_APP + 1;
-/// The icon's id, Nimbra's only one.
+/// The icon's id, Mirador's only one.
 const ICON_ID: u32 = 1;
 /// Enter or Space on the icon (`WM_USER + 1`).
 const NIN_KEYSELECT: u32 = 0x0401;
@@ -143,7 +143,7 @@ pub fn set_count(count: u32, unread: &str) {
     }
 }
 
-/// The icon as it is now, with the unread count, and its tip: Nimbra's name, then the
+/// The icon as it is now, with the unread count, and its tip: Mirador's name, then the
 /// count. Its `hIcon` is the caller's to destroy.
 unsafe fn icon_data(window: HWND) -> NOTIFYICONDATAW {
     let (count, unread) = UNREAD.with(|u| u.borrow().clone());
@@ -154,14 +154,14 @@ unsafe fn icon_data(window: HWND) -> NOTIFYICONDATAW {
         // Version 4 shows the tip only when asked to.
         uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP,
         uCallbackMessage: CALLBACK,
-        // SAFETY: the caller's; a small icon from nimbra.exe's own (build.rs).
+        // SAFETY: the caller's; a small icon from mirador.exe's own (build.rs).
         hIcon: unsafe { app_icon(count) },
         ..Default::default()
     };
     let tip = if count == 0 {
-        "Nimbra".to_string()
+        "Mirador".to_string()
     } else {
-        format!("Nimbra\n{unread}")
+        format!("Mirador\n{unread}")
     };
     // The last one stays zero, the end of the text.
     let room = data.szTip.len() - 1;
@@ -188,7 +188,7 @@ unsafe fn add_icon(window: HWND) -> bool {
     true
 }
 
-/// nimbra.exe's icon at the small icon size, as the taskbar shows it (resource 1, set by
+/// mirador.exe's icon at the small icon size, as the taskbar shows it (resource 1, set by
 /// build.rs), with the unread `count` on it. None when the exe has none (a build without the
 /// SDK's tools).
 unsafe fn app_icon(count: u32) -> HICON {

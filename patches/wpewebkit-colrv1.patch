@@ -4,7 +4,7 @@
  #endif
  #endif
  
-+// Nimbra: FreeType 2.13.0 made FT_ColorStop and FT_ColorStopIterator larger without a new
++// Mirador: FreeType 2.13.0 made FT_ColorStop and FT_ColorStopIterator larger without a new
 +// soname. Built with older headers, Skia hands a newer library variables too small for what it
 +// writes, so the first color emoji of a COLRv1 font (Fedora's) corrupts the stack. The
 +// headers must be 2.13.0's or newer (scripts/wpe-build.sh brings them), and an older library

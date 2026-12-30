@@ -1,0 +1,17 @@
+#!/bin/sh
+# Starts the MCP helper of the Mirador installed on this computer (the plugin holds no server
+# of its own: the app serves the tools). Its messages go to stderr; stdout is MCP's.
+set -eu
+for helper in \
+  "/Applications/Mirador.app/Contents/MacOS/mirador-mcp" \
+  "$HOME/Applications/Mirador.app/Contents/MacOS/mirador-mcp"; do
+  [ -x "$helper" ] && exec "$helper" "$@"
+done
+if [ "$(uname)" = Darwin ] && command -v mdfind >/dev/null; then
+  app="$(mdfind "kMDItemCFBundleIdentifier == 'dev.metalcated.mirador'" | head -1)"
+  [ -n "$app" ] && [ -x "$app/Contents/MacOS/mirador-mcp" ] && exec "$app/Contents/MacOS/mirador-mcp" "$@"
+fi
+command -v mirador-mcp >/dev/null && exec mirador-mcp "$@"
+[ -x "$HOME/.local/bin/mirador-mcp" ] && exec "$HOME/.local/bin/mirador-mcp" "$@"
+echo "mirador-mcp: Mirador isn't installed (https://github.com/metalcated/mirador-desktop/releases)" >&2
+exit 1

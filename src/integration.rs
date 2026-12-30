@@ -1,4 +1,4 @@
-//! What macOS tells Nimbra outside its windows: links to open, answers to notifications,
+//! What macOS tells Mirador outside its windows: links to open, answers to notifications,
 //! quitting, waking from sleep, the network coming back, display and appearance changes.
 //! Each arrives as an `Event` on one channel, in order, from whichever thread macOS used,
 //! and the app reads them on the main thread. What arrives before the app is ready (a link
@@ -14,7 +14,7 @@ use futures::channel::{mpsc, oneshot};
 pub enum Event {
     /// Links from other apps (`mailto:`), as macOS hands them over.
     OpenUrls(Vec<String>),
-    /// A click on Nimbra's tray icon or an item of its menu (`tray`).
+    /// A click on Mirador's tray icon or an item of its menu (`tray`).
     Tray(crate::tray::Clicked),
     /// The desktop's tray started (`tray::tray_came`).
     #[cfg(target_os = "linux")]
@@ -75,9 +75,9 @@ pub enum Event {
         client: String,
         answer: oneshot::Sender<bool>,
     },
-    /// An assistant asks to send one of its drafts: Nimbra shows it and asks the user.
+    /// An assistant asks to send one of its drafts: Mirador shows it and asks the user.
     McpSend(Box<crate::mcp::SendAsked>),
-    /// An assistant asks to make or delete a filter: Nimbra shows it and asks the user.
+    /// An assistant asks to make or delete a filter: Mirador shows it and asks the user.
     #[cfg_attr(test, allow(dead_code))]
     McpFilter(Box<crate::mcp::FilterAsked>),
     /// An assistant connected, or its connection ended.
@@ -99,7 +99,7 @@ pub enum NoteAction {
 }
 
 impl NoteAction {
-    /// Whether answering a notification this way brings Nimbra forward: only a click on the
+    /// Whether answering a notification this way brings Mirador forward: only a click on the
     /// notification itself does. Its buttons act in the background.
     pub fn brings_forward(self) -> bool {
         self == NoteAction::Open
@@ -137,7 +137,7 @@ pub fn take_events() -> Option<Listener> {
     Some(Listener(receiver))
 }
 
-/// A link clicked in a message: a `mailto:` one opens Nimbra's composer (from `account`,
+/// A link clicked in a message: a `mailto:` one opens Mirador's composer (from `account`,
 /// the one the message is in, when known) instead of another mail app. Whether it was one.
 pub fn mailto_from_mail(
     link: &str,
@@ -424,7 +424,7 @@ mod platform {
         }
     }
 
-    /// Keeps macOS App Nap from throttling background timers and mail checks when Nimbra's
+    /// Keeps macOS App Nap from throttling background timers and mail checks when Mirador's
     /// window is hidden or occluded, while still allowing normal idle system sleep.
     fn disable_app_nap() {
         // NSActivityUserInitiatedAllowingIdleSystemSleep: disables App Nap timer coalescing
@@ -505,7 +505,7 @@ mod platform {
         ) {
             post(Event::Appearance);
         }
-        let Some(mut decl) = ClassBuilder::new(c"NimbraAppearanceObserver", class!(NSObject))
+        let Some(mut decl) = ClassBuilder::new(c"MiradorAppearanceObserver", class!(NSObject))
         else {
             return;
         };
@@ -517,7 +517,7 @@ mod platform {
             );
         }
         decl.register();
-        let Some(class) = AnyClass::get(c"NimbraAppearanceObserver") else {
+        let Some(class) = AnyClass::get(c"MiradorAppearanceObserver") else {
             return;
         };
         // SAFETY: main thread. KVO does not retain the observer: it is made once and kept
@@ -577,8 +577,10 @@ mod platform {
         // SAFETY: the monitor and its queue live as long as the app and are never released;
         // Network copies the handler block. The label is a static C string.
         unsafe {
-            let queue =
-                dispatch_queue_create(c"com.riangle.nimbra.network".as_ptr(), std::ptr::null_mut());
+            let queue = dispatch_queue_create(
+                c"dev.metalcated.mirador.network".as_ptr(),
+                std::ptr::null_mut(),
+            );
             let monitor = nw_path_monitor_create();
             if queue.is_null() || monitor.is_null() {
                 return;
@@ -636,7 +638,7 @@ mod platform {
         }
     }
 
-    /// Nimbra is the app in use: also while one of its pop-ups, not a main window, has the
+    /// Mirador is the app in use: also while one of its pop-ups, not a main window, has the
     /// keyboard for a moment. Main thread. Always in tests, as on Windows: a test process is
     /// no app AppKit makes active (a CI runner, a terminal), and the notices wait for one.
     pub fn app_is_active() -> bool {
@@ -726,7 +728,7 @@ mod platform {
                         name: String::new(),
                     });
                 }
-                // This copy of Nimbra, not just any with its bundle id (an older one in
+                // This copy of Mirador, not just any with its bundle id (an older one in
                 // Applications, a build elsewhere).
                 let main: *mut AnyObject = msg_send![class!(NSBundle), mainBundle];
                 let ours: *mut AnyObject = if main.is_null() {
@@ -762,7 +764,7 @@ mod platform {
         })
     }
 
-    /// Makes this copy of Nimbra the app that opens `mailto:` links. macOS may ask the user
+    /// Makes this copy of Mirador the app that opens `mailto:` links. macOS may ask the user
     /// first; the answer arrives when they have chosen. Main thread.
     pub fn make_default_mail_app() -> futures::channel::oneshot::Receiver<Result<(), String>> {
         let (done, answer) = futures::channel::oneshot::channel();
@@ -844,7 +846,7 @@ mod platform {
 
     pub fn set_app_appearance(_dark: Option<bool>) {}
 
-    /// On Windows, whether a window of Nimbra's is the one in front. Not in tests: they run
+    /// On Windows, whether a window of Mirador's is the one in front. Not in tests: they run
     /// with no window of theirs in front (a CI runner's service session, a terminal).
     /// Linux has no way to ask (Wayland never says), and its notices are drawn in the main
     /// window, so it is taken as always.

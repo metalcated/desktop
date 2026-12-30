@@ -1,23 +1,23 @@
 //! GPUI's own log (a window that cannot draw, a lost GPU, a missing GPU feature), printed to
 //! stderr: its warnings and errors always, so a window that stops drawing says why in the
 //! file below. Never mail content: GPUI logs about windows, input and drawing only, and only
-//! its crates (`gpui*`) are printed by default. `NIMBRA_LOG=1` prints every crate's warnings
-//! and errors, `NIMBRA_LOG=debug` everything.
+//! its crates (`gpui*`) are printed by default. `MIRADOR_LOG=1` prints every crate's warnings
+//! and errors, `MIRADOR_LOG=debug` everything.
 //!
-//! What Nimbra prints also goes to a file of its own, `nimbra.log` (`keep_in_file`), each
+//! What Mirador prints also goes to a file of its own, `mirador.log` (`keep_in_file`), each
 //! line after the time it was printed: a release build started from the Finder, the Start
 //! menu or a launcher has nowhere else to print (a Windows app has no console at all).
 //! Settings › Diagnostics reads it, for a report of a problem, and shows the file
 //! (`reveal`). It holds what the app says of what it does (a mailbox listed, a server that
 //! was slow), never mail, passwords or tokens. Kept to about `KEEP` bytes:
-//! the one before is kept as `nimbra.old.log`.
+//! the one before is kept as `mirador.old.log`.
 
 use std::path::PathBuf;
 
 /// How large the log grows before it starts again (the one before kept beside it).
 const KEEP: u64 = 2 * 1024 * 1024;
 
-/// Every crate's lines (`NIMBRA_LOG` set), or GPUI's alone.
+/// Every crate's lines (`MIRADOR_LOG` set), or GPUI's alone.
 struct Stderr {
     every_crate: bool,
 }
@@ -31,7 +31,7 @@ impl log::Log for Stderr {
     fn log(&self, record: &log::Record) {
         if self.enabled(record.metadata()) {
             eprintln!(
-                "nimbra [{} {}] {}",
+                "mirador [{} {}] {}",
                 record.level(),
                 record.target(),
                 record.args()
@@ -46,7 +46,7 @@ impl log::Log for Stderr {
 pub fn install() {
     static GPUI: Stderr = Stderr { every_crate: false };
     static EVERY: Stderr = Stderr { every_crate: true };
-    let (logger, level) = match std::env::var_os("NIMBRA_LOG") {
+    let (logger, level) = match std::env::var_os("MIRADOR_LOG") {
         None => (&GPUI, log::LevelFilter::Warn),
         Some(asked) => (
             &EVERY,
@@ -64,10 +64,10 @@ pub fn install() {
 
 /// The debug log's file.
 pub fn file() -> Option<PathBuf> {
-    crate::folders::logs().map(|dir| dir.join("nimbra.log"))
+    crate::folders::logs().map(|dir| dir.join("mirador.log"))
 }
 
-/// Sends what Nimbra prints to its log file, each line with the time it was printed
+/// Sends what Mirador prints to its log file, each line with the time it was printed
 /// (`copy_lines`). A release build with no terminal (started from the Finder or a
 /// launcher) writes only there; one run in a terminal, a development build say, prints
 /// there as before and writes the file too.
@@ -92,7 +92,7 @@ pub fn keep_in_file() {
     let terminal = std::io::stderr().is_terminal() || cfg!(debug_assertions);
     if copy_lines(log, terminal) {
         eprintln!(
-            "nimbra {} started ({} {})",
+            "mirador {} started ({} {})",
             env!("CARGO_PKG_VERSION"),
             crate::usage::system_name(),
             crate::usage::system_version()
@@ -114,7 +114,7 @@ fn copy_lines(log: std::fs::File, terminal: bool) -> bool {
     }
     let mut log = log;
     let copied = std::thread::Builder::new()
-        .name("nimbra-log".into())
+        .name("mirador-log".into())
         .spawn(move || {
             let mut buffer = [0u8; 8192];
             let mut line_start = true;
@@ -157,22 +157,25 @@ mod crash {
     const SIGNALS: [(libc::c_int, &[u8]); 6] = [
         (
             libc::SIGSEGV,
-            b"\nnimbra: crashed (SIGSEGV: bad memory access)\n",
+            b"\nmirador: crashed (SIGSEGV: bad memory access)\n",
         ),
         (
             libc::SIGBUS,
-            b"\nnimbra: crashed (SIGBUS: bad memory access)\n",
+            b"\nmirador: crashed (SIGBUS: bad memory access)\n",
         ),
         (
             libc::SIGILL,
-            b"\nnimbra: crashed (SIGILL: illegal instruction)\n",
+            b"\nmirador: crashed (SIGILL: illegal instruction)\n",
         ),
         (
             libc::SIGFPE,
-            b"\nnimbra: crashed (SIGFPE: arithmetic error)\n",
+            b"\nmirador: crashed (SIGFPE: arithmetic error)\n",
         ),
-        (libc::SIGABRT, b"\nnimbra: crashed (SIGABRT: aborted)\n"),
-        (libc::SIGTRAP, b"\nnimbra: crashed (SIGTRAP: fatal error)\n"),
+        (libc::SIGABRT, b"\nmirador: crashed (SIGABRT: aborted)\n"),
+        (
+            libc::SIGTRAP,
+            b"\nmirador: crashed (SIGTRAP: fatal error)\n",
+        ),
     ];
 
     /// What each signal did before: set once, before the handler is, and only read after.
@@ -355,7 +358,7 @@ pub fn reveal() {
         command.spawn()
     };
     if let Err(error) = opened {
-        eprintln!("nimbra: the debug log could not be shown ({error})");
+        eprintln!("mirador: the debug log could not be shown ({error})");
     }
 }
 
@@ -366,23 +369,23 @@ mod tests {
     #[test]
     fn each_line_starts_with_its_time_however_it_was_cut() {
         let mut line_start = true;
-        let mut out = stamped(b"nimbra: one\nnimbra: tw", "10:00:01", &mut line_start);
+        let mut out = stamped(b"mirador: one\nmirador: tw", "10:00:01", &mut line_start);
         assert!(!line_start);
         out.extend(stamped(b"o\n", "10:00:02", &mut line_start));
         assert!(line_start);
         out.extend(stamped(b"three\n", "10:00:03", &mut line_start));
         assert_eq!(
             String::from_utf8(out).unwrap(),
-            "10:00:01 nimbra: one\n10:00:01 nimbra: two\n10:00:03 three\n"
+            "10:00:01 mirador: one\n10:00:01 mirador: two\n10:00:03 three\n"
         );
     }
 
     #[test]
     fn clearing_empties_both_logs_and_the_next_line_still_goes_in() {
         use std::io::Write as _;
-        let dir = std::env::temp_dir().join(format!("nimbra-log-clear-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mirador-log-clear-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("nimbra.log");
+        let path = dir.join("mirador.log");
         let old = path.with_extension("old.log");
         std::fs::write(&old, "09:00:00 before\n").unwrap();
         // Held open for appending, as the copying thread holds it.

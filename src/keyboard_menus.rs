@@ -9,7 +9,7 @@ use gpui::{Bounds, Pixels};
 use std::cell::Cell;
 
 actions!(
-    nimbra,
+    mirador,
     [
         /// Shift+F10 or the Menu key: the menu a right-click on the row the
         /// keys are on opens, at the row.
@@ -127,8 +127,8 @@ pub(super) fn focus_ring(
 /// on) runs `open`, as Shift+F10 on it does.
 pub(super) fn on_show_menu(
     el: Stateful<Div>,
-    cx: &Context<Nimbra>,
-    open: impl Fn(&mut Nimbra, &mut Window, &mut Context<Nimbra>) + 'static,
+    cx: &Context<Mirador>,
+    open: impl Fn(&mut Mirador, &mut Window, &mut Context<Mirador>) + 'static,
 ) -> Stateful<Div> {
     let this = cx.weak_entity();
     el.on_a11y_action(
@@ -139,8 +139,8 @@ pub(super) fn on_show_menu(
     )
 }
 
-/// The window's keys for these (`Nimbra::render`).
-pub(super) fn on_keys(d: Stateful<Div>, cx: &mut Context<Nimbra>) -> Stateful<Div> {
+/// The window's keys for these (`Mirador::render`).
+pub(super) fn on_keys(d: Stateful<Div>, cx: &mut Context<Mirador>) -> Stateful<Div> {
     d.on_action(
         cx.listener(|this, _: &ContextMenu, window, cx| this.open_context_menu_here(window, cx)),
     )
@@ -173,7 +173,7 @@ pub(super) fn on_keys(d: Stateful<Div>, cx: &mut Context<Nimbra>) -> Stateful<Di
     }))
 }
 
-impl Nimbra {
+impl Mirador {
     /// The menu a right-click on the sidebar's row of `view` opens: a label's (not one the
     /// server keeps, nor a shared mailbox's own Inbox or Sent), or a mailbox's.
     pub(super) fn sidebar_menu(&self, view: View) -> Option<Menu> {
@@ -494,7 +494,7 @@ pub(super) enum SideAction {
     EmptyBin,
 }
 
-impl Nimbra {
+impl Mirador {
     /// The label or mailbox a sidebar menu is for, as its row's view.
     fn side_view(menu: Menu) -> Option<View> {
         match menu {
@@ -557,7 +557,10 @@ impl Nimbra {
 
     /// The section a mailbox's Reset order puts back.
     fn reset_section(&self, view: View) -> &'static str {
-        if super::mailbox::in_split(view) && self.shows_split() {
+        if super::mailbox::in_split(view)
+            && self.shows_split()
+            && !self.inbox_divided(self.every_mode())
+        {
             "split"
         } else {
             "mailbox"

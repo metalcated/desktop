@@ -1,4 +1,4 @@
-//! The unread count on Nimbra's tray icon (Windows): the taskbar button's red badge, drawn
+//! The unread count on Mirador's tray icon (Windows): the taskbar button's red badge, drawn
 //! into the icon itself, at the size the tray shows it (16 pixels at 100%), since the tray
 //! has no overlay of its own.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Releases Nimbra: ./scripts/release <version> [--alpha|--beta] [--local] [--dry-run] [--skip-ci] [--skip-intel]
+# Releases Mirador: ./scripts/release <version> [--alpha|--beta] [--local] [--dry-run] [--skip-ci] [--skip-intel]
 #
-# --alpha or --beta marks it a pre-release on GitHub ("Nimbra 0.1.0 alpha"): labelled as
+# --alpha or --beta marks it a pre-release on GitHub ("Mirador 0.1.0 alpha"): labelled as
 # such, and not what the "latest release" links point to. The version itself stays plain
 # (macOS wants numbers only in an app's version).
 #
@@ -54,14 +54,14 @@ done
 TAG="v$VERSION"
 
 # Release settings (the usage-count key, the notary profile), kept outside the repo.
-BUILD_ENV="${HOME}/.config/nimbra/build.env"
+BUILD_ENV="${HOME}/.config/mirador/build.env"
 if [ -f "$BUILD_ENV" ]; then
   set -a
   # shellcheck disable=SC1090
   . "$BUILD_ENV"
   set +a
 fi
-export NIMBRA_NOTARY_PROFILE="${NIMBRA_NOTARY_PROFILE:-nimbra}"
+export MIRADOR_NOTARY_PROFILE="${MIRADOR_NOTARY_PROFILE:-mirador}"
 
 # 1. Checks.
 say "Checking"
@@ -85,9 +85,9 @@ PY
 
 gh auth status >/dev/null 2>&1 || fail "Sign in to GitHub first: gh auth login"
 if [ "$LOCAL" = 1 ]; then
-  [ -n "${NIMBRA_POSTHOG_KEY:-}" ] || fail "NIMBRA_POSTHOG_KEY is not set in $BUILD_ENV (see docs/releasing.md)."
-  xcrun notarytool history --keychain-profile "$NIMBRA_NOTARY_PROFILE" >/dev/null 2>&1 \
-    || fail "The notary profile \"$NIMBRA_NOTARY_PROFILE\" doesn't work (see docs/releasing.md)."
+  [ -n "${MIRADOR_POSTHOG_KEY:-}" ] || fail "MIRADOR_POSTHOG_KEY is not set in $BUILD_ENV (see docs/releasing.md)."
+  xcrun notarytool history --keychain-profile "$MIRADOR_NOTARY_PROFILE" >/dev/null 2>&1 \
+    || fail "The notary profile \"$MIRADOR_NOTARY_PROFILE\" doesn't work (see docs/releasing.md)."
 elif [ "$SKIP_INTEL" = 1 ]; then
   fail "--skip-intel is for --local: the workflow always builds the Intel Macs' version."
 fi
@@ -161,7 +161,7 @@ sed 's/^/  /' dist/notes.md
 say "Version $VERSION"
 # Until the release commit, any stop (or a dry run) puts the version back.
 RESTORE=1
-METAINFO=linux/com.riangle.nimbra.metainfo.xml
+METAINFO=linux/dev.metalcated.mirador.metainfo.xml
 restore_version() {
   if [ "$RESTORE" = 1 ]; then
     git checkout --quiet -- Cargo.toml Cargo.lock "$METAINFO"
@@ -183,7 +183,7 @@ text = open(path).read()
 if f'<release version="{version}"' not in text:
     entry = (
         f'    <release version="{version}" date="{datetime.date.today().isoformat()}">\n'
-        f'      <url type="details">https://github.com/nimbra-mail/desktop/releases/tag/{tag}</url>\n'
+        f'      <url type="details">https://github.com/metalcated/mirador-desktop/releases/tag/{tag}</url>\n'
         f'    </release>\n'
     )
     assert "  <releases>\n" in text, "no <releases> in " + path
@@ -196,10 +196,10 @@ if [ "$LOCAL" = 1 ]; then
   BUILD_ARGS=()
   if [ "$SKIP_INTEL" = 1 ]; then BUILD_ARGS+=(--skip-intel); fi
   ./scripts/build-macos-release.sh ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"}
-  DMG="dist/Nimbra-$VERSION.dmg"
-  ASSETS=("$DMG" dist/Nimbra.dmg dist/latest.json dist/SHA256SUMS.txt)
+  DMG="dist/Mirador-$VERSION.dmg"
+  ASSETS=("$DMG" dist/Mirador.dmg dist/latest.json dist/SHA256SUMS.txt)
   if [ -f dist/latest-intel.json ]; then
-    ASSETS+=("dist/Nimbra-Intel-$VERSION.dmg" dist/Nimbra-Intel.dmg dist/latest-intel.json)
+    ASSETS+=("dist/Mirador-Intel-$VERSION.dmg" dist/Mirador-Intel.dmg dist/latest-intel.json)
   fi
 fi
 
@@ -218,12 +218,12 @@ if ! git diff --cached --quiet; then
   git commit --quiet -m "chore(release): $VERSION"
 fi
 # The tag's message says alpha or beta: the workflow marks the release a pre-release by it.
-git tag -a "$TAG" -m "Nimbra $VERSION${STAGE:+ $STAGE}"
+git tag -a "$TAG" -m "Mirador $VERSION${STAGE:+ $STAGE}"
 git push --quiet origin main
 git push --quiet origin "$TAG"
 
 # 6. Publish: from here with --local, else by the workflow from the tag.
-TITLE="Nimbra $VERSION${STAGE:+ $STAGE}"
+TITLE="Mirador $VERSION${STAGE:+ $STAGE}"
 if [ "$LOCAL" = 1 ]; then
   say "Publishing the GitHub Release"
   gh release create "$TAG" "${ASSETS[@]}" \
@@ -236,7 +236,7 @@ else
     [ -n "$RUN" ] && break
     sleep 5
   done
-  [ -n "$RUN" ] || fail "The macOS release workflow didn't start for $TAG: see https://github.com/nimbra-mail/desktop/actions"
+  [ -n "$RUN" ] || fail "The macOS release workflow didn't start for $TAG: see https://github.com/metalcated/mirador-desktop/actions"
   echo "$(gh run view "$RUN" --json url -q .url)"
   echo "It waits for your approval in the macos-release environment, then takes about 45 minutes."
   gh run watch "$RUN" --exit-status --interval 30 >/dev/null \
@@ -256,8 +256,8 @@ if [ -z "$STAGE" ] && [ "$LOCAL" = 0 ]; then
 elif [ -z "$STAGE" ]; then
   say "Updating the Homebrew cask"
   # The checksum the release lists, whichever Mac built it.
-  SHA="$(gh release download "$TAG" -p SHA256SUMS.txt -O - | awk -v f="Nimbra-$VERSION.dmg" '$2 == f { print $1 }')"
-  [ -n "$SHA" ] || fail "The release's SHA256SUMS.txt has no Nimbra-$VERSION.dmg."
+  SHA="$(gh release download "$TAG" -p SHA256SUMS.txt -O - | awk -v f="Mirador-$VERSION.dmg" '$2 == f { print $1 }')"
+  [ -n "$SHA" ] || fail "The release's SHA256SUMS.txt has no Mirador-$VERSION.dmg."
   # Homebrew names macOS versions by their names.
   MIN="$(sed -nE 's/.*<key>LSMinimumSystemVersion<\/key><string>([0-9]+).*/\1/p' scripts/bundle-macos.sh | head -1)"
   case "$MIN" in
@@ -265,7 +265,7 @@ elif [ -z "$STAGE" ]; then
     *) fail "No Homebrew name for macOS $MIN: add it here." ;;
   esac
   TAP="$(mktemp -d)"
-  CASK="$TAP/Casks/nimbra.rb"
+  CASK="$TAP/Casks/mirador.rb"
   set_cask() {
     gh repo clone nimbra-mail/homebrew-tap "$TAP" -- --quiet --depth 1 || return 1
     # -i.bak works with both macOS's sed and GNU sed.
@@ -281,13 +281,13 @@ elif [ -z "$STAGE" ]; then
     [[ "$cask" == *$'\n  version "'"$VERSION"$'"\n'* &&
       "$cask" == *$'\n  sha256 "'"$SHA"$'"\n'* &&
       "$cask" == *$'\n  depends_on macos: :'"$MACOS"$'\n'* ]] || return 1
-    git -C "$TAP" commit --quiet -am "chore: nimbra $VERSION" || return 1
+    git -C "$TAP" commit --quiet -am "chore: mirador $VERSION" || return 1
     git -C "$TAP" push --quiet origin HEAD
   }
   if set_cask; then
     echo "brew install --cask nimbra-mail/tap/nimbra now installs $VERSION"
   else
-    echo "The Homebrew cask was not updated. In nimbra-mail/homebrew-tap's Casks/nimbra.rb, set" >&2
+    echo "The Homebrew cask was not updated. In nimbra-mail/homebrew-tap's Casks/mirador.rb, set" >&2
     echo "  version \"$VERSION\"" >&2
     echo "  sha256 \"$SHA\"" >&2
     echo "  depends_on macos: :$MACOS" >&2

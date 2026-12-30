@@ -60,7 +60,7 @@ compose-status-sample = Esittelytila: mitään ei lähetetä.
 compose-status-drop = Pudota tiedostot tähän liittääksesi ne.
 compose-discard-draft = Hylkää luonnos
 compose-send-later = Lähetä myöhemmin
-compose-send-later-tip = Lähetetään, kun Nimbra on käynnissä tässä { -device }
+compose-send-later-tip = Lähetetään, kun Mirador on käynnissä tässä { -device }
 compose-send = Lähetä
 
 # Asked when a composer with something written is closed.

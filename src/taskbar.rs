@@ -1,4 +1,4 @@
-//! The unread count on Nimbra's taskbar button (Windows), as the Mac shows it on the Dock
+//! The unread count on Mirador's taskbar button (Windows), as the Mac shows it on the Dock
 //! icon: a small red circle with the number, drawn over the icon's corner.
 
 use std::cell::{Cell, RefCell};
@@ -90,11 +90,11 @@ fn taskbar() -> Option<ITaskbarList3> {
     })
 }
 
-/// Nimbra's main window (GPUI's class, titled Nimbra), in this process.
-fn main_window() -> Option<HWND> {
+/// Mirador's main window (GPUI's class, titled Mirador), in this process.
+pub(crate) fn main_window() -> Option<HWND> {
     // SAFETY: plain Win32 lookups.
     unsafe {
-        let window = FindWindowW(w!("Zed::Window"), w!("Nimbra")).ok()?;
+        let window = FindWindowW(w!("Zed::Window"), w!("Mirador")).ok()?;
         let mut process = 0u32;
         GetWindowThreadProcessId(window, Some(&mut process));
         (process == GetCurrentProcessId()).then_some(window)

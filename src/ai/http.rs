@@ -1,4 +1,4 @@
-//! Where Nimbra will send a request, and the HTTP agent it sends it with.
+//! Where Mirador will send a request, and the HTTP agent it sends it with.
 //!
 //! The rule: HTTPS to anywhere the user names; plain HTTP only to this machine (Ollama, LM
 //! Studio, llama.cpp and Jan listen on localhost without TLS). No redirects, so an endpoint
@@ -72,7 +72,7 @@ pub fn agent() -> ureq::Agent {
             .timeout_recv_response(Some(QUIET))
             .timeout_recv_body(Some(QUIET))
             .timeout_send_body(Some(QUIET))
-            .user_agent(concat!("Nimbra/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Mirador/", env!("CARGO_PKG_VERSION")))
             .build(),
     )
 }

@@ -12,7 +12,7 @@ widgets-unread-count =
        *[other] { $count } olästa
     }
 
-## The gallery where a widget is picked, and what a widget says while Nimbra is closed. Read
+## The gallery where a widget is picked, and what a widget says while Mirador is closed. Read
 ## by scripts/widget-strings.py, for macOS: plain text only, no variables or terms.
 
 widgets-gallery-unread = Olästa
@@ -25,5 +25,5 @@ widgets-gallery-inbox-about = Dina senaste mejl, från alla konton.
 widgets-gallery-sample-lunch = Lunch på torsdag?
 widgets-gallery-sample-photos = Bilder från helgen
 widgets-gallery-sample-notes = Anteckningar från i morse
-# What a widget says while Nimbra is closed.
-widgets-closed = Öppna Nimbra för att se dina mejl.
+# What a widget says while Mirador is closed.
+widgets-closed = Öppna Mirador för att se dina mejl.

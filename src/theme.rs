@@ -147,7 +147,7 @@ fn palette(colors: Colors, dark: bool) -> Palette {
     };
     match (colors, dark) {
         (Colors::Custom, dark) => custom_palette(&custom_side(dark), dark),
-        (Colors::Nimbra, true) => p(
+        (Colors::Mirador, true) => p(
             0x101017,
             0x0e0e14,
             0x17171f,
@@ -156,7 +156,7 @@ fn palette(colors: Colors, dark: bool) -> Palette {
             0x000000,
             0x050508,
         ),
-        (Colors::Nimbra, false) => p(
+        (Colors::Mirador, false) => p(
             0xf4f2ee,
             0xffffff,
             0xffffff,
@@ -561,13 +561,13 @@ fn hex(color: &str) -> Option<u32> {
 
 /// The colours a person picks, in the order Settings shows them: background and text,
 /// sidebar and its text, accent, then alerts, stars and done. (A theme's `gradient_end` is
-/// kept with it for the versions of Nimbra that draw one, and not used here.)
+/// kept with it for the versions of Mirador that draw one, and not used here.)
 pub const CUSTOM_ROLES: usize = 8;
 
 /// A custom palette's colours by role (`CUSTOM_ROLES`), each `0xRRGGBB`: what was picked,
-/// else Nimbra's own (the sidebar's text, else the text).
+/// else Mirador's own (the sidebar's text, else the text).
 pub fn custom_hexes(side: &CustomPalette, dark: bool) -> [u32; CUSTOM_ROLES] {
-    let base = preset_hexes(Colors::Nimbra, dark);
+    let base = preset_hexes(Colors::Mirador, dark);
     let picked = [
         &side.background,
         &side.text,
@@ -790,7 +790,7 @@ pub fn primary_words() -> Hsla {
 fn button_for(colors: Colors, brand: u32) -> u32 {
     match colors {
         Colors::Custom => white_reads(brand),
-        Colors::Nimbra => 0x6e5cf6,
+        Colors::Mirador => 0x6e5cf6,
         Colors::Mono => preset_primary(Colors::Mono),
         Colors::One => 0x2f6cf1,
         Colors::Nord => 0x5477a3,
@@ -818,7 +818,7 @@ pub const PRIMARY_HOVER_DARKEN: f32 = 0.08;
 /// A preset's brand colour.
 fn preset_primary(colors: Colors) -> u32 {
     match colors {
-        Colors::Nimbra | Colors::Custom => 0x8b7cff,
+        Colors::Mirador | Colors::Custom => 0x8b7cff,
         Colors::Mono => 0x404040,
         Colors::One => 0x4078f2,
         Colors::Nord => 0x5e81ac,
@@ -947,10 +947,10 @@ impl Theme {
         } else {
             [violet, rose, amber, sky, mint]
         };
-        // Mono has no colours for its labels' icons once they are asked for: Nimbra's.
+        // Mono has no colours for its labels' icons once they are asked for: Mirador's.
         let side_tints = if colors == Colors::Mono {
             let [violet, rose, amber, mint, sky] =
-                palette(Colors::Nimbra, dark).accents.map(|hex| c(hex, 1.));
+                palette(Colors::Mirador, dark).accents.map(|hex| c(hex, 1.));
             [violet, rose, amber, sky, mint]
         } else {
             tints
@@ -1320,43 +1320,16 @@ pub const DISABLED: f32 = 0.5;
 
 pub const SANS: &str = "Geist";
 pub const MONO: &str = "Geist Mono";
-pub const SERIF: &str = "Instrument Serif";
+/// Mirador's own font for its few big headings: the first thing a new user reads, Add another
+/// inbox, and Inbox zero's Classic look (Settings › Appearance). The rest of the app is set in
+/// Geist. A cut of Geologica (`scripts/heading-font`), in one weight with its italic; it has
+/// Latin, Greek and Cyrillic, and Chinese, Japanese and Korean fall back to the system's font,
+/// as they do from Geist.
+pub const HEADING: &str = "Lookout Heading";
 
-/// The serif of Inbox zero's Classic look (Settings › Appearance), and nothing else: the
-/// rest of the app is set in Geist. Instrument Serif has only the Latin alphabet (with
-/// Hungarian's ő ű and Romanian's ș ț): Cyrillic, Greek and the Chinese, Japanese and
-/// Korean scripts get a serif of each system that has them (on a system without it, GPUI
-/// falls back to its own).
-pub fn serif() -> &'static str {
-    use crate::i18n::Language;
-    let mac = cfg!(target_os = "macos");
-    let windows = cfg!(target_os = "windows");
-    match crate::i18n::language() {
-        Language::Russian | Language::Ukrainian if mac => "PT Serif",
-        Language::Russian | Language::Ukrainian if windows => "Georgia",
-        Language::Russian | Language::Ukrainian => "Noto Serif",
-        // Neither Instrument Serif nor PT Serif has Greek; Georgia has, with its italic.
-        Language::Greek if mac || windows => "Georgia",
-        Language::Greek => "Noto Serif",
-        Language::Japanese if mac => "Hiragino Mincho ProN",
-        Language::Japanese if windows => "Yu Mincho",
-        Language::Japanese => "Noto Serif CJK JP",
-        Language::ChineseSimplified if mac => "Songti SC",
-        Language::ChineseSimplified if windows => "SimSun",
-        Language::ChineseSimplified => "Noto Serif CJK SC",
-        Language::ChineseTraditional if mac => "Songti TC",
-        Language::ChineseTraditional if windows => "MingLiU",
-        Language::ChineseTraditional => "Noto Serif CJK TC",
-        Language::Korean if mac => "AppleMyungjo",
-        Language::Korean if windows => "Batang",
-        Language::Korean => "Noto Serif CJK KR",
-        _ => SERIF,
-    }
-}
-
-/// Whether the serif's italic is used: Chinese, Japanese and Korean have no italic, and a
-/// slanted Mincho only looks broken.
-pub fn serif_italic() -> bool {
+/// Whether a heading's last word is in italic: Chinese, Japanese and Korean have none, and
+/// their system fonts slanted only look broken.
+pub fn heading_italic() -> bool {
     use crate::i18n::Language;
     !matches!(
         crate::i18n::language(),
@@ -1366,13 +1339,26 @@ pub fn serif_italic() -> bool {
             | Language::Korean
     )
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
+    fn the_heading_font_is_the_one_in_the_files() {
+        // A family the files don't have would draw every heading in the system's font.
+        let family: Vec<u8> = HEADING.encode_utf16().flat_map(u16::to_be_bytes).collect();
+        for file in [
+            include_bytes!("../assets/fonts/Heading-Regular.ttf").as_slice(),
+            include_bytes!("../assets/fonts/Heading-Italic.ttf").as_slice(),
+        ] {
+            assert!(file.windows(family.len()).any(|w| w == family));
+        }
+    }
+
+    #[test]
     fn a_label_is_in_the_colour_it_was_given_else_its_places_tint() {
-        let t = Theme::of_colors(Colors::Nimbra, true);
+        let t = Theme::of_colors(Colors::Mirador, true);
         assert_eq!(t.label_tint(Some("#4a86e8"), 3), c(0x4a86e8, 1.));
         assert_eq!(t.label_tint(None, 6), t.tints[1]);
         assert_eq!(t.label_tint(Some("blue"), 2), t.tints[2]);
@@ -1420,8 +1406,8 @@ mod tests {
             pick(SidebarIcons::Multicolor);
             let (tints, custom) = shown();
             assert!(!custom.light.sidebar_icons_plain && !custom.dark.sidebar_icons_plain);
-            // Mono has none of its own to give: Nimbra's.
-            let from = if mono { Colors::Nimbra } else { colors };
+            // Mono has none of its own to give: Mirador's.
+            let from = if mono { Colors::Mirador } else { colors };
             assert_eq!(
                 tints,
                 Theme::of_colors(from, dark).tints,
@@ -1478,14 +1464,14 @@ mod tests {
                 [nord.violet, nord.rose, nord.amber, nord.mint]
             );
         }
-        // A colour missing or not `#rrggbb` takes Nimbra's.
+        // A colour missing or not `#rrggbb` takes Mirador's.
         let side = CustomPalette {
             accent: "teal".into(),
             ..Default::default()
         };
         assert_eq!(
             custom_hexes(&side, true),
-            preset_hexes(Colors::Nimbra, true)
+            preset_hexes(Colors::Mirador, true)
         );
         assert_eq!(mix(0x000000, 0xffffff, 0.5), 0x808080);
         // The sidebar's text is the text until picked; a preset's sidebar is as before.
@@ -1494,8 +1480,8 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(custom_hexes(&side, true)[3], 0x101010);
-        let nimbra = Theme::of_colors(Colors::Nimbra, true);
-        assert_eq!(nimbra.in_sidebar().hover, nimbra.hover);
+        let mirador = Theme::of_colors(Colors::Mirador, true);
+        assert_eq!(mirador.in_sidebar().hover, mirador.hover);
     }
 
     /// Every preset (and Custom from its defaults and from each preset), in both themes,
@@ -1522,10 +1508,10 @@ mod tests {
                 ));
             }
         }
-        // Custom, as a person starts it: Nimbra's own, then each preset copied.
+        // Custom, as a person starts it: Mirador's own, then each preset copied.
         for from in [
             None,
-            Some(Colors::Nimbra),
+            Some(Colors::Mirador),
             Some(Colors::One),
             Some(Colors::Nord),
             Some(Colors::Catppuccin),
@@ -1650,12 +1636,12 @@ mod tests {
     /// selected wash in the colour itself; the dark sidebar keeps every colour as it is.
     #[test]
     fn an_accounts_colour_reads_on_the_sidebar() {
-        for hex in nimbra_core::label_colors::PALETTE
+        for hex in mirador_core::label_colors::PALETTE
             .iter()
             .map(|(_, hex)| *hex)
         {
             for dark in [false, true] {
-                let t = Theme::of_colors(Colors::Nimbra, dark);
+                let t = Theme::of_colors(Colors::Mirador, dark);
                 let a = t.with_account_color(Some(hex));
                 let sidebar = Hsla { a: 1., ..t.sidebar };
                 assert!(
@@ -1701,7 +1687,7 @@ mod tests {
             let fill = tone.color();
             assert_eq!(ink_on_hex(fill), 0xffffff, "white on {fill:06x}");
         }
-        let picked = nimbra_core::label_colors::PALETTE
+        let picked = mirador_core::label_colors::PALETTE
             .iter()
             .map(|(_, hex)| to_hex(hex_color(hex).unwrap()))
             .chain([0x000000, 0xffffff, 0xffff00]);

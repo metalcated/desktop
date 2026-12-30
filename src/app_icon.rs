@@ -1,12 +1,12 @@
 //! The app's icon in the Dock: the default (the bundle's own, from `assets/AppIcon.icon`)
 //! or one of the alternates picked in Settings › Appearance. An alternate is the Dock icon
-//! while Nimbra runs, and the Dock tile plug-in (macos/DockTile) keeps it there while it is
+//! while Mirador runs, and the Dock tile plug-in (macos/DockTile) keeps it there while it is
 //! closed, and Finder shows it as the app's custom icon (as it shows one set in Get Info).
 //! The choice is kept next to the window's frame and put back at launch.
 //!
-//! The alternates are designed in Figma (🎨 Brand · App icon › Alternate app icons). Each
-//! is a picture from there, rendered through Icon Composer to a 512 px PNG with the Dock's
-//! margin, `assets/app-icons/<key>.png`, by `scripts/app-icons.py`.
+//! Each alternate is a flat drawing, `assets/app-icon-source/alternates/<key>.svg`, rendered
+//! to a 512 px PNG with the Dock's margin, `assets/app-icons/<key>.png`, by
+//! `scripts/app-icons.py --alternates`.
 
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -35,44 +35,43 @@ macro_rules! alternate {
 }
 
 /// Every icon, the default first, in the order Settings shows them.
-pub const CHOICES: [Choice; 17] = [
+pub const CHOICES: [Choice; 16] = [
     Choice {
         key: DEFAULT,
         png: None,
     },
     Choice {
-        key: "nimbra-light",
+        key: "mirador-light",
         png: Some(DEFAULT_LIGHT),
     },
     Choice {
-        key: "nimbra-dark",
+        key: "mirador-dark",
         png: Some(DEFAULT_DARK),
     },
-    alternate!("daybreak"),
-    alternate!("borealis"),
-    alternate!("ember"),
-    alternate!("tide"),
-    alternate!("graphite"),
-    alternate!("paper"),
-    alternate!("full-moon"),
-    alternate!("synthwave"),
-    alternate!("sakura"),
-    alternate!("spectrum"),
-    alternate!("luxe"),
-    alternate!("blue-moon"),
-    alternate!("lunar-tide"),
-    alternate!("starlight"),
+    alternate!("ink"),
+    alternate!("coast"),
+    alternate!("fern"),
+    alternate!("cloud"),
+    alternate!("rose"),
+    alternate!("horizon"),
+    alternate!("horizon-night"),
+    alternate!("letter"),
+    alternate!("letter-dark"),
+    alternate!("outline"),
+    alternate!("outline-dark"),
+    alternate!("swift"),
+    alternate!("swift-dark"),
 ];
 
-pub const DEFAULT: &str = "nimbra";
+pub const DEFAULT: &str = "mirador";
 
 /// The size Settings shows an icon at, in points.
 pub const THUMB: f32 = 64.;
 
 /// The default icon in each look, as the alternates are made (`scripts/app-icons.py`), and
 /// named as the choices that keep to one (the Dock tile plug-in finds them by key).
-const DEFAULT_LIGHT: &[u8] = include_bytes!("../assets/app-icons/nimbra-light.png");
-const DEFAULT_DARK: &[u8] = include_bytes!("../assets/app-icons/nimbra-dark.png");
+const DEFAULT_LIGHT: &[u8] = include_bytes!("../assets/app-icons/mirador-light.png");
+const DEFAULT_DARK: &[u8] = include_bytes!("../assets/app-icons/mirador-dark.png");
 
 /// Thumbnails by icon and pixels.
 type Thumbs = std::collections::HashMap<(&'static str, u32), Arc<gpui::Image>>;
@@ -169,7 +168,7 @@ pub fn current() -> &'static str {
 
 /// At launch: the kept choice goes back on the Dock. Main thread.
 pub fn restore() {
-    if let Some(choice) = load().and_then(|key| find(&key)) {
+    if let Some(choice) = load().map(|key| kept(&key)) {
         CURRENT.with(|current| current.set(choice.key));
         show(choice);
         // For the Dock tile plug-in, also when the choice was kept before it came.
@@ -197,7 +196,7 @@ pub fn choose(key: &str) {
     }
 }
 
-/// The Dock tile plug-in (macos/DockTile) keeps the icon on the Dock while Nimbra is
+/// The Dock tile plug-in (macos/DockTile) keeps the icon on the Dock while Mirador is
 /// closed: it reads the choice from the app's preferences (`DockIcon`) and shows it again
 /// when told it changed. Only for a kept choice: sample mail and screenshots change nothing.
 #[cfg(target_os = "macos")]
@@ -224,7 +223,7 @@ fn tell_dock(key: &str) {
         if !center.is_null() {
             let nil: *mut AnyObject = std::ptr::null_mut();
             let _: () = msg_send![center,
-                postNotificationName: string("com.riangle.nimbra.DockIconChanged"),
+                postNotificationName: string("dev.metalcated.mirador.DockIconChanged"),
                 object: nil,
                 userInfo: nil,
                 deliverImmediately: true];
@@ -269,7 +268,7 @@ fn finder_path() -> Option<PathBuf> {
 #[derive(Debug, PartialEq)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 enum FinderStep {
-    /// Nothing: it shows `wanted` already, or Nimbra never gave it one (a custom icon set
+    /// Nothing: it shows `wanted` already, or Mirador never gave it one (a custom icon set
     /// by hand in Get Info stays).
     Leave,
     /// Only note `wanted` as given: the bundle has no custom icon left to clear.
@@ -321,7 +320,7 @@ fn give_finder() {
         }
     }
     if std::fs::write(&record, choice.key).is_err() {
-        eprintln!("nimbra: could not note the app icon given to Finder");
+        eprintln!("mirador: could not note the app icon given to Finder");
     }
 }
 
@@ -377,6 +376,12 @@ fn set_finder_icon(app: &std::path::Path, choice: &Choice) -> bool {
             set
         }
     })
+}
+
+/// The choice a kept key stands for. One that is no longer offered (Mirador's first alternates,
+/// as "ember") is the default again, so the Dock tile plug-in and Finder let go of its picture.
+fn kept(key: &str) -> &'static Choice {
+    find(key).unwrap_or(&CHOICES[0])
 }
 
 fn find(key: &str) -> Option<&'static Choice> {
@@ -446,7 +451,18 @@ fn load() -> Option<String> {
     let bytes = std::fs::read(path()?).ok()?;
     serde_json::from_slice::<Kept>(&bytes)
         .ok()
-        .map(|kept| kept.icon)
+        .map(|kept| renamed(kept.icon))
+}
+
+/// A choice as it is called now: the three of the app's own envelope were named after Nimbra
+/// before the app was renamed.
+fn renamed(key: String) -> String {
+    // nimbra:keep
+    match key.strip_prefix("nimbra") {
+        Some(rest @ ("" | "-light" | "-dark")) => format!("{DEFAULT}{rest}"),
+        _ => key,
+    }
+    // nimbra:end
 }
 
 /// The choice to keep: the last pick wins, whichever save finishes last.
@@ -463,7 +479,7 @@ fn save() {
         })
     });
     if written.is_err() {
-        eprintln!("nimbra: could not save the app icon");
+        eprintln!("mirador: could not save the app icon");
     }
 }
 
@@ -503,22 +519,22 @@ mod tests {
 
     #[test]
     fn the_kept_default_key_still_reads_as_automatic() {
-        // Kept before Nimbra Light and Dark came, "nimbra" stays the default, which follows
+        // Kept before the two fixed looks came, "mirador" stays the default, which follows
         // the system's icon style.
-        assert_eq!(DEFAULT, "nimbra");
-        let automatic = find("nimbra").unwrap();
+        assert_eq!(DEFAULT, "mirador");
+        let automatic = find("mirador").unwrap();
         assert_eq!(automatic.key, CHOICES[0].key);
         assert!(automatic.png.is_none());
         assert_eq!(
-            crate::i18n::lookup("settings-app-icon-nimbra", None).as_ref(),
+            crate::i18n::lookup("settings-app-icon-mirador", None).as_ref(),
             "Automatic"
         );
         // The fixed looks are the default's two pictures, under keys of their own that the
         // Dock tile plug-in finds as files (`AppIcons/<key>.png`).
-        assert_eq!(find("nimbra-light").unwrap().png, Some(DEFAULT_LIGHT));
-        assert_eq!(find("nimbra-dark").unwrap().png, Some(DEFAULT_DARK));
+        assert_eq!(find("mirador-light").unwrap().png, Some(DEFAULT_LIGHT));
+        assert_eq!(find("mirador-dark").unwrap().png, Some(DEFAULT_DARK));
         assert_eq!(
-            include_bytes!("../assets/app-icons/nimbra-light.png").as_slice(),
+            include_bytes!("../assets/app-icons/mirador-light.png").as_slice(),
             DEFAULT_LIGHT
         );
     }
@@ -531,19 +547,85 @@ mod tests {
         assert_eq!(finder_step(DEFAULT, None, true), Leave);
         assert_eq!(finder_step(DEFAULT, Some(DEFAULT), true), Leave);
         // A pick is given once, and again only if the bundle lost it (an update).
-        assert_eq!(finder_step("ember", None, false), Set);
-        assert_eq!(finder_step("ember", Some("ember"), true), Leave);
-        assert_eq!(finder_step("ember", Some("ember"), false), Set);
-        assert_eq!(finder_step("tide", Some("ember"), true), Set);
-        assert_eq!(finder_step("tide", Some(DEFAULT), false), Set);
+        assert_eq!(finder_step("horizon", None, false), Set);
+        assert_eq!(finder_step("horizon", Some("horizon"), true), Leave);
+        assert_eq!(finder_step("horizon", Some("horizon"), false), Set);
+        assert_eq!(finder_step("coast", Some("horizon"), true), Set);
+        assert_eq!(finder_step("coast", Some(DEFAULT), false), Set);
         // Back to the default: the custom icon is cleared, or only noted once it is gone.
-        assert_eq!(finder_step(DEFAULT, Some("ember"), true), Set);
-        assert_eq!(finder_step(DEFAULT, Some("ember"), false), Note);
+        assert_eq!(finder_step(DEFAULT, Some("horizon"), true), Set);
+        assert_eq!(finder_step(DEFAULT, Some("horizon"), false), Note);
     }
 
     #[test]
     fn an_unknown_key_is_no_choice() {
         assert!(find("no-such-icon").is_none());
-        assert_eq!(find("full-moon").map(|c| c.key), Some("full-moon"));
+        assert_eq!(find("horizon-night").map(|c| c.key), Some("horizon-night"));
+    }
+
+    #[test]
+    fn a_kept_icon_that_is_gone_is_the_default_again() {
+        for gone in ["daybreak", "full-moon", "starlight"] {
+            assert!(find(gone).is_none());
+            assert_eq!(kept(gone).key, DEFAULT);
+        }
+        assert_eq!(kept("horizon").key, "horizon");
+        assert_eq!(kept(DEFAULT).key, DEFAULT);
+        // Finder was given the old picture: it is cleared.
+        assert_eq!(
+            finder_step(kept("full-moon").key, Some("full-moon"), true),
+            FinderStep::Set
+        );
+    }
+
+    #[test]
+    fn every_alternate_is_cut_to_the_icons_shape() {
+        for choice in &CHOICES[3..] {
+            let picture = image::load_from_memory(choice.png.unwrap())
+                .unwrap()
+                .to_rgba8();
+            assert_eq!(picture.dimensions(), (512, 512), "{}", choice.key);
+            // The Dock's margin on every side: the icon is 412 px, centred.
+            let alpha = |x: u32, y: u32| i32::from(picture.get_pixel(x, y)[3]);
+            for (out, inside) in [(48, 52), (463, 459)] {
+                assert_eq!((alpha(out, 256), alpha(256, out)), (0, 0), "{}", choice.key);
+                assert_eq!(
+                    (alpha(inside, 256), alpha(256, inside)),
+                    (255, 255),
+                    "{}",
+                    choice.key
+                );
+            }
+            // Four corners alike, each cut round.
+            assert_eq!(alpha(60, 60), 0, "{}", choice.key);
+            for (x, y, pixel) in picture.enumerate_pixels() {
+                let here = i32::from(pixel[3]);
+                assert!(
+                    (here - alpha(511 - x, y)).abs() < 32 && (here - alpha(x, 511 - y)).abs() < 32,
+                    "{} is lopsided at {x}, {y}",
+                    choice.key
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_alternate_is_drawn_flat_from_a_source_of_its_own() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("assets/app-icon-source/alternates");
+        let mut drawn: Vec<String> = Vec::new();
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            let svg = std::fs::read_to_string(&path).unwrap();
+            for shading in ["Gradient", "<filter", "<image", "opacity"] {
+                assert!(!svg.contains(shading), "{shading} in {}", path.display());
+            }
+            drawn.push(path.file_stem().unwrap().to_string_lossy().into_owned());
+        }
+        drawn.sort_unstable();
+        // The first three are the default and its two looks, drawn apart.
+        let mut offered: Vec<&str> = CHOICES[3..].iter().map(|c| c.key).collect();
+        offered.sort_unstable();
+        assert_eq!(drawn, offered);
     }
 }

@@ -3,7 +3,7 @@
 //! from pictures, with the signature itself over the page as it changes: on white or on
 //! dark, as wide as a computer's window or a phone's.
 //!
-//! What it makes is `nimbra_signature`'s; `signature_designs.rs` makes it a signature of
+//! What it makes is `mirador_signature`'s; `signature_designs.rs` makes it a signature of
 //! the app's and keeps what it was made from, so it opens here again. Nothing is saved
 //! until Save signature, and Undo then brings the one before back. What would not look
 //! right (a link that leads nowhere, a logo that melts into a dark page) is said beside it.
@@ -15,11 +15,11 @@ use super::settings_signature_ai::SigAiMemory;
 use super::*;
 use crate::signature_designs::{self as designs, Baked, Left, Made};
 use gpui::Role;
-use nimbra_signature::check::Finding;
-use nimbra_signature::color::Rgb;
-use nimbra_signature::links::{self, Network};
-use nimbra_signature::picture::{self, Refused};
-use nimbra_signature::{
+use mirador_signature::check::Finding;
+use mirador_signature::color::Rgb;
+use mirador_signature::links::{self, Network};
+use mirador_signature::picture::{self, Refused};
+use mirador_signature::{
     ACCENT, Banner, Design, Font, Ground, Icons, Layout, Link, Logo, MAX_LINKS, MAX_ZOOM, Photo,
     Shape, Size, color,
 };
@@ -273,8 +273,8 @@ fn addresses(html: &str) -> Vec<String> {
         .skip(1)
         .filter_map(|rest| rest.split_once('"'))
         .map(|(address, _)| address.replace("&amp;", "&"))
-        // The signature a new account starts with is Nimbra's, not the person's site.
-        .filter(|address| !address.starts_with("https://nimbra.me/"))
+        // The signature a new account starts with is Mirador's, not the person's site.
+        .filter(|address| !address.starts_with("https://github.com/metalcated/mirador-desktop"))
         .collect()
 }
 
@@ -341,7 +341,7 @@ impl SettingsWindow {
                 let mut design = Design::default();
                 design.details.name = name;
                 let links = addresses(&crate::signature::clean(&html));
-                nimbra_signature::read::fill(
+                mirador_signature::read::fill(
                     &mut design,
                     &crate::signature::to_text(&html),
                     &links,
@@ -2018,7 +2018,7 @@ impl SettingsWindow {
                 .child(self.stops.reveal_for(&focus, 8., t))
         });
         // What the accent becomes where it is text, when that is another colour.
-        let detail = match nimbra_signature::check::accent_as_text(&page.design) {
+        let detail = match mirador_signature::check::accent_as_text(&page.design) {
             Some(ink) => t!(
                 "settings-signature-design-accent-ink",
                 color = ink.to_string()

@@ -45,7 +45,7 @@ pub(super) struct State {
 }
 
 /// Whether Settings lists people's keys: once any account has a key, or the book has one.
-fn uses_openpgp(n: &Nimbra) -> bool {
+fn uses_openpgp(n: &Mirador) -> bool {
     n.uses_openpgp()
 }
 
@@ -812,7 +812,7 @@ impl SettingsWindow {
 }
 
 impl SettingsWindow {
-    /// Settings › Accounts › People's OpenPGP keys: every public key Nimbra has, once
+    /// Settings › Accounts › People's OpenPGP keys: every public key Mirador has, once
     /// OpenPGP is in use (`uses_openpgp`); `None` before.
     pub(super) fn openpgp_people(
         &mut self,

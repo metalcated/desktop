@@ -35,7 +35,7 @@ settings-search-empty = 没有匹配的设置
 
 # Settings › Diagnostics
 
-settings-diagnostics-detail = 一份关于 Nimbra 运行状况的报告，可帮助解决诸如账户无法完成载入之类的问题。报告在这台电脑上生成，在你发送或拷贝之前不会传到任何地方。地址、密码和登录信息均已隐藏，也不包含你的任何邮件。
+settings-diagnostics-detail = 一份关于 Mirador 运行状况的报告，可帮助解决诸如账户无法完成载入之类的问题。报告在这台电脑上生成，在你发送或拷贝之前不会传到任何地方。地址、密码和登录信息均已隐藏，也不包含你的任何邮件。
 settings-diagnostics-making = 正在生成报告…
 settings-diagnostics-email = 发送邮件给支持团队
 # { $address } is support's email address.
@@ -46,7 +46,7 @@ settings-diagnostics-log = 显示日志文件
 settings-diagnostics-refresh = 刷新
 # The page's explanation, and under it, beside a lock, what is never in the report
 # (settings-diagnostics-detail, in two).
-settings-diagnostics-intro = 一份关于 Nimbra 运行状况的报告，可帮助解决诸如账户无法完成载入之类的问题。报告在这台电脑上生成，在你发送或拷贝之前不会传到任何地方。
+settings-diagnostics-intro = 一份关于 Mirador 运行状况的报告，可帮助解决诸如账户无法完成载入之类的问题。报告在这台电脑上生成，在你发送或拷贝之前不会传到任何地方。
 settings-diagnostics-private = 地址、密码和登录信息均已隐藏，也不包含你的任何邮件。
 # The summary card: when the report was made, and the mailbox shown with its state.
 settings-diagnostics-made = 报告生成于
@@ -106,7 +106,7 @@ settings-diagnostics-wrap = 自动换行
 # Clear log, in the log's title, and the question it asks first.
 settings-diagnostics-clear = 清除日志
 settings-diagnostics-clear-title = 要清除日志吗？
-settings-diagnostics-clear-detail = 这台电脑上的 Nimbra 日志将被清空，新的记录从现在开始。此操作无法撤销。
+settings-diagnostics-clear-detail = 这台电脑上的 Mirador 日志将被清空，新的记录从现在开始。此操作无法撤销。
 settings-diagnostics-clear-confirm = 清除
 settings-diagnostics-clear-failed = 无法清除日志。
 
@@ -123,24 +123,24 @@ settings-blocked-unblock = 取消阻止
 # Beside "Blocked senders" when no one is blocked (else the number).
 settings-blocked-count-none = 无
 
-# A notice when the system refused to make Nimbra the default mail app.
+# A notice when the system refused to make Mirador the default mail app.
 settings-mail-app-not-made =
     { $os ->
-        [macos] macOS 未将 Nimbra 设为默认邮件应用。请稍后再试。
-        [windows] Windows 未将 Nimbra 设为默认邮件应用。请稍后再试。
-       *[linux] 你的系统未将 Nimbra 设为默认邮件应用。请稍后再试。
+        [macos] macOS 未将 Mirador 设为默认邮件应用。请稍后再试。
+        [windows] Windows 未将 Mirador 设为默认邮件应用。请稍后再试。
+       *[linux] 你的系统未将 Mirador 设为默认邮件应用。请稍后再试。
     }
 
 # The dialog before removing an account.
 settings-sign-out = 退出登录
 # { $email } is the account's address.
 settings-sign-out-title = 要退出 { $email } 吗？
-settings-sign-out-detail = Nimbra 会退出该账户，并从这台{ -device }上删除其邮件和你为邮件添加的备注。服务器上的邮件以及你的其他账户将保持不变。
+settings-sign-out-detail = Mirador 会退出该账户，并从这台{ -device }上删除其邮件和你为邮件添加的备注。服务器上的邮件以及你的其他账户将保持不变。
 # Under it, when the account still has something waiting; { $n } is how many.
 settings-sign-out-unsent = 有 { $n } 封邮件尚未发送。退出后将被删除。
 settings-sign-out-changes = 有 { $n } 项更改尚未同步到服务器。退出后将丢失。
 settings-sign-out-scheduled = 有 { $n } 封定时邮件不会发送。它们会保留在草稿中。
-# The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
+# The switch beside each account in Settings › Accounts: off, Mirador stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = 停用账户
 settings-account-turn-on = 启用账户
@@ -149,7 +149,7 @@ settings-account-last-on = 至少有一个账户保持启用
 
 # Settings › General
 
-settings-login = 登录时打开 Nimbra
+settings-login = 登录时打开 Mirador
 settings-check-every = 检查新邮件
 # The choices of how often to check: "10 s", "1 min".
 settings-seconds = { $n } 秒
@@ -163,32 +163,35 @@ settings-save-ask = 每次询问
 settings-save-choose = 选取
 # { $folder } is the folder's name.
 settings-save-ask-detail = 每个文件都会询问，默认从“{ $folder }”开始。
-# Nimbra's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
+# Mirador's icon in the tray (the menu bar on a Mac), and closing the window leaving it running.
 settings-tray =
     { $os ->
-        [macos] 在菜单栏中显示 Nimbra
-       *[other] 将 Nimbra 保留在系统托盘中
+        [macos] 在菜单栏中显示 Mirador
+       *[other] 将 Mirador 保留在系统托盘中
     }
 settings-tray-detail =
     { $os ->
-        [macos] 通过菜单栏中的图标打开 Nimbra、收取邮件或退出。
-       *[other] 关闭窗口后，Nimbra 会继续在系统托盘中运行，收取邮件并通知你。从托盘图标的菜单中退出。
+        [macos] 通过菜单栏中的图标打开 Mirador、收取邮件或退出。
+       *[other] 关闭窗口后，Mirador 会继续在系统托盘中运行，收取邮件并通知你。从托盘图标的菜单中退出。
     }
 # Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
-settings-tray-none = 让 Nimbra 在后台继续运行
-settings-tray-none-detail = 关闭窗口后，Nimbra 会继续运行，收取邮件并通知你。再次打开 Nimbra 可恢复窗口，在窗口中按 { -mod }Q 可退出。
+settings-tray-none = 让 Mirador 在后台继续运行
+settings-tray-none-detail = 关闭窗口后，Mirador 会继续运行，收取邮件并通知你。再次打开 Mirador 可恢复窗口，在窗口中按 { -mod }Q 可退出。
 settings-auto-update = 自动更新
-# What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
-# Windows' on Nimbra's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
-        [macos] 每隔几小时在 nimbra.me 检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
-        [windows] 每隔几小时在 GitHub 上的 Nimbra 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
-       *[linux] 每隔几小时在 nimbra.me 检查新版本并提示你。你的系统会从 Nimbra 的软件包源安装，然后你重新启动即可。检查时只发送请求本身。
+        [macos] 每隔几小时在 GitHub 检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
+        [windows] 每隔几小时在 GitHub 上的 Mirador 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
+       *[linux] 每隔几小时在 GitHub 上的 Mirador 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = 每隔几小时向 Microsoft Store 查询新版本，有新版本时提示你，由 Store 安装。
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = 每隔几小时在 GitHub 检查新版本，有可下载的新版本时提示你。检查时只发送请求本身。
 settings-mail-app = 默认邮件应用
 settings-mail-app-make-default = 设为默认
-settings-mail-app-windows = 将打开 Windows 设置，在其中为电子邮件选择 Nimbra。
+settings-mail-app-windows = 将打开 Windows 设置，在其中为电子邮件选择 Mirador。
 
 # Settings › Accounts
 
@@ -210,7 +213,7 @@ settings-account-photo-google = 显示你的 Google 照片
 settings-account-photo-google-detail = 在浏览器中使用同一账户，允许访问你的基本个人资料一次。
 settings-account-photo-allow = 允许
 settings-account-photo-letter = 显示的是字母而不是你的照片？
-settings-account-photo-letter-detail = Google 会向每个应用提供此图片。要显示你自己的照片，需要在 Nimbra 的 Google Cloud 项目中启用 People API。
+settings-account-photo-letter-detail = Google 会向每个应用提供此图片。要显示你自己的照片，需要在 Mirador 的 Google Cloud 项目中启用 People API。
 settings-account-photo-check-again = 再次检查
 settings-account-photo-none = Google 没有此账户的照片
 settings-account-photo-none-detail = 如果你设置过照片，可能是你的 Workspace 管理员不允许应用获取它。
@@ -223,7 +226,7 @@ settings-theme-light = 浅色
 settings-theme-dark = 深色
 settings-colors = 配色
 # The sets of colours' names.
-settings-colors-nimbra = Nimbra
+settings-colors-mirador = Mirador
 settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
@@ -269,7 +272,7 @@ settings-custom-hex-detail = 十六进制颜色，或从下列选择
 settings-custom-low-contrast = 部分文字在其背景上可能难以阅读
 settings-custom-send = 发送
 settings-interface-size = 界面大小
-settings-interface-size-detail = Nimbra 窗口中的所有内容（{ -alt }{ -mod }+ 和 { -alt }{ -mod }−）
+settings-interface-size-detail = Mirador 窗口中的所有内容（{ -alt }{ -mod }+ 和 { -alt }{ -mod }−）
 settings-follow-text-size = 跟随系统文字大小
 settings-follow-text-size-detail = 界面大小随系统辅助功能设置中的文字大小一起变大
 settings-text-size = 邮件文字大小
@@ -340,24 +343,10 @@ settings-text-size-named = 文字大小：{ $size }
 settings-text-size-back-to-default = 恢复默认
 
 # The app icons' names (Settings › Appearance › App Icon).
-settings-app-icon-nimbra = 自动
-settings-app-icon-nimbra-light = Nimbra 浅色
-settings-app-icon-nimbra-dark = Nimbra 深色
-settings-app-icon-daybreak = 破晓
-settings-app-icon-borealis = 极光
-settings-app-icon-ember = 余烬
-settings-app-icon-tide = 潮汐
-settings-app-icon-graphite = 石墨
-settings-app-icon-paper = 纸张
-settings-app-icon-full-moon = 满月
-settings-app-icon-synthwave = 合成波
-settings-app-icon-sakura = 樱花
-settings-app-icon-spectrum = 光谱
-settings-app-icon-luxe = 奢华
-settings-app-icon-blue-moon = 蓝月
-settings-app-icon-lunar-tide = 月潮
-settings-app-icon-starlight = 星光
-settings-app-icon-detail = 显示在{ -dock }中，Nimbra 关闭时也会显示。
+settings-app-icon-mirador = 自动
+settings-app-icon-mirador-light = Sealed 浅色
+settings-app-icon-mirador-dark = Sealed 深色
+settings-app-icon-detail = 显示在{ -dock }中，Mirador 关闭时也会显示。
 
 # Settings › Privacy & Security › Contacts and Profile Pictures
 
@@ -437,13 +426,13 @@ settings-addresses-default-detail = 在此帐户和“所有收件箱”中，�
 settings-addresses-remove = 移除地址
 settings-addresses-unaligned = Gmail 通过自己的服务器发送此地址的邮件，因此部分收件人可能会将其视为垃圾邮件。请在 Gmail 中通过该地址自己的 SMTP 服务器发送，或将 Gmail 添加到其域名的 SPF 和 DKIM 中。
 settings-addresses-add-gmail = 添加地址
-settings-addresses-add-gmail-detail = Gmail 会先确认该地址属于你。准备就绪后，Nimbra 会自动获取。
+settings-addresses-add-gmail-detail = Gmail 会先确认该地址属于你。准备就绪后，Mirador 会自动获取。
 settings-addresses-open-gmail = 打开 Gmail 设置
 settings-addresses-add = 添加
 # Under the card of addresses.
 settings-addresses-caption-gmail = 这些地址来自 Gmail 中的“用这个地址发送邮件”，并与其保持同步。只有在 Gmail 中确认后，Gmail 才会从该地址发送邮件。
-settings-addresses-caption-jmap = 请先在服务商的设置中将地址添加为身份。准备就绪后，Nimbra 会自动获取；对于手动输入的地址，只有在某个身份涵盖它时才会从其发送。
-settings-addresses-caption-other = 请先在你的邮件服务商处设置该地址。Nimbra 会通过此账户的服务器从该地址发送邮件；不认识该地址的服务器可能会拒绝邮件，或改用你自己的地址发送。
+settings-addresses-caption-jmap = 请先在服务商的设置中将地址添加为身份。准备就绪后，Mirador 会自动获取；对于手动输入的地址，只有在某个身份涵盖它时才会从其发送。
+settings-addresses-caption-other = 请先在你的邮件服务商处设置该地址。Mirador 会通过此账户的服务器从该地址发送邮件；不认识该地址的服务器可能会拒绝邮件，或改用你自己的地址发送。
 # Why an address typed in could not be added.
 settings-addresses-not-an-address = 这不是一个电子邮件地址。
 settings-addresses-own-address = 这是账户本身的地址。
@@ -463,7 +452,7 @@ settings-signatures-account = 每个账户都有自己的签名，以及所有�
 # A notice: { $n } is how many signatures an account can have.
 settings-signature-limit = 每个账户最多可有 { $n } 个签名。
 settings-signature-new = 新建签名
-settings-signature-sent-with = 通过 Nimbra 发送
+settings-signature-sent-with = 通过 Mirador 发送
 # Beside the default signature, and its badge.
 settings-signature-default = 默认
 settings-signature-make-default = 设为默认
@@ -511,7 +500,7 @@ settings-signature-picture-prompt = 选择
 # Why the file chosen could not be the picture.
 settings-signature-picture-unreadable = 无法读取该文件。
 settings-signature-picture-too-large = 该文件超过 10 MB。请选择更小的文件。
-settings-signature-picture-not-picture = Nimbra 无法使用该文件。请选择 PNG、JPEG、GIF 或 WebP 图片。
+settings-signature-picture-not-picture = Mirador 无法使用该文件。请选择 PNG、JPEG、GIF 或 WebP 图片。
 settings-signature-picture-too-detailed = 这张图片对签名来说太复杂了。简单一些的徽标效果最好。
 settings-signature-picture-not-saved = 无法将图片保存到这台{ -device }上。
 
@@ -522,7 +511,7 @@ settings-signature-delete-detail = 新邮件将无法再使用它。已发送的
 settings-signature-delete-confirm = 删除
 
 # Settings › Shortcuts
-# { $preset } is a set of keys to start from, named after an app: Nimbra, Gmail, Apple
+# { $preset } is a set of keys to start from, named after an app: Mirador, Gmail, Apple
 # Mail or Outlook.
 
 settings-shortcuts-keys-like = 按键方案
@@ -560,37 +549,37 @@ settings-notify = 收到新邮件时通知我
 settings-mute-new-mail = 静音新邮件通知
 settings-mute-spaces = 静音空间
 # Under a switch the system's settings keep from working.
-settings-notifications-blocked = 已在{ -notification-settings }中为 Nimbra 关闭。
+settings-notifications-blocked = 已在{ -notification-settings }中为 Mirador 关闭。
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = 发送测试
 settings-notification-testing = 正在等待系统…
 settings-notification-failed = 无法发送通知。请检查系统设置。
 settings-guide-ask = 允许新邮件通知
-settings-guide-ask-detail = 你的 { -device } 会询问是否允许 Nimbra 向你发送通知。
+settings-guide-ask-detail = 你的 { -device } 会询问是否允许 Mirador 向你发送通知。
 settings-guide-allow = 请求权限
 settings-guide-prompt = 正在等待权限
 settings-guide-prompt-detail = 在 { -os } 的通知请求中选择“允许”。
 settings-guide-checking = 正在检查通知设置…
-settings-guide-bundle = 打开 Nimbra.app 以设置通知。
+settings-guide-bundle = 打开 Mirador.app 以设置通知。
 settings-guide-unavailable = 无法访问通知设置
-settings-guide-manual = 打开“系统设置 › 通知 › Nimbra”，然后返回这里。
-settings-guide-blocked = 此 { -device } 上的 Nimbra 通知已关闭
+settings-guide-manual = 打开“系统设置 › 通知 › Mirador”，然后返回这里。
+settings-guide-blocked = 此 { -device } 上的 Mirador 通知已关闭
 settings-guide-still-blocked = 系统设置中的通知仍处于关闭状态
 settings-guide-still-quiet = 系统设置中的横幅仍处于关闭状态
-settings-guide-allow-detail = 在“系统设置 › 通知 › Nimbra”中打开“允许通知”。返回这里进行测试。
+settings-guide-allow-detail = 在“系统设置 › 通知 › Mirador”中打开“允许通知”。返回这里进行测试。
 settings-guide-quiet = 横幅已关闭
-settings-guide-banner-detail = 在“系统设置 › 通知 › Nimbra”中选择“横幅”或“提醒”。返回这里进行测试。
+settings-guide-banner-detail = 在“系统设置 › 通知 › Mirador”中选择“横幅”或“提醒”。返回这里进行测试。
 settings-guide-open = 打开系统设置
 settings-guide-check = 再次检查
 settings-guide-ready = 已允许通知
-settings-guide-sample = 这是来自 Nimbra 的测试通知。
+settings-guide-sample = 这是来自 Mirador 的测试通知。
 settings-guide-test-detail = 发送一条测试横幅，不会用到你的任何邮件。
 settings-guide-confirm = 你看到测试横幅了吗？
 settings-guide-seen = 是，看到了
 settings-guide-not-seen = 否
 settings-guide-done = 通知正常工作
 settings-guide-missing = 检查专注模式和横幅设置
-settings-guide-focus = 在控制中心检查专注模式是否将 Nimbra 静音。在“系统设置 › 通知 › Nimbra”中选择“横幅”或“提醒”。然后再试一次。
+settings-guide-focus = 在控制中心检查专注模式是否将 Mirador 静音。在“系统设置 › 通知 › Mirador”中选择“横幅”或“提醒”。然后再试一次。
 settings-notify-about = 通知范围
 settings-notify-inbox = 收件箱
 settings-notify-all-folders = 所有文件夹
@@ -600,10 +589,10 @@ settings-sound-hear = 试听
 settings-notification-pictures = 显示发件人头像
 settings-notification-buttons = 通知按钮
 settings-badge = App 图标标记
-# macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
+# macOS: the unread count beside Mirador's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = 在菜单栏中显示未读数
-settings-menu-bar-count-off = 在“通用”中打开“在菜单栏中显示 Nimbra”后即可使用。
+settings-menu-bar-count-off = 在“通用”中打开“在菜单栏中显示 Mirador”后即可使用。
 settings-badge-counts = 标记计数
 settings-badge-spaces = 计入标记的空间
 
@@ -628,7 +617,7 @@ settings-keep-years =
 settings-keep-everything = 全部
 settings-clear = 清除这台{ -device }上保存的邮件
 settings-clear-detail = 你的邮件仍保留在服务器上，需要时会重新下载。
-settings-clear-detail-contacts = 你的邮件仍保留在服务器上，需要时会重新下载。Nimbra 从 Apple 通讯录中保存的内容也会被删除，并且会关闭 Apple 通讯录。
+settings-clear-detail-contacts = 你的邮件仍保留在服务器上，需要时会重新下载。Mirador 从 Apple 通讯录中保存的内容也会被删除，并且会关闭 Apple 通讯录。
 settings-clear-button = 清除
 # Privacy's Clear: every account's mail.
 settings-clear-all-button = 全部清除
@@ -647,14 +636,14 @@ settings-messages =
        *[other] { $count } 封邮件
     }
 # The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
-settings-storage-nimbra = Nimbra · { $size }
+settings-storage-mirador = Mirador · { $size }
 settings-storage-this-account = 此账户 · { $size }
 settings-storage-other-accounts = 其他账户 · { $size }
 settings-storage-other-apps = 其他 App · { $size }
 settings-storage-free = 可用 · { $free }，共 { $total }
 settings-usage-counts = 匿名使用计数
-settings-usage-counts-detail = 每次启动时发送一次计数，附带 App 和 { -os } 的版本：不含 ID、不含地址、不含任何有关你邮件的信息。这能让我们知道有多少人在使用 Nimbra。
-# What Nimbra does to keep mail private, under the settings.
+settings-usage-counts-detail = 每次启动时发送一次计数，附带 App 和 { -os } 的版本：不含 ID、不含地址、不含任何有关你邮件的信息。这能让我们知道有多少人在使用 Mirador。
+# What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = 磁盘加密
 settings-fact-encrypted-detail =
     { $os ->
@@ -670,7 +659,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = 密码和登录信息从不写入文件。
 settings-fact-scopes = 只取所需
-settings-fact-scopes-detail = Nimbra 只请求读取、整理和发送权限。永久删除时会单独请求一次。
+settings-fact-scopes-detail = Mirador 只请求读取、整理和发送权限。永久删除时会单独请求一次。
 settings-fact-safe = 安全显示邮件
 settings-fact-safe-detail = 脚本从不运行，链接在你的浏览器中打开。远程图片可能会让发件人知道你已打开邮件，是否载入由你在“设置 › 阅读”中决定。
 settings-shortcuts-how = 点按快捷键以更改。按 Esc 取消。
@@ -702,7 +691,7 @@ settings-shortcuts-fixed = { $key } 用于“{ $name }”，无法更改。
 
 # Settings › About
 
-# { $version } is Nimbra's version ("1.2.0").
+# { $version } is Mirador's version ("1.2.0").
 settings-about-version = 版本 { $version }
 # { $status } is what the last check for a new version found.
 settings-about-version-status = 版本 { $version } · { $status }
@@ -713,7 +702,7 @@ settings-about-check = 检查更新
 settings-about-checking = 正在检查…
 settings-about-website = 访问网站
 # Opens the newsletter question again.
-settings-about-news = 获取 Nimbra 资讯
+settings-about-news = 获取 Mirador 资讯
 settings-about-privacy = 隐私
 settings-about-terms = 条款
 
@@ -769,7 +758,7 @@ settings-mailbox-use-spam = 用作垃圾邮件
 settings-account-sign-in = 登录
 settings-account-change-servers = 更改服务器
 # { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
-settings-account-servers-detail = 收件 { $incoming }，发件 { $outgoing }。更改服务器或密码后，Nimbra 会先检查再保存。
+settings-account-servers-detail = 收件 { $incoming }，发件 { $outgoing }。更改服务器或密码后，Mirador 会先检查再保存。
 settings-account-token-detail = 使用 Fastmail 的 API 令牌登录。旧令牌失效时请新建一个。
 settings-account-password-detail = 使用密码或 API 密钥登录。
 settings-account-sign-in-microsoft = 在浏览器中使用 Microsoft 登录。
@@ -779,7 +768,7 @@ settings-account-sign-in-google = 在浏览器中使用 Google 登录。
 settings-account-shared = 共享邮箱
 settings-account-shared-detail = 你在 Microsoft 365 中拥有完全访问权限的邮箱，例如 support@。它们显示在边栏的“共享”下。
 settings-account-shared-add = 添加
-# On the Add button while Nimbra checks with Microsoft that the mailbox can be opened.
+# On the Add button while Mirador checks with Microsoft that the mailbox can be opened.
 settings-account-shared-checking = 正在检查…
 settings-account-shared-remove = 移除共享邮箱
 # The group title above the account's mail on this device.
@@ -792,13 +781,13 @@ settings-account-clear = 清除此账户的邮件
 # { $size } is how much it frees, such as "1.2 GB".
 settings-account-clear-detail = 可释放约 { $size }。邮件仍保留在服务器上，并会按需重新下载。账户保持登录状态。
 
-## Assistants: apps like Claude or Cursor that use Nimbra through MCP.
+## Assistants: apps like Claude or Cursor that use Mirador through MCP.
 
 settings-assistants-loading = 正在载入…
-settings-assistants-on = 允许助手使用 Nimbra
+settings-assistants-on = 允许助手使用 Mirador
 settings-assistants-on-detail = Claude、Cursor 以及其他支持 MCP 的 App 可以访问你在下方允许的账户。在你为账户选择权限级别之前，不会共享任何内容。
 settings-assistants-accounts = 账户
-settings-assistants-live = 正在使用 Nimbra
+settings-assistants-live = 正在使用 Mirador
 settings-assistants-off = 关闭
 settings-assistants-read = 读取
 settings-assistants-triage = 整理
@@ -808,7 +797,7 @@ settings-assistants-off-detail = 助手无法查看此账户。
 settings-assistants-read-detail = 助手可以搜索和阅读此账户的邮件和附件。
 settings-assistants-triage-detail = 还可以归档、移到废纸篓、加星标或标签，以及标记为已读或未读。
 settings-assistants-drafts-detail = 还可以撰写草稿。草稿只会保存在“草稿”中。
-settings-assistants-send-detail = 还可以请求发送草稿。Nimbra 会逐封向你显示，只有你同意才会发送。
+settings-assistants-send-detail = 还可以请求发送草稿。Mirador 会逐封向你显示，只有你同意才会发送。
 # Settings › Assistants MCP: which files on this computer assistants may attach to their drafts.
 settings-assistants-files = 这台{ -device }上的文件
 settings-assistants-files-label = 附加到草稿
@@ -824,15 +813,15 @@ settings-assistants-files-any-warning = 即使是邮件让它这样做，助手�
 # The button of the system's folder picker.
 settings-assistants-files-choose = 允许
 settings-assistants-connect-title = 连接助手
-settings-assistants-claude-code = 在终端中运行一次此命令，即可将 Nimbra 添加到 Claude Code。
+settings-assistants-claude-code = 在终端中运行一次此命令，即可将 Mirador 添加到 Claude Code。
 settings-assistants-copy = 拷贝
 settings-assistants-copied = 已拷贝。请将其粘贴到助手要求的位置。
 settings-assistants-connect = 连接
 settings-assistants-disconnect = 断开连接
-settings-assistants-connected = { $name } 已连接到 Nimbra。
-settings-assistants-not-connected = 将 Nimbra 添加到 { $name } 的设置中。
+settings-assistants-connected = { $name } 已连接到 Mirador。
+settings-assistants-not-connected = 将 Mirador 添加到 { $name } 的设置中。
 settings-assistants-not-installed = 这台电脑上尚未设置 { $name }。
-settings-assistants-restart-app = 已连接。重新启动该 App 即可在其中看到 Nimbra。
+settings-assistants-restart-app = 已连接。重新启动该 App 即可在其中看到 Mirador。
 settings-assistants-removed = 已断开连接。
 settings-assistants-status-connected = 已连接
 settings-assistants-status-ready = 未连接
@@ -870,9 +859,9 @@ settings-assistants-was-refused = 已拒绝
 settings-assistants-failed = 失败
 settings-assistants-facts = 隐私与安全
 settings-assistants-fact-provider-title = 你的邮件会发送给助手的提供商
-settings-assistants-fact-provider = 助手读取的邮件将按照该提供商的条款处理。Nimbra 绝不会用你的邮件进行训练。
+settings-assistants-fact-provider = 助手读取的邮件将按照该提供商的条款处理。Mirador 绝不会用你的邮件进行训练。
 settings-assistants-fact-send-title = 每封邮件都由你批准
-settings-assistants-fact-send = 未经你在 Nimbra 中同意，不会发送任何内容；发送后几秒内你仍可撤销。
+settings-assistants-fact-send = 未经你在 Mirador 中同意，不会发送任何内容；发送后几秒内你仍可撤销。
 settings-assistants-fact-never-title = 有些操作始终禁止
 settings-assistants-fact-never = 助手永远无法永久删除邮件、更改设置，也无法看到你的登录信息。只有经你同意，它们才能添加或删除过滤器。
 settings-assistants-fact-injection-title = 邮件可能包含指令
@@ -889,7 +878,7 @@ settings-smime-import-prompt = 导入
 settings-smime-import-button = 导入
 settings-smime-cancel = 取消
 settings-smime-password = { $file } 的密码
-settings-smime-password-detail = 导出该文件时使用的密码。Nimbra 将证书保存在{ -secrets }中，从不保存文件或其密码。
+settings-smime-password-detail = 导出该文件时使用的密码。Mirador 将证书保存在{ -secrets }中，从不保存文件或其密码。
 settings-smime-password-placeholder = 密码
 settings-smime-issued = 由 { $issuer } 颁发，有效期至 { $date }
 settings-smime-remove = 移除
@@ -898,7 +887,7 @@ settings-smime-remove-detail = 在你重新导入之前，为它加密的邮件�
 settings-smime-sign = 为新邮件签名
 settings-smime-sign-detail = 收件人可以看到邮件来自你且未被更改。
 settings-smime-encrypt = 加密新邮件
-settings-smime-encrypt-detail = 只有拥有证书的收件人才能阅读。收件人给你发送签名邮件后，Nimbra 就会有其证书。
+settings-smime-encrypt-detail = 只有拥有证书的收件人才能阅读。收件人给你发送签名邮件后，Mirador 就会有其证书。
 settings-smime-unreadable = 无法读取该文件。
 settings-smime-wrong-password = 该密码无法打开文件。
 settings-smime-no-key = 文件中有证书，但没有私钥。请连同私钥重新导出。
@@ -916,7 +905,7 @@ settings-openpgp-import-prompt = 导入
 settings-openpgp-import-button = 导入
 settings-openpgp-cancel = 取消
 settings-openpgp-passphrase = { $file } 的密码短语
-settings-openpgp-passphrase-detail = 此密钥受密码短语保护。Nimbra 只询问一次，并将密钥保存在{ -secrets }中，从不保存文件或其密码短语。
+settings-openpgp-passphrase-detail = 此密钥受密码短语保护。Mirador 只询问一次，并将密钥保存在{ -secrets }中，从不保存文件或其密码短语。
 settings-openpgp-passphrase-placeholder = 密码短语
 settings-openpgp-fingerprint = 指纹 { $fingerprint }
 settings-openpgp-details = { $algorithm }，创建于 { $created }
@@ -941,7 +930,7 @@ settings-openpgp-scheme-detail = 这个账户既有 S/MIME 证书，也有 OpenP
 settings-openpgp-sign = 用 OpenPGP 为新邮件签名
 settings-openpgp-sign-detail = 收件人可以看到邮件来自你且未被更改。
 settings-openpgp-encrypt = 用 OpenPGP 加密新邮件
-settings-openpgp-encrypt-detail = 只有 Nimbra 拥有其 OpenPGP 密钥的收件人才能阅读。
+settings-openpgp-encrypt-detail = 只有 Mirador 拥有其 OpenPGP 密钥的收件人才能阅读。
 settings-openpgp-unreadable = 该文件不是 OpenPGP 密钥。
 settings-openpgp-wrong-passphrase = 该密码短语无法解锁密钥。
 settings-openpgp-no-secret = 这是公钥。请导入私钥，以便签名和阅读加密邮件。
@@ -950,10 +939,10 @@ settings-openpgp-unusable = 此密钥已过期、已被吊销，或无法使用�
 settings-openpgp-keychain = 无法将密钥保存到{ -secrets }。
 settings-openpgp-not-created = 无法创建密钥：{ $error }
 settings-openpgp-people = 他人的 OpenPGP 密钥
-settings-openpgp-people-detail = Nimbra 用这些密钥为发给他人的邮件加密，并核对他们的签名。
+settings-openpgp-people-detail = Mirador 用这些密钥为发给他人的邮件加密，并核对他们的签名。
 settings-openpgp-people-import-title = 导入公钥
 settings-openpgp-people-empty = 还没有密钥
-settings-openpgp-people-empty-detail = 当你导入密钥、在写邮件时找到密钥，或从邮件中添加密钥时，Nimbra 会添加它。
+settings-openpgp-people-empty-detail = 当你导入密钥、在写邮件时找到密钥，或从邮件中添加密钥时，Mirador 会添加它。
 settings-openpgp-people-added =
     { $count ->
        *[other] 已添加 { $count } 个密钥。
@@ -972,7 +961,7 @@ settings-openpgp-verify-ask = 与 { $address } 核对此指纹
 settings-openpgp-verify-detail = 请对方当面或在通话中把他们的指纹读给你听。只有每一组都一致时，才标记为已验证。
 settings-openpgp-mark-verified = 标记为已验证
 settings-openpgp-remove-key-ask = 要移除 { $address } 的密钥吗？
-settings-openpgp-remove-key-detail = 在 Nimbra 再次拥有对方的密钥之前，无法加密发给 { $address } 的邮件。
+settings-openpgp-remove-key-detail = 在 Mirador 再次拥有对方的密钥之前，无法加密发给 { $address } 的邮件。
 settings-notes = 备注
 settings-row-notes = 在列表中显示备注
 settings-row-notes-detail = 在列表中每封邮件下方显示其备注。
@@ -983,7 +972,7 @@ settings-note-color-detail = 用于列表和已打开邮件中的备注。
 settings-filters-what = 在新邮件到达时进行整理。
 settings-filters-none = 没有过滤器
 settings-filters-how = 要创建过滤器，请在邮件的 ⋯ 菜单中选择“过滤类似邮件”，或选择“新建过滤器”。
-settings-filters-when = 过滤器会自动整理新邮件。Nimbra 关闭期间收到的邮件会在下次启动 Nimbra 时整理。过滤器保存在这台电脑上。
+settings-filters-when = 过滤器会自动整理新邮件。Mirador 关闭期间收到的邮件会在下次启动 Mirador 时整理。过滤器保存在这台电脑上。
 settings-filter-new = 新建过滤器
 settings-filter-edit = 编辑过滤器
 settings-filter-edit-button = 编辑

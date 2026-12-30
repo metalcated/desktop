@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use futures::channel::mpsc::UnboundedSender;
 use serde::Deserialize;
 
-pub use nimbra_core::rich::text_to_html;
+pub use mirador_core::rich::text_to_html;
 
 /// What the editor page tells the app.
 #[derive(Debug)]
@@ -309,12 +309,12 @@ fn nonce() -> Option<String> {
     Some(nonce.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// A call of the page's `window.nimbra.<function>`, its arguments as JSON.
+/// A call of the page's `window.mirador.<function>`, its arguments as JSON.
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 fn script(function: &str, args: &[serde_json::Value]) -> String {
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     format!(
-        "window.nimbra && window.nimbra.{function}({})",
+        "window.mirador && window.mirador.{function}({})",
         args.join(",")
     )
 }
@@ -423,7 +423,7 @@ fn page(nonce: &str) -> String {
 }
 
 // The HTML part sent and a draft's signature: the engine's (both apps send the same).
-pub use nimbra_core::composing::{
+pub use mirador_core::composing::{
     draft_parts, message_html, message_html_quoting, split_signature,
 };
 

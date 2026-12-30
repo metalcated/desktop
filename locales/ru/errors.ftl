@@ -1,6 +1,6 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
-errors-offline = Нет подключения к сети. Nimbra наверстает, когда связь вернётся.
+errors-offline = Нет подключения к сети. Mirador наверстает, когда связь вернётся.
 errors-no-answer = { $host } слишком долго не отвечает. Повторите чуть позже.
 errors-signed-out = Срок входа истёк
 errors-rate-limited = Gmail сейчас занят (слишком много запросов). Повторите через минуту.
@@ -16,7 +16,7 @@ errors-shared-mailbox-already-there = Этот общий почтовый ящ�
 errors-shared-mailbox-not-microsoft = Открыть общий почтовый ящик так может только аккаунт Microsoft.
 # { $most } is how many shared mailboxes an account can open (10).
 errors-shared-mailbox-too-many = Аккаунт может открыть не больше { $most } общих почтовых ящиков.
-errors-shared-mailbox-no-id = Nimbra не удалось его добавить. Попробуйте ещё раз.
+errors-shared-mailbox-no-id = Mirador не удалось его добавить. Попробуйте ещё раз.
 errors-may-have-arrived = Ответ от Gmail не пришёл. Проверьте подключение.
 errors-draft-gone = Этого черновика больше нет в Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is

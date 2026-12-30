@@ -2,10 +2,10 @@
 //! with the first in front, and how many more there are ("Ana, Ben +2").
 
 use gpui::{AnyElement, Hsla, IntoElement, ParentElement, SharedString, Styled, div};
-use nimbra_core::accounts::Held;
-use nimbra_core::mail::{Authenticity, Person, View};
+use mirador_core::accounts::Held;
+use mirador_core::mail::{Authenticity, Person, View};
 
-use super::Nimbra;
+use super::Mirador;
 use super::pictures::held;
 use crate::data::{Mail, initials, tone_for};
 use crate::ui::dp;
@@ -48,7 +48,7 @@ fn names_of(named: &[Named], more: usize) -> (String, Option<String>) {
     (names, (more > 0).then(|| format!("+{more}")))
 }
 
-/// `person` with the name `known` has for their address when the mail gave none: Nimbra
+/// `person` with the name `known` has for their address when the mail gave none: Mirador
 /// sends to addresses alone, so its own mail names nobody in To. A name the mail has stays.
 fn with_name(person: &Person, known: impl FnOnce(&str) -> Option<String>) -> Person {
     let mut person = person.clone();
@@ -87,7 +87,7 @@ fn stacked(front: AnyElement, back: AnyElement, size: f32, ring: Hsla) -> AnyEle
         .into_any_element()
 }
 
-impl Nimbra {
+impl Mirador {
     /// Whether the open mailbox's rows name their recipients: Sent and Drafts.
     fn lists_recipients(&self) -> bool {
         matches!(self.mailbox.base(), View::Sent | View::Drafts)

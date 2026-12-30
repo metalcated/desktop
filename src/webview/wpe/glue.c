@@ -1,20 +1,20 @@
-// Nimbra's glue to WPE WebKit: web views rendered offscreen into shared-memory buffers,
+// Mirador's glue to WPE WebKit: web views rendered offscreen into shared-memory buffers,
 // which the app draws itself (`src/webview/wpe/`), with its input fed back in.
 //
-// The API is the `nimbra_wpe_*` names below and nothing else (`loader.rs`, which declares
+// The API is the `mirador_wpe_*` names below and nothing else (`loader.rs`, which declares
 // them for the app): the app never calls WebKit itself.
 //
 // Threads: every function runs on the one thread that runs WebKit, with its own GLib main
-// context (`thread.rs`), and every callback in `NimbraWpeHost` is called on it too.
+// context (`thread.rs`), and every callback in `MiradorWpeHost` is called on it too.
 //
-// Memory: the app owns each view's `ctx` and frees it after `nimbra_wpe_view_free`, which
+// Memory: the app owns each view's `ctx` and frees it after `mirador_wpe_view_free`, which
 // disconnects every handler first, so no callback reaches a freed `ctx`. Strings handed to
 // callbacks are only valid during the call.
 //
 // Other C files in this folder go into the same library (the input method, printing).
 //
 // The app opens this library at its first web view, by when an update may have replaced the
-// file: `nimbra_wpe_build` says which build it is, and the app uses only its own.
+// file: `mirador_wpe_build` says which build it is, and the app uses only its own.
 
 #include <wpe/webkit.h>
 #include <wpe/wpe-platform.h>
@@ -28,17 +28,17 @@
 
 // DRM's 32-bit BGRA (drm_fourcc.h's DRM_FORMAT_ARGB8888), rows one after the other
 // (DRM_FORMAT_MOD_LINEAR): the frames' format when WebKit draws on a GPU it was told.
-#define NIMBRA_FORMAT_ARGB8888 0x34325241u
-#define NIMBRA_MODIFIER_LINEAR 0ull
+#define MIRADOR_FORMAT_ARGB8888 0x34325241u
+#define MIRADOR_MODIFIER_LINEAR 0ull
 
 // The least time between two frames of an email drawn on the GPU (`pace_rendered`).
-#define NIMBRA_FRAME_TIME (G_USEC_PER_SEC / 60)
+#define MIRADOR_FRAME_TIME (G_USEC_PER_SEC / 60)
 
-// What the app is told, on WebKit's thread. `ctx` is the view's own, from `nimbra_wpe_view_new`.
+// What the app is told, on WebKit's thread. `ctx` is the view's own, from `mirador_wpe_view_new`.
 typedef struct {
     // A frame: BGRA pixels, `width` by `height` device pixels, `stride` bytes a row. `damage`
     // holds `n_damage` rectangles (x, y, width, height) that changed since the last frame;
-    // none means all of it. `tag` is the last one `nimbra_wpe_view_scroll_to` had applied.
+    // none means all of it. `tag` is the last one `mirador_wpe_view_scroll_to` had applied.
     void (*frame)(void *ctx, const guint8 *pixels, gsize size, int width, int height, int stride,
                   const int *damage, int n_damage, double tag);
     // The page has loaded, images and all.
@@ -52,12 +52,12 @@ typedef struct {
     // Whether a navigation may go ahead (1) or not (0): `clicked` when it is a link the
     // user clicked, `new_window` when it asks for a new window.
     int (*decide)(void *ctx, const char *uri, int new_window, int clicked);
-    // A right-click: the link under it (or NULL) and NIMBRA_WPE_MENU_* flags.
+    // A right-click: the link under it (or NULL) and MIRADOR_WPE_MENU_* flags.
     void (*menu)(void *ctx, const char *link, int flags);
     // Text the page copied (any view: the clipboard is the display's).
     void (*copied)(const char *text);
 
-    // The message editor's (`nimbra_wpe_editor_new`):
+    // The message editor's (`mirador_wpe_editor_new`):
     // A message from its page (`window.ipc.postMessage`), as the page sent it.
     void (*ipc)(void *ctx, const char *message);
     // Where the caret is, in the view's points, for the input method's candidate window.
@@ -69,53 +69,53 @@ typedef struct {
     // The HTML of what the page copied, just before its text (`copied`).
     void (*copied_html)(const char *html);
     // The spelling suggestions of a right-click, one a line, just before `menu`; picked
-    // with `nimbra_wpe_view_menu_guess`.
+    // with `mirador_wpe_view_menu_guess`.
     void (*guesses)(void *ctx, const char *words);
 
     // Any view's: the page's accessible in its web process, for screen readers, as
     // "<bus name>:<object path>" on the accessibility bus (a new one each web process).
     void (*accessible)(void *ctx, const char *plug);
-} NimbraWpeHost;
+} MiradorWpeHost;
 
 enum {
-    NIMBRA_WPE_MENU_SELECTION = 1 << 0,
-    NIMBRA_WPE_MENU_EDITABLE = 1 << 1,
-    NIMBRA_WPE_MENU_IMAGE = 1 << 2,
+    MIRADOR_WPE_MENU_SELECTION = 1 << 0,
+    MIRADOR_WPE_MENU_EDITABLE = 1 << 1,
+    MIRADOR_WPE_MENU_IMAGE = 1 << 2,
 };
 
-static NimbraWpeHost host;
+static MiradorWpeHost host;
 
-const char nimbra_wpe_build[] = NIMBRA_WPE_BUILD;
+const char mirador_wpe_build[] = MIRADOR_WPE_BUILD;
 
 // ---- The display, toplevel, view and clipboard WebKit draws through -------------------
 
-#define NIMBRA_TYPE_DISPLAY (nimbra_display_get_type())
-G_DECLARE_FINAL_TYPE(NimbraDisplay, nimbra_display, NIMBRA, DISPLAY, WPEDisplay)
-struct _NimbraDisplay {
+#define MIRADOR_TYPE_DISPLAY (mirador_display_get_type())
+G_DECLARE_FINAL_TYPE(MiradorDisplay, mirador_display, MIRADOR, DISPLAY, WPEDisplay)
+struct _MiradorDisplay {
     WPEDisplay parent;
     WPEKeymap *keymap;
     WPEClipboard *clipboard;
     // The GPU WebKit draws on, when the app chose one (`gpu.rs`); NULL leaves it to WebKit.
     WPEDRMDevice *drm;
 };
-G_DEFINE_FINAL_TYPE(NimbraDisplay, nimbra_display, WPE_TYPE_DISPLAY)
+G_DEFINE_FINAL_TYPE(MiradorDisplay, mirador_display, WPE_TYPE_DISPLAY)
 
-#define NIMBRA_TYPE_TOPLEVEL (nimbra_toplevel_get_type())
-G_DECLARE_FINAL_TYPE(NimbraToplevel, nimbra_toplevel, NIMBRA, TOPLEVEL, WPEToplevel)
-struct _NimbraToplevel {
+#define MIRADOR_TYPE_TOPLEVEL (mirador_toplevel_get_type())
+G_DECLARE_FINAL_TYPE(MiradorToplevel, mirador_toplevel, MIRADOR, TOPLEVEL, WPEToplevel)
+struct _MiradorToplevel {
     WPEToplevel parent;
 };
-G_DEFINE_FINAL_TYPE(NimbraToplevel, nimbra_toplevel, WPE_TYPE_TOPLEVEL)
+G_DEFINE_FINAL_TYPE(MiradorToplevel, mirador_toplevel, WPE_TYPE_TOPLEVEL)
 
-#define NIMBRA_TYPE_VIEW (nimbra_view_get_type())
-G_DECLARE_FINAL_TYPE(NimbraView, nimbra_view, NIMBRA, VIEW, WPEView)
-struct _NimbraView {
+#define MIRADOR_TYPE_VIEW (mirador_view_get_type())
+G_DECLARE_FINAL_TYPE(MiradorView, mirador_view, MIRADOR, VIEW, WPEView)
+struct _MiradorView {
     WPEView parent;
     // The app's, until the view is freed (then NULL: a late frame goes nowhere).
     void *ctx;
     // What WebKit hands the page's accessible to (`get_accessible`), made at its first ask.
     WPEViewAccessible *accessible;
-    // The last tag `nimbra_wpe_view_scroll_to` applied.
+    // The last tag `mirador_wpe_view_scroll_to` applied.
     double tag;
     // An email drawn on the GPU, whose frames are paced (`pace_rendered`): when WebKit was
     // last told one was rendered, the one it is still to be told of, and the timer for it.
@@ -124,41 +124,41 @@ struct _NimbraView {
     WPEBuffer *held;
     GSource *due;
 };
-G_DEFINE_FINAL_TYPE(NimbraView, nimbra_view, WPE_TYPE_VIEW)
+G_DEFINE_FINAL_TYPE(MiradorView, mirador_view, WPE_TYPE_VIEW)
 
 // The view's side of the screen reader's link to its page (WPE's WPEViewAccessible, as
 // GTK's AtkSocket): WebKit's web process puts the page on the accessibility bus and hands
 // over where (`bind`); the app lists it under the view's node in the window's tree, which
 // tells the page its parent (the patched accesskit_unix, `set_embedded_child`).
-#define NIMBRA_TYPE_ACCESSIBLE (nimbra_accessible_get_type())
-G_DECLARE_FINAL_TYPE(NimbraAccessible, nimbra_accessible, NIMBRA, ACCESSIBLE, GObject)
-struct _NimbraAccessible {
+#define MIRADOR_TYPE_ACCESSIBLE (mirador_accessible_get_type())
+G_DECLARE_FINAL_TYPE(MiradorAccessible, mirador_accessible, MIRADOR, ACCESSIBLE, GObject)
+struct _MiradorAccessible {
     GObject parent;
     // The view that owns it (not a reference: the view frees it first).
-    NimbraView *view;
+    MiradorView *view;
 };
-static void nimbra_accessible_iface_init(WPEViewAccessibleInterface *iface);
-G_DEFINE_FINAL_TYPE_WITH_CODE(NimbraAccessible, nimbra_accessible, G_TYPE_OBJECT,
-                              G_IMPLEMENT_INTERFACE(WPE_TYPE_VIEW_ACCESSIBLE, nimbra_accessible_iface_init))
+static void mirador_accessible_iface_init(WPEViewAccessibleInterface *iface);
+G_DEFINE_FINAL_TYPE_WITH_CODE(MiradorAccessible, mirador_accessible, G_TYPE_OBJECT,
+                              G_IMPLEMENT_INTERFACE(WPE_TYPE_VIEW_ACCESSIBLE, mirador_accessible_iface_init))
 
-#define NIMBRA_TYPE_CLIPBOARD (nimbra_clipboard_get_type())
-G_DECLARE_FINAL_TYPE(NimbraClipboard, nimbra_clipboard, NIMBRA, CLIPBOARD, WPEClipboard)
-struct _NimbraClipboard {
+#define MIRADOR_TYPE_CLIPBOARD (mirador_clipboard_get_type())
+G_DECLARE_FINAL_TYPE(MiradorClipboard, mirador_clipboard, MIRADOR, CLIPBOARD, WPEClipboard)
+struct _MiradorClipboard {
     WPEClipboard parent;
     // Set while the app itself puts text in, which is not the page copying.
     gboolean setting;
 };
-G_DEFINE_FINAL_TYPE(NimbraClipboard, nimbra_clipboard, WPE_TYPE_CLIPBOARD)
+G_DEFINE_FINAL_TYPE(MiradorClipboard, mirador_clipboard, WPE_TYPE_CLIPBOARD)
 
 // The input method (`input_method.c`, when there is one): WebKit asks the display for one
 // per view. Weak, so this library builds and runs without it.
-extern WPEInputMethodContext *nimbra_input_method_context_new(WPEDisplay *display, WPEView *view)
+extern WPEInputMethodContext *mirador_input_method_context_new(WPEDisplay *display, WPEView *view)
     __attribute__((weak));
 
 static void clipboard_changed(WPEClipboard *clipboard, GPtrArray *formats, gboolean is_local,
                               WPEClipboardContent *content) {
-    WPE_CLIPBOARD_CLASS(nimbra_clipboard_parent_class)->changed(clipboard, formats, is_local, content);
-    if (NIMBRA_CLIPBOARD(clipboard)->setting || !is_local || !content || !host.copied)
+    WPE_CLIPBOARD_CLASS(mirador_clipboard_parent_class)->changed(clipboard, formats, is_local, content);
+    if (MIRADOR_CLIPBOARD(clipboard)->setting || !is_local || !content || !host.copied)
         return;
     // Its HTML first (the editor's copies have it), which the app puts on the system's
     // clipboard with the text.
@@ -175,13 +175,13 @@ static void clipboard_changed(WPEClipboard *clipboard, GPtrArray *formats, gbool
         host.copied(text);
 }
 
-static void nimbra_clipboard_class_init(NimbraClipboardClass *klass) {
+static void mirador_clipboard_class_init(MiradorClipboardClass *klass) {
     WPE_CLIPBOARD_CLASS(klass)->changed = clipboard_changed;
 }
-static void nimbra_clipboard_init(NimbraClipboard *clipboard) {}
+static void mirador_clipboard_init(MiradorClipboard *clipboard) {}
 
 static gboolean tell_rendered(gpointer data) {
-    NimbraView *self = data;
+    MiradorView *self = data;
     WPEBuffer *buffer = g_steal_pointer(&self->held);
     g_clear_pointer(&self->due, g_source_unref);
     self->told = g_get_monotonic_time();
@@ -190,14 +190,14 @@ static gboolean tell_rendered(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
-// Tells WebKit a frame was rendered, `NIMBRA_FRAME_TIME` after the last at the soonest. That
+// Tells WebKit a frame was rendered, `MIRADOR_FRAME_TIME` after the last at the soonest. That
 // is its cue for an animation's next frame, and drawing on the GPU it waits for nothing
 // else: told at once, it drew a thousand a second, each copied here.
-static void pace_rendered(NimbraView *self, WPEBuffer *buffer) {
+static void pace_rendered(MiradorView *self, WPEBuffer *buffer) {
     g_set_object(&self->held, buffer);
     if (self->due)
         return;
-    gint64 due = self->told + NIMBRA_FRAME_TIME;
+    gint64 due = self->told + MIRADOR_FRAME_TIME;
     if (due <= g_get_monotonic_time()) {
         tell_rendered(self);
         return;
@@ -208,7 +208,7 @@ static void pace_rendered(NimbraView *self, WPEBuffer *buffer) {
     g_source_attach(self->due, g_main_context_get_thread_default());
 }
 
-static void drop_held(NimbraView *self) {
+static void drop_held(MiradorView *self) {
     if (self->due)
         g_source_destroy(self->due);
     g_clear_pointer(&self->due, g_source_unref);
@@ -217,12 +217,12 @@ static void drop_held(NimbraView *self) {
 
 static gboolean view_render_buffer(WPEView *view, WPEBuffer *buffer, const WPERectangle *damage,
                                    guint n_damage, GError **error) {
-    NimbraView *self = NIMBRA_VIEW(view);
+    MiradorView *self = MIRADOR_VIEW(view);
     // Said once for each, for the log (Settings › Diagnostics): which way frames come.
     static gsize told[2] = {0};
     const int gpu = WPE_IS_BUFFER_DMA_BUF(buffer) ? 1 : 0;
     if (g_once_init_enter(&told[gpu]))
-        g_once_init_leave(&told[gpu], (fprintf(stderr, "nimbra: web views' frames come in %s\n",
+        g_once_init_leave(&told[gpu], (fprintf(stderr, "mirador: web views' frames come in %s\n",
                                                gpu ? "GPU buffers" : "shared memory"),
                                        1));
     // A GPU buffer is read once the GPU has drawn it (the buffer keeps the fence).
@@ -238,7 +238,7 @@ static gboolean view_render_buffer(WPEView *view, WPEBuffer *buffer, const WPERe
         // Said once: a view that stays empty says why in the log.
         static gsize said = 0;
         if (g_once_init_enter(&said))
-            g_once_init_leave(&said, (fprintf(stderr, "nimbra: an email's frame couldn't be read: %s\n",
+            g_once_init_leave(&said, (fprintf(stderr, "mirador: an email's frame couldn't be read: %s\n",
                                               failure->message),
                                       1));
         g_error_free(failure);
@@ -275,28 +275,28 @@ static gboolean view_render_buffer(WPEView *view, WPEBuffer *buffer, const WPERe
 }
 
 static void view_set_cursor_from_name(WPEView *view, const char *name) {
-    NimbraView *self = NIMBRA_VIEW(view);
+    MiradorView *self = MIRADOR_VIEW(view);
     if (self->ctx && host.cursor && name)
         host.cursor(self->ctx, name);
 }
 
 static void accessible_bind(WPEViewAccessible *accessible, const char *plug) {
-    NimbraView *view = NIMBRA_ACCESSIBLE(accessible)->view;
+    MiradorView *view = MIRADOR_ACCESSIBLE(accessible)->view;
     if (view && view->ctx && host.accessible && plug)
         host.accessible(view->ctx, plug);
 }
-static void nimbra_accessible_iface_init(WPEViewAccessibleInterface *iface) {
+static void mirador_accessible_iface_init(WPEViewAccessibleInterface *iface) {
     iface->bind = accessible_bind;
 }
-static void nimbra_accessible_class_init(NimbraAccessibleClass *klass) {}
-static void nimbra_accessible_init(NimbraAccessible *accessible) {}
+static void mirador_accessible_class_init(MiradorAccessibleClass *klass) {}
+static void mirador_accessible_init(MiradorAccessible *accessible) {}
 
 // Asked once a page is made, whether or not a screen reader is on: the object is all it
 // costs.
 static WPEViewAccessible *view_get_accessible(WPEView *view) {
-    NimbraView *self = NIMBRA_VIEW(view);
+    MiradorView *self = MIRADOR_VIEW(view);
     if (!self->accessible) {
-        NimbraAccessible *accessible = g_object_new(NIMBRA_TYPE_ACCESSIBLE, NULL);
+        MiradorAccessible *accessible = g_object_new(MIRADOR_TYPE_ACCESSIBLE, NULL);
         accessible->view = self;
         self->accessible = WPE_VIEW_ACCESSIBLE(accessible);
     }
@@ -304,57 +304,57 @@ static WPEViewAccessible *view_get_accessible(WPEView *view) {
 }
 
 static void view_dispose(GObject *object) {
-    NimbraView *self = NIMBRA_VIEW(object);
+    MiradorView *self = MIRADOR_VIEW(object);
     drop_held(self);
     if (self->accessible) {
-        NIMBRA_ACCESSIBLE(self->accessible)->view = NULL;
+        MIRADOR_ACCESSIBLE(self->accessible)->view = NULL;
         g_clear_object(&self->accessible);
     }
-    G_OBJECT_CLASS(nimbra_view_parent_class)->dispose(object);
+    G_OBJECT_CLASS(mirador_view_parent_class)->dispose(object);
 }
 
-static void nimbra_view_class_init(NimbraViewClass *klass) {
+static void mirador_view_class_init(MiradorViewClass *klass) {
     G_OBJECT_CLASS(klass)->dispose = view_dispose;
     WPE_VIEW_CLASS(klass)->render_buffer = view_render_buffer;
     WPE_VIEW_CLASS(klass)->set_cursor_from_name = view_set_cursor_from_name;
     WPE_VIEW_CLASS(klass)->get_accessible = view_get_accessible;
 }
-static void nimbra_view_init(NimbraView *view) {}
+static void mirador_view_init(MiradorView *view) {}
 
 static gboolean toplevel_resize(WPEToplevel *toplevel, int width, int height) {
     wpe_toplevel_resized(toplevel, width, height);
     return TRUE;
 }
-static void nimbra_toplevel_class_init(NimbraToplevelClass *klass) {
+static void mirador_toplevel_class_init(MiradorToplevelClass *klass) {
     WPE_TOPLEVEL_CLASS(klass)->resize = toplevel_resize;
 }
-static void nimbra_toplevel_init(NimbraToplevel *toplevel) {}
+static void mirador_toplevel_init(MiradorToplevel *toplevel) {}
 
 static gboolean display_connect(WPEDisplay *display, GError **error) { return TRUE; }
 
 static WPEView *display_create_view(WPEDisplay *display) {
-    return g_object_new(NIMBRA_TYPE_VIEW, "display", display, NULL);
+    return g_object_new(MIRADOR_TYPE_VIEW, "display", display, NULL);
 }
 
 static WPEKeymap *display_get_keymap(WPEDisplay *display) {
-    NimbraDisplay *self = NIMBRA_DISPLAY(display);
+    MiradorDisplay *self = MIRADOR_DISPLAY(display);
     if (!self->keymap)
         self->keymap = wpe_keymap_xkb_new();
     return self->keymap;
 }
 
 static WPEClipboard *display_get_clipboard(WPEDisplay *display) {
-    NimbraDisplay *self = NIMBRA_DISPLAY(display);
+    MiradorDisplay *self = MIRADOR_DISPLAY(display);
     if (!self->clipboard)
-        self->clipboard = g_object_new(NIMBRA_TYPE_CLIPBOARD, "display", display, NULL);
+        self->clipboard = g_object_new(MIRADOR_TYPE_CLIPBOARD, "display", display, NULL);
     return self->clipboard;
 }
 
 static WPEInputMethodContext *display_create_input_method_context(WPEDisplay *display, WPEView *view) {
-    return nimbra_input_method_context_new ? nimbra_input_method_context_new(display, view) : NULL;
+    return mirador_input_method_context_new ? mirador_input_method_context_new(display, view) : NULL;
 }
 
-static WPEDRMDevice *display_get_drm_device(WPEDisplay *display) { return NIMBRA_DISPLAY(display)->drm; }
+static WPEDRMDevice *display_get_drm_device(WPEDisplay *display) { return MIRADOR_DISPLAY(display)->drm; }
 
 // With a GPU (the app's, or WPE_DRM_DEVICE's), WebKit hands frames over as GPU buffers in a
 // format the display gives: one the processor can read as it reads shared memory, which
@@ -365,19 +365,19 @@ static WPEBufferFormats *display_get_preferred_buffer_formats(WPEDisplay *displa
         return NULL;
     WPEBufferFormatsBuilder *builder = wpe_buffer_formats_builder_new(device);
     wpe_buffer_formats_builder_append_group(builder, NULL, WPE_BUFFER_FORMAT_USAGE_MAPPING);
-    wpe_buffer_formats_builder_append_format(builder, NIMBRA_FORMAT_ARGB8888, NIMBRA_MODIFIER_LINEAR);
+    wpe_buffer_formats_builder_append_format(builder, MIRADOR_FORMAT_ARGB8888, MIRADOR_MODIFIER_LINEAR);
     return wpe_buffer_formats_builder_end(builder);
 }
 
 static void display_dispose(GObject *object) {
-    NimbraDisplay *self = NIMBRA_DISPLAY(object);
+    MiradorDisplay *self = MIRADOR_DISPLAY(object);
     g_clear_object(&self->keymap);
     g_clear_object(&self->clipboard);
     g_clear_pointer(&self->drm, wpe_drm_device_unref);
-    G_OBJECT_CLASS(nimbra_display_parent_class)->dispose(object);
+    G_OBJECT_CLASS(mirador_display_parent_class)->dispose(object);
 }
 
-static void nimbra_display_class_init(NimbraDisplayClass *klass) {
+static void mirador_display_class_init(MiradorDisplayClass *klass) {
     G_OBJECT_CLASS(klass)->dispose = display_dispose;
     WPEDisplayClass *display = WPE_DISPLAY_CLASS(klass);
     display->connect = display_connect;
@@ -388,7 +388,7 @@ static void nimbra_display_class_init(NimbraDisplayClass *klass) {
     display->get_drm_device = display_get_drm_device;
     display->get_preferred_buffer_formats = display_get_preferred_buffer_formats;
 }
-static void nimbra_display_init(NimbraDisplay *display) {}
+static void mirador_display_init(MiradorDisplay *display) {}
 
 // ---- Process-wide state --------------------------------------------------------------
 
@@ -437,8 +437,8 @@ static gboolean gpu_draws_linear(const char *render_node) {
     device = create_device(fd);
     if (!device)
         goto done;
-    const uint64_t linear = NIMBRA_MODIFIER_LINEAR;
-    struct gbm_bo *bo = create_bo(device, 1, 1, NIMBRA_FORMAT_ARGB8888, &linear, 1, rendering);
+    const uint64_t linear = MIRADOR_MODIFIER_LINEAR;
+    struct gbm_bo *bo = create_bo(device, 1, 1, MIRADOR_FORMAT_ARGB8888, &linear, 1, rendering);
     if (bo) {
         destroy_bo(bo);
         able = TRUE;
@@ -455,23 +455,23 @@ done:
 // Starts WebKit's side: once, on WebKit's thread, before any view. `render_node` (and
 // `primary_node`, NULL when unknown) name the GPU WebKit is to draw on; NULL leaves the
 // choice to WebKit. Returns 0 when it could not.
-int nimbra_wpe_init(const NimbraWpeHost *callbacks, const char *primary_node, const char *render_node) {
+int mirador_wpe_init(const MiradorWpeHost *callbacks, const char *primary_node, const char *render_node) {
     if (display)
         return 1;
     if (!callbacks)
         return 0;
     host = *callbacks;
-    display = g_object_new(NIMBRA_TYPE_DISPLAY, NULL);
+    display = g_object_new(MIRADOR_TYPE_DISPLAY, NULL);
     // A GPU that can't draw the frames' format is not told: WebKit then draws where it
     // would by itself and hands frames over in shared memory.
     if (render_node && !gpu_draws_linear(render_node)) {
-        fprintf(stderr, "nimbra: %s can't draw emails' frames in a readable format; drawn on the "
+        fprintf(stderr, "mirador: %s can't draw emails' frames in a readable format; drawn on the "
                         "system's default GPU instead\n",
                 render_node);
         render_node = NULL;
     }
     if (render_node)
-        NIMBRA_DISPLAY(display)->drm = wpe_drm_device_new(primary_node, render_node);
+        MIRADOR_DISPLAY(display)->drm = wpe_drm_device_new(primary_node, render_node);
     if (!wpe_display_connect(display, NULL)) {
         g_clear_object(&display);
         return 0;
@@ -487,7 +487,7 @@ int nimbra_wpe_init(const NimbraWpeHost *callbacks, const char *primary_node, co
 }
 
 // The page's colour scheme (`prefers-color-scheme`), for every view.
-void nimbra_wpe_set_dark(int dark) {
+void mirador_wpe_set_dark(int dark) {
     if (!display)
         return;
     wpe_settings_set_boolean(wpe_display_get_settings(display), WPE_SETTING_DARK_MODE, dark != 0,
@@ -497,11 +497,11 @@ void nimbra_wpe_set_dark(int dark) {
 // Puts the system's clipboard in WebKit's, before a paste reaches the page: its text, its
 // HTML and a picture (`mime`, `bytes`), each NULL when it has none. All NULL empties it, so
 // a paste never brings back something copied before.
-void nimbra_wpe_set_clipboard_rich(const char *text, const char *html, const char *mime, const guint8 *bytes,
+void mirador_wpe_set_clipboard_rich(const char *text, const char *html, const char *mime, const guint8 *bytes,
                                    gsize size) {
     if (!display)
         return;
-    NimbraClipboard *clipboard = NIMBRA_CLIPBOARD(wpe_display_get_clipboard(display));
+    MiradorClipboard *clipboard = MIRADOR_CLIPBOARD(wpe_display_get_clipboard(display));
     WPEClipboardContent *content = wpe_clipboard_content_new();
     if (text)
         wpe_clipboard_content_set_text(content, text);
@@ -522,10 +522,10 @@ void nimbra_wpe_set_clipboard_rich(const char *text, const char *html, const cha
 }
 
 // Puts text in WebKit's clipboard (the system's, before a paste reaches the page).
-void nimbra_wpe_set_clipboard_text(const char *text) {
+void mirador_wpe_set_clipboard_text(const char *text) {
     if (!display || !text)
         return;
-    NimbraClipboard *clipboard = NIMBRA_CLIPBOARD(wpe_display_get_clipboard(display));
+    MiradorClipboard *clipboard = MIRADOR_CLIPBOARD(wpe_display_get_clipboard(display));
     WPEClipboardContent *content = wpe_clipboard_content_new();
     wpe_clipboard_content_set_text(content, text);
     clipboard->setting = TRUE;
@@ -534,7 +534,7 @@ void nimbra_wpe_set_clipboard_text(const char *text) {
     wpe_clipboard_content_unref(content);
 }
 
-unsigned nimbra_wpe_unicode_to_keyval(guint32 c) { return wpe_unicode_to_keyval(c); }
+unsigned mirador_wpe_unicode_to_keyval(guint32 c) { return wpe_unicode_to_keyval(c); }
 
 // ---- A view ---------------------------------------------------------------------------
 
@@ -543,16 +543,16 @@ typedef struct {
     WPEView *view;
     WPEToplevel *toplevel;
     void *ctx;
-    // The message editor's page (`nimbra_wpe_editor_new`), not an email.
+    // The message editor's page (`mirador_wpe_editor_new`), not an email.
     gboolean editor;
-    // The spelling suggestions of the last right-click, kept for `nimbra_wpe_view_menu_guess`:
+    // The spelling suggestions of the last right-click, kept for `mirador_wpe_view_menu_guess`:
     // WebKit empties its menu once the signal has returned.
     GPtrArray *guesses;
-} NimbraWpeView;
+} MiradorWpeView;
 
 static gboolean decide_policy(WebKitWebView *web, WebKitPolicyDecision *decision,
                               WebKitPolicyDecisionType type, gpointer data) {
-    NimbraWpeView *self = data;
+    MiradorWpeView *self = data;
     gboolean new_window;
     switch (type) {
     case WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION:
@@ -585,27 +585,27 @@ static WebKitWebView *create_web_view(WebKitWebView *web, WebKitNavigationAction
 }
 
 static void load_changed(WebKitWebView *web, WebKitLoadEvent event, gpointer data) {
-    NimbraWpeView *self = data;
+    MiradorWpeView *self = data;
     if (event == WEBKIT_LOAD_FINISHED && host.loaded)
         host.loaded(self->ctx);
 }
 
 static void web_process_terminated(WebKitWebView *web, WebKitWebProcessTerminationReason reason, gpointer data) {
-    NimbraWpeView *self = data;
-    drop_held(NIMBRA_VIEW(self->view));
+    MiradorWpeView *self = data;
+    drop_held(MIRADOR_VIEW(self->view));
     emails = g_slist_remove(emails, self);
     if (host.ended)
         host.ended(self->ctx);
 }
 
 static void mouse_target_changed(WebKitWebView *web, WebKitHitTestResult *hit, guint modifiers, gpointer data) {
-    NimbraWpeView *self = data;
+    MiradorWpeView *self = data;
     if (host.hovered)
         host.hovered(self->ctx, webkit_hit_test_result_context_is_link(hit) ? webkit_hit_test_result_get_link_uri(hit) : NULL);
 }
 
 static gboolean context_menu(WebKitWebView *web, WebKitContextMenu *menu, WebKitHitTestResult *hit, gpointer data) {
-    NimbraWpeView *self = data;
+    MiradorWpeView *self = data;
     int flags = 0;
     g_clear_pointer(&self->guesses, g_ptr_array_unref);
     GString *words = NULL;
@@ -614,7 +614,7 @@ static gboolean context_menu(WebKitWebView *web, WebKitContextMenu *menu, WebKit
     for (GList *item = webkit_context_menu_get_items(menu); item; item = item->next) {
         WebKitContextMenuAction action = webkit_context_menu_item_get_stock_action(item->data);
         if (action == WEBKIT_CONTEXT_MENU_ACTION_COPY)
-            flags |= NIMBRA_WPE_MENU_SELECTION;
+            flags |= MIRADOR_WPE_MENU_SELECTION;
         const char *title = webkit_context_menu_item_get_title(item->data);
         if (action == WEBKIT_CONTEXT_MENU_ACTION_SPELLING_GUESS && self->editor && title && !strchr(title, '\n')) {
             if (!self->guesses) {
@@ -633,9 +633,9 @@ static gboolean context_menu(WebKitWebView *web, WebKitContextMenu *menu, WebKit
         g_string_free(words, TRUE);
     }
     if (webkit_hit_test_result_context_is_editable(hit))
-        flags |= NIMBRA_WPE_MENU_EDITABLE;
+        flags |= MIRADOR_WPE_MENU_EDITABLE;
     if (webkit_hit_test_result_context_is_image(hit))
-        flags |= NIMBRA_WPE_MENU_IMAGE;
+        flags |= MIRADOR_WPE_MENU_IMAGE;
     const char *link = webkit_hit_test_result_context_is_link(hit) ? webkit_hit_test_result_get_link_uri(hit) : NULL;
     if (host.menu)
         host.menu(self->ctx, link, flags);
@@ -655,7 +655,7 @@ static gboolean script_dialog(WebKitWebView *web, WebKitScriptDialog *dialog, gp
 
 // The editor page's messages (`window.ipc.postMessage`, as wry gives the page elsewhere).
 static void ipc_message(WebKitUserContentManager *manager, JSCValue *value, gpointer data) {
-    NimbraWpeView *self = data;
+    MiradorWpeView *self = data;
     if (!host.ipc || !jsc_value_is_string(value))
         return;
     char *text = jsc_value_to_string(value);
@@ -705,14 +705,14 @@ static gboolean draw_without_gpu(WebKitSettings *settings) {
 
 // Whether this WebKit has every setting `draw_without_gpu` turns off (the tests ask: their
 // names are not part of its API).
-int nimbra_wpe_draws_without_gpu(void) {
+int mirador_wpe_draws_without_gpu(void) {
     WebKitSettings *settings = webkit_settings_new();
     gboolean able = draw_without_gpu(settings);
     g_object_unref(settings);
     return able;
 }
 
-static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, gboolean editor, gboolean gpu) {
+static MiradorWpeView *view_new(void *ctx, int width, int height, double scale, gboolean editor, gboolean gpu) {
     if (!display)
         return NULL;
     WebKitSettings *settings = webkit_settings_new();
@@ -741,13 +741,13 @@ static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, g
     static gboolean said = FALSE;
     if (!gpu && !draw_without_gpu(settings) && !said) {
         said = TRUE;
-        fprintf(stderr, "nimbra: this WebKit names its GPU settings differently; emails may be drawn on the GPU\n");
+        fprintf(stderr, "mirador: this WebKit names its GPU settings differently; emails may be drawn on the GPU\n");
     }
 
     WebKitUserContentManager *content = webkit_user_content_manager_new();
     // The editor has a process of its own, apart from the emails'.
-    WebKitWebView *other = editor || !emails ? NULL : ((NimbraWpeView *)emails->data)->web;
-    NimbraWpeView *self = g_new0(NimbraWpeView, 1);
+    WebKitWebView *other = editor || !emails ? NULL : ((MiradorWpeView *)emails->data)->web;
+    MiradorWpeView *self = g_new0(MiradorWpeView, 1);
     self->ctx = ctx;
     self->editor = editor;
     // In the process of a view already open, if any (its session too): one process draws
@@ -764,9 +764,9 @@ static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, g
         emails = g_slist_prepend(emails, self);
 
     self->view = webkit_web_view_get_wpe_view(self->web);
-    NIMBRA_VIEW(self->view)->ctx = ctx;
-    NIMBRA_VIEW(self->view)->paced = gpu && !editor;
-    self->toplevel = g_object_new(NIMBRA_TYPE_TOPLEVEL, "display", display, "max-views", 1, NULL);
+    MIRADOR_VIEW(self->view)->ctx = ctx;
+    MIRADOR_VIEW(self->view)->paced = gpu && !editor;
+    self->toplevel = g_object_new(MIRADOR_TYPE_TOPLEVEL, "display", display, "max-views", 1, NULL);
     wpe_view_set_toplevel(self->view, self->toplevel);
     wpe_toplevel_scale_changed(self->toplevel, scale > 0 ? scale : 1);
     wpe_toplevel_resized(self->toplevel, width, height);
@@ -801,25 +801,25 @@ static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, g
 }
 
 // A view of `width` by `height` points at `scale` device pixels a point, hidden; `ctx` is
-// handed back with every callback. NULL before `nimbra_wpe_init`. Its pages are drawn on the
+// handed back with every callback. NULL before `mirador_wpe_init`. Its pages are drawn on the
 // GPU with `gpu`, else with the processor: WebKit settles that as it makes the view.
-NimbraWpeView *nimbra_wpe_view_new(void *ctx, int width, int height, double scale, int gpu) {
+MiradorWpeView *mirador_wpe_view_new(void *ctx, int width, int height, double scale, int gpu) {
     return view_new(ctx, width, height, scale, FALSE, gpu != 0);
 }
 
 // The message editor's view: as an email's, but in a process of its own, running its page's
 // own script (`src/editor.html`), whose messages come with `ipc`, and spell checked. Drawn
 // on the GPU.
-NimbraWpeView *nimbra_wpe_editor_new(void *ctx, int width, int height, double scale) {
+MiradorWpeView *mirador_wpe_editor_new(void *ctx, int width, int height, double scale) {
     return view_new(ctx, width, height, scale, TRUE, TRUE);
 }
 
 // Frees the view. No callback is made for it from here on.
-void nimbra_wpe_view_free(NimbraWpeView *self) {
+void mirador_wpe_view_free(MiradorWpeView *self) {
     if (!self)
         return;
     emails = g_slist_remove(emails, self);
-    NIMBRA_VIEW(self->view)->ctx = NULL;
+    MIRADOR_VIEW(self->view)->ctx = NULL;
     g_signal_handlers_disconnect_by_data(self->web, self);
     g_signal_handlers_disconnect_by_data(webkit_web_view_get_user_content_manager(self->web), self);
     g_clear_pointer(&self->guesses, g_ptr_array_unref);
@@ -829,8 +829,8 @@ void nimbra_wpe_view_free(NimbraWpeView *self) {
     g_free(self);
 }
 
-// Nimbra's own script, run at the start of every page, before the mail.
-void nimbra_wpe_view_add_script(NimbraWpeView *self, const char *source) {
+// Mirador's own script, run at the start of every page, before the mail.
+void mirador_wpe_view_add_script(MiradorWpeView *self, const char *source) {
     WebKitUserScript *script = webkit_user_script_new(source, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
                                                       WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
     webkit_user_content_manager_add_script(webkit_web_view_get_user_content_manager(self->web), script);
@@ -839,39 +839,39 @@ void nimbra_wpe_view_add_script(NimbraWpeView *self, const char *source) {
 
 // Loads a page made by the app. Its address is about:blank: nothing it points at resolves
 // to a file or to the app's pages.
-void nimbra_wpe_view_load_html(NimbraWpeView *self, const char *html) {
-    NIMBRA_VIEW(self->view)->tag = 0;
+void mirador_wpe_view_load_html(MiradorWpeView *self, const char *html) {
+    MIRADOR_VIEW(self->view)->tag = 0;
     webkit_web_view_load_html(self->web, html, NULL);
 }
 
-void nimbra_wpe_view_resize(NimbraWpeView *self, int width, int height) {
+void mirador_wpe_view_resize(MiradorWpeView *self, int width, int height) {
     wpe_toplevel_resized(self->toplevel, width, height);
     wpe_view_resized(self->view, width, height);
 }
 
-void nimbra_wpe_view_set_scale(NimbraWpeView *self, double scale) {
+void mirador_wpe_view_set_scale(MiradorWpeView *self, double scale) {
     if (scale > 0)
         wpe_toplevel_scale_changed(self->toplevel, scale);
 }
 
-void nimbra_wpe_view_set_zoom(NimbraWpeView *self, double zoom) {
+void mirador_wpe_view_set_zoom(MiradorWpeView *self, double zoom) {
     if (zoom > 0)
         webkit_web_view_set_zoom_level(self->web, zoom);
 }
 
-void nimbra_wpe_view_set_visible(NimbraWpeView *self, int visible) {
+void mirador_wpe_view_set_visible(MiradorWpeView *self, int visible) {
     wpe_view_set_visible(self->view, visible != 0);
 }
 
-void nimbra_wpe_view_set_background(NimbraWpeView *self, double red, double green, double blue) {
+void mirador_wpe_view_set_background(MiradorWpeView *self, double red, double green, double blue) {
     WebKitColor color = {red, green, blue, 1};
     webkit_web_view_set_background_color(self->web, &color);
 }
 
-typedef void (*nimbra_wpe_answer)(void *data, const char *result);
+typedef void (*mirador_wpe_answer)(void *data, const char *result);
 
 typedef struct {
-    nimbra_wpe_answer answer;
+    mirador_wpe_answer answer;
     void *data;
 } Evaluation;
 
@@ -887,7 +887,7 @@ static void evaluated(GObject *web, GAsyncResult *result, gpointer user) {
 
 // Runs the app's `script` in the page; `answer` gets its result as a string (NULL for none
 // or an error), exactly once, and owns `data`.
-void nimbra_wpe_view_evaluate(NimbraWpeView *self, const char *script, nimbra_wpe_answer answer, void *data) {
+void mirador_wpe_view_evaluate(MiradorWpeView *self, const char *script, mirador_wpe_answer answer, void *data) {
     Evaluation *evaluation = g_new0(Evaluation, 1);
     evaluation->answer = answer;
     evaluation->data = data;
@@ -904,7 +904,7 @@ static void scrolled(GObject *web, GAsyncResult *result, gpointer user) {
     JSCValue *value = webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(web), result, NULL);
     // Frames from here on are drawn at the new place: the web process answered before it
     // drew the next.
-    NIMBRA_VIEW(scroll->view)->tag = scroll->tag;
+    MIRADOR_VIEW(scroll->view)->tag = scroll->tag;
     g_clear_object(&value);
     g_object_unref(scroll->view);
     g_free(scroll);
@@ -912,7 +912,7 @@ static void scrolled(GObject *web, GAsyncResult *result, gpointer user) {
 
 // Scrolls the page to `y` CSS pixels down (sideways it stays); frames drawn after carry
 // `tag`.
-void nimbra_wpe_view_scroll_to(NimbraWpeView *self, double y, double tag) {
+void mirador_wpe_view_scroll_to(MiradorWpeView *self, double y, double tag) {
     char script[96];
     g_snprintf(script, sizeof script, "window.scrollTo(window.scrollX,%.3f)", y);
     Scroll *scroll = g_new0(Scroll, 1);
@@ -921,13 +921,13 @@ void nimbra_wpe_view_scroll_to(NimbraWpeView *self, double y, double tag) {
     webkit_web_view_evaluate_javascript(self->web, script, -1, NULL, NULL, NULL, scrolled, scroll);
 }
 
-static void send_event(NimbraWpeView *self, WPEEvent *event) {
+static void send_event(MiradorWpeView *self, WPEEvent *event) {
     wpe_view_event(self->view, event);
     wpe_event_unref(event);
 }
 
 // The pointer, at x, y points in the view: `kind` 0 pressed, 1 released, 2 moved, 3 left.
-void nimbra_wpe_view_pointer(NimbraWpeView *self, int kind, double x, double y, unsigned button, unsigned count,
+void mirador_wpe_view_pointer(MiradorWpeView *self, int kind, double x, double y, unsigned button, unsigned count,
                              unsigned modifiers) {
     switch (kind) {
     case 0:
@@ -947,18 +947,18 @@ void nimbra_wpe_view_pointer(NimbraWpeView *self, int kind, double x, double y, 
     }
 }
 
-void nimbra_wpe_view_scroll(NimbraWpeView *self, double dx, double dy, int precise, double x, double y,
+void mirador_wpe_view_scroll(MiradorWpeView *self, double dx, double dy, int precise, double x, double y,
                             unsigned modifiers) {
     send_event(self, wpe_event_scroll_new(self->view, WPE_INPUT_SOURCE_MOUSE, 0, modifiers, dx, dy, precise != 0,
                                           FALSE, x, y));
 }
 
-void nimbra_wpe_view_key(NimbraWpeView *self, int down, unsigned keycode, unsigned keyval, unsigned modifiers) {
+void mirador_wpe_view_key(MiradorWpeView *self, int down, unsigned keycode, unsigned keyval, unsigned modifiers) {
     send_event(self, wpe_event_keyboard_new(down ? WPE_EVENT_KEYBOARD_KEY_DOWN : WPE_EVENT_KEYBOARD_KEY_UP, self->view,
                                             WPE_INPUT_SOURCE_KEYBOARD, 0, modifiers, keycode, keyval));
 }
 
-void nimbra_wpe_view_focus(NimbraWpeView *self, int focused) {
+void mirador_wpe_view_focus(MiradorWpeView *self, int focused) {
     if (focused)
         wpe_view_focus_in(self->view);
     else
@@ -966,16 +966,16 @@ void nimbra_wpe_view_focus(NimbraWpeView *self, int focused) {
 }
 
 // One of WebKit's editing commands ("Copy", "SelectAll").
-void nimbra_wpe_view_editing_command(NimbraWpeView *self, const char *command) {
+void mirador_wpe_view_editing_command(MiradorWpeView *self, const char *command) {
     webkit_web_view_execute_editing_command(self->web, command);
 }
 
 // Ends the view's web process (tests of the app's recovery).
-void nimbra_wpe_view_terminate(NimbraWpeView *self) { webkit_web_view_terminate_web_process(self->web); }
+void mirador_wpe_view_terminate(MiradorWpeView *self) { webkit_web_view_terminate_web_process(self->web); }
 
 // Picks spelling suggestion `index` of the last right-click (`guesses`): the word under it
 // is replaced, as WebKit's own menu does.
-void nimbra_wpe_view_menu_guess(NimbraWpeView *self, int index) {
+void mirador_wpe_view_menu_guess(MiradorWpeView *self, int index) {
     if (!self->guesses || index < 0 || (guint)index >= self->guesses->len)
         return;
     WebKitContextMenuItem *item = g_ptr_array_index(self->guesses, index);
@@ -988,44 +988,44 @@ void nimbra_wpe_view_menu_guess(NimbraWpeView *self, int index) {
 // ---- The input method's, for `input_method.c` --------------------------------------------
 
 // The app's ctx of a view WebKit draws through, or NULL once it is freed.
-static void *ctx_of(WPEView *view) { return view && NIMBRA_IS_VIEW(view) ? NIMBRA_VIEW(view)->ctx : NULL; }
+static void *ctx_of(WPEView *view) { return view && MIRADOR_IS_VIEW(view) ? MIRADOR_VIEW(view)->ctx : NULL; }
 
-void nimbra_wpe_tell_caret(WPEView *view, int x, int y, int width, int height) {
+void mirador_wpe_tell_caret(WPEView *view, int x, int y, int width, int height) {
     void *ctx = ctx_of(view);
     if (ctx && host.caret)
         host.caret(ctx, x, y, width, height);
 }
 
-void nimbra_wpe_tell_editable(WPEView *view, int editable) {
+void mirador_wpe_tell_editable(WPEView *view, int editable) {
     void *ctx = ctx_of(view);
     if (ctx && host.editable)
         host.editable(ctx, editable);
 }
 
-void nimbra_wpe_tell_im_reset(WPEView *view) {
+void mirador_wpe_tell_im_reset(WPEView *view) {
     void *ctx = ctx_of(view);
     if (ctx && host.im_reset)
         host.im_reset(ctx);
 }
 
 // The input method (`input_method.c`), for the editor's input handler.
-void nimbra_im_preedit(WPEView *view, const char *text, guint cursor);
-void nimbra_im_commit(WPEView *view, const char *text);
-void nimbra_im_key_text(WPEView *view, const char *text);
+void mirador_im_preedit(WPEView *view, const char *text, guint cursor);
+void mirador_im_commit(WPEView *view, const char *text);
+void mirador_im_key_text(WPEView *view, const char *text);
 
 // What is being composed, with the cursor in it (characters); "" ends it uncommitted.
-void nimbra_wpe_im_preedit(NimbraWpeView *self, const char *text, unsigned cursor) {
-    nimbra_im_preedit(self->view, text, cursor);
+void mirador_wpe_im_preedit(MiradorWpeView *self, const char *text, unsigned cursor) {
+    mirador_im_preedit(self->view, text, cursor);
 }
 
 // Text the input method settled on, in place of the composition if there is one.
-void nimbra_wpe_im_commit(NimbraWpeView *self, const char *text) { nimbra_im_commit(self->view, text); }
+void mirador_wpe_im_commit(MiradorWpeView *self, const char *text) { mirador_im_commit(self->view, text); }
 
 // A key-down that ends a composition with `text` (a dead key's second key): sent with it.
-void nimbra_wpe_view_key_ending(NimbraWpeView *self, unsigned keycode, unsigned keyval, unsigned modifiers,
+void mirador_wpe_view_key_ending(MiradorWpeView *self, unsigned keycode, unsigned keyval, unsigned modifiers,
                                 const char *text) {
-    nimbra_im_key_text(self->view, text);
+    mirador_im_key_text(self->view, text);
     send_event(self, wpe_event_keyboard_new(WPE_EVENT_KEYBOARD_KEY_DOWN, self->view, WPE_INPUT_SOURCE_KEYBOARD, 0,
                                             modifiers, keycode, keyval));
-    nimbra_im_key_text(self->view, NULL);
+    mirador_im_key_text(self->view, NULL);
 }

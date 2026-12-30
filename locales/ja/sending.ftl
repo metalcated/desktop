@@ -3,7 +3,7 @@
 
 # The undo pill while a sent message can still be taken back.
 sending-sending = 送信中…
-sending-recovery-incomplete = Nimbra は待機中のメッセージをすべて確認できませんでした。もう一度送信する前に、送信済みと下書きを確認してください。
+sending-recovery-incomplete = Mirador は待機中のメッセージをすべて確認できませんでした。もう一度送信する前に、送信済みと下書きを確認してください。
 sending-sent = メッセージを送信しました。
 # { $subject } is the message's subject, shortened.
 sending-sent-waiting = 待機中だった「{ $subject }」を送信しました。
@@ -62,10 +62,10 @@ sending-called-back =
        *[other] メッセージは送信されません。接続が戻ると下書きに保存されます。
     }
 
-# A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
+# A message found unfinished when Mirador opens. { $what } is "A message" or the quoted subject.
 sending-a-message = メッセージ
 sending-quoted-subject = 「{ $subject }」
-sending-quit-writing = Nimbraの終了時に{ $what }を作成中でした。
-sending-quit-unscheduled = Nimbraの終了前に{ $what }は予約されませんでした。
+sending-quit-writing = Miradorの終了時に{ $what }を作成中でした。
+sending-quit-unscheduled = Miradorの終了前に{ $what }は予約されませんでした。
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why }ローカルに保存されており、サーバーが応答すると下書きに移ります。

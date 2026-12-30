@@ -5,8 +5,8 @@
 
 use super::*;
 use gpui::Role;
-use nimbra_core::private_net::{BadAddress, NoAnswer, Provider, Server};
-use nimbra_core::settings::DnsChoice;
+use mirador_core::private_net::{BadAddress, NoAnswer, Provider, Server};
+use mirador_core::settings::DnsChoice;
 
 /// What the rows show beyond the saved settings.
 pub(super) struct DnsPane {
@@ -56,7 +56,7 @@ fn called(choice: &DnsChoice) -> String {
 /// Asks a server whether it answers. Tests say what comes of it (`tests::ANSWER`).
 #[cfg(not(test))]
 fn ask(server: &Server) -> Result<(), NoAnswer> {
-    nimbra_core::private_net::check(server)
+    mirador_core::private_net::check(server)
 }
 
 #[cfg(test)]

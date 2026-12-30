@@ -1,33 +1,37 @@
-//! Nimbra's own updates. This is a fork: its releases are on its own GitHub page, signed by
-//! its own team, and it never reads or installs the original project's (docs/fork-releases.md).
+//! Mirador's own updates. Every installed copy looks for a newer version a minute after it
+//! opens and then every few hours, at the place it came from (`Source`): a release and a
+//! build of one's own at Mirador's GitHub releases, the Microsoft Store's package at the
+//! Store (`update_store.rs`). The request names no person, computer or version.
 //!
-//! A release build checks the newest release's `latest.json` a minute
-//! after it opens and then every few hours. When there is a newer version it downloads the
-//! disk image, checks it, and keeps the new Nimbra.app ready in its caches; the sidebar then
-//! offers a restart, and the new app takes the old one's place when Nimbra quits.
+//! A release reads the newest release's `latest.json`. When there is a newer version it
+//! downloads the disk image, checks it, and keeps the new Mirador.app ready in its caches;
+//! the sidebar then offers a restart, and the new app takes the old one's place when Mirador
+//! quits. The releases are signed by Mirador's own team and key, and the original project's
+//! are never read or installed (docs/fork-releases.md).
 //!
 //! Nothing in the manifest is trusted on its own. The disk image must match its SHA-256,
-//! and the app in it must carry Nimbra's Developer ID signature (this team's, not any
+//! and the app in it must carry Mirador's Developer ID signature (this team's, not any
 //! developer's), pass Gatekeeper's notarization check, and be the version the manifest
 //! names. Only then is it kept.
 //!
 //! On Windows (`update_windows.rs`) the feed and the download are the Windows release's:
-//! its installer, which must match its SHA-256 and carry Nimbra's own Ed25519 signature
-//! for that version, then runs quietly once Nimbra quits. A portable copy takes the same
+//! its installer, which must match its SHA-256 and carry Mirador's own Ed25519 signature
+//! for that version, then runs quietly once Mirador quits. A portable copy takes the same
 //! feed's zip instead, checked the same way, and puts its programs in place itself; in a
 //! folder it can't write to, it only says the new version is there, to download.
 //!
-//! On Linux (`update_linux.rs`) the system installs the .deb's and the .rpm's updates from
-//! Nimbra's repositories: the check only finds the newer version, and once it is asked to,
-//! PackageKit installs it. The tarball's Nimbra updates itself, as on Windows: its feed and
-//! download are the Linux release's tarball for this machine, which must match its SHA-256
-//! and carry Nimbra's Ed25519 signature for that version and machine.
+//! On Linux (`update_linux.rs`) a .deb's and an .rpm's Mirador says that the new version is
+//! there, to download: Mirador has no package sources that the system could install it from
+//! (`linux::PACKAGE_SOURCES`). The tarball's and the AppImage's Mirador updates itself, as on
+//! Windows: its feed and download are the Linux release's own for this machine, which must
+//! match its SHA-256 and carry Mirador's Ed25519 signature for that version and machine.
 //!
 //! The Intel Macs' build reads its own feed, `latest-intel.json` on the newest release,
 //! whose disk image is the Intel one; under Rosetta it reads the main feed instead.
 //!
-//! A build without `NIMBRA_UPDATE_FEED` (any build that isn't a release) never updates.
-//! Settings › General › Update automatically turns the checks off.
+//! A build without `MIRADOR_UPDATE_FEED` (any build that isn't a release) never replaces
+//! itself: it says that a newer version is there, and opens its page. A debug build never
+//! looks. Settings › General › Update automatically turns the checks off.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -41,13 +45,23 @@ use sha2::{Digest, Sha256};
 
 /// Where release builds read the newest version from (set by `scripts/fork-release`, and on
 /// Windows and Linux by `.github/workflows/fork-release.yml`).
-const FEED: Option<&str> = option_env!("NIMBRA_UPDATE_FEED");
+const FEED: Option<&str> = option_env!("MIRADOR_UPDATE_FEED");
+/// Where a build of one's own reads it: the same feeds, for the version alone.
+const PUBLIC_FEED: &str = if cfg!(target_os = "windows") {
+    "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-windows.json"
+} else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+    "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-tarball-aarch64.json"
+} else if cfg!(target_os = "linux") {
+    "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-tarball-x86_64.json"
+} else {
+    "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json"
+};
 /// Only downloads from this fork's own GitHub releases are fetched.
-const DOWNLOADS: &str = "https://github.com/metalcated/desktop/releases/download/";
+const DOWNLOADS: &str = "https://github.com/metalcated/mirador-desktop/releases/download/";
 /// The signature an update must carry: Apple's Developer ID chain, this team's leaf.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 const REQUIREMENT: &str = "anchor apple generic and certificate leaf[subject.OU] = \"77Y6MT9465\"";
-/// A download (disk image, installer or tarball) bigger than this is not Nimbra.
+/// A download (disk image, installer or tarball) bigger than this is not Mirador.
 #[cfg(not(test))]
 const MAX_DOWNLOAD: u64 = 300 * 1024 * 1024;
 /// Tests go over it without holding 300 MB.
@@ -55,10 +69,10 @@ const MAX_DOWNLOAD: u64 = 300 * 1024 * 1024;
 const MAX_DOWNLOAD: u64 = 1024 * 1024;
 
 /// The Intel Macs' own feed, among the newest release's files: the main feed's disk image
-/// is for Apple silicon only, and the Intel build is its own (`Nimbra-Intel-<version>.dmg`).
+/// is for Apple silicon only, and the Intel build is its own (`Mirador-Intel-<version>.dmg`).
 #[cfg(target_os = "macos")]
 const INTEL_FEED: &str =
-    "https://github.com/metalcated/desktop/releases/latest/download/latest-intel.json";
+    "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-intel.json";
 
 /// The feed for this Mac: the Intel build reads its own, except under Rosetta. On an Apple
 /// silicon Mac (moved there with Migration Assistant, say) it moves to the main build.
@@ -90,7 +104,7 @@ fn translated() -> bool {
 }
 
 /// Where each version's release notes are: its release's own page, named by its tag.
-const RELEASE_NOTES: &str = "https://github.com/metalcated/desktop/releases/tag/v";
+const RELEASE_NOTES: &str = "https://github.com/metalcated/mirador-desktop/releases/tag/v";
 
 /// The page of `version`'s release notes (given with or without a "v").
 pub fn release_notes(version: &str) -> String {
@@ -99,7 +113,7 @@ pub fn release_notes(version: &str) -> String {
 
 /// Whether `current` runs for the first time after an update from `last_run`, the version
 /// that ran before. Versions before this was kept left none: then it is an update when
-/// Nimbra was in use already (`used_before`), and a new install when it was not.
+/// Mirador was in use already (`used_before`), and a new install when it was not.
 pub fn first_run_after_update(last_run: &str, current: &str, used_before: bool) -> bool {
     if last_run.is_empty() {
         used_before
@@ -119,19 +133,19 @@ pub struct Manifest {
     pub url: String,
     pub sha256: String,
     pub notes: String,
-    /// Windows and the Linux tarball: Nimbra's Ed25519 signature of the version and
+    /// Windows and the Linux tarball: Mirador's Ed25519 signature of the version and
     /// checksum (base64). The Mac's feed has none; its download is checked by its Developer
     /// ID signature.
     #[serde(default)]
     pub signature: String,
     /// Windows: the portable copy's zip, beside the installer (`update_windows.rs`). Feeds
-    /// from before it have none, and Nimbras from before it skip it as a field they don't
+    /// from before it have none, and Miradors from before it skip it as a field they don't
     /// know.
     #[serde(default)]
     pub portable: Option<PortableZip>,
 }
 
-/// The Windows release's zip for a portable copy: its address, its SHA-256, and Nimbra's
+/// The Windows release's zip for a portable copy: its address, its SHA-256, and Mirador's
 /// Ed25519 signature of a text of its own (`update_windows.rs`), so neither the zip nor the
 /// installer passes for the other.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
@@ -175,7 +189,7 @@ pub enum Stage {
     Downloading { done: u64, total: Option<u64> },
     /// Downloaded: its checksum, signature and notarization are being checked.
     Verifying,
-    /// Checked and waiting: it is installed when Nimbra restarts. `check` never reports
+    /// Checked and waiting: it is installed when Mirador restarts. `check` never reports
     /// this one; the app shows it once `check` says the version is ready.
     Ready,
     /// Linux: there is a newer version, and the system installs it once asked to (the
@@ -209,14 +223,96 @@ fn report(reporter: &Reporter, progress: Option<Progress>) {
     }
 }
 
-/// Whether this build can update itself at all: a release build, installed (on Windows, by
-/// the installer, or a portable copy).
-pub fn enabled() -> bool {
-    FEED.is_some() && bundle().is_some()
+/// Where this copy came from, which is where its updates are.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Source {
+    /// A release from GitHub, installed (on Windows, by the installer, or a portable copy):
+    /// it takes the next one itself, or the system does (the .deb and the .rpm).
+    Release,
+    /// The Microsoft Store's package: the Store says what is newest, and installs it.
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    Store,
+    /// Any other copy, such as a build of one's own: it says what is newest on GitHub, and
+    /// opens the page. It never replaces itself, as it may have changes no release has.
+    ByHand,
+    /// A debug build, or a copy that belongs to a system's packages (Arch's, Nix's): it
+    /// doesn't look.
+    Nowhere,
 }
 
-/// Where a copy that can't update itself is sent for the newest version (Windows).
-pub const DOWNLOAD_PAGE: &str = "https://github.com/metalcated/desktop/releases/latest";
+/// Where this copy's updates are.
+pub fn source() -> Source {
+    #[cfg(target_os = "windows")]
+    if crate::package_windows::app_id().is_some() {
+        return Source::Store;
+    }
+    source_of(
+        FEED.is_some(),
+        bundle().is_some(),
+        cfg!(debug_assertions),
+        cfg!(target_os = "windows"),
+    )
+}
+
+/// `source` of a copy that isn't a store's: `release` when it was built as one, `installed`
+/// when it is where an installed copy is (`bundle`). `loose`: a program run from any folder
+/// counts as someone's copy (Windows, where a build is one file with no place of its own).
+fn source_of(release: bool, installed: bool, debug: bool, loose: bool) -> Source {
+    if release && installed {
+        Source::Release
+    } else if debug || !(installed || loose) {
+        Source::Nowhere
+    } else {
+        Source::ByHand
+    }
+}
+
+/// Whether this copy looks for new versions.
+pub fn enabled() -> bool {
+    source() != Source::Nowhere
+}
+
+/// Whether this copy takes a new version itself, rather than only saying it is there.
+pub fn installs() -> bool {
+    source() == Source::Release
+}
+
+/// The version this copy has. A build of one's own has everything of the last release in its
+/// changelog, whose number main doesn't take (`scripts/fork-version.py`): without this it
+/// would be told of a release that is older than itself.
+fn running(source: Source) -> &'static str {
+    let built = env!("CARGO_PKG_VERSION");
+    match last_release(include_str!("../CHANGELOG-FORK.md")) {
+        Some(released) if source == Source::ByHand && newer(released, built) => released,
+        _ => built,
+    }
+}
+
+/// The newest release `changelog` has notes for: its first `## [x.y.z]`.
+fn last_release(changelog: &str) -> Option<&str> {
+    changelog
+        .lines()
+        .filter_map(|line| line.strip_prefix("## [")?.split(']').next())
+        .find(|version| newer(version, "0.0.0"))
+}
+
+/// Where a copy that can't update itself is sent for the newest version.
+pub const DOWNLOAD_PAGE: &str = "https://github.com/metalcated/mirador-desktop/releases/latest";
+
+/// The page a newer version is taken from by hand: the Store's, or GitHub's. `None` where
+/// the system installs it once asked to (`install`: Linux's .deb and .rpm, if Mirador had
+/// package sources).
+pub fn page() -> Option<&'static str> {
+    #[cfg(target_os = "windows")]
+    if source() == Source::Store {
+        return Some(store::PAGE);
+    }
+    #[cfg(target_os = "linux")]
+    if source() == Source::Release && linux::PACKAGE_SOURCES {
+        return None;
+    }
+    Some(DOWNLOAD_PAGE)
+}
 
 /// What a check found.
 #[derive(Debug, Clone, PartialEq)]
@@ -225,23 +321,22 @@ pub enum Found {
     Current,
     /// A newer version, downloaded and checked: it opens with a restart.
     Ready(String),
-    /// Linux: a newer version the system can install, once asked to (`install`). Windows: a
-    /// portable copy that can't replace itself, to download by hand (`DOWNLOAD_PAGE`).
-    #[cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(dead_code))]
+    /// Linux: a newer version the system can install, once asked to (`install`). Elsewhere:
+    /// one to take from the Store or to download by hand (`page`).
     Available(String),
 }
 
-/// The installed Nimbra.app this process runs from.
+/// The installed Mirador.app this process runs from.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 pub fn bundle() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
-    // …/Nimbra.app/Contents/MacOS/nimbra
+    // …/Mirador.app/Contents/MacOS/mirador
     let app = exe.parent()?.parent()?.parent()?.to_path_buf();
     (app.extension().is_some_and(|e| e == "app")).then_some(app)
 }
 
-/// Where a downloaded update waits: `~/Library/Caches/Nimbra/update` (on Linux,
-/// `~/.cache/nimbra/update`).
+/// Where a downloaded update waits: `~/Library/Caches/Mirador/update` (on Linux,
+/// `~/.cache/mirador/update`).
 fn work_dir() -> Option<PathBuf> {
     crate::folders::cache().map(|dir| dir.join("update"))
 }
@@ -249,7 +344,7 @@ fn work_dir() -> Option<PathBuf> {
 /// The new app, once it is downloaded and checked.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 fn staged_app() -> Option<PathBuf> {
-    Some(work_dir()?.join("Nimbra.app"))
+    Some(work_dir()?.join("Mirador.app"))
 }
 
 /// The version waiting in the caches, if one is (and it is newer than this one).
@@ -260,10 +355,10 @@ pub fn staged() -> Option<String> {
 
 /// The version of the app waiting in `work`, if it is newer than this one. Only an app that
 /// passed every check is there by that name (`promote`); one cut short by a quit or crash
-/// is still `Nimbra.app.partial`, and never counts.
+/// is still `Mirador.app.partial`, and never counts.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 fn staged_in(work: &Path) -> Option<String> {
-    let version = version_of(&work.join("Nimbra.app"))?;
+    let version = version_of(&work.join("Mirador.app"))?;
     newer(&version, env!("CARGO_PKG_VERSION")).then_some(version)
 }
 
@@ -279,7 +374,7 @@ fn promote(partial: &Path, ready: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Whether `app` is signed by Nimbra's team, whole and unchanged.
+/// Whether `app` is signed by Mirador's team, whole and unchanged.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 fn signed(app: &Path) -> Result<()> {
     run(Command::new("/usr/bin/codesign")
@@ -334,7 +429,16 @@ pub fn check(reporter: &Reporter) -> Result<Found> {
 }
 
 fn check_reporting(reporter: &Reporter) -> Result<Found> {
-    let asked = std::env::var("NIMBRA_UPDATE_FEED").ok();
+    let source = source();
+    #[cfg(target_os = "windows")]
+    if source == Source::Store {
+        // Never the feed, whatever this build has: only the Store may replace its package.
+        return store::check();
+    }
+    let asked = std::env::var("MIRADOR_UPDATE_FEED").ok();
+    if source == Source::ByHand {
+        return newest_by_hand(asked.as_deref().unwrap_or(PUBLIC_FEED), running(source));
+    }
     let built_in = FEED;
     if asked.is_none() && built_in.is_none() {
         bail!("{}", t!("system-update-error-not-here"));
@@ -349,24 +453,11 @@ fn check_reporting(reporter: &Reporter) -> Result<Found> {
     let feed = asked
         .or(built_in)
         .ok_or_else(|| anyhow!("{}", t!("system-update-error-not-here")))?;
-    // The engine's TLS: behind antivirus or a work network that looks inside HTTPS, the
-    // certificate it shows is taken when the system trusts its root, as the engine's are.
-    let agent = crate::http::agent(
-        crate::http::settings()
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_global(Some(Duration::from_secs(600)))
-            .build(),
-    );
-    // At most ureq's 10 MB, for a manifest of a few hundred bytes.
-    let manifest: Manifest = agent
-        .get(&feed)
-        .call()
-        .with_context(|| t!("system-update-error-asking"))?
-        .body_mut()
-        .read_json()
-        .with_context(|| t!("system-update-error-reading"))?;
-    let manifest = checked(manifest)?;
-    if !newer(&manifest.version, env!("CARGO_PKG_VERSION")) {
+    let agent = agent();
+    let Some(manifest) = newest(&agent, &feed)? else {
+        return Ok(Found::Current);
+    };
+    if !newer(&manifest.version, running(source)) {
         return Ok(Found::Current);
     }
     if staged().as_deref() == Some(manifest.version.as_str()) {
@@ -375,8 +466,43 @@ fn check_reporting(reporter: &Reporter) -> Result<Found> {
     get_ready(&agent, manifest, &install, reporter)
 }
 
+/// What a copy that doesn't replace itself is told: whether `feed` has a version newer than
+/// `running`. Nothing is downloaded.
+fn newest_by_hand(feed: &str, running: &str) -> Result<Found> {
+    Ok(match newest(&agent(), feed)? {
+        Some(manifest) if newer(&manifest.version, running) => Found::Available(manifest.version),
+        _ => Found::Current,
+    })
+}
+
+/// The engine's TLS: behind antivirus or a work network that looks inside HTTPS, the
+/// certificate it shows is taken when the system trusts its root, as the engine's are.
+fn agent() -> ureq::Agent {
+    crate::http::agent(
+        crate::http::settings()
+            .timeout_connect(Some(Duration::from_secs(15)))
+            .timeout_global(Some(Duration::from_secs(600)))
+            .build(),
+    )
+}
+
+/// The newest release, as `feed` has it; `None` when there is no such file, which is how
+/// GitHub answers while nothing is released for this system.
+fn newest(agent: &ureq::Agent, feed: &str) -> Result<Option<Manifest>> {
+    let mut answer = match agent.get(feed).call() {
+        Err(ureq::Error::StatusCode(404)) => return Ok(None),
+        answer => answer.with_context(|| t!("system-update-error-asking"))?,
+    };
+    // At most ureq's 10 MB, for a manifest of a few hundred bytes.
+    let manifest: Manifest = answer
+        .body_mut()
+        .read_json()
+        .with_context(|| t!("system-update-error-reading"))?;
+    checked(manifest).map(Some)
+}
+
 /// Linux: the system installs the .deb's and the .rpm's, once asked to; the tarball's
-/// Nimbra gets it ready itself.
+/// Mirador gets it ready itself.
 #[cfg(target_os = "linux")]
 fn get_ready(
     agent: &ureq::Agent,
@@ -451,14 +577,14 @@ fn download_ready(
 }
 
 fn writable(folder: &Path) -> bool {
-    let probe = folder.join(".nimbra-update-probe");
+    let probe = folder.join(".mirador-update-probe");
     let ok = std::fs::write(&probe, b"").is_ok();
     let _ = std::fs::remove_file(&probe);
     ok
 }
 
 /// The update's file (the disk image, the Windows installer or the Linux tarball), no bigger
-/// than Nimbra can be, and only if it matches the manifest's checksum. Says how far it has
+/// than Mirador can be, and only if it matches the manifest's checksum. Says how far it has
 /// got meanwhile, and `Verifying` once it is all there.
 fn download(agent: &ureq::Agent, manifest: &Manifest, reporter: &Reporter) -> Result<Vec<u8>> {
     let progress = |stage| {
@@ -521,7 +647,7 @@ fn fetch_and_unpack(
     reporter: &Reporter,
 ) -> Result<()> {
     let bytes = download(agent, manifest, reporter)?;
-    let dmg = work.join("Nimbra.dmg");
+    let dmg = work.join("Mirador.dmg");
     std::fs::write(&dmg, &bytes).with_context(|| t!("system-update-error-saving"))?;
 
     // Its app, copied out of the mounted image.
@@ -540,10 +666,10 @@ fn fetch_and_unpack(
     // Copied and checked under another name: only once every check has passed is it the
     // app ready to install (`promote`), so a quit or crash on the way leaves nothing that
     // counts as ready (`staged`).
-    let staged = work.join("Nimbra.app.partial");
+    let staged = work.join("Mirador.app.partial");
     let _ = std::fs::remove_dir_all(&staged);
     let copied = run(Command::new("/usr/bin/ditto")
-        .arg(mount.join("Nimbra.app"))
+        .arg(mount.join("Mirador.app"))
         .arg(&staged));
     let _ = run(Command::new("/usr/bin/hdiutil")
         .args(["detach", "-quiet", "-force"])
@@ -567,7 +693,7 @@ fn fetch_and_unpack(
             )
         );
     }
-    // Nimbra quarantines what it writes (LSFileQuarantineEnabled), this copy included. Once
+    // Mirador quarantines what it writes (LSFileQuarantineEnabled), this copy included. Once
     // it is checked above, it is ours: left quarantined, macOS would run it from a random
     // read-only copy (App Translocation), where it is not the app in Applications (the
     // default mail app could never be it) and cannot update itself.
@@ -575,7 +701,7 @@ fn fetch_and_unpack(
         .args(["-d", "-r", "com.apple.quarantine"])
         .arg(&staged))
     .with_context(|| t!("system-update-error-quarantine"))?;
-    promote(&staged, &work.join("Nimbra.app"))
+    promote(&staged, &work.join("Mirador.app"))
 }
 
 /// The version in an app's Info.plist.
@@ -650,7 +776,7 @@ exit 0
     let _ = Command::new("/bin/sh")
         .arg("-c")
         .arg(script)
-        .arg("nimbra-update")
+        .arg("mirador-update")
         .arg(std::process::id().to_string())
         .arg(&new)
         .arg(&app)
@@ -662,6 +788,10 @@ exit 0
         .stderr(Stdio::null())
         .spawn();
 }
+
+#[cfg(target_os = "windows")]
+#[path = "update_store.rs"]
+mod store;
 
 #[cfg(target_os = "windows")]
 #[path = "update_windows.rs"]
@@ -681,8 +811,8 @@ pub use linux::{bundle, install, install_on_quit, staged};
 
 /// The public half of this fork's update key (Ed25519), for Windows and the Linux tarball and
 /// AppImage. Its private half signs each release in `.github/workflows/fork-release.yml` (the
-/// `UPDATE_KEY` secret); each system signs a text of its own (`nimbra-windows-update`,
-/// `nimbra-linux-update`), so one's signature never passes for the other's. It is not the
+/// `UPDATE_KEY` secret); each system signs a text of its own (`mirador-windows-update`,
+/// `mirador-linux-update`), so one's signature never passes for the other's. It is not the
 /// original project's key: what that signs is refused here.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 const UPDATE_KEY: [u8; 32] = [
@@ -718,7 +848,7 @@ mod tests {
             version: version.into(),
             url: url.into(),
             sha256: sha.into(),
-            notes: "https://github.com/metalcated/desktop/releases/tag/v0.1.1".into(),
+            notes: "https://github.com/metalcated/mirador-desktop/releases/tag/v0.1.1".into(),
             signature: String::new(),
             portable: None,
         }
@@ -727,18 +857,121 @@ mod tests {
     /// A feed as the Windows release writes it, with or without the portable zip.
     fn windows_feed(with_zip: bool) -> String {
         let zip = r#", "portable": {
-            "url": "https://github.com/metalcated/desktop/releases/download/v0.2.0/Nimbra-Portable-0.2.0.zip",
+            "url": "https://github.com/metalcated/mirador-desktop/releases/download/v0.2.0/Mirador-Portable-0.2.0.zip",
             "sha256": "ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
             "signature": "c2lnbmVk"
         }"#;
         format!(
             r#"{{"version": "0.2.0",
-            "url": "https://github.com/metalcated/desktop/releases/download/v0.2.0/Nimbra-Setup-0.2.0.exe",
+            "url": "https://github.com/metalcated/mirador-desktop/releases/download/v0.2.0/Mirador-Setup-0.2.0.exe",
             "sha256": "{SHA}",
-            "notes": "https://github.com/metalcated/desktop/releases/tag/v0.2.0",
+            "notes": "https://github.com/metalcated/mirador-desktop/releases/tag/v0.2.0",
             "signature": "aW5zdGFsbGVy"{}}}"#,
             if with_zip { zip } else { "" }
         )
+    }
+
+    #[test]
+    fn every_installed_copy_looks_where_it_came_from() {
+        // (built as a release, installed, debug build, a loose program counts)
+        assert_eq!(source_of(true, true, false, false), Source::Release);
+        assert_eq!(source_of(true, true, false, true), Source::Release);
+        // A build of one's own, and on Windows one run from any folder: told, never replaced.
+        assert_eq!(source_of(false, true, false, false), Source::ByHand);
+        assert_eq!(source_of(false, true, false, true), Source::ByHand);
+        assert_eq!(source_of(false, false, false, true), Source::ByHand);
+        assert_eq!(source_of(true, false, false, true), Source::ByHand);
+        // Kept by a system's packages, or run from a build folder on a Mac.
+        assert_eq!(source_of(false, false, false, false), Source::Nowhere);
+        assert_eq!(source_of(true, false, false, false), Source::Nowhere);
+        // Debug builds, which tests are.
+        assert_eq!(source_of(false, true, true, true), Source::Nowhere);
+        if cfg!(debug_assertions) && FEED.is_none() {
+            assert_eq!(source(), Source::Nowhere);
+            assert!(!enabled() && !installs());
+        }
+    }
+
+    #[test]
+    fn a_build_of_ones_own_has_what_the_last_release_has() {
+        let changelog = "# What this fork changes\n\n## [Unreleased]\n\n- New\n\n## [0.1.8802] - 2027-01-09\n\n## [0.1.8801]\n";
+        assert_eq!(last_release(changelog), Some("0.1.8802"));
+        assert_eq!(last_release("## [Unreleased]\n\n- New\n"), None);
+        // A release has its own number, whatever its changelog says.
+        assert_eq!(running(Source::Release), env!("CARGO_PKG_VERSION"));
+        assert!(!newer(env!("CARGO_PKG_VERSION"), running(Source::ByHand)));
+    }
+
+    /// Answers one request with `status` and `body`, and hands back what was asked.
+    fn answer_once(
+        status: &'static str,
+        body: String,
+    ) -> (String, std::thread::JoinHandle<String>) {
+        use std::io::Write as _;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/latest.json", listener.local_addr().unwrap());
+        let asked = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = Vec::new();
+            let mut buffer = [0; 1024];
+            while !request.ends_with(b"\r\n\r\n") {
+                let read = stream.read(&mut buffer).unwrap();
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buffer[..read]);
+            }
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            )
+            .unwrap();
+            String::from_utf8(request).unwrap()
+        });
+        (address, asked)
+    }
+
+    #[test]
+    fn a_copy_that_does_not_replace_itself_is_told_of_a_newer_version() {
+        let feed = |version: &str| {
+            format!(
+                r#"{{"version":"{version}","url":"{DOWNLOADS}v{version}/Mirador-{version}.dmg","sha256":"{SHA}","notes":""}}"#
+            )
+        };
+        let told = |status, body| {
+            let (address, asked) = answer_once(status, body);
+            let found = newest_by_hand(&address, "0.1.88");
+            (found, asked.join().unwrap())
+        };
+        let (found, asked) = told("200 OK", feed("0.1.8801"));
+        assert_eq!(found.unwrap(), Found::Available("0.1.8801".into()));
+        // The request says nothing of this copy, its version or its system.
+        let asked = asked.to_lowercase();
+        assert!(
+            asked.starts_with("get /latest.json http/1.1\r\n"),
+            "{asked}"
+        );
+        for word in [
+            "mirador",
+            env!("CARGO_PKG_VERSION"),
+            "cookie",
+            std::env::consts::OS,
+        ] {
+            assert!(!asked.contains(word), "{word} in {asked}");
+        }
+        assert_eq!(told("200 OK", feed("0.1.88")).0.unwrap(), Found::Current);
+        // Nothing released yet, as GitHub says it.
+        assert_eq!(
+            told("404 Not Found", "Not Found".into()).0.unwrap(),
+            Found::Current
+        );
+        // Anything else is not an answer.
+        assert!(told("500 Internal Server Error", String::new()).0.is_err());
+        assert!(told("200 OK", "<html>".into()).0.is_err());
+        // Nor is a release of someone else's.
+        let foreign = feed("0.1.8801").replace("metalcated", "someone");
+        assert!(told("200 OK", foreign).0.is_err());
     }
 
     #[test]
@@ -754,27 +987,27 @@ mod tests {
     fn the_portable_zip_is_its_own_download_of_the_same_version() {
         let manifest: Manifest = serde_json::from_str(&windows_feed(true)).unwrap();
         // The installer's fields are untouched, for the installed copies.
-        assert!(manifest.url.ends_with("/Nimbra-Setup-0.2.0.exe"));
+        assert!(manifest.url.ends_with("/Mirador-Setup-0.2.0.exe"));
         assert_eq!(manifest.sha256, SHA);
         assert_eq!(manifest.signature, "aW5zdGFsbGVy");
         let zip = manifest.for_portable().expect("the zip");
         assert_eq!(zip.version, "0.2.0");
-        assert!(zip.url.ends_with("/v0.2.0/Nimbra-Portable-0.2.0.zip"));
+        assert!(zip.url.ends_with("/v0.2.0/Mirador-Portable-0.2.0.zip"));
         assert_eq!(&zip.sha256[..6], "ABCDEF");
         assert_eq!(zip.signature, "c2lnbmVk");
         assert_eq!(zip.portable, None);
-        // Checked as every download is: from Nimbra's releases, with a checksum.
+        // Checked as every download is: from Mirador's releases, with a checksum.
         assert!(checked(zip.clone()).is_ok());
         let elsewhere = Manifest {
-            url: "https://example.com/Nimbra-Portable-0.2.0.zip".into(),
+            url: "https://example.com/Mirador-Portable-0.2.0.zip".into(),
             ..zip
         };
         assert!(checked(elsewhere).is_err());
     }
 
     #[test]
-    fn a_feed_older_nimbras_read_still_reads_with_the_zip_in_it() {
-        // The fields an older Nimbra knows, and nothing it fails on: serde skips the rest.
+    fn a_feed_older_miradors_read_still_reads_with_the_zip_in_it() {
+        // The fields an older Mirador knows, and nothing it fails on: serde skips the rest.
         #[derive(serde::Deserialize)]
         #[allow(dead_code)]
         struct Before {
@@ -787,7 +1020,7 @@ mod tests {
         }
         let before: Before = serde_json::from_str(&windows_feed(true)).unwrap();
         assert_eq!(before.version, "0.2.0");
-        assert!(before.url.ends_with("/Nimbra-Setup-0.2.0.exe"));
+        assert!(before.url.ends_with("/Mirador-Setup-0.2.0.exe"));
     }
 
     const SHA: &str = "d0d8030a50fa031a48be09b83a7d431be96e9d6581c54e85a04cc4da604fc81a";
@@ -795,7 +1028,8 @@ mod tests {
     /// A folder of its own for a test, empty.
     #[cfg(target_os = "macos")]
     fn work(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("nimbra-update-{}-{name}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("mirador-update-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -819,12 +1053,12 @@ mod tests {
     fn an_update_cut_short_before_its_checks_is_never_ready() {
         let work = work("cut-short");
         // Copied, or half copied, when the app quit: its checks never ran.
-        app(&work.join("Nimbra.app.partial"), "999.0.0");
+        app(&work.join("Mirador.app.partial"), "999.0.0");
         assert_eq!(staged_in(&work), None);
         // Checked: now it is the one ready.
-        promote(&work.join("Nimbra.app.partial"), &work.join("Nimbra.app")).unwrap();
+        promote(&work.join("Mirador.app.partial"), &work.join("Mirador.app")).unwrap();
         assert_eq!(staged_in(&work).as_deref(), Some("999.0.0"));
-        assert!(!work.join("Nimbra.app.partial").exists());
+        assert!(!work.join("Mirador.app.partial").exists());
         let _ = std::fs::remove_dir_all(&work);
     }
 
@@ -832,9 +1066,9 @@ mod tests {
     #[test]
     fn a_checked_update_takes_the_place_of_one_ready_before() {
         let work = work("replaced");
-        app(&work.join("Nimbra.app"), "998.0.0");
-        app(&work.join("Nimbra.app.partial"), "999.0.0");
-        promote(&work.join("Nimbra.app.partial"), &work.join("Nimbra.app")).unwrap();
+        app(&work.join("Mirador.app"), "998.0.0");
+        app(&work.join("Mirador.app.partial"), "999.0.0");
+        promote(&work.join("Mirador.app.partial"), &work.join("Mirador.app")).unwrap();
         assert_eq!(staged_in(&work).as_deref(), Some("999.0.0"));
         let _ = std::fs::remove_dir_all(&work);
     }
@@ -868,11 +1102,11 @@ mod tests {
         assert!(!first_run_after_update("", "0.1.4", false));
         assert_eq!(
             release_notes("0.1.3"),
-            "https://github.com/metalcated/desktop/releases/tag/v0.1.3"
+            "https://github.com/metalcated/mirador-desktop/releases/tag/v0.1.3"
         );
         assert_eq!(
             release_notes("v0.1.3"),
-            "https://github.com/metalcated/desktop/releases/tag/v0.1.3"
+            "https://github.com/metalcated/mirador-desktop/releases/tag/v0.1.3"
         );
     }
 
@@ -887,18 +1121,19 @@ mod tests {
     }
 
     #[test]
-    fn only_nimbras_own_releases_are_fetched() {
-        let good = format!("{DOWNLOADS}v0.1.1/Nimbra-0.1.1.dmg");
+    fn only_miradors_own_releases_are_fetched() {
+        let good = format!("{DOWNLOADS}v0.1.1/Mirador-0.1.1.dmg");
         assert!(checked(manifest("0.1.1", &good, SHA)).is_ok());
         for url in [
-            "https://example.com/Nimbra.dmg",
-            "http://github.com/metalcated/desktop/releases/download/v0.1.1/Nimbra.dmg",
-            "https://github.com/metalcated/desktop-x/releases/download/v0.1.1/Nimbra.dmg",
-            "https://github.com/someone/desktop/releases/download/v0.1.1/Nimbra.dmg",
-            "https://github.com/metalcated/desktop/releases/download/../../x/Nimbra.dmg",
-            // The original project's: an update from there would replace the fork.
+            "https://example.com/Mirador.dmg",
+            "http://github.com/metalcated/mirador-desktop/releases/download/v0.1.1/Mirador.dmg",
+            "https://github.com/metalcated/mirador-desktop-x/releases/download/v0.1.1/Mirador.dmg",
+            "https://github.com/someone/mirador-desktop/releases/download/v0.1.1/Mirador.dmg",
+            "https://github.com/metalcated/mirador-desktop/releases/download/../../x/Mirador.dmg",
+            // nimbra:keep, the original project's: its app would replace Mirador.
             "https://github.com/nimbra-mail/desktop/releases/download/v0.1.1/Nimbra.dmg",
             "https://github.com/luangjokaj/nimbra/releases/download/v0.1.1/Nimbra.dmg",
+            // nimbra:end
         ] {
             assert!(checked(manifest("0.1.1", url, SHA)).is_err(), "{url}");
         }
@@ -927,7 +1162,7 @@ mod tests {
             let _ = stream.write_all(head.as_bytes());
             let _ = stream.write_all(&body);
         });
-        format!("http://{address}/Nimbra.dmg")
+        format!("http://{address}/Mirador.dmg")
     }
 
     fn sha_of(bytes: &[u8]) -> String {
@@ -964,7 +1199,7 @@ mod tests {
     }
 
     #[test]
-    fn a_download_bigger_than_nimbra_can_be_is_refused() {
+    fn a_download_bigger_than_mirador_can_be_is_refused() {
         // Its checksum matches: the size alone refuses it.
         let body = vec![7u8; MAX_DOWNLOAD as usize + 1];
         let (got, _) = downloaded(body.clone(), &sha_of(&body));
@@ -985,35 +1220,37 @@ mod tests {
             "XNG/lpr6WA2060nUroimHkMTNGMgZmtFUj1m5kNw52m8B8",
             "9lXigtIpJDzP8N0nh54fZuaZ/K+D9+B0Pyn40gAA=="
         );
+        // nimbra:keep, what the original project signed for its 0.1.79.
         let theirs = "nimbra-windows-update\nversion=0.1.79\nsha256=9bc64ff7e75dbc4ed389ae9a23a05573b365501b3e12b1a0e3c319615503091d\n";
+        // nimbra:end
         assert!(!signed_with(&UPDATE_KEY, theirs, foreign));
         let releases = [
             (
-                "nimbra-windows-update\n",
+                "mirador-windows-update\n",
                 concat!(
-                    "rolRNdG5UWuLAfn1pJneDW8azYoCJuaHQ+BXv2S3qnC3ml",
-                    "ZvKTTE79lGGyAu4t0Y3rk/7TUwXr4pKSpMwASRCg=="
+                    "g4NniTNszqLXqjBAiz5gRhlvenCBuZ1WEaw2uwK2eLu3Mk",
+                    "tEexe74exds7JHvp83eWLZHyNaf+l7J+/4rAwuDg=="
                 ),
             ),
             (
-                "nimbra-windows-portable\n",
+                "mirador-windows-portable\n",
                 concat!(
-                    "FnicDoO7aZ5PsddL9jwubH/Our2l+HN8p/ipifIp62wnQo",
-                    "t3djmy2lL6QaEy5dTolMHKhFSbJ1RPT21qWz9cAw=="
+                    "r/3mNCSeS1PuiESW6s5nYA/Uicz+UlozJ8zVytFr+9geF8",
+                    "677ndTqT5adncHPJakwWYjNSp9FMMAfz9vgH93DA=="
                 ),
             ),
             (
-                "nimbra-linux-update\nmachine=x86_64\n",
+                "mirador-linux-update\nmachine=x86_64\n",
                 concat!(
-                    "dY/HWSTbLDpmySUNjZcD8FE3gefzQw6ms/uic5ePn12XkfB",
-                    "ukU897OxWGQd+kwkRQ0iWVnU62apVYVtWecbYDg=="
+                    "kYRVLWOSDxuvR+VWaPnNLQ1OVe48PL/c14kwvrZmYYzbnR",
+                    "RjtPTiCOs/E4FaQYfhjSLQLQmpXbif1GEk030zBw=="
                 ),
             ),
             (
-                "nimbra-linux-update\nkind=appimage\nmachine=x86_64\n",
+                "mirador-linux-update\nkind=appimage\nmachine=x86_64\n",
                 concat!(
-                    "VeE39vOTDruNp3LJFPbgsoq7Ha2nfdRRYY2COk5l9iPxE1U",
-                    "GFj7NnaDdcesmvus4YemAMErRG+bqQ/dZPXgkAA=="
+                    "EDLwlWLNnKS4tD6CeGOE01VsqFWyUqicbNlbL2yQPlHZP+",
+                    "61wnX4dvNSIQUgdlpx2DYCseRHt2qEV1ACdBIfBQ=="
                 ),
             ),
         ];

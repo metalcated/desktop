@@ -1,26 +1,26 @@
 //! Updates on Windows (see `update.rs` for the checks every system shares).
 //!
 //! The release build reads the Windows release's feed: the newest version, its installer
-//! (`Nimbra-Setup-<version>.exe` on Nimbra's GitHub releases), the installer's SHA-256, and
-//! Nimbra's Ed25519 signature of that version and checksum. The installer is not signed by
-//! Microsoft yet, so the signature is what says it is Nimbra's: the key that makes it is
+//! (`Mirador-Setup-<version>.exe` on Mirador's GitHub releases), the installer's SHA-256, and
+//! Mirador's Ed25519 signature of that version and checksum. The installer is not signed by
+//! Microsoft yet, so the signature is what says it is Mirador's: the key that makes it is
 //! kept only as a GitHub secret, and the one that checks it is built in (`KEY`). An
 //! installer that fails either check is never kept, and never run.
 //!
-//! A checked installer waits in `%LOCALAPPDATA%\Nimbra\Cache\update`, with the version it
-//! is. Once Nimbra quits it runs there quietly (`/VERYSILENT`), replacing nimbra.exe, and
-//! opens the new Nimbra when the person asked for a restart (`/RELAUNCH=1`, see
-//! `windows/installer.iss`). Nimbra downloads it itself, so it carries no mark of the web
+//! A checked installer waits in `%LOCALAPPDATA%\Mirador\Cache\update`, with the version it
+//! is. Once Mirador quits it runs there quietly (`/VERYSILENT`), replacing mirador.exe, and
+//! opens the new Mirador when the person asked for a restart (`/RELAUNCH=1`, see
+//! `windows/installer.iss`). Mirador downloads it itself, so it carries no mark of the web
 //! and Windows does not stop it as a file from a browser.
 //!
 //! A portable copy (`folders::is_portable`) has no installer: it reads the same feed's
-//! `portable` entry, the release's `Nimbra-Portable-<version>.zip`, which must match its
-//! SHA-256 and carry Nimbra's signature of a text of its own (`portable_signed_text`). The
-//! checked zip's nimbra.exe and nimbra-mcp.exe wait in `<copy>\Cache\update`. Once Nimbra
+//! `portable` entry, the release's `Mirador-Portable-<version>.zip`, which must match its
+//! SHA-256 and carry Mirador's signature of a text of its own (`portable_signed_text`). The
+//! checked zip's mirador.exe and mirador-mcp.exe wait in `<copy>\Cache\update`. Once Mirador
 //! quits they take the old ones' place (`swap`): a running program can be renamed, not
 //! replaced, so each old one is set aside as `<name>.old`, removed at the next start
 //! (`remove_replaced`), and a step that fails puts every old one back. A copy asked to
-//! restart starts the new nimbra.exe, which waits for this one to end (`wait_for_previous`).
+//! restart starts the new mirador.exe, which waits for this one to end (`wait_for_previous`).
 
 use std::io::Read as _;
 use std::os::windows::process::CommandExt as _;
@@ -31,30 +31,30 @@ use anyhow::{Context, Result, anyhow, bail};
 
 use super::{Manifest, Reporter, download, newer, signed_with, work_dir};
 
-/// Nimbra's update key (in `update.rs`, shared with the Linux tarball).
+/// Mirador's update key (in `update.rs`, shared with the Linux tarball).
 use super::UPDATE_KEY as KEY;
 
 /// The checked installer, and the file with its version, in the update folder.
-const INSTALLER: &str = "Nimbra-Setup.exe";
+const INSTALLER: &str = "Mirador-Setup.exe";
 const VERSION: &str = "version";
 
-/// The installer's own uninstaller, next to nimbra.exe only in a copy it installed.
+/// The installer's own uninstaller, next to mirador.exe only in a copy it installed.
 const UNINSTALLER: &str = "unins000.exe";
 
 /// A portable copy's programs, as the release's zip has them and as they wait in the update
 /// folder: the app, and the assistants' helper beside it.
-const APP: &str = "nimbra.exe";
-const HELPER: &str = "nimbra-mcp.exe";
+const APP: &str = "mirador.exe";
+const HELPER: &str = "mirador-mcp.exe";
 
-/// What a new Nimbra, started by the one it replaced, finds the old one's process id in, to
+/// What a new Mirador, started by the one it replaced, finds the old one's process id in, to
 /// wait for it to end before it starts (`wait_for_previous`).
-const UPDATED_FROM: &str = "NIMBRA_UPDATED_FROM";
+const UPDATED_FROM: &str = "MIRADOR_UPDATED_FROM";
 
-/// Its own process, not tied to this one or its console: it outlives Nimbra.
+/// Its own process, not tied to this one or its console: it outlives Mirador.
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
-/// How this Nimbra was put on the PC, which says how it updates.
+/// How this Mirador was put on the PC, which says how it updates.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Install {
     /// By the installer: the next installer replaces it.
@@ -63,8 +63,8 @@ enum Install {
     Portable,
 }
 
-/// How the Nimbra at `exe` was put there, if it updates at all. An installed copy is the
-/// installer's even with `NIMBRA_HOME` set: the installer still owns its folder.
+/// How the Mirador at `exe` was put there, if it updates at all. An installed copy is the
+/// installer's even with `MIRADOR_HOME` set: the installer still owns its folder.
 fn install_of(exe: &Path) -> Option<Install> {
     if exe.parent()?.join(UNINSTALLER).is_file() {
         return Some(Install::Installer);
@@ -72,7 +72,7 @@ fn install_of(exe: &Path) -> Option<Install> {
     crate::folders::is_portable().then_some(Install::Portable)
 }
 
-/// Whether the Nimbra at `install` is a portable copy, which updates from the zip.
+/// Whether the Mirador at `install` is a portable copy, which updates from the zip.
 pub(super) fn portable(install: &Path) -> bool {
     install_of(install) == Some(Install::Portable)
 }
@@ -81,7 +81,7 @@ pub(super) fn portable(install: &Path) -> bool {
 /// installer can't be passed off as another version (an older one as the newest).
 fn signed_text(version: &str, sha256: &str) -> String {
     format!(
-        "nimbra-windows-update\nversion={version}\nsha256={}\n",
+        "mirador-windows-update\nversion={version}\nsha256={}\n",
         sha256.to_ascii_lowercase()
     )
 }
@@ -91,17 +91,17 @@ fn signed_text(version: &str, sha256: &str) -> String {
 /// installer's.
 fn portable_signed_text(version: &str, sha256: &str) -> String {
     format!(
-        "nimbra-windows-portable\nversion={version}\nsha256={}\n",
+        "mirador-windows-portable\nversion={version}\nsha256={}\n",
         sha256.to_ascii_lowercase()
     )
 }
 
-/// Whether `signature` (base64) is Nimbra's for this version and checksum.
-fn signed_by_nimbra(key: &[u8; 32], version: &str, sha256: &str, signature: &str) -> bool {
+/// Whether `signature` (base64) is Mirador's for this version and checksum.
+fn signed_by_mirador(key: &[u8; 32], version: &str, sha256: &str, signature: &str) -> bool {
     signed_with(key, &signed_text(version, sha256), signature)
 }
 
-/// The nimbra.exe this process runs from, when it updates itself: a copy the installer put
+/// The mirador.exe this process runs from, when it updates itself: a copy the installer put
 /// there, or a portable copy (not one run from a build folder or a download).
 pub fn bundle() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
@@ -127,7 +127,7 @@ pub fn staged() -> Option<String> {
     None
 }
 
-/// Downloads the installer into `work` and keeps it only if it is the one Nimbra released
+/// Downloads the installer into `work` and keeps it only if it is the one Mirador released
 /// for this version; for a portable copy, the zip (`fetch_portable`).
 pub(super) fn fetch_and_unpack(
     agent: &ureq::Agent,
@@ -142,7 +142,7 @@ pub(super) fn fetch_and_unpack(
         bail!("{}", t!("system-update-error-not-signed"));
     }
     let bytes = download(agent, manifest, reporter)?;
-    if !signed_by_nimbra(
+    if !signed_by_mirador(
         &KEY,
         &manifest.version,
         &manifest.sha256,
@@ -160,7 +160,7 @@ pub(super) fn fetch_and_unpack(
 
 /// Downloads the portable zip into `work` (`manifest` is the feed's `portable` entry, as
 /// `Manifest::for_portable` makes it), and keeps its two programs only if it is the zip
-/// Nimbra released for this version.
+/// Mirador released for this version.
 fn fetch_portable(
     agent: &ureq::Agent,
     manifest: &Manifest,
@@ -170,7 +170,7 @@ fn fetch_portable(
     let version = &manifest.version;
     if !manifest
         .url
-        .ends_with(&format!("/v{version}/Nimbra-Portable-{version}.zip"))
+        .ends_with(&format!("/v{version}/Mirador-Portable-{version}.zip"))
     {
         bail!("{}", t!("system-update-error-not-ours"));
     }
@@ -194,7 +194,7 @@ fn fetch_portable(
 
 /// The file `name` at the top of the zip archive `zip`, stored or deflated (as the release
 /// makes it), when it is there whole: its size and CRC-32 as the archive's directory says.
-/// No more than a zip's directory is read: no ZIP64 (Nimbra is far from 4 GB), no
+/// No more than a zip's directory is read: no ZIP64 (Mirador is far from 4 GB), no
 /// encryption.
 fn unzip(zip: &[u8], name: &str) -> Option<Vec<u8>> {
     const END: u32 = 0x0605_4b50;
@@ -255,7 +255,7 @@ fn unzip(zip: &[u8], name: &str) -> Option<Vec<u8>> {
     None
 }
 
-/// Puts the waiting update in place once this process has quit, and opens the new Nimbra
+/// Puts the waiting update in place once this process has quit, and opens the new Mirador
 /// again if `relaunch`: the installer replaces an installed copy (it closes what is left of
 /// this one); a portable copy's programs are swapped here (`swap`), as this process ends.
 /// Does nothing when no update is waiting.
@@ -273,7 +273,7 @@ pub fn install_on_quit(relaunch: bool) {
             let started_as = std::env::current_exe().ok();
             if let Err(error) = replace_portable(&work, &exe) {
                 // The old programs are back in place: tried again at the next quit.
-                eprintln!("nimbra: the update was not put in place: {error}");
+                eprintln!("mirador: the update was not put in place: {error}");
             }
             if let (true, Some(program)) = (relaunch, started_as) {
                 start_after_this(&program);
@@ -300,9 +300,9 @@ fn replace_portable(work: &Path, exe: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Starts `program` (the new nimbra.exe, or the old one when the update could not go in),
+/// Starts `program` (the new mirador.exe, or the old one when the update could not go in),
 /// to begin once this process has ended (`wait_for_previous`): while this one runs, a
-/// second Nimbra only hands over to it (`one_instance`).
+/// second Mirador only hands over to it (`one_instance`).
 fn start_after_this(program: &Path) {
     let _ = Command::new(program)
         .env(UPDATED_FROM, std::process::id().to_string())
@@ -313,8 +313,8 @@ fn start_after_this(program: &Path) {
         .spawn();
 }
 
-/// Started by the Nimbra it replaced (`start_after_this`): waits for that one to end, up to
-/// half a minute, so this one is the only Nimbra once it goes on. Call it first in `main`,
+/// Started by the Mirador it replaced (`start_after_this`): waits for that one to end, up to
+/// half a minute, so this one is the only Mirador once it goes on. Call it first in `main`,
 /// before any other thread exists.
 pub fn wait_for_previous() {
     use windows::Win32::Foundation::CloseHandle;
@@ -327,7 +327,7 @@ pub fn wait_for_previous() {
     else {
         return;
     };
-    // Not handed on to what this Nimbra starts.
+    // Not handed on to what this Mirador starts.
     // SAFETY: first thing in main, before any other thread exists.
     unsafe { std::env::remove_var(UPDATED_FROM) };
     // SAFETY: a handle opened here, waited on, and closed once.
@@ -409,7 +409,7 @@ impl Files for Disk {
     }
 }
 
-/// `path` with `suffix` after its name: `nimbra.exe` and `.new`, `nimbra.exe.new`.
+/// `path` with `suffix` after its name: `mirador.exe` and `.new`, `mirador.exe.new`.
 fn suffixed(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
@@ -526,26 +526,26 @@ mod tests {
     }
 
     #[test]
-    fn only_nimbras_signature_for_this_version_and_file_is_taken() {
+    fn only_miradors_signature_for_this_version_and_file_is_taken() {
         let ours = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
         let public = <[u8; 32]>::try_from(ours.public_key().as_ref()).unwrap();
         let good = sign(&ours, "0.1.27", SHA);
-        assert!(signed_by_nimbra(&public, "0.1.27", SHA, &good));
+        assert!(signed_by_mirador(&public, "0.1.27", SHA, &good));
         // The same signature for another version, or another file.
-        assert!(!signed_by_nimbra(&public, "0.1.28", SHA, &good));
+        assert!(!signed_by_mirador(&public, "0.1.28", SHA, &good));
         let other_file = SHA.replace('d', "e");
-        assert!(!signed_by_nimbra(&public, "0.1.27", &other_file, &good));
+        assert!(!signed_by_mirador(&public, "0.1.27", &other_file, &good));
         // Someone else's key.
         let theirs = Ed25519KeyPair::from_seed_unchecked(&[9; 32]).unwrap();
-        assert!(!signed_by_nimbra(
+        assert!(!signed_by_mirador(
             &public,
             "0.1.27",
             SHA,
             &sign(&theirs, "0.1.27", SHA)
         ));
         // Not a signature at all.
-        assert!(!signed_by_nimbra(&public, "0.1.27", SHA, ""));
-        assert!(!signed_by_nimbra(&public, "0.1.27", SHA, "not base64!"));
+        assert!(!signed_by_mirador(&public, "0.1.27", SHA, ""));
+        assert!(!signed_by_mirador(&public, "0.1.27", SHA, "not base64!"));
     }
 
     #[test]
@@ -560,9 +560,9 @@ mod tests {
     fn a_release_signature_checks_with_the_built_in_key() {
         // Made as the release workflow makes them (`openssl pkeyutl -sign -rawin`), with
         // the real key, for version 0.0.0 of a file with checksum SHA.
-        let release = "rolRNdG5UWuLAfn1pJneDW8azYoCJuaHQ+BXv2S3qnC3mlZvKTTE79lGGyAu4t0Y3rk/7TUwXr4pKSpMwASRCg==";
-        assert!(signed_by_nimbra(&KEY, "0.0.0", SHA, release));
-        assert!(!signed_by_nimbra(&KEY, "0.0.1", SHA, release));
+        let release = "g4NniTNszqLXqjBAiz5gRhlvenCBuZ1WEaw2uwK2eLu3MktEexe74exds7JHvp83eWLZHyNaf+l7J+/4rAwuDg==";
+        assert!(signed_by_mirador(&KEY, "0.0.0", SHA, release));
+        assert!(!signed_by_mirador(&KEY, "0.0.1", SHA, release));
     }
 
     #[test]
@@ -572,7 +572,7 @@ mod tests {
         // What the release workflow signs for the zip.
         assert_eq!(
             portable_signed_text("0.2.0", &SHA.to_ascii_uppercase()),
-            format!("nimbra-windows-portable\nversion=0.2.0\nsha256={SHA}\n")
+            format!("mirador-windows-portable\nversion=0.2.0\nsha256={SHA}\n")
         );
         let ours = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
         let public = <[u8; 32]>::try_from(ours.public_key().as_ref()).unwrap();
@@ -589,7 +589,7 @@ mod tests {
             &zip
         ));
         // Neither passes for the other.
-        assert!(!signed_by_nimbra(&public, "0.2.0", SHA, &zip));
+        assert!(!signed_by_mirador(&public, "0.2.0", SHA, &zip));
         let installer = sign(&ours, "0.2.0", SHA);
         assert!(!signed_with(
             &public,
@@ -671,7 +671,7 @@ mod tests {
         assert_eq!(unzip(&zip, "portable"), Some(Vec::new()));
         assert_eq!(unzip(&zip, "other.exe"), None);
         // Only at the zip's top.
-        let nested = zip_of(&[("Nimbra/nimbra.exe", app.as_slice(), true)]);
+        let nested = zip_of(&[("Mirador/mirador.exe", app.as_slice(), true)]);
         assert_eq!(unzip(&nested, APP), None);
     }
 
@@ -753,55 +753,55 @@ mod tests {
     /// The two programs waiting in the update folder, and the ones they replace.
     fn pairs() -> [(PathBuf, PathBuf); 2] {
         [
-            ("work/nimbra.exe".into(), "copy/nimbra.exe".into()),
-            ("work/nimbra-mcp.exe".into(), "copy/nimbra-mcp.exe".into()),
+            ("work/mirador.exe".into(), "copy/mirador.exe".into()),
+            ("work/mirador-mcp.exe".into(), "copy/mirador-mcp.exe".into()),
         ]
     }
 
-    /// A portable copy with an update waiting, its nimbra.exe running.
+    /// A portable copy with an update waiting, its mirador.exe running.
     fn running_copy() -> Fake {
         let mut fake = Fake::default();
         for (path, bytes) in [
-            ("work/nimbra.exe", "new app"),
-            ("work/nimbra-mcp.exe", "new helper"),
-            ("copy/nimbra.exe", "old app"),
-            ("copy/nimbra-mcp.exe", "old helper"),
+            ("work/mirador.exe", "new app"),
+            ("work/mirador-mcp.exe", "new helper"),
+            ("copy/mirador.exe", "old app"),
+            ("copy/mirador-mcp.exe", "old helper"),
         ] {
             fake.files.insert(path.into(), bytes);
         }
-        fake.running.insert("copy/nimbra.exe".into());
+        fake.running.insert("copy/mirador.exe".into());
         fake
     }
 
     /// The copy's folder as it was before the update: nothing moved, nothing left over.
     fn as_before(fake: &Fake) {
-        assert_eq!(fake.at("copy/nimbra.exe"), Some("old app"));
-        assert_eq!(fake.at("copy/nimbra-mcp.exe"), Some("old helper"));
+        assert_eq!(fake.at("copy/mirador.exe"), Some("old app"));
+        assert_eq!(fake.at("copy/mirador-mcp.exe"), Some("old helper"));
         for left in [".new", ".old"] {
             for program in [APP, HELPER] {
                 assert_eq!(fake.at(&format!("copy/{program}{left}")), None);
             }
         }
-        assert!(fake.running.contains(Path::new("copy/nimbra.exe")));
+        assert!(fake.running.contains(Path::new("copy/mirador.exe")));
     }
 
     #[test]
     fn an_update_takes_both_programs_places_and_sets_the_old_ones_aside() {
         let mut fake = running_copy();
         swap(&mut fake, &pairs()).unwrap();
-        assert_eq!(fake.at("copy/nimbra.exe"), Some("new app"));
-        assert_eq!(fake.at("copy/nimbra-mcp.exe"), Some("new helper"));
-        assert_eq!(fake.at("copy/nimbra.exe.old"), Some("old app"));
-        assert_eq!(fake.at("copy/nimbra-mcp.exe.old"), Some("old helper"));
-        assert!(fake.running.contains(Path::new("copy/nimbra.exe.old")));
-        assert_eq!(fake.at("copy/nimbra.exe.new"), None);
-        assert_eq!(fake.at("copy/nimbra-mcp.exe.new"), None);
+        assert_eq!(fake.at("copy/mirador.exe"), Some("new app"));
+        assert_eq!(fake.at("copy/mirador-mcp.exe"), Some("new helper"));
+        assert_eq!(fake.at("copy/mirador.exe.old"), Some("old app"));
+        assert_eq!(fake.at("copy/mirador-mcp.exe.old"), Some("old helper"));
+        assert!(fake.running.contains(Path::new("copy/mirador.exe.old")));
+        assert_eq!(fake.at("copy/mirador.exe.new"), None);
+        assert_eq!(fake.at("copy/mirador-mcp.exe.new"), None);
     }
 
     #[test]
     fn a_copy_that_fails_leaves_the_folder_as_it_was() {
         let mut fake = running_copy();
-        fake.fail = Some("copy/nimbra-mcp.exe.new".into());
+        fake.fail = Some("copy/mirador-mcp.exe.new".into());
         assert!(swap(&mut fake, &pairs()).is_err());
         as_before(&fake);
     }
@@ -810,12 +810,12 @@ mod tests {
     fn a_program_that_cant_go_in_puts_every_old_one_back() {
         // The helper's: the app is already in by then.
         let mut fake = running_copy();
-        fake.fail = Some("copy/nimbra-mcp.exe".into());
+        fake.fail = Some("copy/mirador-mcp.exe".into());
         assert!(swap(&mut fake, &pairs()).is_err());
         as_before(&fake);
         // The app's own.
         let mut fake = running_copy();
-        fake.fail = Some("copy/nimbra.exe".into());
+        fake.fail = Some("copy/mirador.exe".into());
         assert!(swap(&mut fake, &pairs()).is_err());
         as_before(&fake);
     }
@@ -823,41 +823,41 @@ mod tests {
     #[test]
     fn a_helper_the_copy_lacked_is_added() {
         let mut fake = running_copy();
-        fake.files.remove(Path::new("copy/nimbra-mcp.exe"));
+        fake.files.remove(Path::new("copy/mirador-mcp.exe"));
         swap(&mut fake, &pairs()).unwrap();
-        assert_eq!(fake.at("copy/nimbra-mcp.exe"), Some("new helper"));
-        assert_eq!(fake.at("copy/nimbra-mcp.exe.old"), None);
+        assert_eq!(fake.at("copy/mirador-mcp.exe"), Some("new helper"));
+        assert_eq!(fake.at("copy/mirador-mcp.exe.old"), None);
     }
 
     #[test]
     fn an_old_helper_still_running_is_left_and_the_next_set_aside_beside_it() {
         let mut fake = running_copy();
         fake.files
-            .insert("copy/nimbra-mcp.exe.old".into(), "older helper");
-        fake.running.insert("copy/nimbra-mcp.exe.old".into());
+            .insert("copy/mirador-mcp.exe.old".into(), "older helper");
+        fake.running.insert("copy/mirador-mcp.exe.old".into());
         swap(&mut fake, &pairs()).unwrap();
-        assert_eq!(fake.at("copy/nimbra-mcp.exe"), Some("new helper"));
-        assert_eq!(fake.at("copy/nimbra-mcp.exe.old"), Some("older helper"));
-        assert_eq!(fake.at("copy/nimbra-mcp.exe.1.old"), Some("old helper"));
+        assert_eq!(fake.at("copy/mirador-mcp.exe"), Some("new helper"));
+        assert_eq!(fake.at("copy/mirador-mcp.exe.old"), Some("older helper"));
+        assert_eq!(fake.at("copy/mirador-mcp.exe.1.old"), Some("old helper"));
     }
 
     #[test]
     fn only_programs_an_update_set_aside_are_removed_at_start() {
         let programs = [APP, HELPER];
         for file in [
-            "nimbra.exe.old",
-            "nimbra.exe.3.old",
-            "nimbra-mcp.exe.old",
-            "nimbra-mcp.exe.12.old",
+            "mirador.exe.old",
+            "mirador.exe.3.old",
+            "mirador-mcp.exe.old",
+            "mirador-mcp.exe.12.old",
         ] {
             assert!(set_aside(file, &programs), "{file}");
         }
         for file in [
-            "nimbra.exe",
-            "nimbra.exe.new",
-            "nimbra.exe.x.old",
-            "nimbra.exe..old",
-            "nimbra.exe.oldish",
+            "mirador.exe",
+            "mirador.exe.new",
+            "mirador.exe.x.old",
+            "mirador.exe..old",
+            "mirador.exe.oldish",
             "other.exe.old",
             "portable",
         ] {

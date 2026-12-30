@@ -7,23 +7,23 @@
 //! is cached (`Entity::cached`): it keeps last frame's drawing until it is notified, or its
 //! place, clip or text style changes.
 //!
-//! `Nimbra` keeps all the state, and each pane draws with its methods, so their listeners
-//! are bound to it as before. A pane watches it: any change to `Nimbra` (its `cx.notify()`,
+//! `Mirador` keeps all the state, and each pane draws with its methods, so their listeners
+//! are bound to it as before. A pane watches it: any change to `Mirador` (its `cx.notify()`,
 //! a frame it asks for) draws every pane again, as it did when they were one view.
 //!
 //! Each pane is a landmark for screen readers (`Landmark`): the sidebar a `Navigation`, the
 //! list a `Region`, the reading pane the window's `Main`. (GPUI draws cached views again
 //! while a screen reader is on, so a pane kept from the last frame stays in the tree.)
 
-use super::Nimbra;
+use super::Mirador;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
     StyleRefinement, Styled as _, Subscription, WeakEntity, Window, div,
 };
 
-/// How a pane is drawn: one of `Nimbra`'s, with its context.
-type Draw = fn(&mut Nimbra, &mut Window, &mut Context<Nimbra>) -> AnyElement;
+/// How a pane is drawn: one of `Mirador`'s, with its context.
+type Draw = fn(&mut Mirador, &mut Window, &mut Context<Mirador>) -> AnyElement;
 
 /// What a screen reader calls a pane, and what kind of landmark it is. The id is its
 /// element id and its `accessibility_id` (AXIdentifier, AutomationId), stable for UI
@@ -60,21 +60,26 @@ pub(super) const READER: Landmark = Landmark {
     label: || t!("settings-reading-pane"),
 };
 
-/// One pane: drawn by `Nimbra`, and again whenever `Nimbra` changes.
+/// One pane: drawn by `Mirador`, and again whenever `Mirador` changes.
 pub(super) struct PaneView {
-    nimbra: WeakEntity<Nimbra>,
+    mirador: WeakEntity<Mirador>,
     draw: Draw,
     landmark: Landmark,
     _watch: Subscription,
 }
 
 impl PaneView {
-    fn new(nimbra: &Entity<Nimbra>, draw: Draw, landmark: Landmark, cx: &mut App) -> Entity<Self> {
+    fn new(
+        mirador: &Entity<Mirador>,
+        draw: Draw,
+        landmark: Landmark,
+        cx: &mut App,
+    ) -> Entity<Self> {
         cx.new(|cx| Self {
-            nimbra: nimbra.downgrade(),
+            mirador: mirador.downgrade(),
             draw,
             landmark,
-            _watch: cx.observe(nimbra, |_, _, cx| cx.notify()),
+            _watch: cx.observe(mirador, |_, _, cx| cx.notify()),
         })
     }
 }
@@ -86,9 +91,9 @@ impl Render for PaneView {
         // is drawn after that render has given it back (`desk.rs`), and another window
         // with the keyboard would lend this one its composer.
         let content = self
-            .nimbra
-            .update(cx, |nimbra, cx| {
-                nimbra.on_desk(None, cx, |nimbra, cx| draw(nimbra, window, cx))
+            .mirador
+            .update(cx, |mirador, cx| {
+                mirador.on_desk(None, cx, |mirador, cx| draw(mirador, window, cx))
             })
             .ok();
         // As the room it is given (a cached view is laid out by its style, not its content),
@@ -115,13 +120,13 @@ pub(super) struct Panes {
 }
 
 impl Panes {
-    pub fn new(cx: &mut Context<Nimbra>) -> Self {
-        let nimbra = cx.entity();
+    pub fn new(cx: &mut Context<Mirador>) -> Self {
+        let mirador = cx.entity();
         Self {
-            rail: PaneView::new(&nimbra, rail, RAIL, cx),
-            sidebar: PaneView::new(&nimbra, sidebar, SIDEBAR, cx),
-            list: PaneView::new(&nimbra, list, LIST, cx),
-            reader: PaneView::new(&nimbra, reader, READER, cx),
+            rail: PaneView::new(&mirador, rail, RAIL, cx),
+            sidebar: PaneView::new(&mirador, sidebar, SIDEBAR, cx),
+            list: PaneView::new(&mirador, list, LIST, cx),
+            reader: PaneView::new(&mirador, reader, READER, cx),
         }
     }
 }
@@ -131,47 +136,47 @@ pub(super) fn embed(pane: &Entity<PaneView>) -> impl IntoElement {
     pane.clone().cached(StyleRefinement::default().size_full())
 }
 
-fn sidebar(nimbra: &mut Nimbra, window: &mut Window, cx: &mut Context<Nimbra>) -> AnyElement {
-    nimbra.scroll_sidebar_at_edge(window, cx);
+fn sidebar(mirador: &mut Mirador, window: &mut Window, cx: &mut Context<Mirador>) -> AnyElement {
+    mirador.scroll_sidebar_at_edge(window, cx);
     let began = std::time::Instant::now();
     // Tinted with the colour of the Space shown (blended while Spaces are switched).
-    let t = nimbra.space_theme(nimbra.theme());
-    let floating = nimbra.sidebar_floats();
+    let t = mirador.space_theme(mirador.theme());
+    let floating = mirador.sidebar_floats();
     // While a swipe moves the Spaces' pages: the ones beside the Space shown.
-    let pager = nimbra.pager_frame(&t, cx);
-    let sidebar = nimbra.sidebar(&t, floating, pager, cx).into_any_element();
-    nimbra.space_frame(began.elapsed(), window, cx);
+    let pager = mirador.pager_frame(&t, cx);
+    let sidebar = mirador.sidebar(&t, floating, pager, cx).into_any_element();
+    mirador.space_frame(began.elapsed(), window, cx);
     sidebar
 }
 
-fn rail(nimbra: &mut Nimbra, _: &mut Window, cx: &mut Context<Nimbra>) -> AnyElement {
-    let t = nimbra.space_theme(nimbra.theme());
-    nimbra.rail(&t, cx).into_any_element()
+fn rail(mirador: &mut Mirador, _: &mut Window, cx: &mut Context<Mirador>) -> AnyElement {
+    let t = mirador.space_theme(mirador.theme());
+    mirador.rail(&t, cx).into_any_element()
 }
 
-fn list(nimbra: &mut Nimbra, window: &mut Window, cx: &mut Context<Nimbra>) -> AnyElement {
-    let t = nimbra.theme();
-    if nimbra.in_empty_space() {
-        return nimbra.empty_space_pane(&t, true);
+fn list(mirador: &mut Mirador, window: &mut Window, cx: &mut Context<Mirador>) -> AnyElement {
+    let t = mirador.theme();
+    if mirador.in_empty_space() {
+        return mirador.empty_space_pane(&t, true);
     }
-    nimbra.list(&t, window, cx).into_any_element()
+    mirador.list(&t, window, cx).into_any_element()
 }
 
 /// Beside the list: what is picked, the open conversation, or the pane waiting for one.
-fn reader(nimbra: &mut Nimbra, _: &mut Window, cx: &mut Context<Nimbra>) -> AnyElement {
-    let t = nimbra.theme();
-    if nimbra.in_empty_space() {
-        nimbra.empty_space_pane(&t, false)
-    } else if nimbra.picked.len() >= 2 {
-        nimbra.bulk_pane(&t, cx).into_any_element()
-    } else if nimbra.reader_waits() {
-        nimbra.idle_pane(&t).into_any_element()
+fn reader(mirador: &mut Mirador, _: &mut Window, cx: &mut Context<Mirador>) -> AnyElement {
+    let t = mirador.theme();
+    if mirador.in_empty_space() {
+        mirador.empty_space_pane(&t, false)
+    } else if mirador.picked.len() >= 2 {
+        mirador.bulk_pane(&t, cx).into_any_element()
+    } else if mirador.reader_waits() {
+        mirador.idle_pane(&t).into_any_element()
     } else {
-        nimbra.with_held(|nimbra| nimbra.reading(&t, cx).into_any_element())
+        mirador.with_held(|mirador| mirador.reading(&t, cx).into_any_element())
     }
 }
 
-impl Nimbra {
+impl Mirador {
     /// Only the reading pane changed (where it is scrolled to): it alone is drawn again.
     /// Before the first frame there are no panes, and the window is.
     pub(super) fn notify_reader(&self, cx: &mut Context<Self>) {

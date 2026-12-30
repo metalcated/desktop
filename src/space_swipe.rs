@@ -29,7 +29,7 @@ pub(super) struct PageScope {
     mailbox: View,
     labels: Vec<mail::Label>,
     counts: HashMap<String, (u32, u32)>,
-    every_labels: Vec<nimbra_core::listing::NamedLabel>,
+    every_labels: Vec<mirador_core::listing::NamedLabel>,
     query: String,
     pane: Pane,
     scroll: gpui::ScrollHandle,
@@ -108,7 +108,7 @@ pub(super) struct SwipePerf {
     last: Option<Instant>,
 }
 
-impl Nimbra {
+impl Mirador {
     /// The Space shown's place in the switcher.
     pub(super) fn space_index(&self) -> usize {
         let id = self.settings.active_space_id();
@@ -227,7 +227,7 @@ impl Nimbra {
                 .cloned()
                 .unwrap_or_default()
         };
-        let every_labels = nimbra_core::listing::labels_by_name(
+        let every_labels = mirador_core::listing::labels_by_name(
             self.settings
                 .accounts_in_space(id)
                 .map(|a| (a.id.as_str(), self.labels_of(&a.id))),
@@ -485,13 +485,13 @@ impl Nimbra {
             } else {
                 self.panes.as_ref().map(|p| p.sidebar.downgrade())
             };
-            let nimbra = cx.entity().downgrade();
+            let mirador = cx.entity().downgrade();
             window.on_next_frame(move |_, cx| match target {
                 Some(sidebar) => {
                     sidebar.update(cx, |_, cx| cx.notify()).ok();
                 }
                 None => {
-                    nimbra.update(cx, |_, cx| cx.notify()).ok();
+                    mirador.update(cx, |_, cx| cx.notify()).ok();
                 }
             });
         }
@@ -513,7 +513,7 @@ impl Nimbra {
             // Drawn: the window's next frame starts once this one is on screen.
             window.on_next_frame(move |_, _| {
                 eprintln!(
-                    "nimbra: space switch drawn in {:.1} ms",
+                    "mirador: space switch drawn in {:.1} ms",
                     switched.elapsed().as_secs_f64() * 1000.
                 );
             });
@@ -534,7 +534,7 @@ impl Nimbra {
                 .map_or(0., |(l, f)| l.saturating_duration_since(f).as_secs_f64());
             let ms = |d: std::time::Duration| d.as_secs_f64() * 1000.;
             eprintln!(
-                "nimbra: space swipe {} frames in {:.0} ms ({:.0} fps), sidebar built in {:.2} ms on average, {:.2} ms at most, longest gap {:.1} ms",
+                "mirador: space swipe {} frames in {:.0} ms ({:.0} fps), sidebar built in {:.2} ms on average, {:.2} ms at most, longest gap {:.1} ms",
                 perf.frames,
                 span * 1000.,
                 if span > 0. {
@@ -551,8 +551,8 @@ impl Nimbra {
     }
 }
 
-impl Nimbra {
-    /// Debug builds (`NIMBRA_SCREEN=space-swipe-play`): plays swipes over the sidebar as a
+impl Mirador {
+    /// Debug builds (`MIRADOR_SCREEN=space-swipe-play`): plays swipes over the sidebar as a
     /// trackpad sends them (an event every 8 ms), then switches with keys, so the log has
     /// their timings.
     pub(super) fn play_space_swipes(&mut self, cx: &mut Context<Self>) {

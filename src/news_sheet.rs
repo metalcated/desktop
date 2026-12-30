@@ -22,13 +22,13 @@ enum NewsState {
     Done,
 }
 
-impl Nimbra {
+impl Mirador {
     /// Counts this launch and, when it is the one to ask on, asks a minute in: as soon as
     /// it can be shown, looking again every few seconds until then. Quit before that, and
     /// the next launch asks instead.
     pub(super) fn watch_news(&mut self, cx: &mut Context<Self>) {
         self.news_prefs = news::count_launch();
-        if !self.news_prefs.due() {
+        if !news::offered() || !self.news_prefs.due() {
             return;
         }
         cx.spawn(async move |this, cx| {

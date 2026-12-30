@@ -1,8 +1,8 @@
-# Settings › Accounts › Set up your phone: a QR code that Nimbra on a phone scans to get the accounts
+# Settings › Accounts › Set up your phone: a QR code that Mirador on a phone scans to get the accounts
 # that are here.
 
 settings-phone = Set up your phone
-settings-phone-detail = Nimbra on your iPhone, iPad or Android device scans a QR code here and gets your accounts and calendars, signed in.
+settings-phone-detail = Mirador on your iPhone, iPad or Android device scans a QR code here and gets your accounts and calendars, signed in.
 settings-phone-show = Show QR code…
 
 ## The phones that scanned one, under that row
@@ -14,22 +14,22 @@ settings-phone-has = Has { $n } of your { $all } accounts.
 settings-phone-waiting = { $n ->
         [one] { $n } goes there
        *[other] { $n } go there
-    } the next time you open Nimbra on it, on this network.
+    } the next time you open Mirador on it, on this network.
 # { $date } is a day, as "Dec 27, 2026".
 settings-phone-since = Paired on { $date }.
 settings-phone-accounts = Accounts…
 settings-phone-remove = Remove
 settings-phone-remove-title = Remove “{ $device }”?
-settings-phone-remove-detail = Accounts you add here will no longer go to it. The ones it has stay on it: to remove those, use Nimbra there. To pair it again, scan a new code.
+settings-phone-remove-detail = Accounts you add here will no longer go to it. The ones it has stay on it: to remove those, use Mirador there. To pair it again, scan a new code.
 
 ## The accounts of one of them
 
-settings-phone-device-detail = Switch on what this device should have. It gets it the next time you open Nimbra there, on the same network as this { -device }.
+settings-phone-device-detail = Switch on what this device should have. It gets it the next time you open Mirador there, on the same network as this { -device }.
 settings-phone-device-all = It has everything that is here.
 settings-phone-device-secrets = Passwords and sign-ins go along: encrypted, straight to the device, through no server.
 # Under an account in a phone's list.
 settings-phone-there = Already on this device
-settings-phone-waits = Goes there the next time you open Nimbra on it
+settings-phone-waits = Goes there the next time you open Mirador on it
 settings-phone-no-google-calendar = Calendar. Its sign-in can't go along: on this device, add it with an app password
 
 ## An account was added here
@@ -38,19 +38,19 @@ settings-phone-no-google-calendar = Calendar. Its sign-in can't go along: on thi
 settings-phone-new-title = Send “{ $account }” to “{ $device }” too?
 settings-phone-new-title-devices = Send “{ $account }” to your phones too?
 settings-phone-new-title-accounts = Send your new accounts to your phones too?
-settings-phone-new-detail = It goes with its password or sign-in, encrypted and through no server, the next time you open Nimbra there on the same network. You can change this in Settings › Accounts.
+settings-phone-new-detail = It goes with its password or sign-in, encrypted and through no server, the next time you open Mirador there on the same network. You can change this in Settings › Accounts.
 settings-phone-not-now = Not now
 # { $device } is one phone's name or more, as a list.
-settings-phone-will-go = Open Nimbra on { $device }, on this network, to get it there.
+settings-phone-will-go = Open Mirador on { $device }, on this network, to get it there.
 settings-phone-got = { $device } now has { $accounts }.
 settings-phone-refused = { $device } could not add { $accounts }.
 
 ## The dialog with the code
 
-# “Scan code from computer” is a button in Nimbra on the phone.
-settings-phone-how = In Nimbra on your phone or tablet, choose “Scan code from computer” and point the camera at this code. Both must be on the same network.
+# “Scan code from computer” is a button in Mirador on the phone.
+settings-phone-how = In Mirador on your phone or tablet, choose “Scan code from computer” and point the camera at this code. Both must be on the same network.
 # What a screen reader says for the code.
-settings-phone-code = QR code to scan with Nimbra on your phone
+settings-phone-code = QR code to scan with Mirador on your phone
 # { $time } is minutes and seconds, as 1:43.
 settings-phone-time-left = This code works for { $time } more.
 settings-phone-making = Making a code…

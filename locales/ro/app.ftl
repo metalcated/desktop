@@ -6,22 +6,22 @@ app-notice-view = Vezi
 app-cancel = Anulează
 app-settings-window = Setări
 
-## Where Nimbra keeps sign-ins and mail on this computer.
+## Where Mirador keeps sign-ins and mail on this computer.
 
-app-keychain-refused = Nimbra nu a putut citi datele de conectare din { -secrets }. Nu s-a șters nimic și sunteți în continuare conectat. Încercați din nou și permiteți accesul dacă { $os ->
+app-keychain-refused = Mirador nu a putut citi datele de conectare din { -secrets }. Nu s-a șters nimic și sunteți în continuare conectat. Încercați din nou și permiteți accesul dacă { $os ->
         [linux] desktopul
        *[other] { -os }
     } vă cere.
 app-keychain-waiting = { $os ->
         [linux] Desktopul
        *[other] { -os }
-    } poate vă cere parola sau permisiunea, poate în spatele altei ferestre. Nimbra continuă imediat ce primește un răspuns.
-app-store-unavailable = Nimbra nu a putut deschide ce păstrează pe acest { -device }. Nu s-a șters nimic. Permiteți accesul la { $os ->
+    } poate vă cere parola sau permisiunea, poate în spatele altei ferestre. Mirador continuă imediat ce primește un răspuns.
+app-store-unavailable = Mirador nu a putut deschide ce păstrează pe acest { -device }. Nu s-a șters nimic. Permiteți accesul la { $os ->
         [macos] portchei
         [windows] Managerul de acreditări
        *[linux] inelul de chei
-    } și redeschideți Nimbra.
-app-keyring-unavailable = Nimbra nu poate păstra sau citi autentificarea dumneavoastră: inelul de chei nu a pornit. Instalați sau porniți unul care oferă Secret Service, de exemplu GNOME Keyring, KWallet sau KeePassXC, apoi încercați din nou.
+    } și redeschideți Mirador.
+app-keyring-unavailable = Mirador nu poate păstra sau citi autentificarea dumneavoastră: inelul de chei nu a pornit. Instalați sau porniți unul care oferă Secret Service, de exemplu GNOME Keyring, KWallet sau KeePassXC, apoi încercați din nou.
 
 ## Mailbox names, as titles.
 
@@ -63,7 +63,7 @@ app-list-changed = Lista s-a schimbat între timp, așa că nu s-a făcut nimic.
 # { $whose } is the account’s address.
 app-other-sign-in-expired = Conectarea pentru { $whose } a expirat. Treceți la acel cont pentru a vă reconecta.
 app-another-sign-in-expired = Conectarea pentru alt cont a expirat. Treceți la acel cont pentru a vă reconecta.
-app-portable-unguarded = Nimbra nu a putut face folderele sale de pe această unitate private. Alte persoane care folosesc acest PC le pot deschide și modifica.
+app-portable-unguarded = Mirador nu a putut face folderele sale de pe această unitate private. Alte persoane care folosesc acest PC le pot deschide și modifica.
 app-microsoft-expired = Conectarea la Microsoft a expirat. Conectați-vă din nou pentru a continua.
 app-password-refused = Serverul nu mai acceptă parola acestui cont. Conectați-vă din nou pentru a continua.
 app-token-refused = Serverul nu mai acceptă tokenul API al acestui cont. Conectați-vă din nou pentru a continua.
@@ -79,9 +79,9 @@ app-delete-forever-title = { $n ->
     }
 app-delete-forever-body = Sunt șterse definitiv de pe server. Acțiunea nu poate fi anulată.
 app-delete-forever = Șterge definitiv
-# An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
+# An assistant (Claude, Cursor…) connects to Mirador for the first time. { $name } is the app.
 app-allow-assistant-title = Permiteți { $name }?
-app-allow-assistant-body = { $name } vrea să folosească instrumentele Nimbra pentru asistenți. Poate accesa doar conturile pe care le activați în Setări › Asistenți MCP, iar Nimbra vă întreabă înainte de a trimite orice. E-mailurile pe care le citește ajung la furnizorul acelui asistent.
+app-allow-assistant-body = { $name } vrea să folosească instrumentele Mirador pentru asistenți. Poate accesa doar conturile pe care le activați în Setări › Asistenți MCP, iar Mirador vă întreabă înainte de a trimite orice. E-mailurile pe care le citește ajung la furnizorul acelui asistent.
 app-allow-assistant = Permite
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Trimiteți pentru { $name }?
@@ -102,7 +102,7 @@ app-assistant-filter-body = { $name } vrea să adauge acest filtru la { $account
 app-assistant-filter-delete-title = Permiteți ca { $name } să șteargă un filtru?
 app-assistant-filter-delete-body = { $name } vrea să șteargă acest filtru din { $account }. E-mailurile deja sortate rămân unde sunt.
 app-full-access-title = Încă o permisiune
-app-full-access-body = Ștergerea definitivă necesită acces complet la e-mail de la Google, pe care Nimbra nu îl cere decât când e nevoie. Google se deschide în browser pentru a-l permite; nu se șterge nimic până nu o faceți.
+app-full-access-body = Ștergerea definitivă necesită acces complet la e-mail de la Google, pe care Mirador nu îl cere decât când e nevoie. Google se deschide în browser pentru a-l permite; nu se șterge nimic până nu o faceți.
 app-full-access-continue = Continuă în browser
 # { $bin } is "spam" or "trash".
 app-empty-bin-title = { $bin ->
@@ -150,7 +150,7 @@ app-delete-every-label-body = { $n ->
 
 app-status-sign-in-again = Conectați-vă din nou
 app-status-sign-in = Conectare
-app-status-microsoft-ended = Microsoft a încheiat conectarea acestui cont. Nimbra deschide Microsoft în browser pentru reconectare.
+app-status-microsoft-ended = Microsoft a încheiat conectarea acestui cont. Mirador deschide Microsoft în browser pentru reconectare.
 app-status-waiting-microsoft = Se așteaptă Microsoft
 app-status-waiting-google = Se așteaptă Google
 app-status-finish-in-browser = Finalizați conectarea în browser, apoi reveniți aici.
@@ -161,7 +161,7 @@ app-status-own-servers = Serverul de e-mail nu mai acceptă parola acestui cont.
 app-status-connect = Conectați inboxul
 app-status-first-gmail = Adăugați Gmail cu o parolă de aplicație din contul Google, sau orice altă adresă. E-mailurile rămân pe acest { -device }, criptate.
 app-status-add-gmail = Adaugă Gmail
-app-status-google = Nimbra deschide Google în browser pentru conectare. Poate citi și arhiva e-mailurile și poate trimite ce scrieți. Pentru ștergerea definitivă, Google vă cere mai întâi permisiunea.
+app-status-google = Mirador deschide Google în browser pentru conectare. Poate citi și arhiva e-mailurile și poate trimite ce scrieți. Pentru ștergerea definitivă, Google vă cere mai întâi permisiunea.
 app-status-connect-gmail = Conectează Gmail
 app-status-failed = Ceva nu a mers bine
 app-status-try-again = Încearcă din nou
@@ -172,7 +172,7 @@ app-status-waiting-secrets = { $os ->
     }
 app-status-fetching = Se descarcă inboxul
 app-status-few-seconds = Durează câteva secunde.
-app-welcome-private = Nimbra se conectează prin furnizorul dvs. E-mailurile rămân pe acest { -device }, criptate.
+app-welcome-private = Mirador se conectează prin furnizorul dvs. E-mailurile rămân pe acest { -device }, criptate.
 app-status-other-address = Folosiți altă adresă
 app-google-before = V-ați conectat înainte cu Google?
 app-use-google-sign-in = Folosiți conectarea cu Google
@@ -181,7 +181,7 @@ app-use-app-password = Folosiți o parolă de aplicație
 
 ## Checking for mail, and its notifications.
 
-# The sample notification posted to check notifications work (NIMBRA_NOTIFY_TEST).
+# The sample notification posted to check notifications work (MIRADOR_NOTIFY_TEST).
 app-mailbox-notify-test = Notificările funcționează.
 # A notification for the new mail beyond the few shown one by one.
 app-mailbox-more-new = { $n ->
@@ -195,7 +195,7 @@ app-mailbox-back-from-snooze = Revenită după amânare
 # An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
 # is when it last answered: "9:41 PM", with the date when not today.
 app-mailbox-last-updated = { $account }: ultima actualizare { $time }
-# The same, when it has not answered since Nimbra started.
+# The same, when it has not answered since Mirador started.
 app-mailbox-not-checked = { $account }: nu s-au putut verifica e-mailurile noi
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Ciorna nu a fost ștearsă: { $error }
@@ -215,8 +215,8 @@ app-diagnostics-body =
 
 app-contacts-about = Sugerează adrese, găsește persoane în căutare și le afișează pozele, din contactele de pe acest Mac. Nu se trimite nimic nicăieri.
 app-contacts-restricted = Aplicația Contacte nu este disponibilă pe acest Mac.
-app-contacts-denied = Nimbra nu are voie să citească contactele. Puteți permite asta în Configurări sistem.
-app-contacts-not-asked = Nimbra are nevoie de permisiunea dvs. pentru a citi contactele.
+app-contacts-denied = Mirador nu are voie să citească contactele. Puteți permite asta în Configurări sistem.
+app-contacts-not-asked = Mirador are nevoie de permisiunea dvs. pentru a citi contactele.
 app-contacts-waiting = Se așteaptă ca macOS să vă ceară accesul.
 app-contacts-not-read = Contactele nu au putut fi citite.
 app-contacts-reading = Se citesc contactele.
@@ -268,8 +268,8 @@ app-downloads = Descărcări
 
 ## The loading screen, while the first load waits for the server.
 
-app-loading-slow = Serverul de e-mail răspunde greu: o căsuță mare poate dura câteva minute prima dată. Nimbra reîncearcă singură; nu trebuie să faceți nimic.
-app-loading-rate-limited = Serviciul de e-mail a cerut o scurtă pauză. Nimbra reîncearcă singură; nu trebuie să faceți nimic.
+app-loading-slow = Serverul de e-mail răspunde greu: o căsuță mare poate dura câteva minute prima dată. Mirador reîncearcă singur; nu trebuie să faceți nimic.
+app-loading-rate-limited = Serviciul de e-mail a cerut o scurtă pauză. Mirador reîncearcă singur; nu trebuie să faceți nimic.
 
 # The card at the bottom of the window while an account's mail service holds it back for
 # asking too much (Gmail's bandwidth limit). { $account } is its address.
@@ -280,7 +280,7 @@ app-cooldown-left = Reîncercare în { $time }
 app-cooldown-now = Se reîncearcă…
 # The notification when that starts.
 app-cooldown-title = Sincronizare întreruptă
-app-cooldown-body = { $account } a atins limita serviciului său de e-mail. Nimbra reîncearcă singură în { $time }.
+app-cooldown-body = { $account } a atins limita serviciului său de e-mail. Mirador reîncearcă singur în { $time }.
 
 ## For screen readers: the main window's panes.
 

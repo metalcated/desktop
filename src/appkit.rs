@@ -80,7 +80,7 @@ pub fn ns_window(window: &gpui::Window) -> Option<*mut AnyObject> {
 }
 
 /// The start of an accessibility id that makes the window's node with that id host the
-/// native view with the same `accessibilityIdentifier` (`NATIVE_VIEW_ID_PREFIX` in Nimbra's
+/// native view with the same `accessibilityIdentifier` (`NATIVE_VIEW_ID_PREFIX` in Mirador's
 /// GPUI patch, gpui_platform_macos): VoiceOver finds the view's content at that node.
 const NATIVE_VIEW_ID_PREFIX: &str = "native-view:";
 

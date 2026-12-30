@@ -173,7 +173,7 @@ reading-show-images = Afficher les images
 reading-images-shown = Les images sont affichées en mode lecture.
 reading-hide-images = Masquer les images
 reading-images-always-from = Toujours de { $sender }
-reading-images-unverified = Nimbra n’a pas pu vérifier cet expéditeur.
+reading-images-unverified = Mirador n’a pas pu vérifier cet expéditeur.
 reading-images-failed = Cet e-mail n’a pas passé la vérification de son expéditeur, ses images ne se chargeront donc pas automatiquement.
 # An image that is not shown, with its description.
 reading-image-alt = Image : { $alt }
@@ -198,7 +198,7 @@ reading-still-loading = Le message est encore en cours de chargement. Réessayez
 ## Printing
 
 # At the foot of a printed page; { $date } is today's date.
-reading-printed-on = Imprimé depuis Nimbra le { $date }
+reading-printed-on = Imprimé depuis Mirador le { $date }
 # The top of a printed page: what is printed.
 reading-print-conversation =
     { $n ->

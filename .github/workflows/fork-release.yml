@@ -62,16 +62,16 @@ jobs:
       - name: Build
         run: cargo build --release --features vendored-openssl
         env:
-          # The C runtime built in, so nimbra.exe needs no Visual C++ Redistributable.
+          # The C runtime built in, so mirador.exe needs no Visual C++ Redistributable.
           RUSTFLAGS: -C target-feature=+crt-static
-          NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
-          NIMBRA_UPDATE_FEED: ${{ env.FEEDS }}/latest-windows.json
+          MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          MIRADOR_UPDATE_FEED: ${{ env.FEEDS }}/latest-windows.json
       # The installer carries Microsoft's WebView2 setup for the few PCs without WebView2.
       - name: Get the WebView2 setup
         run: |
           New-Item -ItemType Directory -Force target\installer-input | Out-Null
-          Copy-Item target\release\nimbra.exe target\installer-input\
-          Copy-Item target\release\nimbra-mcp.exe target\installer-input\
+          Copy-Item target\release\mirador.exe target\installer-input\
+          Copy-Item target\release\mirador-mcp.exe target\installer-input\
           $setup = 'target\installer-input\MicrosoftEdgeWebview2Setup.exe'
           Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
           $signature = Get-AuthenticodeSignature $setup
@@ -88,8 +88,8 @@ jobs:
           & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\target\installer-input" windows\installer.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item "target\installer\Nimbra-Setup-$version.exe" out\setup.exe
-          Copy-Item target\release\nimbra.exe, target\release\nimbra-mcp.exe out\
+          Copy-Item "target\installer\Mirador-Setup-$version.exe" out\setup.exe
+          Copy-Item target\release\mirador.exe, target\release\mirador-mcp.exe out\
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
@@ -138,7 +138,7 @@ jobs:
       - name: Fetch WPE WebKit
         run: |
           dir="$(scripts/wpe-fetch.sh "$RUNNER_TEMP/wpewebkit")"
-          { echo "NIMBRA_WPE_DIR=$dir"; echo "PKG_CONFIG_PATH=$dir/lib/pkgconfig"; } >> "$GITHUB_ENV"
+          { echo "MIRADOR_WPE_DIR=$dir"; echo "PKG_CONFIG_PATH=$dir/lib/pkgconfig"; } >> "$GITHUB_ENV"
       - name: Make the patched GPUI
         run: scripts/gpui-patch.sh sync
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -147,28 +147,28 @@ jobs:
       - name: Test
         run: cargo test
         env:
-          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
+          LD_LIBRARY_PATH: ${{ env.MIRADOR_WPE_DIR }}/lib
       - name: Build
         run: cargo build --release
         env:
-          LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
-          NIMBRA_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          LD_LIBRARY_PATH: ${{ env.MIRADOR_WPE_DIR }}/lib
+          MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
           # The tarball and the AppImage read feeds of their own (src/update_linux.rs).
-          NIMBRA_UPDATE_FEED: ${{ env.FEEDS }}/latest.json
+          MIRADOR_UPDATE_FEED: ${{ env.FEEDS }}/latest.json
       - name: Pack the tarball and the AppImage
         run: |
           scripts/bundle-linux.sh
           scripts/appimage.sh
         env:
-          NIMBRA_BINARY: target/release/nimbra
-          NIMBRA_TARBALL_ONLY: "1"
+          MIRADOR_BINARY: target/release/mirador
+          MIRADOR_TARBALL_ONLY: "1"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-${{ matrix.arch }}
           path: |
-            dist/nimbra-*-linux-*.tar.gz
-            dist/nimbra-*.AppImage
-            dist/nimbra-*.AppImage.zsync
+            dist/mirador-*-linux-*.tar.gz
+            dist/mirador-*.AppImage
+            dist/mirador-*.AppImage.zsync
           if-no-files-found: error
           retention-days: 7
 
@@ -210,9 +210,9 @@ jobs:
           mv built/windows/setup.exe "out/$name-Setup-$version.exe"
           # The portable copy: the two programs and an empty `portable` file, at the zip's top,
           # which a portable copy updates from (src/update_windows.rs).
-          mv built/windows/nimbra.exe built/windows/nimbra-mcp.exe zip/
+          mv built/windows/mirador.exe built/windows/mirador-mcp.exe zip/
           : > zip/portable
-          (cd zip && python3 -m zipfile -c "../out/$name-Portable-$version.zip" nimbra.exe nimbra-mcp.exe portable)
+          (cd zip && python3 -m zipfile -c "../out/$name-Portable-$version.zip" mirador.exe mirador-mcp.exe portable)
           for arch in x86_64 aarch64; do
             mv "built/linux-$arch/$lower-$version-linux-$arch".* out/
           done
@@ -249,7 +249,7 @@ jobs:
               file="$LOWER-$VERSION-linux-$machine$suffix"
               jq -n --arg version "$VERSION" --arg url "$releases/download/$TAG/$file" \
                 --arg sha256 "$(sha "$file")" --arg notes "$releases/tag/$TAG" \
-                --arg signature "$(sign "$file" "nimbra-linux-update\n${kind}machine=$machine\n")" \
+                --arg signature "$(sign "$file" "mirador-linux-update\n${kind}machine=$machine\n")" \
                 '{version: $version, url: $url, sha256: $sha256, notes: $notes, signature: $signature}' \
                 > "out/$feed-$machine.json"
             done
@@ -258,9 +258,9 @@ jobs:
           zip="$NAME-Portable-$VERSION.zip"
           jq -n --arg version "$VERSION" --arg notes "$releases/tag/$TAG" \
             --arg url "$releases/download/$TAG/$setup" --arg sha256 "$(sha "$setup")" \
-            --arg signature "$(sign "$setup" 'nimbra-windows-update\n')" \
+            --arg signature "$(sign "$setup" 'mirador-windows-update\n')" \
             --arg zip_url "$releases/download/$TAG/$zip" --arg zip_sha256 "$(sha "$zip")" \
-            --arg zip_signature "$(sign "$zip" 'nimbra-windows-portable\n')" \
+            --arg zip_signature "$(sign "$zip" 'mirador-windows-portable\n')" \
             '{version: $version, url: $url, sha256: $sha256, notes: $notes, signature: $signature,
               portable: {url: $zip_url, sha256: $zip_sha256, signature: $zip_signature}}' \
             > out/latest-windows.json

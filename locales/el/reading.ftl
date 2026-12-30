@@ -173,7 +173,7 @@ reading-show-images = Εμφάνιση εικόνων
 reading-images-shown = Οι εικόνες εμφανίζονται στην προβολή ανάγνωσης.
 reading-hide-images = Απόκρυψη εικόνων
 reading-images-always-from = Πάντα από { $sender }
-reading-images-unverified = Το Nimbra δεν μπόρεσε να επαληθεύσει αυτόν τον αποστολέα.
+reading-images-unverified = Το Mirador δεν μπόρεσε να επαληθεύσει αυτόν τον αποστολέα.
 reading-images-failed = Αυτό το email δεν πέρασε τον έλεγχο του αποστολέα του, οπότε οι εικόνες του δεν φορτώνονται αυτόματα.
 # An image that is not shown, with its description.
 reading-image-alt = Εικόνα: { $alt }
@@ -198,7 +198,7 @@ reading-still-loading = Το μήνυμα φορτώνεται ακόμη. Δο�
 ## Printing
 
 # At the foot of a printed page; { $date } is today's date.
-reading-printed-on = Εκτυπώθηκε από το Nimbra στις { $date }
+reading-printed-on = Εκτυπώθηκε από το Mirador στις { $date }
 # The top of a printed page: what is printed.
 reading-print-conversation =
     { $n ->

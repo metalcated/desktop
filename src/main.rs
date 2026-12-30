@@ -1,4 +1,4 @@
-//! Nimbra — a mail client concept, mocked in GPUI with static data.
+//! Mirador — a mail client concept, mocked in GPUI with static data.
 // A release build on Windows is a window app: no console opens with it.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -135,7 +135,7 @@ mod windows_user;
 mod x11;
 
 // The engine, as it was before it moved to its own crate: `crate::mail` and the like.
-use nimbra_core::{
+use mirador_core::{
     blocking, contacts, discover, gmail, imap_mail, jmap, leaving, mail, mailto, microsoft,
     openpgp, outbox, rich, scheduled, sending, servers, settings, signature, smime, smtp, store,
     tls,
@@ -151,15 +151,15 @@ use gpui::{
 };
 
 use app::{
-    AboutNimbra, ActualSize, CheckForUpdates, Compose, Diagnostics, Dismiss, DockDrafts, DockInbox,
-    DockSent, DockSnoozed, DockStarred, GoCalendar, GoNumber, HideApp, HideOthers, HideWindow,
-    MenuCommandPalette, MenuCompose, MenuForwardAsAttachment, MenuForwardMessage, MenuGoCalendar,
-    MenuMarkDone, MenuMarkUnread, MenuMoveTo, MenuReload, MenuReply, MenuReplyAll, MenuReportSpam,
-    MenuSearch, MenuShortcuts, MenuSnooze, MenuStar, MenuToggleList, MenuToggleOriginal,
-    MenuToggleSidebar, MenuToggleTheme, MenuTrash, MenuUndo, MenuViewSource, Minimize, Nimbra,
-    OpenSettings, OpenSidebarRow, Print, PrintMessage, Quit, ReleaseNotes, Reload, ReportProblem,
-    ShowAll, TextBigger, TextDefault, TextSmaller, ToggleList, ToggleTheme, UseDarkAppearance,
-    UseLightAppearance, UseSystemAppearance, ZoomIn, ZoomOut,
+    AboutMirador, ActualSize, CheckForUpdates, Compose, Diagnostics, Dismiss, DockDrafts,
+    DockInbox, DockSent, DockSnoozed, DockStarred, GoCalendar, GoNumber, HideApp, HideOthers,
+    HideWindow, MenuCommandPalette, MenuCompose, MenuForwardAsAttachment, MenuForwardMessage,
+    MenuGoCalendar, MenuMarkDone, MenuMarkUnread, MenuMoveTo, MenuReload, MenuReply, MenuReplyAll,
+    MenuReportSpam, MenuSearch, MenuShortcuts, MenuSnooze, MenuStar, MenuToggleList,
+    MenuToggleOriginal, MenuToggleSidebar, MenuToggleTheme, MenuTrash, MenuUndo, MenuViewSource,
+    Minimize, Mirador, OpenSettings, OpenSidebarRow, Print, PrintMessage, Quit, ReleaseNotes,
+    Reload, ReportProblem, ShowAll, TextBigger, TextDefault, TextSmaller, ToggleList, ToggleTheme,
+    UseDarkAppearance, UseLightAppearance, UseSystemAppearance, ZoomIn, ZoomOut,
 };
 
 /// Icons are compiled into the binary so the app has no runtime file dependencies.
@@ -334,8 +334,8 @@ thread_local! {
 }
 
 /// The main window, with its app.
-pub(crate) fn main_window(_cx: &App) -> Option<gpui::WindowHandle<Nimbra>> {
-    MAIN_WINDOW.with(|main| main.get())?.downcast::<Nimbra>()
+pub(crate) fn main_window(_cx: &App) -> Option<gpui::WindowHandle<Mirador>> {
+    MAIN_WINDOW.with(|main| main.get())?.downcast::<Mirador>()
 }
 
 /// Shows the main window again (Dock icon click while it is hidden).
@@ -357,9 +357,9 @@ pub(crate) fn show_main_window(cx: &mut App) {
 }
 
 /// The main window's close button (the desktop's, or the app's own frame's, `csd`). On a
-/// Mac it hides the window, as ⌘W does: the Dock brings it back. Elsewhere Nimbra runs on
+/// Mac it hides the window, as ⌘W does: the Dock brings it back. Elsewhere Mirador runs on
 /// without it, still checking for mail (`tray::keeps`), or, with that turned off, quits, the same
-/// way as Ctrl+Q (what has to be finished first still is: `Nimbra::finish_before_quit`).
+/// way as Ctrl+Q (what has to be finished first still is: `Mirador::finish_before_quit`).
 pub(crate) fn close_main_window(window: &mut gpui::Window, cx: &mut App) {
     if cfg!(target_os = "macos") {
         blur::set_visible(window, false);
@@ -379,7 +379,7 @@ pub(crate) fn close_main_window(window: &mut gpui::Window, cx: &mut App) {
 /// Saves where the main window is, a moment after it stops moving or resizing.
 /// On Wayland only its size: the compositor places windows and never says where, so the
 /// place kept from an X11 session stays as it was.
-fn keep_frame(window: &mut gpui::Window, cx: &mut gpui::Context<Nimbra>) {
+fn keep_frame(window: &mut gpui::Window, cx: &mut gpui::Context<Mirador>) {
     let moves = std::rc::Rc::new(std::cell::Cell::new(0u64));
     let kept_place = session::wayland()
         .then(|| window_frame::load().map_or((0., 0.), |saved| (saved.frame.x, saved.frame.y)));
@@ -435,7 +435,7 @@ pub fn fixed_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-c", input::Copy, Some("Mail")),
         // Selects all of the email that has the keyboard (Linux's WPE views draw in the app).
         #[cfg(target_os = "linux")]
-        KeyBinding::new("ctrl-a", input::SelectAll, Some("NimbraEmail")),
+        KeyBinding::new("ctrl-a", input::SelectAll, Some("MiradorEmail")),
         KeyBinding::new("escape", Dismiss, None),
         // ⌘+ makes emails' text bigger, as in Mail and Safari; ⌘= too: ⌘+ is ⌘⇧= on most
         // keyboards.
@@ -587,19 +587,19 @@ fn app_menus() -> Vec<gpui::Menu> {
     vec![
         Menu {
             disabled: false,
-            name: "Nimbra".into(),
+            name: "Mirador".into(),
             windows_menu: false,
             items: vec![
-                MenuItem::action(t!("menu-app-about-nimbra"), AboutNimbra),
+                MenuItem::action(t!("menu-app-about-mirador"), AboutMirador),
                 MenuItem::action(t!("menu-app-check-for-updates"), CheckForUpdates),
                 MenuItem::separator(),
                 MenuItem::action(t!("menu-app-settings"), OpenSettings),
                 MenuItem::separator(),
-                MenuItem::action(t!("menu-app-hide-nimbra"), HideApp),
+                MenuItem::action(t!("menu-app-hide-mirador"), HideApp),
                 MenuItem::action(t!("menu-app-hide-others"), HideOthers),
                 MenuItem::action(t!("menu-app-show-all"), ShowAll),
                 MenuItem::separator(),
-                MenuItem::action(t!("menu-app-quit-nimbra"), Quit),
+                MenuItem::action(t!("menu-app-quit-mirador"), Quit),
             ],
         },
         Menu {
@@ -840,7 +840,7 @@ fn main() {
     #[cfg(target_os = "windows")]
     update::wait_for_previous();
     logging::install();
-    // A second launch brings the running Nimbra forward instead (Windows; a Mac never
+    // A second launch brings the running Mirador forward instead (Windows; a Mac never
     // starts a second copy).
     if !one_instance::claim() {
         return;
@@ -860,7 +860,7 @@ fn main() {
     logging::keep_in_file();
     #[cfg(target_os = "linux")]
     if software_gl {
-        eprintln!("nimbra: virtio GPU: software OpenGL (LIBGL_ALWAYS_SOFTWARE=1)");
+        eprintln!("mirador: virtio GPU: software OpenGL (LIBGL_ALWAYS_SOFTWARE=1)");
     }
     // The engine's folders, before it opens anything.
     folders::install();
@@ -873,7 +873,7 @@ fn main() {
     // waits for the answer.
     #[cfg(target_os = "linux")]
     let _ = std::thread::Builder::new()
-        .name("nimbra-sandbox".into())
+        .name("mirador-sandbox".into())
         .spawn(webview::wpe::chosen);
     // Assistants, if the user turned them on (`mcp`): their own thread.
     mcp::start_if_on();
@@ -885,7 +885,7 @@ fn main() {
     erase::install();
     quitting::install();
     popup::install();
-    // Nimbra quits by itself when its last window closes (`on_window_closed`), unless it is
+    // Mirador quits by itself when its last window closes (`on_window_closed`), unless it is
     // away in the tray (`tray`): GPUI's own quitting with the last window (Windows, Linux)
     // would end it there.
     let app = gpui_platform::application()
@@ -896,7 +896,7 @@ fn main() {
     let app = session::choose(app);
     // Clicking the Dock icon while the window is hidden brings it back.
     app.on_reopen(show_main_window);
-    // Links from other apps, also the one that launched Nimbra: they wait for the app.
+    // Links from other apps, also the one that launched Mirador: they wait for the app.
     app.on_open_urls(|urls| integration::post(integration::Event::OpenUrls(urls)));
     app.run(|cx: &mut App| {
         session::note(cx);
@@ -920,19 +920,15 @@ fn main() {
                 ),
                 Cow::Borrowed(include_bytes!("../assets/fonts/GeistMono-Regular.ttf").as_slice()),
                 Cow::Borrowed(include_bytes!("../assets/fonts/GeistMono-Medium.ttf").as_slice()),
-                // Only for Inbox zero's Classic headline and line of the day (`theme::serif`).
-                Cow::Borrowed(
-                    include_bytes!("../assets/fonts/InstrumentSerif-Regular.ttf").as_slice(),
-                ),
-                Cow::Borrowed(
-                    include_bytes!("../assets/fonts/InstrumentSerif-Italic.ttf").as_slice(),
-                ),
+                // The big headings' own font (`theme::HEADING`).
+                Cow::Borrowed(include_bytes!("../assets/fonts/Heading-Regular.ttf").as_slice()),
+                Cow::Borrowed(include_bytes!("../assets/fonts/Heading-Italic.ttf").as_slice()),
             ])
             .expect("bundled fonts should load");
 
         // Arrows and the like go to a web view that has the keyboard, not through GPUI.
         webkeys::install();
-        cx.on_action(|_: &AboutNimbra, _| about::show());
+        cx.on_action(|_: &AboutMirador, _| about::show());
         cx.on_action(|_: &ReportProblem, cx| help::report_problem(cx));
         cx.on_action(|_: &ReleaseNotes, cx| help::release_notes(cx));
         cx.on_action(|_: &HideApp, cx| cx.hide());
@@ -970,7 +966,7 @@ fn main() {
         crate::theme::set_colors(settings.theme_colors);
         crate::theme::set_custom(settings.custom_colors.clone());
         crate::scrollbars::init();
-        // The tray icon first: opened at login (`--background`) with Nimbra kept in the
+        // The tray icon first: opened at login (`--background`) with Mirador kept in the
         // tray, it starts there, checking for mail, with no window (`tray::start_away`).
         // A Mac has no tray to keep it in but always hides the window: the Dock brings it
         // back.
@@ -1007,7 +1003,7 @@ fn main() {
 
 /// Opens the main window, around `app` when it comes back from the tray (Linux and
 /// Windows: `tray`), else around a new app.
-pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Nimbra>>) {
+pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Mirador>>) {
     // At the zoom, but never larger than the screen it opens on (a large interface size on
     // a small screen): the panes give way below it.
     let least = crate::ui::min_window_size(
@@ -1040,8 +1036,8 @@ pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Nimbra>>) 
         crate::ui::main_screen_room(cx),
     );
     let mut bounds = Bounds::centered(None, first, cx);
-    // NIMBRA_SHIFT=<px> nudges the window sideways (used to test the backdrop blur).
-    if let Some(shift) = std::env::var("NIMBRA_SHIFT")
+    // MIRADOR_SHIFT=<px> nudges the window sideways (used to test the backdrop blur).
+    if let Some(shift) = std::env::var("MIRADOR_SHIFT")
         .ok()
         .and_then(|v| v.parse::<f32>().ok())
     {
@@ -1067,7 +1063,7 @@ pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Nimbra>>) 
                 window_background: crate::ui::main_window_background(),
                 window_min_size: Some(least),
                 ..crate::ui::app_window(
-                    "Nimbra",
+                    "Mirador",
                     window_bounds,
                     saved.map(|(display, _)| display),
                     18.,
@@ -1093,7 +1089,7 @@ pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Nimbra>>) 
                     false
                 });
                 // The app as it was when its window was closed to the tray, or a new one.
-                let view = app.unwrap_or_else(|| cx.new(Nimbra::new));
+                let view = app.unwrap_or_else(|| cx.new(Mirador::new));
                 view.update(cx, |_, cx| keep_frame(window, cx));
                 window.focus(&view.read(cx).focus_handle(), cx);
                 view
@@ -1234,7 +1230,7 @@ mod tests {
         // Escape still closes the sheet.
         assert_eq!(
             run(&keymap, &[shortcuts::MODAL, "TextInput"], &["escape"]),
-            ["nimbra::Dismiss"]
+            ["mirador::Dismiss"]
         );
     }
 
@@ -1256,11 +1252,11 @@ mod tests {
     fn the_same_keys_act_without_a_sheet() {
         // What a sheet turns off, so that the test above checks something.
         let keymap = keymap();
-        assert_eq!(run(&keymap, &["Mail"], &["c"]), ["nimbra::Compose"]);
-        assert_eq!(run(&keymap, &["Mail"], &["g", "i"]), ["nimbra::GoInbox"]);
+        assert_eq!(run(&keymap, &["Mail"], &["c"]), ["mirador::Compose"]);
+        assert_eq!(run(&keymap, &["Mail"], &["g", "i"]), ["mirador::GoInbox"]);
         assert_eq!(
             run(&keymap, &["Composer", "TextInput"], &["cmd-enter"]),
-            ["nimbra::SendMail"]
+            ["mirador::SendMail"]
         );
     }
 
@@ -1294,7 +1290,7 @@ mod tests {
         }
         assert_eq!(
             run(&keymap, &["Mail"], &["cmd-backspace"]),
-            ["nimbra::Trash"]
+            ["mirador::Trash"]
         );
     }
 }

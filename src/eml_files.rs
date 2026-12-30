@@ -1,5 +1,5 @@
-//! Emails saved as `.eml` files (RFC 5322), opened in Nimbra: from the file manager (Open
-//! With, or a double-click once Nimbra is the app for them), and a message attached to
+//! Emails saved as `.eml` files (RFC 5322), opened in Mirador: from the file manager (Open
+//! With, or a double-click once Mirador is the app for them), and a message attached to
 //! another (`message/rfc822`, a forward as an attachment).
 //!
 //! Such a message is in no account. It is read as untrusted mail with no one vouching for
@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::data::Mail;
 use crate::{mail, smime};
-use nimbra_core::listing::Row;
+use mirador_core::listing::Row;
 
 /// A message opened from a file is known by a key starting with this: as its thread's id
 /// (`Mail::id`) and its message's (`mail::Attachment::message_id`). No account's ids start
@@ -108,7 +108,7 @@ pub enum Unread {
     Missing,
     /// Over `MOST_BYTES`.
     TooBig,
-    /// Not an email Nimbra can read.
+    /// Not an email Mirador can read.
     NotMail,
 }
 
@@ -139,7 +139,7 @@ pub fn read(path: &Path) -> Result<Vec<u8>, Unread> {
 /// and attachments, as untrusted mail no one vouches for. `None` when it is not a message.
 /// Blocking (parsing).
 pub fn mail_of(raw: &[u8], key: &str) -> Option<Mail> {
-    use nimbra_core::mime;
+    use mirador_core::mime;
     let headers = mime::headers(raw)?;
     // Something with no From, no Date and no Message-ID is no email (a text file renamed).
     if headers.from.address.is_empty() && headers.message_id.is_empty() && headers.timestamp_ms == 0
@@ -192,7 +192,7 @@ pub fn attachment(key: &str, attachment_id: &str) -> Option<Vec<u8>> {
     if attachment_id == mail::ORIGINAL {
         return Some(raw.to_vec());
     }
-    nimbra_core::mime::attachment(&raw, attachment_id, &smime::Keys::none())
+    mirador_core::mime::attachment(&raw, attachment_id, &smime::Keys::none())
 }
 
 /// Whether an attachment is a message (`message/rfc822`, or a file named `.eml`), which

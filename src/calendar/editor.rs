@@ -8,12 +8,12 @@ use gpui::{
     AnyElement, Context, Div, Entity, FocusHandle, Focusable as _, ScrollHandle, SharedString,
     Stateful, Window, div,
 };
-use nimbra_calendar::book::Seen;
-use nimbra_calendar::event::{Draft, Person, Privacy};
-use nimbra_calendar::jiff::civil::{Date, DateTime, Weekday};
-use nimbra_calendar::jiff::tz;
-use nimbra_calendar::recur::{Freq, Rule, Until};
-use nimbra_calendar::time::{When, Zone};
+use mirador_calendar::book::Seen;
+use mirador_calendar::event::{Draft, Person, Privacy};
+use mirador_calendar::jiff::civil::{Date, DateTime, Weekday};
+use mirador_calendar::jiff::tz;
+use mirador_calendar::recur::{Freq, Rule, Until};
+use mirador_calendar::time::{When, Zone};
 
 use super::desk::here;
 use super::form::{self, ALARMS, DAY_ALARMS, Form};

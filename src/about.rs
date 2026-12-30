@@ -3,8 +3,10 @@
 // The panel is the Mac's: elsewhere these are not used yet.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
-/// Where the links in the panel go.
-const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
+/// Mirador's page on its maker's site: here and in Settings › About.
+pub const HOMEPAGE: &str = "https://metalcated.dev/mirador";
+/// Where the source is, which the license asks to say.
+pub const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
 const LICENSE: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
 const CHANGELOG: &str = "https://github.com/metalcated/mirador-desktop/blob/main/CHANGELOG.md";
 /// Whose work Mirador is, and their site: here and in Settings › About. The same in every
@@ -29,28 +31,33 @@ fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
     (
         text,
         vec![
+            (t!("settings-about-website"), HOMEPAGE),
             (t!("system-about-source-code"), SOURCE),
             (t!("system-about-license"), LICENSE),
             (t!("system-about-changelog"), CHANGELOG),
-            (MAKER_NAME.into(), MAKER_SITE),
-            (MADE_FROM_NAME.into(), MADE_FROM),
         ],
     )
 }
 
 /// The credits as one string, and where each link sits in it, in UTF-16 units (as AppKit
-/// counts them).
+/// counts them): the two names in the lines on whose work it is, then the links after.
 fn credits_text() -> (String, Vec<(usize, usize, &'static str)>) {
     let (text, links) = credits();
-    let mut full = format!("{text}\n\n");
+    let units = |s: &str| s.encode_utf16().count();
     let mut ranges = Vec::new();
+    for (name, url) in [(MAKER_NAME, MAKER_SITE), (MADE_FROM_NAME, MADE_FROM)] {
+        if let Some(at) = text.find(name) {
+            ranges.push((units(&text[..at]), units(name), url));
+        }
+    }
+    let mut full = format!("{text}\n\n");
     for (i, (label, url)) in links.iter().enumerate() {
         if i > 0 {
             full.push_str("  ·  ");
         }
-        let start = full.encode_utf16().count();
+        let start = units(&full);
         full.push_str(label);
-        ranges.push((start, label.encode_utf16().count(), *url));
+        ranges.push((start, units(label), *url));
     }
     (full, ranges)
 }
@@ -161,13 +168,16 @@ mod tests {
         assert_eq!(
             labels,
             [
+                MAKER_NAME,
+                MADE_FROM_NAME,
+                "Visit website",
                 "Source code",
                 "License",
-                "Changelog",
-                "metalcated.dev",
-                MADE_FROM_NAME
+                "Changelog"
             ]
         );
+        // Named once, as the app this one is made from.
+        assert_eq!(text.matches(MADE_FROM_NAME).count(), 1);
         assert!(text.starts_with(
             "© 2026 metalcated.dev\nBased on Nimbra, © 2026 Luan Gjokaj.\n\nMirador is free software"
         ));

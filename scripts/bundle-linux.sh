@@ -4,15 +4,17 @@
 #   mirador-<version>-linux-<arch>.tar.gz   the binary, desktop file, metainfo and icons, with
 #                                          install.sh (into ~/.local, no root) and uninstall.sh;
 #                                          it updates itself (src/update_linux.rs)
-#   mirador_<version>_<debarch>.deb         the same, installed into /usr (Ubuntu 24.04)
+#   mirador_<version>_<debarch>.deb         the same, installed into /usr (Debian, Ubuntu); it asks
+#                                          for the glibc of the system it was built on
 #   mirador-<version>-1.<arch>.rpm          the same, installed into /usr (Fedora, openSUSE)
 #
 # A release build carries the Google and Microsoft sign-in clients, as the Mac one does
 # (scripts/bundle-macos.sh): from the environment (CI passes the
 # repository secrets), or with MIRADOR_RELEASE=1 from ~/.config/mirador/oauth.env. The tarball's
-# Mirador updates itself. The .deb and the .rpm add no package source and no key: this fork has
-# no repository of its own, and Nimbra's (nimbra.me/apt, /rpm) must never be trusted to install
-# or update Mirador.
+# Mirador updates itself. The .deb and the .rpm add Mirador's own package source, so the system
+# updates them, once linux/package-source has its address (scripts/linux-mirror.sh fills it);
+# without that file they add no source and no key. Nimbra's (nimbra.me/apt, /rpm) must never be
+# trusted to install or update Mirador.
 #
 # MIRADOR_BINARY=<path> packs that binary and skips the build. CARGO_TARGET_DIR is honoured.
 # Needs dpkg-deb for the .deb and rpmbuild for the .rpm (each is skipped without its tool).
@@ -23,6 +25,17 @@ APP_ID=dev.metalcated.mirador
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 ARCH="$(uname -m)"
 DIST=dist
+
+# The address of Mirador's package source, and the key its indexes and packages are signed with.
+SOURCE=""
+if [ -f linux/package-source ]; then
+  SOURCE="$(cat linux/package-source)"
+  case "$SOURCE" in
+    https://*[!/]) ;;
+    *) echo "linux/package-source needs an https address without a slash at its end" >&2; exit 1 ;;
+  esac
+fi
+SOURCE_KEY=linux/mirador-archive-key.asc
 
 # Build settings of this computer's own, kept outside the repo. The file isn't needed.
 BUILD_ENV="${HOME}/.config/mirador/build.env"
@@ -204,9 +217,26 @@ lay_out "$root/usr"
 install -Dm644 LICENSE "$root/usr/share/doc/mirador/copyright"
 install -Dm644 APP_STORE_EXCEPTION.md "$root/usr/share/doc/mirador/APP_STORE_EXCEPTION.md"
 mkdir -p "$root/DEBIAN"
+# Mirador's package source, so the system's updates bring new versions. A conffile: one the
+# person edits or removes stays as they left it.
+if [ -n "$SOURCE" ]; then
+  install -Dm644 "$SOURCE_KEY" "$root/usr/share/keyrings/mirador-archive-keyring.asc"
+  install -Dm644 /dev/stdin "$root/etc/apt/sources.list.d/mirador.sources" <<EOF
+Types: deb
+URIs: $SOURCE/apt
+Suites: stable
+Components: main
+Architectures: $debarch
+Signed-By: /usr/share/keyrings/mirador-archive-keyring.asc
+EOF
+  echo /etc/apt/sources.list.d/mirador.sources >"$root/DEBIAN/conffiles"
+fi
 # dpkg's triggers refresh the desktop database and the icon cache. The t64 names are Ubuntu
-# 24.04's; each also provides the older name.
-local depends="libc6 (>= 2.39), libxkbcommon0, libxkbcommon-x11-0, libxcb1, libvulkan1, libssl3t64 | libssl3, libfontconfig1, libfreetype6"
+# 24.04's; each also provides the older name. glibc: the newest version the programs ask for,
+# so a build made on Ubuntu 22.04 (2.35) installs there and on Debian 12 as well.
+local glibc
+glibc="$(objdump -T "$root/usr/bin/mirador" "$root/usr/bin/mirador-mcp" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
+local depends="libc6 (>= ${glibc#GLIBC_}), libxkbcommon0, libxkbcommon-x11-0, libxcb1, libvulkan1, libssl3t64 | libssl3, libfontconfig1, libfreetype6"
 local recommends="mesa-vulkan-drivers, packagekit"
 if [ -n "$WPE_DIR" ]; then
   # What WPE WebKit takes from the system, read from its files by dpkg-shlibdeps (the
@@ -290,16 +320,52 @@ dpkg-deb --build --root-owner-group -Zxz "$root" "$deb" >/dev/null
 echo "$deb"
 }
 
-# The .rpm: the same files in /usr, with no package source, as the .deb. rpmbuild reads the
-# libraries the binary links from the binary itself (libxkbcommon.so.0()(64bit) and
-# so on), so the one package installs on Fedora and openSUSE alike, whatever each names its
-# packages. Vulkan and fontconfig are opened at run time, so they are named here.
+# The .rpm: the same files in /usr, and Mirador's package source as in the .deb. dnf takes the
+# key from the source's gpgkey= the first time it updates from it: rpm cannot import a key
+# while installing a package (its database is locked). openSUSE reads its sources from
+# /etc/zypp/repos.d, so the package writes that one when zypper is there and leaves Fedora's
+# alone. metadata_expire=1h: dnf reads the source's lists again after an hour, not its default
+# 48 hours, so a new version is seen soon after its release (the lists are a few kilobytes).
+# rpmbuild reads the libraries the binary links from the binary itself
+# (libxkbcommon.so.0()(64bit) and so on), so the one package installs on Fedora and openSUSE
+# alike, whatever each names its packages. Vulkan and fontconfig are opened at run time, so they are named here.
 pack_rpm() {
 local top="$scratch/rpmbuild" tree="$scratch/rpm"
 lay_out "$tree/usr"
 install -Dm644 LICENSE "$tree/usr/share/licenses/mirador/LICENSE"
 install -Dm644 APP_STORE_EXCEPTION.md "$tree/usr/share/licenses/mirador/APP_STORE_EXCEPTION.md"
 mkdir -p "$top"
+local source_scripts="" source_files=""
+if [ -n "$SOURCE" ]; then
+  install -Dm644 "$SOURCE_KEY" "$tree/usr/share/mirador/mirador.asc"
+  install -Dm644 /dev/stdin "$tree/etc/yum.repos.d/mirador.repo" <<EOF
+[mirador]
+name=Mirador
+baseurl=$SOURCE/rpm/\$basearch
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=file:///usr/share/mirador/mirador.asc
+metadata_expire=1h
+EOF
+  source_files="%config(noreplace) /etc/yum.repos.d/mirador.repo
+/usr/share/mirador/mirador.asc"
+  # openSUSE: the same source for zypper, unless one is there already (left as the person
+  # left it). Taken away with the package.
+  source_scripts="$(cat <<'EOF'
+%post
+if [ -d /etc/zypp/repos.d ] && [ ! -e /etc/zypp/repos.d/mirador.repo ]; then
+  sed 's/^enabled=1$/enabled=1\ntype=rpm-md\nautorefresh=1/' /etc/yum.repos.d/mirador.repo \
+    >/etc/zypp/repos.d/mirador.repo || :
+fi
+
+%postun
+if [ "$1" = 0 ]; then
+  rm -f /etc/zypp/repos.d/mirador.repo
+fi
+EOF
+)"
+fi
 # WPE WebKit in /usr/lib/mirador: its files' system libraries become requirements as the
 # binary's do, but the libraries it carries are neither offered to other packages nor asked
 # of the system. Its sandbox runs bubblewrap and xdg-dbus-proxy, and its network process
@@ -346,12 +412,15 @@ Microsoft and any IMAP account, split inbox, snooze and reminders.
 %install
 cp -a "$tree/." "%{buildroot}/"
 
+$source_scripts
+
 %files
 %license /usr/share/licenses/mirador/LICENSE
 %license /usr/share/licenses/mirador/APP_STORE_EXCEPTION.md
 /usr/bin/mirador
 /usr/bin/mirador-mcp
 $rpm_wpe_files
+$source_files
 /usr/share/applications/$APP_ID.desktop
 /usr/share/metainfo/$APP_ID.metainfo.xml
 /usr/share/icons/hicolor/*/apps/$APP_ID.png

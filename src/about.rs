@@ -40,7 +40,12 @@ fn credits_text() -> (String, Vec<(usize, usize, &'static str)>) {
         (t!("system-about-changelog"), CHANGELOG),
     ];
     for (i, (label, url)) in links.iter().enumerate() {
-        text.push_str(if i == 0 { "\n\n" } else { "  ·  " });
+        // Two to a line: four don't fit the panel, and a "·" would be left at the end.
+        text.push_str(match i {
+            0 => "\n\n",
+            2 => "\n",
+            _ => "  ·  ",
+        });
         ranges.push((units(&text), units(label), *url));
         text.push_str(label);
     }
@@ -166,8 +171,7 @@ mod tests {
         // Named once, as the app this one is made from.
         assert_eq!(text.matches(MADE_FROM_NAME).count(), 1);
         assert!(text.starts_with(
-            "© 2026 metalcated.dev\nBased on Nimbra, © 2026 Luan Gjokaj.\n\nVisit website  ·  "
+            "© 2026 metalcated.dev\nBased on Nimbra, © 2026 Luan Gjokaj.\n\nVisit website  ·  Source code\nLicense  ·  Changelog\n\nMirador is free software"
         ));
-        assert!(text.contains("Changelog\n\nMirador is free software"));
     }
 }

@@ -792,14 +792,34 @@ impl SettingsWindow {
                     .own_press()
                     .child(
                         div()
+                            .flex_none()
                             .text_size(dp(15.))
                             .line_height(dp(20.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(title),
                     )
-                    .child(div().text_color(t.text2).child(detail))
-                    .children(body)
-                    .child(crate::ui::dialog_buttons(None, buttons).pt(dp(10.))),
+                    .child(div().flex_none().text_color(t.text2).child(detail))
+                    .when(!body.is_empty(), |card| {
+                        // In a small window it scrolls, and the buttons stay in sight.
+                        card.child(
+                            div()
+                                .id("phone-body")
+                                .min_h(px(0.))
+                                .overflow_y_scroll()
+                                .flex()
+                                .flex_col()
+                                .gap(dp(10.))
+                                .children(
+                                    body.into_iter().map(|part| div().flex_none().child(part)),
+                                ),
+                        )
+                    })
+                    .child(
+                        crate::ui::dialog_buttons(None, buttons)
+                            .debug_selector(|| "phone-buttons".into())
+                            .flex_none()
+                            .pt(dp(10.)),
+                    ),
             )
             .into_any_element()
     }

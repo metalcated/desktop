@@ -3800,6 +3800,13 @@ fn a_computer_whose_user_types_the_code_gets_the_apps_own_settings_too_and_a_pho
     for computer in [true, false] {
         let scanned = phone_code(settings, cx);
         let typed = until(settings, cx, |sheet| sheet.typed());
+        // In the smallest window too, what is under the code stays in it.
+        let mut window = VisualTestContext::from_window(settings.into(), &cx.cx);
+        window.simulate_resize(gpui::size(px(720.), px(480.)));
+        window.run_until_parked();
+        let buttons = window.debug_bounds("phone-buttons").expect("the buttons");
+        assert!(buttons.bottom() < px(480.) * 0.97, "{buttons:?}");
+        assert!(window.debug_bounds("phone-typed").is_some());
         // The button beside it copies what is shown.
         press(settings, cx, "phone-copy", "space");
         let copied = cx.update(|_, cx| cx.read_from_clipboard());

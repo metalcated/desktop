@@ -50,11 +50,11 @@ by the app (`src/webview/wpe/`), on both. See "Building and testing on Linux" an
 | See-through sidebar | `src/ui.rs`, `src/wallpaper_windows.rs`, `src/erase.rs` | what is behind the window | blurred wallpaper without its colors, drawn by the app; flat without transparency effects | what is behind the window on Wayland, else flat |
 | Updates | `src/update.rs`, `src/update_windows.rs` | the DMG, checked by its Developer ID signature | the installer, checked by Mirador's own Ed25519 signature | the package manager, or itself for the tarball and the AppImage |
 | Apple Contacts | `src/system_contacts.rs` | Contacts framework | none | none |
-| Window frame and title bar | `src/main.rs`, `src/csd.rs`, GPUI | the app's own | the system's | the system's; on a Wayland desktop that draws none (GNOME), the app's own |
+| Window frame and title bar | `src/main.rs`, `src/csd.rs`, `src/csd_windows.rs`, GPUI | the app's own | no title bar: the app's top bar moves the window and holds minimize, maximize and close at its right end; the border, the shadow and resizing are the system's | the system's; on a Wayland desktop that draws none (GNOME), the app's own |
 | One copy running | `src/one_instance.rs` | macOS's own | a named mutex; a second launch hands its `mirador:` or `mailto:` link to the first's message-only window (`WM_COPYDATA`), else brings it forward | a Unix socket in `$XDG_RUNTIME_DIR`; a second launch hands over its `mailto:` or `mirador://message/` link |
 | Another app icon (Settings › Appearance) | `src/app_icon.rs` | the Dock's, kept while closed by the Dock tile plug-in (`macos/DockTile`) | not offered | not offered |
 | Icon and version of the program | `build.rs`, `assets/windows/mirador.ico` | the bundle (`scripts/bundle-macos.sh`) | resources in mirador.exe | the desktop file and icons (`linux/`) |
-| Installing | `scripts/bundle-macos.sh`, `windows/installer.iss` | a DMG | an installer for this user (Inno Setup) | a .deb, an .rpm, a tarball and an AppImage (`scripts/bundle-linux.sh`, `scripts/appimage.sh`, `linux/`) |
+| Installing | `scripts/bundle-macos.sh`, `windows/installer.iss`, `windows/msix/` | a DMG | an installer for this user (Inno Setup), or an MSIX for the Microsoft Store | a .deb, an .rpm, a tarball and an AppImage (`scripts/bundle-linux.sh`, `scripts/appimage.sh`, `linux/`) |
 
 ## Emails in their own formatting
 
@@ -192,7 +192,11 @@ Mail and settings stay in `%APPDATA%\Mirador` and are kept when Mirador is unins
 - WebView2 is part of Windows 11. On a PC without it, the installer runs Microsoft's
   WebView2 setup, which CI downloads and checks is signed by Microsoft.
 - A running Mirador is asked to quit before its files are replaced, so the same installer
-  updates it (`/VERYSILENT` for the updater, with `/RELAUNCH=1` to open it again after).
+  updates it (`/VERYSILENT` for the updater, with `/RELAUNCH=1` to open it again after), and
+  before they are removed. The installer asks it itself (`QuitMirador`): Windows' Restart
+  Manager can't on an ARM PC that runs the x64 programs.
+- An installer built with `ARM64_INPUT` set (`scripts/windows-installer.sh`) has the native
+  ARM programs too, and installs those on an ARM PC.
 - The installer registers Mirador, for this user, as a mail app for `mailto:` links
   (`src/mail_app_windows.rs`): the ProgID `Mirador.Url.mailto` under
   `HKCU\Software\Classes` (opening `"mirador.exe" "%1"`), its Capabilities under
@@ -209,10 +213,44 @@ Mail and settings stay in `%APPDATA%\Mirador` and are kept when Mirador is unins
   that one forward and opens the composer there. Only `mailto:` links up to 8 KB are taken,
   from the arguments and from the window both: nothing else a launch carries is acted on.
 
+`scripts/windows-installer.sh` builds the programs and the installer on Linux, without a
+Windows PC or GitHub Actions; its first lines say what it needs. It builds with MinGW rather
+than MSVC, so `WebView2Loader.dll` is installed beside `mirador.exe` (`webview2-com-sys` links
+Microsoft's static loader only for MSVC), and it takes GPUI's shaders ready compiled from
+`windows/shaders/`, since only Windows can compile them. With `--test` the installer leaves out
+Microsoft's WebView2 setup: for trying a build on Windows 11, not for a release.
+
 To build it on a PC: install Inno Setup 6, put `mirador.exe` and `MicrosoftEdgeWebview2Setup.exe`
 in a folder, then `ISCC /DAppVersion=<version> /DSourceDir=<folder> windows\installer.iss`.
 Signing, when it is set up, signs `mirador.exe` before it goes into the installer, and then
 the installer.
+
+### Package for the Microsoft Store
+
+The same `mirador.exe` runs from an MSIX, which is what the Store takes. Its manifest and
+pictures are in `windows/msix/`; the identity in the manifest is the Store entry's.
+
+1. `scripts/windows-installer.sh` builds the programs.
+2. `scripts/windows-msix.sh` puts them in `target/installer/msix/` with the manifest and
+   Microsoft's packing tools. The Store refuses versions that start with 0, so 0.1.88 is
+   packed as 1.1.88.0.
+3. On Windows, `pack.ps1` in that folder makes `Mirador-Mail-<version>-x64.msix` (and one for
+   ARM, and a bundle of both, when there are programs for it), unsigned: the
+   Store signs what is uploaded to it.
+
+To try it before that, double-click `install-test.cmd` there. Windows installs only what it
+trusts, so it signs a copy with a certificate made on that PC and asks once, with Windows'
+administrator prompt, to trust it (`install-test.ps1` says what it does; `-Remove` takes the
+certificate away again).
+
+What is different inside a package (`src/package_windows.rs` knows whether this copy is in one):
+
+- Mail and settings are in the package's own folders, and go when it is uninstalled.
+- Windows knows Mirador by the package: notifications, email links, `.eml` files and
+  Default apps come from the manifest, and nothing is written to the registry for them.
+- Open at login is the manifest's startup task, off until it is turned on in Settings.
+- Other programs can't start a file in a package, so assistants get `mirador-mcp.exe` by its
+  alias in `%LOCALAPPDATA%\Microsoft\WindowsApps`.
 
 ### Updates
 

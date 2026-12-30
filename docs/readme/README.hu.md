@@ -19,7 +19,7 @@
     <a href="README.md">Továbbiak</a>
   </p>
 
-  <p><strong>Villámgyors levelezés. Felesleg nélkül.</strong></p>
+  <p><strong>Az e-mail lehet jobb is.</strong></p>
 
   <p>
     Natív levelezőprogram macOS-re, Windowsra és Linuxra, Rustban írva, a GPU-n rajzolva, a <a href="https://www.gpui.rs">GPUI</a> segítségével.<br />

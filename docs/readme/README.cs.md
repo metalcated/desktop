@@ -19,7 +19,7 @@
     <a href="README.md">Další</a>
   </p>
 
-  <p><strong>Bleskově rychlá pošta. Nic navíc.</strong></p>
+  <p><strong>E-mail umí být lepší.</strong></p>
 
   <p>
     Nativní e-mailový klient pro macOS, Windows a Linux, napsaný v Rustu a vykreslovaný na GPU pomocí <a href="https://www.gpui.rs">GPUI</a>.<br />

@@ -9,7 +9,7 @@ const root = path.resolve(here, '../..');
 
 /** The words, in one place: change the name here and every picture follows. */
 export const NAME = process.env.STORE_NAME || 'Mirador';
-export const TAGLINE = process.env.STORE_TAGLINE || 'Your whole day, in clear view.';
+export const TAGLINE = process.env.STORE_TAGLINE || 'Email can do *better.*';
 
 /** One colour family for each picture, taken from the app icons. */
 export const TONES = {
@@ -28,7 +28,11 @@ const font = (name) => data(path.join(root, 'assets/fonts', name), 'font/ttf');
 export const FONTS = `
 @font-face{font-family:Geist;font-weight:400;src:url(${font('Geist-Regular.ttf')})}
 @font-face{font-family:Geist;font-weight:500;src:url(${font('Geist-Medium.ttf')})}
-@font-face{font-family:Geist;font-weight:600;src:url(${font('Geist-SemiBold.ttf')})}`;
+@font-face{font-family:Geist;font-weight:600;src:url(${font('Geist-SemiBold.ttf')})}
+@font-face{font-family:Heading;src:url(${font('Heading-Regular.ttf')})}
+@font-face{font-family:Heading;font-style:italic;src:url(${font('Heading-Italic.ttf')})}`;
+/** The app's own heading font, for the name and the big lines. It has one weight; the rest is Geist. */
+export const heading = (size, line = 1) => `font:400 ${size}px/${line} Heading;letter-spacing:-0.03em;`;
 
 const shots = process.env.STORE_SHOTS || path.join(here, 'shots');
 /** A screen of the app, or a plain stand-in that says which one is missing. */
@@ -37,8 +41,12 @@ export function screen(name) {
   if (!existsSync(file)) throw new Error(`missing screen: ${file}`);
   return data(file, 'image/png');
 }
-/** Whether that screen has been taken. */
-export const has = (name) => existsSync(path.join(shots, `${name}.png`));
+/** The screen from the system itself (`iphone-inbox`) when it has been taken, at least `least` pixels across, else the one that stands in for it (`phone-inbox`). */
+export const own = (kind, standIn, least = 0) => {
+  const name = standIn.replace(/^[a-z]+/, kind);
+  const fits = (file) => existsSync(file) && readFileSync(file).readUInt32BE(16) >= least; // a PNG's width
+  return ['', '-dark'].every((mode) => fits(path.join(shots, `${name}${mode}.png`))) ? name : standIn;
+};
 
 /** The closed envelope of the app icon, as one flat drawing. */
 export const envelope = (size, { body = PAPER, seam = TONES.violet.base, fold = '#CDC5F6' } = {}, style = '') => `
@@ -113,15 +121,19 @@ const CUT = [60, 44];
 
 /** A phone, flat: one solid edge around a screen. `y` is its top; it runs on below the picture. */
 export function phone(shot, x, y, w, { edge = INK, ratio = 2, mode = 'both', z = 1 } = {}) {
-  const e = w * 0.026, sw = w - e * 2, r = w * 0.135, barH = (sw / 400) * 44;
+  // An iPhone's own picture is the whole screen, its status bar included.
+  const whole = shot.startsWith('iphone-');
+  if (whole) ratio = 2868 / 1320;
+  const e = w * 0.026, sw = w - e * 2, r = w * 0.135, barH = whole ? 0 : (sw / 400) * 44;
   const h = sw * ratio + barH + e * 2;
-  const draw = (name, dark) => `<div style="position:absolute;inset:0;background:${dark ? DARK : PAPER}">${bar(sw, dark ? PAPER : INK)}<img src="${screen(name)}" style="position:absolute;left:0;top:${barH}px;width:${sw}px;display:block"></div>`;
+  const draw = (name, dark) => `<div style="position:absolute;inset:0;background:${dark ? DARK : PAPER}">${whole ? '' : bar(sw, dark ? PAPER : INK)}<img src="${screen(name)}" style="position:absolute;left:0;top:${barH}px;width:${sw}px;display:block"></div>`;
   return `<div style="${absolute(x, y, w, h, `z-index:${z};background:${edge};border-radius:${r}px`)}">
   <div style="${absolute(e, e, sw, h - e * 2, `border-radius:${r - e}px;overflow:hidden`)}">${modes(shot, mode, draw)}</div></div>`;
 }
 
 /** A tablet on its side, flat. */
 export function tablet(shot, x, y, w, { edge = INK, ratio = 0.7267, mode = 'both', z = 1 } = {}) {
+  if (shot.startsWith('ipad-')) ratio = 1668 / 2420;
   const e = w * 0.014, sw = w - e * 2, r = w * 0.032;
   const draw = (name) => `<img src="${screen(name)}" style="position:absolute;left:0;top:0;width:${sw}px;display:block">`;
   return `<div style="${absolute(x, y, w, sw * ratio + e * 2, `z-index:${z};background:${edge};border-radius:${r}px`)}">
@@ -131,14 +143,15 @@ export function tablet(shot, x, y, w, { edge = INK, ratio = 0.7267, mode = 'both
 /** The app's window on a computer, with a thin solid edge. */
 export function windowed(shot, x, y, w, { ratio = 0.625, edge = INK, line = 3, radius = 0.011, mode = 'both', z = 1 } = {}) {
   const r = w * radius;
-  const draw = (name) => `<img src="${screen(name)}" style="position:absolute;left:0;top:0;width:${w}px;height:${w * ratio}px;object-fit:cover;object-position:top;display:block">`;
+  // The Mac's sidebar is see-through in its picture, so it needs its own colour behind it, not the edge's.
+  const draw = (name, dark) => `<img src="${screen(name)}" style="position:absolute;left:0;top:0;width:${w}px;height:${w * ratio}px;object-fit:cover;object-position:top;display:block;background:${dark ? DARK : PAPER}">`;
   return `<div style="${absolute(x - line, y - line, w + line * 2, w * ratio + line * 2, `z-index:${z};background:${edge};border-radius:${r + line}px`)}">
   <div style="${absolute(line, line, w, w * ratio, `border-radius:${r}px;overflow:hidden`)}">${modes(shot, mode, draw, CUT)}</div></div>`;
 }
 
-/** The big line at the top. */
-export const headline = (text, x, y, w, size, color, { align = 'center', weight = 600, z = 3 } = {}) =>
-  `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};font:${weight} ${size}px/1.04 Geist;letter-spacing:${-size * 0.035}px;color:${color};text-align:${align};text-wrap:balance">${text}</div>`;
+/** The big line at the top; `*word*` is the stressed one, slanted as on the app's first page. `small`: a line under the name. */
+export const headline = (text, x, y, w, size, color, { align = 'center', small = false, z = 3 } = {}) =>
+  `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};${small ? `font:500 ${size}px/1.12 Geist;letter-spacing:-0.03em;` : heading(size, 1.1)}color:${color};text-align:${align};text-wrap:balance">${small ? text.replaceAll('*', '') : text.replace(/\*(.+?)\*/g, '<em>$1</em>')}</div>`;
 
 export const page = (w, h, bg, inside) => `<!doctype html><meta charset="utf-8"><style>${FONTS}
 *{margin:0}html,body{width:${w}px;height:${h}px;overflow:hidden;background:${bg};-webkit-font-smoothing:antialiased}</style><body style="position:relative">${inside}`;

@@ -19,7 +19,7 @@
     <a href="README.md">Fler</a>
   </p>
 
-  <p><strong>Blixtsnabb e-post. Inget onödigt.</strong></p>
+  <p><strong>E-post kan göras bättre.</strong></p>
 
   <p>
     En inbyggd e-postklient för macOS, Windows och Linux, skriven i Rust och ritad på GPU:n med <a href="https://www.gpui.rs">GPUI</a>.<br />

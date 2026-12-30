@@ -18,7 +18,7 @@
     <a href="README.md">Más</a>
   </p>
 
-  <p><strong>Correo ultrarrápido. Sin lastre.</strong></p>
+  <p><strong>El correo puede ser mejor.</strong></p>
 
   <p>
     Un cliente de correo nativo para macOS, Windows y Linux, escrito en Rust y dibujado en la GPU con <a href="https://www.gpui.rs">GPUI</a>.<br />

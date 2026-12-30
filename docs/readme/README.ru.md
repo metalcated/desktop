@@ -18,7 +18,7 @@
     <a href="README.md">Ещё</a>
   </p>
 
-  <p><strong>Молниеносная почта. Ничего лишнего.</strong></p>
+  <p><strong>Почта может быть лучше.</strong></p>
 
   <p>
     Нативный почтовый клиент для macOS, Windows и Linux, написанный на Rust и отрисованный на GPU с помощью <a href="https://www.gpui.rs">GPUI</a>.<br />

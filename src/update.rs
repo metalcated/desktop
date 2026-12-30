@@ -277,6 +277,17 @@ pub fn installs() -> bool {
     source() == Source::Release
 }
 
+/// Whether a copy from `source` only says that a new version is there, for the person to
+/// download: a build of one's own, and Linux's .deb and .rpm while Mirador has no package
+/// source.
+pub fn by_hand(source: Source) -> bool {
+    #[cfg(target_os = "linux")]
+    if source == Source::Release {
+        return !linux::PACKAGE_SOURCES && linux::from_a_package();
+    }
+    source == Source::ByHand
+}
+
 /// The version this copy has. A build of one's own has everything of the last release in its
 /// changelog, whose number main doesn't take (`scripts/fork-version.py`): without this it
 /// would be told of a release that is older than itself.
@@ -890,6 +901,16 @@ mod tests {
             assert_eq!(source(), Source::Nowhere);
             assert!(!enabled() && !installs());
         }
+    }
+
+    /// Only a copy the person has to replace is told so. The .deb's and the .rpm's are too, by
+    /// their place in /usr; this test's program runs from elsewhere.
+    #[test]
+    fn a_new_version_is_taken_by_hand_only_where_mirador_cannot() {
+        assert!(by_hand(Source::ByHand));
+        assert!(!by_hand(Source::Store));
+        assert!(!by_hand(Source::Release));
+        assert!(!by_hand(Source::Nowhere));
     }
 
     #[test]

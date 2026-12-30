@@ -4,8 +4,9 @@ name: Fork release
 # app is not built here: it is signed on the maintainer's Mac, so its key never leaves it.
 #
 # On a version tag (v0.1.8801): builds the Windows installer and portable copy, and the Linux
-# AppImage and tarball for x86_64 and ARM, then adds them, their signed update feeds and their
-# checksums to the draft release, and publishes it. If a build fails, the draft stays a draft.
+# AppImage, tarball, .deb and .rpm for x86_64 and ARM, then adds them, their signed update feeds
+# and their checksums to the draft release, and publishes it. If a build fails, the draft stays a
+# draft.
 #
 # Run by hand, on any branch, it builds the same and keeps the files with the run, and
 # publishes nothing: a check that a release would build.
@@ -129,7 +130,7 @@ jobs:
             libfontconfig-dev libfreetype-dev \
             libsoup-3.0-dev \
             libdbus-1-dev libzstd-dev \
-            patchelf librsvg2-common glib-networking \
+            patchelf librsvg2-common glib-networking rpm \
             libepoxy0 libgcrypt20 libtasn1-6 libsqlite3-0 libwebp7 libwebpdemux2 libwebpmux3 \
             liblcms2-2 libseccomp2 libgbm1 libdrm2 libegl1 libenchant-2-2 libatk1.0-0 \
             libatk-bridge2.0-0 libharfbuzz0b libpng16-16 libexpat1
@@ -155,18 +156,19 @@ jobs:
           MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
           # The tarball and the AppImage read feeds of their own (src/update_linux.rs).
           MIRADOR_UPDATE_FEED: ${{ env.FEEDS }}/latest.json
-      - name: Pack the tarball and the AppImage
+      - name: Pack the tarball, the .deb, the .rpm and the AppImage
         run: |
           scripts/bundle-linux.sh
           scripts/appimage.sh
         env:
           MIRADOR_BINARY: target/release/mirador
-          MIRADOR_TARBALL_ONLY: "1"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-${{ matrix.arch }}
           path: |
             dist/mirador-*-linux-*.tar.gz
+            dist/mirador_*.deb
+            dist/mirador-*.rpm
             dist/mirador-*.AppImage
             dist/mirador-*.AppImage.zsync
           if-no-files-found: error
@@ -215,6 +217,7 @@ jobs:
           (cd zip && python3 -m zipfile -c "../out/$name-Portable-$version.zip" mirador.exe mirador-mcp.exe portable)
           for arch in x86_64 aarch64; do
             mv "built/linux-$arch/$lower-$version-linux-$arch".* out/
+            mv "built/linux-$arch/${lower}_$version"_*.deb "built/linux-$arch/$lower-$version-1.$arch.rpm" out/
           done
           { echo "NAME=$name"; echo "LOWER=$lower"; echo "VERSION=$version"; } >> "$GITHUB_ENV"
           ls -l out
@@ -273,6 +276,6 @@ jobs:
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D sums
           # A second run doesn't list them twice.
           grep -E '\.dmg$' sums/SHA256SUMS.txt > out/SHA256SUMS.txt
-          (cd out && sha256sum "$NAME"-* "$LOWER"-*) >> out/SHA256SUMS.txt
+          (cd out && sha256sum "$NAME"-* "$LOWER"[-_]*) >> out/SHA256SUMS.txt
           gh release upload "$TAG" out/* -R "$GITHUB_REPOSITORY" --clobber
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest

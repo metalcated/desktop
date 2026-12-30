@@ -103,10 +103,10 @@ system-mail-app-failed = Could not make Mirador the default mail app.
 # Windows: what the taskbar button's badge says to a screen reader, and the tray icon's tooltip, under Mirador; macOS: the menu bar icon's tooltip, under Mirador. $n is the unread count.
 system-taskbar-unread = { $n } unread
 
-# Mirador › About Mirador: the paragraph under the version, and the links after it.
+# Mirador › About Mirador: whose work it is, the links under that, then the license in a paragraph.
 # The app this one is made from, and whose work it is: the name stays as it is.
 system-about-based-on = Based on Nimbra, © 2026 Luan Gjokaj.
-system-about-credits = Mirador is free software under the GNU General Public License v3.0 or later, with ABSOLUTELY NO WARRANTY. Its source is at the link below. It's built on GPUI and other open-source libraries, each under its own license.
+system-about-credits = Mirador is free software under the GNU General Public License v3.0 or later, with ABSOLUTELY NO WARRANTY. It's built on GPUI and other open-source libraries, each under its own license.
 system-about-source-code = Source code
 system-about-license = License
 system-about-changelog = Changelog

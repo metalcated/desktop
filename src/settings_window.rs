@@ -12785,7 +12785,7 @@ impl SettingsWindow {
                             .map(|b| setting_button(b, "about-homepage"))
                             .stop(self.stops.get("about-homepage", cx), t)
                             .press_soft()
-                            .on_click(|_, _, cx| cx.open_url(HOMEPAGE)),
+                            .on_click(|_, _, cx| cx.open_url(crate::about::HOMEPAGE)),
                         )
                         // The newsletter question, again (`crate::news`), over the main
                         // window.
@@ -12855,6 +12855,14 @@ impl SettingsWindow {
                             self.stops.get("about-terms", cx),
                         ))
                         .child("·")
+                        .child(about_link(
+                            t,
+                            "about-source",
+                            t!("system-about-source-code"),
+                            crate::about::SOURCE,
+                            self.stops.get("about-source", cx),
+                        ))
+                        .child("·")
                         // A report to send when something is wrong.
                         .child({
                             let bright = t.text;
@@ -12880,11 +12888,22 @@ impl SettingsWindow {
                                 }))
                         }),
                 )
-                // The app Mirador is made from, and whose work that is.
+                // Whose work Mirador is, then the app it is made from and whose work that is.
                 .child(
                     div()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap(dp(4.))
                         .text_size(dp(12.))
                         .text_color(t.text3)
+                        .child(about_link(
+                            t,
+                            "about-maker",
+                            crate::about::MAKER.into(),
+                            crate::about::MAKER_SITE,
+                            self.stops.get("about-maker", cx),
+                        ))
                         .child(about_link(
                             t,
                             "about-based-on",
@@ -13101,10 +13120,9 @@ fn alias_refused(refused: crate::settings::AliasRefused) -> SharedString {
     }
 }
 
-/// Mirador's site and its policies, linked from About.
-const HOMEPAGE: &str = "https://github.com/metalcated/mirador-desktop";
-const PRIVACY: &str = "https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md";
-const TERMS: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
+/// Mirador's policies, linked from About.
+const PRIVACY: &str = "https://metalcated.dev/mirador/privacy";
+const TERMS: &str = "https://metalcated.dev/mirador/terms";
 
 /// A small text link that opens `url` in the browser.
 fn about_link(

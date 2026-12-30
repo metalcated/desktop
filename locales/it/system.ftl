@@ -100,7 +100,7 @@ system-taskbar-unread = { $n } da leggere
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Basato su Nimbra, © 2026 Luan Gjokaj.
-system-about-credits = Mirador è software libero con licenza GNU General Public License v3.0 o successiva, SENZA ALCUNA GARANZIA. Il codice sorgente è al link qui sotto. È costruito su GPUI e altre librerie open source, ciascuna con la propria licenza.
+system-about-credits = Mirador è software libero con licenza GNU General Public License v3.0 o successiva, SENZA ALCUNA GARANZIA. È costruito su GPUI e altre librerie open source, ciascuna con la propria licenza.
 system-about-source-code = Codice sorgente
 system-about-license = Licenza
 system-about-changelog = Novità

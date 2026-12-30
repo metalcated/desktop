@@ -100,7 +100,7 @@ system-taskbar-unread = { $n } uleste
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Basert på Nimbra, © 2026 Luan Gjokaj.
-system-about-credits = Mirador er fri programvare under GNU General Public License v3.0 eller nyere, UTEN NOEN SOM HELST GARANTI. Kildekoden finner du via lenken nedenfor. Den er bygget på GPUI og andre bibliotek med åpen kildekode, hvert under sin egen lisens.
+system-about-credits = Mirador er fri programvare under GNU General Public License v3.0 eller nyere, UTEN NOEN SOM HELST GARANTI. Den er bygget på GPUI og andre bibliotek med åpen kildekode, hvert under sin egen lisens.
 system-about-source-code = Kildekode
 system-about-license = Lisens
 system-about-changelog = Endringslogg

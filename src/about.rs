@@ -3,50 +3,55 @@
 // The panel is the Mac's: elsewhere these are not used yet.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
-/// Where the links in the panel go.
-const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
+/// Mirador's page on its maker's site: here and in Settings › About.
+pub const HOMEPAGE: &str = "https://metalcated.dev/mirador";
+/// Where the source is, which the license asks to say.
+pub const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
 const LICENSE: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
 const CHANGELOG: &str = "https://github.com/metalcated/mirador-desktop/blob/main/CHANGELOG.md";
+/// Whose work Mirador is, and their site: here and in Settings › About. The same in every
+/// language.
+pub const MAKER: &str = "© 2026 metalcated.dev";
+pub const MAKER_SITE: &str = "https://metalcated.dev";
+const MAKER_NAME: &str = "metalcated.dev";
 /// The app Mirador is made from, credited here and in Settings › About.
 // nimbra:keep
 pub const MADE_FROM: &str = "https://github.com/nimbra-mail/desktop";
 const MADE_FROM_NAME: &str = "Nimbra";
 // nimbra:end
 
-/// What is under the version (the app Mirador is made from, then its license), and the
-/// links after it (label, address).
-fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
-    let text = format!(
-        "{}\n\n{}",
-        t!("system-about-based-on"),
-        t!("system-about-credits")
-    );
-    (
-        text,
-        vec![
-            (t!("system-about-source-code"), SOURCE),
-            (t!("system-about-license"), LICENSE),
-            (t!("system-about-changelog"), CHANGELOG),
-            (MADE_FROM_NAME.into(), MADE_FROM),
-        ],
-    )
-}
-
-/// The credits as one string, and where each link sits in it, in UTF-16 units (as AppKit
-/// counts them).
+/// What is under the version as one string, and where each link sits in it, in UTF-16 units
+/// (as AppKit counts them): whose work Mirador is and the app it is made from, the names
+/// linked, then the links, then the license. The panel shows about nine lines and scrolls
+/// for the rest, so the links come before the long text.
 fn credits_text() -> (String, Vec<(usize, usize, &'static str)>) {
-    let (text, links) = credits();
-    let mut full = format!("{text}\n\n");
+    let units = |s: &str| s.encode_utf16().count();
+    let mut text = format!("{MAKER}\n{}", t!("system-about-based-on"));
     let mut ranges = Vec::new();
-    for (i, (label, url)) in links.iter().enumerate() {
-        if i > 0 {
-            full.push_str("  ·  ");
+    for (name, url) in [(MAKER_NAME, MAKER_SITE), (MADE_FROM_NAME, MADE_FROM)] {
+        if let Some(at) = text.find(name) {
+            ranges.push((units(&text[..at]), units(name), url));
         }
-        let start = full.encode_utf16().count();
-        full.push_str(label);
-        ranges.push((start, label.encode_utf16().count(), *url));
     }
-    (full, ranges)
+    let links = [
+        (t!("settings-about-website"), HOMEPAGE),
+        (t!("system-about-source-code"), SOURCE),
+        (t!("system-about-license"), LICENSE),
+        (t!("system-about-changelog"), CHANGELOG),
+    ];
+    for (i, (label, url)) in links.iter().enumerate() {
+        // Two to a line: four don't fit the panel, and a "·" would be left at the end.
+        text.push_str(match i {
+            0 => "\n\n",
+            2 => "\n",
+            _ => "  ·  ",
+        });
+        ranges.push((units(&text), units(label), *url));
+        text.push_str(label);
+    }
+    text.push_str("\n\n");
+    text.push_str(&t!("system-about-credits"));
+    (text, ranges)
 }
 
 #[cfg(target_os = "macos")]
@@ -154,10 +159,19 @@ mod tests {
             .collect();
         assert_eq!(
             labels,
-            ["Source code", "License", "Changelog", MADE_FROM_NAME]
+            [
+                MAKER_NAME,
+                MADE_FROM_NAME,
+                "Visit website",
+                "Source code",
+                "License",
+                "Changelog"
+            ]
         );
-        assert!(
-            text.starts_with("Based on Nimbra, © 2026 Luan Gjokaj.\n\nMirador is free software")
-        );
+        // Named once, as the app this one is made from.
+        assert_eq!(text.matches(MADE_FROM_NAME).count(), 1);
+        assert!(text.starts_with(
+            "© 2026 metalcated.dev\nBased on Nimbra, © 2026 Luan Gjokaj.\n\nVisit website  ·  Source code\nLicense  ·  Changelog\n\nMirador is free software"
+        ));
     }
 }

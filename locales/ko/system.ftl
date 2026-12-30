@@ -100,7 +100,7 @@ system-taskbar-unread = 읽지 않음 { $n }개
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Nimbra(© 2026 Luan Gjokaj)를 기반으로 만들었습니다.
-system-about-credits = Mirador는 GNU General Public License v3.0 이상에 따른 자유 소프트웨어이며, 어떠한 보증도 제공하지 않습니다. 소스는 아래 링크에서 볼 수 있습니다. GPUI 및 기타 오픈 소스 라이브러리를 기반으로 하며, 각 라이브러리에는 고유한 라이선스가 적용됩니다.
+system-about-credits = Mirador는 GNU General Public License v3.0 이상에 따른 자유 소프트웨어이며, 어떠한 보증도 제공하지 않습니다. GPUI 및 기타 오픈 소스 라이브러리를 기반으로 하며, 각 라이브러리에는 고유한 라이선스가 적용됩니다.
 system-about-source-code = 소스 코드
 system-about-license = 라이선스
 system-about-changelog = 변경 사항

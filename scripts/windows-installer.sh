@@ -23,8 +23,9 @@
 # MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID and the other build-time settings in
 # .github/workflows/windows.yml are taken from the environment. Nothing is signed.
 #
-# An ARM PC runs these programs too, through Windows' own translation; for native ones,
-# which go in the Store's package, see scripts/windows-arm64.sh.
+# An ARM PC runs these programs too, through Windows' own translation. With
+# ARM64_INPUT=<the folder scripts/windows-arm64.sh leaves its programs in> the installer has
+# the native ones as well, and installs those there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -84,6 +85,10 @@ if [ -n "$TEST" ]; then
   defines+=(/DWithoutWebView2Setup)
 else
   cp "$WEBVIEW2_SETUP" "$WORK/input/MicrosoftEdgeWebview2Setup.exe"
+fi
+if [ -n "${ARM64_INPUT:-}" ]; then
+  [ -f "$ARM64_INPUT/mirador.exe" ] || stop "there is no mirador.exe in ARM64_INPUT ($ARM64_INPUT)"
+  defines+=("/DArm64Dir=$(in_wine winepath -w "$ARM64_INPUT" 2> /dev/null)")
 fi
 mkdir -p target/installer
 in_wine wine "$INNO_SETUP/ISCC.exe" /Q "${defines[@]}" 'windows\installer.iss'

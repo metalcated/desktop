@@ -59,13 +59,20 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\mirador.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\mirador.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not TakesArm64
 ; The assistants' helper (src/bin/mirador-mcp.rs), started by assistants from here.
-Source: "{#SourceDir}\mirador-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\mirador-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not TakesArm64
 ; Microsoft's small library that finds WebView2. Only a build made with MinGW
 ; (scripts/windows-installer.sh) needs it beside it; MSVC links it into mirador.exe.
 #if FileExists(SourceDir + "\WebView2Loader.dll")
-Source: "{#SourceDir}\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion; Check: not TakesArm64
+#endif
+; The native programs for an ARM PC, when the build has them (/DArm64Dir=<folder>). Without
+; them it gets the ones above, which Windows translates.
+#ifdef Arm64Dir
+Source: "{#Arm64Dir}\mirador.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: TakesArm64
+Source: "{#Arm64Dir}\mirador-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: TakesArm64
+Source: "{#Arm64Dir}\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion; Check: TakesArm64
 #endif
 ; Microsoft's WebView2 installer, run only on a PC without WebView2 (a few Windows 10s).
 #ifndef WithoutWebView2Setup
@@ -130,6 +137,16 @@ begin
   Result := RegQueryStringValue(Root, Key, 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0');
 end;
 
+// Whether this is an ARM PC and Setup has the native programs for it.
+function TakesArm64: Boolean;
+begin
+#ifdef Arm64Dir
+  Result := IsArm64;
+#else
+  Result := False;
+#endif
+end;
+
 function RelaunchAsked: Boolean;
 begin
   Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
@@ -142,11 +159,99 @@ begin
     or HasWebView2(HKCU, 'Software\' + WebView2Key));
 end;
 
+// A running Mirador is asked to quit before its files are replaced or removed. Windows'
+// Restart Manager (CloseApplications) does that too, but not on an ARM PC with the x64
+// programs: Windows' translation service has mirador.exe open as well, Setup may not close
+// that one, and it then closes nothing and stops at the busy file. Uninstalling never asks.
+// So it is asked here first, with the Restart Manager's own messages: Mirador saves what is
+// open and quits (GPUI's `handle_end_session`), also when only its tray icon is left.
+const
+  WM_QUERYENDSESSION = $0011;
+  WM_ENDSESSION = $0016;
+  ENDSESSION_CLOSEAPP = 1;
+  SMTO_ABORTIFHUNG = 2;
+  PROCESS_QUERY_LIMITED_INFORMATION = $1000;
+  PROCESS_SYNCHRONIZE = $100000;
+  // GPUI's hidden window, one for each running Mirador (`PLATFORM_WINDOW_CLASS_NAME`).
+  PlatformWindow = 'Zed::PlatformWindow';
+  // How long Mirador may take to save and quit, in milliseconds.
+  QuitWait = 20000;
+
+function FindWindowEx(Parent, After: HWND; ClassName: String; Title: LongWord): HWND;
+  external 'FindWindowExW@user32.dll stdcall';
+function GetWindowThreadProcessId(Window: HWND; var Process: LongWord): LongWord;
+  external 'GetWindowThreadProcessId@user32.dll stdcall';
+function SendMessageTimeout(Window: HWND; Msg, WParam, LParam, Flags, Timeout: LongWord; var Answer: LongWord): LongWord;
+  external 'SendMessageTimeoutW@user32.dll stdcall';
+function OpenProcess(Access: LongWord; Inherit: BOOL; Process: LongWord): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function QueryFullProcessImageName(Process: THandle; Flags: LongWord; Name: String; var Size: LongWord): BOOL;
+  external 'QueryFullProcessImageNameW@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Timeout: LongWord): LongWord;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+// The program a process runs, or nothing when Windows doesn't say.
+function ProgramOf(Process: THandle): String;
+var
+  Size: LongWord;
+begin
+  Size := 1024;
+  SetLength(Result, Size);
+  if QueryFullProcessImageName(Process, 0, Result, Size) then
+    SetLength(Result, Size)
+  else
+    Result := '';
+end;
+
+// Asks the installed Mirador to quit and waits for it. Only that one: a portable copy, one
+// from the Microsoft Store and other apps with such a window are left alone.
+procedure QuitMirador;
+var
+  Window, Next: HWND;
+  Id, Answer: LongWord;
+  Process: THandle;
+begin
+  Window := FindWindowEx(0, 0, PlatformWindow, 0);
+  while Window <> 0 do
+  begin
+    Next := FindWindowEx(0, Window, PlatformWindow, 0);
+    Id := 0;
+    GetWindowThreadProcessId(Window, Id);
+    Process := OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION or PROCESS_SYNCHRONIZE, False, Id);
+    if Process <> 0 then
+    begin
+      if CompareText(ProgramOf(Process), ExpandConstant('{app}\mirador.exe')) = 0 then
+      begin
+        Log('Asking the running Mirador to quit.');
+        Answer := 0;
+        SendMessageTimeout(Window, WM_QUERYENDSESSION, 0, ENDSESSION_CLOSEAPP, SMTO_ABORTIFHUNG, 5000, Answer);
+        SendMessageTimeout(Window, WM_ENDSESSION, 1, ENDSESSION_CLOSEAPP, SMTO_ABORTIFHUNG, QuitWait, Answer);
+        if WaitForSingleObject(Process, QuitWait) = 0 then
+          Log('Mirador quit.')
+        else
+          Log('Mirador is still running.');
+      end;
+      CloseHandle(Process);
+    end;
+    Window := Next;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  QuitMirador;
+  Result := '';
+end;
+
 // Open at login (Settings › General) is Mirador's own value in the user's Run key
 // (src/system.rs): uninstalling takes it away, so Windows doesn't try to start a Mirador
 // that is gone.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usUninstall then
+    QuitMirador;
   if CurUninstallStep = usPostUninstall then
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Mirador');
 end;

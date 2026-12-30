@@ -194,7 +194,11 @@ Mail and settings stay in `%APPDATA%\Mirador` and are kept when Mirador is unins
 - WebView2 is part of Windows 11. On a PC without it, the installer runs Microsoft's
   WebView2 setup, which CI downloads and checks is signed by Microsoft.
 - A running Mirador is asked to quit before its files are replaced, so the same installer
-  updates it (`/VERYSILENT` for the updater, with `/RELAUNCH=1` to open it again after).
+  updates it (`/VERYSILENT` for the updater, with `/RELAUNCH=1` to open it again after), and
+  before they are removed. The installer asks it itself (`QuitMirador`): Windows' Restart
+  Manager can't on an ARM PC that runs the x64 programs.
+- An installer built with `ARM64_INPUT` set (`scripts/windows-installer.sh`) has the native
+  ARM programs too, and installs those on an ARM PC.
 - The installer registers Mirador, for this user, as a mail app for `mailto:` links
   (`src/mail_app_windows.rs`): the ProgID `Mirador.Url.mailto` under
   `HKCU\Software\Classes` (opening `"mirador.exe" "%1"`), its Capabilities under

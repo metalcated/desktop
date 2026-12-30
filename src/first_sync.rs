@@ -48,6 +48,15 @@ fn clock(left: Duration) -> String {
     format!("{}:{:02}", secs / 60, secs % 60)
 }
 
+/// What the card shows with `left` of a cooldown of `whole` to go: the time, and how much of
+/// it is over. Both change once a second: the card is drawn again when they differ from what
+/// it shows, and on Linux it is part of the window, so a bar that moved with every draw would
+/// ask for the next one and the window would be drawn without end.
+pub(super) fn countdown(left: Option<Duration>, whole: Duration) -> (Option<String>, f32) {
+    let secs = left.map_or(0, |left| left.as_secs());
+    (left.map(clock), 1. - secs as f32 / whole.as_secs_f32())
+}
+
 /// How long to wait before the `tries`-th quiet try (1-based): 5 s, 10 s, 20 s, 40 s,
 /// then a minute each time.
 pub(super) fn busy_wait(tries: u32) -> Duration {
@@ -261,12 +270,11 @@ impl Mirador {
     pub(super) fn cooldown_pill(&self) -> Option<menus::Pill> {
         self.settings.accounts.iter().find_map(|a| {
             let (strikes, _) = self.cooldowns.get(&a.id)?;
-            let left = self.cooling_left(&a.id);
-            let whole = cool_wait(*strikes).as_secs_f32();
+            let (left, done) = countdown(self.cooling_left(&a.id), cool_wait(*strikes));
             Some(menus::Pill::Cooldown {
                 account: a.email.clone(),
-                left: left.map(clock),
-                done: 1. - left.map_or(0., |l| l.as_secs_f32() / whole),
+                left,
+                done,
             })
         })
     }

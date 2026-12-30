@@ -19,6 +19,8 @@ Everything in Nimbra 0.1.88, and:
   over your own network, signed in and encrypted. Accounts you add later can follow to the phones you paired.
 - **Set up another computer with a short code.** The same place shows 16 letters and digits to type on another Mac,
   Windows or Linux computer. It gets your accounts, calendars and settings, signed in.
+- **Set up a computer from your phone.** The new computer shows a QR code, and Mirador on your phone scans it and sends
+  the accounts you pick, over your own network and encrypted.
 - **Remote images wait until you ask.** Images in emails load only for the senders, domains and accounts you choose.
 - **Filters that say exactly which mail.** Contains, is, starts or ends with, at a domain or a pattern, each with its
   opposite, all or any of the lines, and exceptions. Right-click a message for Filter messages like this. Filters follow

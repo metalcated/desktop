@@ -136,6 +136,10 @@ mod phones;
 // Setting this computer up from another one, and what comes from it later.
 #[path = "computers.rs"]
 mod computers;
+
+// The QR codes a phone scans, for its accounts or this computer's.
+#[path = "setup_code.rs"]
+mod setup_code;
 // `.eml` files opened from the file manager, and messages attached to others, each in a
 // window of its own (`eml_files`).
 #[path = "opened_emails.rs"]

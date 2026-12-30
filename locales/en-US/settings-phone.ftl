@@ -52,8 +52,8 @@ settings-phone-refused = { $device } could not add { $accounts }.
 settings-phone-how = In Mirador on your phone or tablet, choose “Scan code from computer” and point the camera at this code. Both devices must be on the same network.
 # What a screen reader says for the code.
 settings-phone-code = QR code to scan with Mirador on your phone
-# Over the short code. “Code from another computer” (computer-card) is a button in Mirador there.
-settings-phone-type = On another Mac or PC, choose “Code from another computer” in Mirador and type:
+# Over the short code. “From another computer or phone” (computer-card) is a button in Mirador there.
+settings-phone-type = On another Mac or PC, choose “From another computer or phone” in Mirador and type:
 # { $time } is minutes and seconds, as 1:43.
 settings-phone-time-left = This works for { $time } more.
 settings-phone-making = Making a code…

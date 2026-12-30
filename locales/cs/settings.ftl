@@ -730,8 +730,6 @@ settings-storage-this-account = Tento účet · { $size }
 settings-storage-other-accounts = Ostatní účty · { $size }
 settings-storage-other-apps = Ostatní aplikace · { $size }
 settings-storage-free = Volné · { $free } z { $total }
-settings-usage-counts = Anonymní počty použití
-settings-usage-counts-detail = Každé spuštění odešle jeden záznam s verzí aplikace a systému { -os }: žádné ID, žádnou adresu, nic o tvé poště. Díky tomu víme, kolik lidí Mirador používá.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Šifrováno na disku
 settings-fact-encrypted-detail =

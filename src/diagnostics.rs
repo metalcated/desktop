@@ -264,8 +264,8 @@ impl Facts {
         };
         Facts {
             version: env!("CARGO_PKG_VERSION").into(),
-            system: crate::usage::system_name().into(),
-            system_version: crate::usage::system_version(),
+            system: crate::os::system_name().into(),
+            system_version: crate::os::system_version(),
             made_at: chrono::Local::now(),
             mailbox: "Inbox".into(),
             every: false,
@@ -341,8 +341,8 @@ impl Mirador {
         };
         Facts {
             version: env!("CARGO_PKG_VERSION").into(),
-            system: crate::usage::system_name().into(),
-            system_version: crate::usage::system_version(),
+            system: crate::os::system_name().into(),
+            system_version: crate::os::system_version(),
             made_at: chrono::Local::now(),
             // Which mailbox, never a label's name (only its place in the list).
             mailbox: format!("{:?}", self.mailbox.base()),
@@ -1010,8 +1010,8 @@ mod tests {
         let mut out = format!(
             "Mirador {} · {} {}\n",
             env!("CARGO_PKG_VERSION"),
-            crate::usage::system_name(),
-            crate::usage::system_version()
+            crate::os::system_name(),
+            crate::os::system_version()
         );
         let shown = match &n.status {
             Status::Demo => "sample mail".to_string(),

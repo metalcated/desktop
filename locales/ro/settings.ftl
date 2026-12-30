@@ -679,8 +679,6 @@ settings-storage-this-account = Acest cont · { $size }
 settings-storage-other-accounts = Alte conturi · { $size }
 settings-storage-other-apps = Alte aplicații · { $size }
 settings-storage-free = Liber · { $free } din { $total }
-settings-usage-counts = Statistici anonime de utilizare
-settings-usage-counts-detail = Fiecare pornire trimite o singură numărare, cu versiunile aplicației și { -os }: fără ID, fără adresă, nimic despre e-mailuri. Ne spune câte persoane folosesc Mirador.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Criptate pe disc
 settings-fact-encrypted-detail =

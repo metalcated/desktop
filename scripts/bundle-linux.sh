@@ -8,8 +8,8 @@
 #                                          for the glibc of the system it was built on
 #   mirador-<version>-1.<arch>.rpm          the same, installed into /usr (Fedora, openSUSE)
 #
-# A release build carries the Google and Microsoft sign-in clients and the usage counts'
-# key, as the Mac one does (scripts/bundle-macos.sh): from the environment (CI passes the
+# A release build carries the Google and Microsoft sign-in clients, as the Mac one does
+# (scripts/bundle-macos.sh): from the environment (CI passes the
 # repository secrets), or with MIRADOR_RELEASE=1 from ~/.config/mirador/oauth.env. The tarball's
 # Mirador updates itself. The .deb and the .rpm add Mirador's own package source, so the system
 # updates them, once linux/package-source has its address (scripts/linux-mirror.sh fills it);
@@ -37,8 +37,7 @@ if [ -f linux/package-source ]; then
 fi
 SOURCE_KEY=linux/mirador-archive-key.asc
 
-# Build-time settings for official builds (the usage-count key), kept outside the repo.
-# Without the file the build sends no usage counts.
+# Build settings of this computer's own, kept outside the repo. The file isn't needed.
 BUILD_ENV="${HOME}/.config/mirador/build.env"
 if [ -f "$BUILD_ENV" ]; then
   set -a

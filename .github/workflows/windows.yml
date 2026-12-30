@@ -87,13 +87,11 @@ jobs:
           # The C runtime built in, so mirador.exe needs no Visual C++ Redistributable.
           RUSTFLAGS: -C target-feature=+crt-static
           # As in the Mac release (scripts/bundle-macos.sh): the Google and Microsoft sign-in
-          # clients, so accounts can be added, and the anonymous usage counts' write-only key
-          # (src/usage.rs). Repository secrets; only this step sees them, never the lint and
-          # test steps. The update feed: the newest (not pre-) release's Windows manifest.
+          # clients, so accounts can be added. Repository secrets; only this step sees them,
+          # never the lint and test steps. The update feed: the newest (not pre-) release's Windows manifest.
           MIRADOR_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.MIRADOR_GOOGLE_CLIENT_ID }}
           MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.MIRADOR_GOOGLE_CLIENT_SECRET }}
           MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MIRADOR_MICROSOFT_CLIENT_ID }}
-          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
           MIRADOR_UPDATE_FEED: https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-windows.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref != 'refs/heads/main'

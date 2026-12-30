@@ -67,6 +67,7 @@ mod notify;
 #[cfg(target_os = "linux")]
 mod omarchy;
 mod one_instance;
+mod os;
 mod paste_media;
 mod pending;
 mod picker;
@@ -113,7 +114,6 @@ mod tray;
 mod turns;
 mod ui;
 mod update;
-mod usage;
 // Not used: the sidebar shows what is behind the window itself, with nothing done to it
 // (`ui::main_window_background`). Kept as Nimbra has it, so that its releases still merge.
 #[allow(dead_code, unused_imports)]

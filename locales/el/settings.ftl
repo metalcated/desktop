@@ -661,8 +661,6 @@ settings-storage-this-account = Αυτός ο λογαριασμός · { $size 
 settings-storage-other-accounts = Άλλοι λογαριασμοί · { $size }
 settings-storage-other-apps = Άλλες εφαρμογές · { $size }
 settings-storage-free = Ελεύθερα · { $free } από { $total }
-settings-usage-counts = Ανώνυμες μετρήσεις χρήσης
-settings-usage-counts-detail = Κάθε εκκίνηση στέλνει μία μέτρηση με τις εκδόσεις της εφαρμογής και του { -os }: χωρίς αναγνωριστικό, χωρίς διεύθυνση, τίποτα για τα μηνύματά σας. Μας λέει πόσοι χρησιμοποιούν το Mirador.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Κρυπτογραφημένα στον δίσκο
 settings-fact-encrypted-detail =

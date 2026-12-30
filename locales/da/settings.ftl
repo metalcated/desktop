@@ -661,8 +661,6 @@ settings-storage-this-account = Denne konto · { $size }
 settings-storage-other-accounts = Andre konti · { $size }
 settings-storage-other-apps = Andre apps · { $size }
 settings-storage-free = Ledigt · { $free } af { $total }
-settings-usage-counts = Anonym brugstælling
-settings-usage-counts-detail = Hver start sender én optælling med versionen af appen og { -os }: intet id, ingen adresse, intet om din mail. Den fortæller os, hvor mange der bruger Mirador.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Krypteret på disken
 settings-fact-encrypted-detail =

@@ -10,7 +10,6 @@
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, anyhow};
-use windows::Foundation::AsyncStatus;
 use windows::Services::Store::StoreContext;
 use windows::Win32::UI::Shell::IInitializeWithWindow;
 use windows::core::Interface as _;
@@ -19,6 +18,9 @@ use super::{Found, newer};
 
 /// Mirador Mail's page in the Microsoft Store.
 pub const PAGE: &str = "ms-windows-store://pdp/?ProductId=9NZLDGTRVCGM";
+
+/// `AsyncStatus::Started`, by its number: the crate that has its name isn't one of ours.
+const STARTED: i32 = 0;
 
 /// How long the Store gets to answer.
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -47,7 +49,7 @@ fn ask() -> Result<Vec<String>> {
     }
     let asked = context.GetAppAndOptionalStorePackageUpdatesAsync()?;
     let since = Instant::now();
-    while asked.Status()? == AsyncStatus::Started {
+    while asked.Status()?.0 == STARTED {
         if since.elapsed() > PATIENCE {
             asked.Cancel()?;
             return Err(anyhow!("the Store did not answer"));

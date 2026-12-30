@@ -100,7 +100,7 @@ system-taskbar-unread = { $n } olvasatlan
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Az alapja a Nimbra, © 2026 Luan Gjokaj.
-system-about-credits = A Mirador szabad szoftver a GNU General Public License v3.0 vagy újabb licenc alatt, SEMMIFÉLE GARANCIA NÉLKÜL. A forráskódja az alábbi hivatkozáson érhető el. A GPUI és más nyílt forráskódú könyvtárak alapján készült, amelyek mindegyike saját licenc alá tartozik.
+system-about-credits = A Mirador szabad szoftver a GNU General Public License v3.0 vagy újabb licenc alatt, SEMMIFÉLE GARANCIA NÉLKÜL. A GPUI és más nyílt forráskódú könyvtárak alapján készült, amelyek mindegyike saját licenc alá tartozik.
 system-about-source-code = Forráskód
 system-about-license = Licenc
 system-about-changelog = Változásnapló

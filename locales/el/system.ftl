@@ -100,7 +100,7 @@ system-taskbar-unread = { $n } μη αναγνωσμένα
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Βασίζεται στο Nimbra, © 2026 Luan Gjokaj.
-system-about-credits = Το Mirador είναι ελεύθερο λογισμικό με την άδεια GNU General Public License v3.0 ή νεότερη, ΧΩΡΙΣ ΚΑΜΙΑ ΑΠΟΛΥΤΩΣ ΕΓΓΥΗΣΗ. Ο πηγαίος κώδικάς του βρίσκεται στον παρακάτω σύνδεσμο. Βασίζεται στο GPUI και σε άλλες βιβλιοθήκες ανοιχτού κώδικα, η καθεμία με τη δική της άδεια.
+system-about-credits = Το Mirador είναι ελεύθερο λογισμικό με την άδεια GNU General Public License v3.0 ή νεότερη, ΧΩΡΙΣ ΚΑΜΙΑ ΑΠΟΛΥΤΩΣ ΕΓΓΥΗΣΗ. Βασίζεται στο GPUI και σε άλλες βιβλιοθήκες ανοιχτού κώδικα, η καθεμία με τη δική της άδεια.
 system-about-source-code = Πηγαίος κώδικας
 system-about-license = Άδεια
 system-about-changelog = Αρχείο αλλαγών

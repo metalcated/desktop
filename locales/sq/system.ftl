@@ -100,7 +100,7 @@ system-taskbar-unread = { $n } të palexuara
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Bazuar në Nimbra, © 2026 Luan Gjokaj.
-system-about-credits = Mirador është softuer i lirë me licencën GNU General Public License v3.0 ose më të re, PA ASNJË GARANCI. Kodi burimor gjendet te lidhja më poshtë. Është ndërtuar mbi GPUI dhe biblioteka të tjera me burim të hapur, secila me licencën e vet.
+system-about-credits = Mirador është softuer i lirë me licencën GNU General Public License v3.0 ose më të re, PA ASNJË GARANCI. Është ndërtuar mbi GPUI dhe biblioteka të tjera me burim të hapur, secila me licencën e vet.
 system-about-source-code = Kodi burimor
 system-about-license = Licenca
 system-about-changelog = Lista e ndryshimeve

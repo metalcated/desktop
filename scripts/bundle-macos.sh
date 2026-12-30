@@ -135,7 +135,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSDockTilePlugIn</key><string>MiradorDockTile.docktileplugin</string>
-  <key>NSHumanReadableCopyright</key><string>© 2026 Luan Gjokaj</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 metalcated.dev. Based on Nimbra, © 2026 Luan Gjokaj.</string>
   <key>LSFileQuarantineEnabled</key><true/>
   <key>NSUserActivityTypes</key><array><string>INSendMessageIntent</string></array>
   <key>NSContactsUsageDescription</key><string>Mirador reads your contacts on this Mac to suggest addresses, find people in search and show their photos. Your contacts stay on this Mac and are never sent anywhere.</string>

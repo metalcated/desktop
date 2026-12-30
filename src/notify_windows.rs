@@ -39,8 +39,8 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowExW,
-    FindWindowW, GetMessageW, GetWindowThreadProcessId, HWND_MESSAGE, IsIconic, IsWindowVisible,
-    MSG, RegisterClassW, SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOW, SendMessageTimeoutW,
+    GetMessageW, GetWindowThreadProcessId, HWND_MESSAGE, IsIconic, IsWindowVisible, MSG,
+    RegisterClassW, SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOW, SendMessageTimeoutW,
     SetForegroundWindow, ShowOwnedPopups, ShowWindow, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COPYDATA,
     WNDCLASSW,
 };
@@ -62,6 +62,8 @@ const SCHEME: &str = "mirador";
 
 /// The message-only window a second Mirador hands its link to.
 const LISTENER: PCWSTR = w!("Mirador.Notifications");
+/// The same of the Mirador in a package, which has its mail apart (`package_windows`).
+const PACKAGE_LISTENER: PCWSTR = w!("Mirador.Package.Notifications");
 
 /// Marks a `WM_COPYDATA` as a Mirador link ("NIMB").
 const LINK_MESSAGE: usize = 0x4e49_4d42;
@@ -452,13 +454,52 @@ pub fn brings_forward(link: &str) -> bool {
     code_of(&action).is_none() && action_of(&action).brings_forward()
 }
 
+/// The class of the window links are handed to, in a Mirador of this kind.
+fn listener_class() -> PCWSTR {
+    if crate::package_windows::app_id().is_some() {
+        PACKAGE_LISTENER
+    } else {
+        LISTENER
+    }
+}
+
+/// The window links are handed to in the Mirador that runs, and its process.
+fn listener() -> Option<(HWND, u32)> {
+    // SAFETY: plain Win32 calls with constant strings, on a window handle Windows just gave.
+    unsafe {
+        let window =
+            FindWindowExW(Some(HWND_MESSAGE), None, listener_class(), PCWSTR::null()).ok()?;
+        let mut process = 0;
+        GetWindowThreadProcessId(window, Some(&mut process));
+        Some((window, process))
+    }
+}
+
+/// The main window (GPUI's window class, titled Mirador) of the Mirador that runs: the one
+/// `listener` is in, as an installed one and the Store's can run side by side.
+fn main_window() -> Option<HWND> {
+    let running = listener().map(|(_, process)| process);
+    let mut after = None;
+    loop {
+        // SAFETY: plain Win32 calls with constant strings, on window handles Windows just gave.
+        let window =
+            unsafe { FindWindowExW(None, after, w!("Zed::Window"), w!("Mirador")) }.ok()?;
+        let mut process = 0;
+        unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
+        if running.is_none_or(|running| running == process) {
+            return Some(window);
+        }
+        after = Some(window);
+    }
+}
+
 /// Mirador's main window (GPUI's window class, titled Mirador), shown if hidden in the tray,
 /// restored if minimized, and put in front. Only a process Windows lets come to the front
 /// can: the one a click started, or this one while the `activator` is called.
 pub fn bring_forward() {
     // SAFETY: plain Win32 calls on a window handle Windows just gave.
     unsafe {
-        let Ok(window) = FindWindowW(w!("Zed::Window"), w!("Mirador")) else {
+        let Some(window) = main_window() else {
             return;
         };
         if !IsWindowVisible(window).as_bool() {
@@ -498,11 +539,9 @@ pub fn forward(link: &str) -> bool {
     // SAFETY: plain Win32 calls; the data is valid for the length given until SendMessage
     // returns, which is when the receiver has copied it.
     unsafe {
-        let Ok(listener) = FindWindowExW(Some(HWND_MESSAGE), None, LISTENER, PCWSTR::null()) else {
+        let Some((listener, process)) = listener() else {
             return false;
         };
-        let mut process = 0u32;
-        GetWindowThreadProcessId(listener, Some(&mut process));
         if process != 0 {
             let _ = AllowSetForegroundWindow(process);
         }
@@ -537,7 +576,7 @@ fn listen() {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(listener_proc),
                 hInstance: module.into(),
-                lpszClassName: LISTENER,
+                lpszClassName: listener_class(),
                 ..Default::default()
             };
             if RegisterClassW(&class) == 0 {
@@ -545,7 +584,7 @@ fn listen() {
             }
             if CreateWindowExW(
                 WINDOW_EX_STYLE(0),
-                LISTENER,
+                listener_class(),
                 PCWSTR::null(),
                 WINDOW_STYLE(0),
                 0,

@@ -61,8 +61,14 @@ mod platform {
             .into_iter()
             .find(|link| crate::mailto::is_mailto(link) || crate::eml_files::is_eml_arg(link));
         // Named in this sign-in session only (`Local\`): another user on the PC runs their own.
+        // The Store's Mirador and an installed one have their mail apart, so each is one too.
+        let name = if crate::package_windows::app_id().is_some() {
+            w!("Local\\Mirador.Package.OneInstance")
+        } else {
+            w!("Local\\Mirador.OneInstance")
+        };
         // SAFETY: plain Win32 calls with constant strings.
-        let mutex = unsafe { CreateMutexW(None, true, w!("Local\\Mirador.OneInstance")) };
+        let mutex = unsafe { CreateMutexW(None, true, name) };
         // The handle is never closed: the mutex is held until the process ends, when Windows
         // lets it go.
         if mutex.is_err() || unsafe { GetLastError() } != ERROR_ALREADY_EXISTS {

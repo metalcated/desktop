@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Mirador as a Windows package (MSIX), the form the Microsoft Store takes.
-  scripts/windows-msix.sh fills in the version and packs it; src/package_windows.rs is what
+  scripts/windows-msix.sh fills in the version and the kind of processor; src/package_windows.rs is what
   Mirador does differently inside one. The identity is the Store entry's (Partner Center,
   Product identity): change it and Windows takes the package for another app.
 -->
@@ -20,7 +20,7 @@
     Name="metalcated.dev.MiradorMail"
     Publisher="CN=83885811-30F7-4129-A097-412480DD229E"
     Version="@VERSION@"
-    ProcessorArchitecture="x64" />
+    ProcessorArchitecture="@ARCHITECTURE@" />
   <Properties>
     <DisplayName>Mirador Mail</DisplayName>
     <PublisherDisplayName>metalcated.dev</PublisherDisplayName>

@@ -33,7 +33,9 @@ function Start-AsAdministrator([string]$option, [string]$value) {
     if ($done.ExitCode -ne 0) { throw 'Windows did not change which certificates it trusts.' }
 }
 
-[xml]$manifest = Get-Content -Raw (Join-Path $here 'package\AppxManifest.xml')
+$folder = Get-ChildItem $here -Directory -Filter 'package-*' | Select-Object -First 1
+if (-not $folder) { throw 'There is no package-... folder here: run scripts/windows-msix.sh first.' }
+[xml]$manifest = Get-Content -Raw (Join-Path $folder.FullName 'AppxManifest.xml')
 $identity = $manifest.Package.Identity
 $certificate = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
     Where-Object { $_.FriendlyName -eq $name -and $_.Subject -eq $identity.Publisher -and $_.NotAfter -gt (Get-Date) } |
@@ -47,8 +49,10 @@ if ($Remove) {
     exit 0
 }
 
-$package = Join-Path $here "Mirador-Mail-$($identity.Version).msix"
-if (-not (Test-Path $package)) { throw "$package is missing: run pack.ps1 first." }
+# The bundle of both kinds of processor, else the one package there is.
+$package = @("Mirador-Mail-$($identity.Version).msixbundle", "Mirador-Mail-$($identity.Version)-$($identity.ProcessorArchitecture).msix") |
+    ForEach-Object { Join-Path $here $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $package) { throw 'There is no package here yet: run pack.ps1 first.' }
 
 if (-not $certificate) {
     $certificate = New-SelfSignedCertificate -Type Custom -KeyUsage DigitalSignature `
@@ -59,7 +63,7 @@ if (-not $certificate) {
 }
 
 # A copy, so that the package for the Store stays as it was.
-$signed = Join-Path $here "Mirador-Mail-$($identity.Version)-test.msix"
+$signed = Join-Path $here "work\test$([IO.Path]::GetExtension($package))"
 Copy-Item -Force $package $signed
 $said = & (Join-Path $here 'tools\signtool.exe') sign /fd SHA256 /sha1 $certificate.Thumbprint $signed 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "Signing failed:`n$said" }

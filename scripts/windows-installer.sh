@@ -22,6 +22,9 @@
 # this stops when they are not of this GPUI's shaders (windows/shaders/README.md).
 # MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID and the other build-time settings in
 # .github/workflows/windows.yml are taken from the environment. Nothing is signed.
+#
+# An ARM PC runs these programs too, through Windows' own translation; for native ones,
+# which go in the Store's package, see scripts/windows-arm64.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -52,29 +55,8 @@ export GPUI_SHADERS_DIR="$PWD/windows/shaders"
 WORK="$OUT/windows-installer"
 mkdir -p "$WORK/input"
 WORK="$(cd "$WORK" && pwd)"
-IFS=. read -r major minor patch <<< "$VERSION"
-cat > "$WORK/mirador.rc" <<RC
-1 ICON "$PWD/assets/windows/mirador.ico"
-1 VERSIONINFO
-FILEVERSION $major,$minor,$patch,0
-PRODUCTVERSION $major,$minor,$patch,0
-FILETYPE 1
-{
-  BLOCK "StringFileInfo"
-  {
-    BLOCK "040904b0"
-    {
-      VALUE "FileDescription", "Mirador"
-      VALUE "FileVersion", "$VERSION"
-      VALUE "InternalName", "mirador"
-      VALUE "OriginalFilename", "mirador.exe"
-      VALUE "ProductName", "Mirador"
-      VALUE "ProductVersion", "$VERSION"
-    }
-  }
-  BLOCK "VarFileInfo" { VALUE "Translation", 0x0409, 0x04b0 }
-}
-RC
+sed -e "s|@ICON@|$PWD/assets/windows/mirador.ico|" -e "s/@NUMBERS@/${VERSION//./,},0/" \
+  -e "s/@VERSION@/$VERSION/" windows/mirador.rc.in > "$WORK/mirador.rc"
 "$MINGW-windres" -c 65001 "$WORK/mirador.rc" -O coff -o "$WORK/mirador-icon.o"
 
 # The C and C++ runtimes inside, as in the workflow's build.

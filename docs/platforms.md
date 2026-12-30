@@ -232,7 +232,8 @@ pictures are in `windows/msix/`; the identity in the manifest is the Store entry
 2. `scripts/windows-msix.sh` puts them in `target/installer/msix/` with the manifest and
    Microsoft's packing tools. The Store refuses versions that start with 0, so 0.1.88 is
    packed as 1.1.88.0.
-3. On Windows, `pack.ps1` in that folder makes `Mirador-Mail-<version>.msix`, unsigned: the
+3. On Windows, `pack.ps1` in that folder makes `Mirador-Mail-<version>-x64.msix` (and one for
+   ARM, and a bundle of both, when there are programs for it), unsigned: the
    Store signs what is uploaded to it.
 
 To try it before that, double-click `install-test.cmd` there. Windows installs only what it

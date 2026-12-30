@@ -33,10 +33,10 @@ SKIP = re.compile(
 KEEP = [
     # The mail database's key is made from these bytes: other bytes, and no store opens.
     r"nimbra mail database v1",
-    # Nimbra's own places, which have no counterpart here: its push server, which the engine
-    # knows by address (no build of ours is given one), its gallery of community themes and
-    # the pictures its readme shows, its Linux package sources, its newsletter, and where its
-    # first releases were.
+    # Nimbra's own places, which have no counterpart here: its push server (taken out of
+    # Mirador, so a release that names it has to be settled by hand), its gallery of community
+    # themes and the pictures its readme shows, its Linux package sources, its newsletter, and
+    # where its first releases were.
     r"push\.nimbra\.me",
     r"https://themes\.nimbra\.me/?",
     r"https://nimbra\.me/(?:readme|flathub)/[^\s\"<>]*",

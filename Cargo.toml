@@ -125,9 +125,12 @@ flate2 = "1"
 # src/notify_windows.rs) names this crate itself; the same version `windows` uses.
 windows-core = "0.62"
 windows = { version = "0.62", features = [
+  "ApplicationModel",
   "Data_Xml_Dom",
   "Foundation",
   "Networking_Connectivity",
+  "Storage",
+  "Storage_Search",
   "UI_Notifications",
   "UI_ViewManagement",
   "Win32_Foundation",
@@ -136,6 +139,7 @@ windows = { version = "0.62", features = [
   "Win32_Security",
   "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Console",

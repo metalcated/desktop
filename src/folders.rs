@@ -1,6 +1,7 @@
 //! Where the app keeps its files on each system: Application Support and Caches on a Mac,
 //! `%APPDATA%` and `%LOCALAPPDATA%` on Windows (or one folder of the user's own for a
-//! portable copy, `portable_root`), the XDG folders elsewhere. The engine is told the same
+//! portable copy, `portable_root`, and the package's folders for the Microsoft Store's,
+//! `package_windows`), the XDG folders elsewhere. The engine is told the same
 //! folders when the app starts (`install`), so everything Mirador writes is in one place.
 
 use std::path::PathBuf;
@@ -72,6 +73,10 @@ pub fn data() -> Option<PathBuf> {
     #[cfg(all(not(test), target_os = "macos"))]
     return home().map(|home| home.join("Library/Application Support/Mirador"));
     #[cfg(all(not(test), target_os = "windows"))]
+    if let Some((data, _)) = crate::package_windows::folders() {
+        return Some(data.clone());
+    }
+    #[cfg(all(not(test), target_os = "windows"))]
     return std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("Mirador"));
     #[cfg(all(not(test), not(any(target_os = "macos", target_os = "windows"))))]
     return xdg("XDG_DATA_HOME", ".local/share");
@@ -87,6 +92,10 @@ pub fn cache() -> Option<PathBuf> {
     }
     #[cfg(all(not(test), target_os = "macos"))]
     return home().map(|home| home.join("Library/Caches/Mirador"));
+    #[cfg(all(not(test), target_os = "windows"))]
+    if let Some((_, cache)) = crate::package_windows::folders() {
+        return Some(cache.clone());
+    }
     #[cfg(all(not(test), target_os = "windows"))]
     return std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("Mirador/Cache"));
     #[cfg(all(not(test), not(any(target_os = "macos", target_os = "windows"))))]

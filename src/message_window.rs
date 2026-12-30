@@ -576,7 +576,8 @@ impl Mirador {
 
 /// How wide this window's toolbar is: the room left for the traffic lights and its
 /// padding, Done, Delete and Snooze (`worded`: with their words, `worded_action`, else
-/// icons), the five icons on the right, with the 2pt gaps between them. A narrower
+/// icons), the five icons on the right, with the 2pt gaps between them, and the window's
+/// buttons where the app draws them (`csd::reserve`). A narrower
 /// window drops the words, so nothing reaches its edge.
 fn toolbar_width(done: &str, worded: bool, cx: &App) -> f32 {
     let action = |label: &str| {
@@ -592,6 +593,7 @@ fn toolbar_width(done: &str, worded: bool, cx: &App) -> f32 {
         + action(&t!("reading-snooze"))
         + 5. * 30.
         + 8. * 2.
+        + crate::csd::reserve()
 }
 
 impl Render for MessageWindow {
@@ -780,14 +782,14 @@ impl Render for MessageWindow {
             .gap(dp(2.))
             .h(dp(crate::ui::top_bar()))
             // On a Mac the first icon clears the window's traffic lights. Elsewhere the
-            // window's buttons are in its own title bar: the icons sit as far from both
-            // edges as the main window's reading pane toolbar's (`reading::toolbar`).
+            // icons sit as far from both edges as the main window's reading pane toolbar's
+            // (`reading::toolbar`), clear of the window's buttons where the app draws them.
             .pl(dp(if cfg!(target_os = "macos") {
                 84.
             } else {
                 LIST_RIGHT - 7.
             }))
-            .pr(dp(LIST_RIGHT - 7.))
+            .pr(dp(LIST_RIGHT - 7. + crate::csd::reserve()))
             .border_b_1()
             .border_color(t.border)
             .on_mouse_down(MouseButton::Left, |event, window, cx| {
@@ -965,7 +967,7 @@ impl Render for MessageWindow {
                 } else {
                     LIST_RIGHT - 7.
                 }))
-                .pr(dp(LIST_RIGHT - 7.))
+                .pr(dp(LIST_RIGHT - 7. + crate::csd::reserve()))
                 .border_b_1()
                 .border_color(t.border)
                 .on_mouse_down(MouseButton::Left, |event, window, cx| {

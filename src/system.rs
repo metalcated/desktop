@@ -207,9 +207,13 @@ const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(target_os = "windows")]
 const RUN_VALUE: &str = "Mirador";
 
-/// A value named Mirador in the user's Run key.
+/// A value named Mirador in the user's Run key; from a package, its startup task
+/// (`package_windows`).
 #[cfg(target_os = "windows")]
 pub fn opens_at_login() -> bool {
+    if crate::package_windows::app_id().is_some() {
+        return crate::package_windows::opens_at_login();
+    }
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
     use windows::core::HSTRING;
@@ -228,9 +232,18 @@ pub fn opens_at_login() -> bool {
 }
 
 /// Adds Mirador to the user's Run key, quoted and told it was opened at login
-/// (`tray::AT_LOGIN`), or takes it out.
+/// (`tray::AT_LOGIN`), or takes it out. From a package, turns its startup task on or off.
 #[cfg(target_os = "windows")]
 pub fn set_open_at_login(on: bool) -> Result<(), String> {
+    if crate::package_windows::app_id().is_some() {
+        return if crate::package_windows::set_open_at_login(on) {
+            Ok(())
+        } else if on {
+            Err(t!("system-login-item-save-failed").to_string())
+        } else {
+            Err(t!("system-login-item-off-failed").to_string())
+        };
+    }
     use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
     use windows::Win32::System::Registry::{
         HKEY_CURRENT_USER, REG_SZ, RegDeleteKeyValueW, RegSetKeyValueW,

@@ -210,9 +210,9 @@ pub fn app_window(
         display_id,
         titlebar: Some(gpui::TitlebarOptions {
             title: Some(title.into()),
-            // Off a Mac, the system's own title bar for now: GPUI leaves the minimize,
-            // maximize and close buttons to the app when it is transparent.
-            appears_transparent: cfg!(target_os = "macos"),
+            // On Windows there is none, and the app draws the window's buttons (`csd`). On
+            // Linux it is the desktop's own, where it has one.
+            appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),
             traffic_light_position: Some(gpui::point(px(traffic_lights), px(traffic_lights))),
         }),
         // Linux: the window's class, which the dock matches to Mirador's desktop file.

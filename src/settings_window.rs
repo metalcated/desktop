@@ -84,9 +84,10 @@ const DESIGN_TALL: f32 = 600.;
 const ABOUT_ICON: f32 = 96.;
 /// Above the sidebar's sections and the pane's heading. On a Mac the window's title bar is
 /// transparent and its traffic lights sit over the sidebar, so both start below them. Off a
-/// Mac the window has the system's title bar (or none, in a tiling window manager): the
-/// search field is as far from the top as from the sides (with its own 3 and 12),
-/// and the heading a little lower, clear of the window's edge.
+/// Mac the window has the system's title bar (or none, in a tiling window manager, and on
+/// Windows, where the page starts under the window's buttons, `csd::strip`): the search
+/// field is as far from the top as from the sides (with its own 3 and 12), and the heading a
+/// little lower, clear of the window's edge.
 const SIDEBAR_TOP: f32 = if cfg!(target_os = "macos") { 49. } else { 9. };
 const PANE_TOP: f32 = if cfg!(target_os = "macos") { 44. } else { 16. };
 /// The sections' width beside the page.
@@ -2289,6 +2290,8 @@ impl Render for SettingsWindow {
                     .flex_1()
                     .min_w(dp(0.))
                     .h_full()
+                    // Windows: the page scrolls under nothing of the window's buttons.
+                    .pt(dp(crate::csd::strip()))
                     .flex()
                     .flex_col()
                     .children(pinned)
@@ -2324,7 +2327,10 @@ impl Render for SettingsWindow {
                                         // under it as above, so it is centred all the same.
                                         Tab::About => d
                                             .min_w(dp(0.))
-                                            .min_h(crate::csd::content_size(window).height)
+                                            .min_h(
+                                                crate::csd::content_size(window).height
+                                                    - crate::ui::to_screen(crate::csd::strip()),
+                                            )
                                             .justify_center()
                                             .relative()
                                             .py(dp(if has_back { PANE_TOP + 40. } else { 40. })),

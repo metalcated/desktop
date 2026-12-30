@@ -1,0 +1,20 @@
+1 ICON "@ICON@"
+1 VERSIONINFO
+FILEVERSION @NUMBERS@
+PRODUCTVERSION @NUMBERS@
+FILETYPE 1
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904b0"
+    {
+      VALUE "FileDescription", "Mirador"
+      VALUE "FileVersion", "@VERSION@"
+      VALUE "InternalName", "mirador"
+      VALUE "OriginalFilename", "mirador.exe"
+      VALUE "ProductName", "Mirador"
+      VALUE "ProductVersion", "@VERSION@"
+    }
+  }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x0409, 0x04b0 }
+}

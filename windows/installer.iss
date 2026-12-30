@@ -2,6 +2,9 @@
 ;
 ;   ISCC /DAppVersion=0.1.26 /DSourceDir=<folder with mirador.exe and the WebView2 setup> windows\installer.iss
 ;
+; scripts/windows-installer.sh builds both without Windows. /DWithoutWebView2Setup leaves
+; Microsoft's WebView2 setup out, for a test on a PC known to have WebView2 (Windows 11).
+;
 ; It installs for the signed-in user only, in %LOCALAPPDATA%\Programs\Mirador: no
 ; administrator password, and an update can run it again quietly (/VERYSILENT, and
 ; /RELAUNCH=1 to open Mirador after). Mail and settings live elsewhere (%APPDATA%\Mirador)
@@ -59,8 +62,15 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\mirador.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; The assistants' helper (src/bin/mirador-mcp.rs), started by assistants from here.
 Source: "{#SourceDir}\mirador-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Microsoft's small library that finds WebView2. Only a build made with MinGW
+; (scripts/windows-installer.sh) needs it beside it; MSVC links it into mirador.exe.
+#if FileExists(SourceDir + "\WebView2Loader.dll")
+Source: "{#SourceDir}\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 ; Microsoft's WebView2 installer, run only on a PC without WebView2 (a few Windows 10s).
+#ifndef WithoutWebView2Setup
 Source: "{#SourceDir}\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
+#endif
 
 [Icons]
 ; The id Windows knows Mirador's toasts and taskbar button by (src/notify_windows.rs).
@@ -99,7 +109,9 @@ Root: HKCU; Subkey: "Software\Classes\Mirador.eml\shell\open\command"; ValueType
 Root: HKCU; Subkey: "Software\Classes\.eml\OpenWithProgids"; ValueType: none; ValueName: "Mirador.eml"; Flags: uninsdeletevalue
 
 [Run]
+#ifndef WithoutWebView2Setup
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing Microsoft Edge WebView2..."; Check: NeedsWebView2; Flags: waituntilterminated
+#endif
 Filename: "{app}\mirador.exe"; Description: "Open Mirador"; Flags: nowait postinstall skipifsilent
 ; An update Mirador runs quietly once it has quit (src/update_windows.rs): /RELAUNCH=1 when
 ; the person asked to restart into the new version.

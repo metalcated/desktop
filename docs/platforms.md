@@ -211,6 +211,13 @@ Mail and settings stay in `%APPDATA%\Mirador` and are kept when Mirador is unins
   that one forward and opens the composer there. Only `mailto:` links up to 8 KB are taken,
   from the arguments and from the window both: nothing else a launch carries is acted on.
 
+`scripts/windows-installer.sh` builds the programs and the installer on Linux, without a
+Windows PC or GitHub Actions; its first lines say what it needs. It builds with MinGW rather
+than MSVC, so `WebView2Loader.dll` is installed beside `mirador.exe` (`webview2-com-sys` links
+Microsoft's static loader only for MSVC), and it takes GPUI's shaders ready compiled from
+`windows/shaders/`, since only Windows can compile them. With `--test` the installer leaves out
+Microsoft's WebView2 setup: for trying a build on Windows 11, not for a release.
+
 To build it on a PC: install Inno Setup 6, put `mirador.exe` and `MicrosoftEdgeWebview2Setup.exe`
 in a folder, then `ISCC /DAppVersion=<version> /DSourceDir=<folder> windows\installer.iss`.
 Signing, when it is set up, signs `mirador.exe` before it goes into the installer, and then

@@ -25,7 +25,8 @@
     Chaque action tient en une touche, vos e-mails restent sur votre ordinateur, et rien n’y figure que vous n’ayez demandé.
   </p>
 
-  <p>Basé sur <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    Basé sur <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 ou plus récent" />

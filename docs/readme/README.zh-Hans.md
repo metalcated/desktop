@@ -25,7 +25,8 @@
     每个操作只需一个键，你的邮件留在你的电脑上，里面没有任何你没要求的东西。
   </p>
 
-  <p>基于 <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>（© 2026 Luan Gjokaj）。</p>
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    基于 <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>（© 2026 Luan Gjokaj）。</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 或更高版本" />

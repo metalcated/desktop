@@ -25,7 +25,8 @@
     Cada ação é uma tecla, seus e-mails ficam no seu computador e não há nada nele que você não tenha pedido.
   </p>
 
-  <p>Baseado no <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    Baseado no <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 ou mais recente" />

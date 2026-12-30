@@ -36,11 +36,9 @@ KEEP = [
     # The mail database's key is made from these bytes: other bytes, and no store opens.
     r"nimbra mail database v1",
     # Nimbra's own places, which have no counterpart here: its push server (taken out of
-    # Mirador, so a release that names it has to be settled by hand), its gallery of community
-    # themes and the pictures its readme shows, its Linux package sources, its newsletter, and
-    # where its first releases were.
+    # Mirador, so a release that names it has to be settled by hand), the pictures its readme
+    # shows, its Linux package sources, its newsletter, and where its first releases were.
     r"push\.nimbra\.me",
-    r"https://themes\.nimbra\.me/?",
     r"https://nimbra\.me/(?:readme|flathub)/[^\s\"<>]*",
     r"nimbra\.me[/_](?:apt|rpm|arch|api)\b",
     r"luangjokaj/nimbra",
@@ -62,8 +60,8 @@ KEEP = [
     r"the Nimbra project|Nimbra['’]s look",
 ]
 
-# Addresses that move to a place of our own, before the plain rename. There is no website:
-# what it had is in the desktop repository.
+# Addresses that move to a place of our own, before the plain rename. Mirador has no website
+# like Nimbra's: what that had is in the desktop repository, but for the themes.
 REPO = "https://github.com/metalcated/mirador-"
 DESKTOP = REPO + "desktop"
 ADDRESSES = [
@@ -78,6 +76,8 @@ ADDRESSES = [
     (r"https://nimbra\.me/help/app-passwords", DESKTOP + "/blob/main/docs/app-passwords.md"),
     (r"https://nimbra\.me/(ai|assistants|privacy)\b", DESKTOP + r"/blob/main/docs/\1.md"),
     (r"https://nimbra\.me/(?:spaces|accessibility|themes)\b", DESKTOP + "/blob/main/docs/guide.md"),
+    # Its gallery of community themes: Mirador has a page of its own.
+    (r"https://themes\.nimbra\.me(?:/[\w/-]*)?", "https://metalcated.dev/mirador/themes"),
     (r"https://nimbra\.me/terms\b", DESKTOP + "/blob/main/LICENSE"),
     (r"https://nimbra\.me/releases/latest\.json", DESKTOP + "/releases/latest/download/latest.json"),
     (r"(?<![\w/.-])nimbra\.me/releases/latest\.json",

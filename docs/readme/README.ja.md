@@ -68,7 +68,7 @@
 - **プライベート。** メールは暗号化して本体に保存、オフラインも可。
 - **[AI作文サポート](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md)。** 選んだモデルで。使うまではオフ。
 - **[アシスタント](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md)。** Claude、Cursor、MCPアプリを許可したアカウントで。
-- **ライトとダークの[テーマ](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md)、** [コミュニティのテーマ](https://themes.nimbra.me/)も。
+- **ライトとダークの[テーマ](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md)、** [コミュニティのテーマ](https://metalcated.dev/mirador/themes)も。
 - **あなたの言語で、** システムに合わせて表示。
 - **[誰にでも使いやすく](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md)。** スクリーンリーダーとキーボードに対応。
 
@@ -196,7 +196,7 @@
   </tr>
 </table>
 
-もっと見たいときは、[コミュニティのテーマ](https://themes.nimbra.me/)をどうぞ。自分のテーマも共有できます。
+もっと見たいときは、[コミュニティのテーマ](https://metalcated.dev/mirador/themes)をどうぞ。自分のテーマも共有できます。
 
 ## アカウント
 

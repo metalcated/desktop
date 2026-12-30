@@ -69,7 +69,7 @@
 - **Soukromá.** Pošta zůstává ve tvém počítači, šifrovaná, i offline.
 - **[Pomoc při psaní s AI](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** S modelem podle tvého výběru, dokud nechceš, vypnutá.
 - **[Asistenti](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor či jakákoli aplikace MCP, v povolených účtech.
-- **Světlé i tmavé [motivy](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** a k tomu [motivy komunity](https://themes.nimbra.me/).
+- **Světlé i tmavé [motivy](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** a k tomu [motivy komunity](https://metalcated.dev/mirador/themes).
 - **Mluví tvým jazykem,** podle systému.
 - **[Přístupná všem](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Čtečky obrazovky i klávesnice, všude.
 
@@ -197,7 +197,7 @@ Deset barevných sad, každá ve světlé i tmavé verzi, a seznam rozložený p
   </tr>
 </table>
 
-Chceš víc? [Projdi si motivy komunity](https://themes.nimbra.me/), nebo sdílej vlastní.
+Chceš víc? [Projdi si motivy komunity](https://metalcated.dev/mirador/themes), nebo sdílej vlastní.
 
 ## Účty
 

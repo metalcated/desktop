@@ -69,7 +69,7 @@
 - **Privé.** Je mail blijft op je computer, versleuteld, ook offline.
 - **[Schrijfhulp met AI](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Met het model dat je kiest, uit tot je het wilt.
 - **[Assistenten](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor of MCP-app, in de accounts die je toestaat.
-- **Lichte en donkere [thema’s](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** plus [thema’s van de community](https://themes.nimbra.me/).
+- **Lichte en donkere [thema’s](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** plus [thema’s van de community](https://metalcated.dev/mirador/themes).
 - **Spreekt je taal,** die van je systeem.
 - **[Toegankelijk voor iedereen](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Schermlezers en toetsenbord, overal.
 
@@ -197,7 +197,7 @@ Tien kleursets, elk in licht en donker, en de lijst ingedeeld zoals jij wilt: na
   </tr>
 </table>
 
-Meer zien? [Bekijk de thema’s van de community](https://themes.nimbra.me/) of deel je eigen thema.
+Meer zien? [Bekijk de thema’s van de community](https://metalcated.dev/mirador/themes) of deel je eigen thema.
 
 ## Accounts
 

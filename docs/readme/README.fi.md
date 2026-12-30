@@ -69,7 +69,7 @@
 - **Yksityinen.** Postisi pysyy koneellasi, salattuna, myös ilman verkkoa.
 - **[Kirjoitusapu](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Valitsemallasi mallilla, pois päältä kunnes haluat.
 - **[Avustajat](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor tai MCP-sovellus, sallimillasi tileillä.
-- **Vaaleat ja tummat [teemat](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** ja lisäksi [yhteisön teemat](https://themes.nimbra.me/).
+- **Vaaleat ja tummat [teemat](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** ja lisäksi [yhteisön teemat](https://metalcated.dev/mirador/themes).
 - **Puhuu kieltäsi,** järjestelmäsi kieltä.
 - **[Saavutettava kaikille](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Ruudunlukijat ja näppäimistö, kaikkialla.
 
@@ -197,7 +197,7 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
   </tr>
 </table>
 
-Haluatko lisää? [Selaa yhteisön teemoja](https://themes.nimbra.me/) tai jaa omasi.
+Haluatko lisää? [Selaa yhteisön teemoja](https://metalcated.dev/mirador/themes) tai jaa omasi.
 
 ## Tilit
 

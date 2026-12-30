@@ -69,7 +69,7 @@
 - **Ιδιωτικό.** Η αλληλογραφία μένει σε εσάς, κρυπτογραφημένη, και εκτός δικτύου.
 - **[Βοήθεια γραφής](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Με μοντέλο της επιλογής σας, ανενεργή μέχρι να τη θέλετε.
 - **[Βοηθοί](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor ή εφαρμογή MCP, στους λογαριασμούς που επιτρέπετε.
-- **Ανοιχτόχρωμα και σκουρόχρωμα [θέματα](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** καθώς και [θέματα της κοινότητας](https://themes.nimbra.me/).
+- **Ανοιχτόχρωμα και σκουρόχρωμα [θέματα](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** καθώς και [θέματα της κοινότητας](https://metalcated.dev/mirador/themes).
 - **Μιλά τη γλώσσα σας,** όπως του συστήματός σας.
 - **[Προσβάσιμο σε όλους](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Αναγνώστες οθόνης και πληκτρολόγιο, παντού.
 
@@ -197,7 +197,7 @@
   </tr>
 </table>
 
-Θέλετε κι άλλα; [Δείτε τα θέματα της κοινότητας](https://themes.nimbra.me/) ή μοιραστείτε το δικό σας.
+Θέλετε κι άλλα; [Δείτε τα θέματα της κοινότητας](https://metalcated.dev/mirador/themes) ή μοιραστείτε το δικό σας.
 
 ## Λογαριασμοί
 

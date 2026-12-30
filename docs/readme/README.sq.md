@@ -69,7 +69,7 @@
 - **Private.** Posta mbetet në kompjuterin tuaj, e enkriptuar, edhe pa internet.
 - **[Ndihmë shkrimi me AI](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Me modelin që zgjidhni, e fikur deri sa ta doni.
 - **[Asistentë](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor ose çdo aplikacion MCP, në llogaritë që lejoni.
-- **[Tema](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md) të çelëta dhe të errëta,** plus [tema nga komuniteti](https://themes.nimbra.me/).
+- **[Tema](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md) të çelëta dhe të errëta,** plus [tema nga komuniteti](https://metalcated.dev/mirador/themes).
 - **Flet gjuhën tuaj,** atë të sistemit.
 - **[I qasshëm për të gjithë](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Lexues ekrani dhe tastierë, kudo.
 
@@ -197,7 +197,7 @@ Dhjetë grupe ngjyrash, secili në version të çelët dhe të errët, dhe lista
   </tr>
 </table>
 
-Doni më shumë? [Shfletoni temat nga komuniteti](https://themes.nimbra.me/) ose ndani tuajën.
+Doni më shumë? [Shfletoni temat nga komuniteti](https://metalcated.dev/mirador/themes) ose ndani tuajën.
 
 ## Llogaritë
 

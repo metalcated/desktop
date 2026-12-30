@@ -69,7 +69,7 @@
 - **Privat.** Din mail bliver på din computer, krypteret, også offline.
 - **[Skrivehjælp med AI](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Med den model, du vælger, slået fra, til du vil.
 - **[Assistenter](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor eller enhver MCP-app, i de konti, du tillader.
-- **Lyse og mørke [temaer](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** plus [temaer fra fællesskabet](https://themes.nimbra.me/).
+- **Lyse og mørke [temaer](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** plus [temaer fra fællesskabet](https://metalcated.dev/mirador/themes).
 - **Taler dit sprog,** som dit system.
 - **[Tilgængelig for alle](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Skærmlæsere og tastatur, overalt.
 
@@ -197,7 +197,7 @@ Ti farvesæt, hver i lys og mørk, og listen sat op, som du vil: ved siden af l�
   </tr>
 </table>
 
-Vil du have flere? [Se temaerne fra fællesskabet](https://themes.nimbra.me/), eller del dit eget.
+Vil du have flere? [Se temaerne fra fællesskabet](https://metalcated.dev/mirador/themes), eller del dit eget.
 
 ## Konti
 

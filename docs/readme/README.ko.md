@@ -69,7 +69,7 @@
 - **프라이버시.** 메일은 내 컴퓨터에 암호화되어 오프라인에서도 작동.
 - **[AI 글쓰기 도우미](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** 고른 모델로, 원할 때까지 꺼짐.
 - **[어시스턴트](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor, MCP 앱을 허용한 계정에서.
-- **라이트와 다크 [테마](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** 그리고 [커뮤니티 테마](https://themes.nimbra.me/).
+- **라이트와 다크 [테마](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** 그리고 [커뮤니티 테마](https://metalcated.dev/mirador/themes).
 - **내 언어로,** 시스템 언어를 따릅니다.
 - **[모두를 위한 접근성](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** 스크린 리더와 키보드, 어디서나.
 
@@ -197,7 +197,7 @@
   </tr>
 </table>
 
-더 많은 테마를 원하시나요? [커뮤니티 테마를 둘러보거나](https://themes.nimbra.me/) 직접 만든 테마를 공유해 보세요.
+더 많은 테마를 원하시나요? [커뮤니티 테마를 둘러보거나](https://metalcated.dev/mirador/themes) 직접 만든 테마를 공유해 보세요.
 
 ## 계정
 

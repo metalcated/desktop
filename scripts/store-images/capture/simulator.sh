@@ -3,7 +3,9 @@
 #   simulator.sh <name or id of a simulator> <Mirador.app built for the simulator, Debug> <output folder> iphone|ipad
 # Uses the simulator it is given, takes the app off it and shuts it down after (KEEP=1: leaves both);
 # ONLY="inbox month" takes just those; an iPad has to lie on its side first
-# (Simulator: Device, Rotate Left), or its pictures come out upright.
+# (Simulator: Device, Rotate Left), or its pictures come out upright, and to show apps full screen
+# (its Settings, Multitasking & Gestures), or each has a mark for resizing in the corner.
+# The calendar's week opens at the present time: SIMCTL_CHILD_TZ=<zone where it is about noon> shows the working day.
 set -euo pipefail
 device=$1; app=$2; out=$3; kind=$4
 id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
@@ -38,7 +40,8 @@ shot() { # <name> <launch arguments...>
   echo "$kind-$name"
 }
 if [ "$kind" = ipad ]; then
-  shot inbox -EveryAccount YES -OpenThread first
+  shot inbox -EveryAccount YES
+  shot thread -EveryAccount YES -OpenThread first
   shot week -Tab calendar -Calendar.Span week
   shot month -Tab calendar -Calendar.Span month
 else

@@ -15,7 +15,7 @@ const PHONE = [
 ];
 const PAD = [
   { shot: 'pad-inbox', text: TAGLINE, tone: T.violet },
-  { shot: 'pad-week', text: 'Mail and calendar, side by side.', tone: T.coral },
+  { shot: 'pad-month', text: 'Mail and calendar, side by side.', tone: T.coral },
   { shot: 'pad-inbox', text: 'Easy on the eyes at night.', dark: true },
 ];
 const DESK = [
@@ -25,8 +25,9 @@ const DESK = [
   { shot: 'desktop-inbox', text: 'Easy on the eyes at night.', dark: true },
 ];
 /** The same pictures with the screens of the system they are for, where those have been taken. */
-const on = (kind, list) => list.map((p) => ({ ...p, shot: own(kind, p.shot) }));
-const IPHONE = on('iphone', PHONE), IPAD = on('ipad', PAD), MAC = on('mac', DESK), WINDOWS = ['inbox', 'calendar', 'palette'].map((n) => own('windows', `wide-${n}`));
+const on = (kind, list, least) => list.map((p) => ({ ...p, shot: own(kind, p.shot, least) }));
+// The Mac's window from a screen that isn't Retina is sharp enough for GitHub's page (MAC_PAGE), not for the store.
+const IPHONE = on('iphone', PHONE), IPAD = on('ipad', PAD), MAC = on('mac', DESK, 2200), MAC_PAGE = on('mac', DESK), WINDOWS = ['inbox', 'calendar', 'palette'].map((n) => own('windows', `wide-${n}`));
 const TRIO = ['phone-thread', 'phone-inbox', 'phone-month'].map((shot) => own('iphone', shot));
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 const each = (list, dir, w, h, draw) => list.map((p, i) => ({ file: `${dir}/${i + 1}-${slug(p.shot.replace(/^(phone|iphone|pad|ipad|desktop|mac|tablet\d*|wide|windows)-/, ''))}${p.dark && !p.shot.endsWith('-dark') ? '-dark' : ''}.png`, w, h, html: draw(p) }));
@@ -91,8 +92,8 @@ export const SET = [
   { file: 'microsoft/hero-3840x2160.png', w: 3840, h: 2160, html: win(3840, 2160, { cx: 1920, top: 190, ww: 2200, seam: 1430, shot: 'desktop-calendar', tone: T.coral }) },
   { file: 'microsoft/tile-300x300.png', w: 300, h: 300, html: storeIcon(300) },
   // GitHub: the picture on each repository's front page, and the card shown when it is shared.
-  { file: 'github/desktop-light.png', w: 2960, h: 1840, html: flapped.mac(2960, 1840, { ...MAC[0], mode: 'light' }) },
-  { file: 'github/desktop-dark.png', w: 2960, h: 1840, html: ink.mac(2960, 1840, { ...MAC[3], text: TAGLINE }) },
+  { file: 'github/desktop-light.png', w: 2960, h: 1840, html: flapped.mac(2960, 1840, { ...MAC_PAGE[0], mode: 'light' }) },
+  { file: 'github/desktop-dark.png', w: 2960, h: 1840, html: ink.mac(2960, 1840, { ...MAC_PAGE[3], text: TAGLINE }) },
   { file: 'github/ios.png', w: 3200, h: 1800, html: trio(3200, 1800, { shots: TRIO, cx: 1600, top: 590, pw: 640, seam: 1610, words: wordmark(0, 130, 130, INK, 3200) + inline('For iPhone and iPad.', 300, 380, 2600, 110) }) },
   { file: 'github/android.png', w: 3200, h: 1800, html: trio(3200, 1800, { cx: 1600, top: 590, pw: 640, seam: 1610, tone: T.fern, words: wordmark(0, 130, 130, INK, 3200) + inline('For Android phones and tablets.', 300, 380, 2600, 110) }) },
   { file: 'github/core.png', w: 3200, h: 1600, html: card(3200, 1600, 'One mail engine for the Mac, iPhone and Android.', T.coral) },

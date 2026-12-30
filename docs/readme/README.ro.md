@@ -19,7 +19,7 @@
     <a href="README.md">Mai multe</a>
   </p>
 
-  <p><strong>E-mail fulgerător de rapid. Fără balast.</strong></p>
+  <p><strong>E-mailul poate fi mai bun.</strong></p>
 
   <p>
     Un client de e-mail nativ pentru macOS, Windows și Linux, scris în Rust și desenat pe GPU cu <a href="https://www.gpui.rs">GPUI</a>.<br />

@@ -19,7 +19,7 @@
     <a href="README.md">Більше</a>
   </p>
 
-  <p><strong>Блискавично швидка пошта. Нічого зайвого.</strong></p>
+  <p><strong>Пошта може бути кращою.</strong></p>
 
   <p>
     Нативний поштовий клієнт для macOS, Windows і Linux, написаний на Rust і намальований на GPU за допомогою <a href="https://www.gpui.rs">GPUI</a>.<br />

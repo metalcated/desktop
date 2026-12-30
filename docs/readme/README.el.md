@@ -19,7 +19,7 @@
     <a href="README.md">Περισσότερες</a>
   </p>
 
-  <p><strong>Αστραπιαία αλληλογραφία. Χωρίς περιττά.</strong></p>
+  <p><strong>Το email μπορεί και καλύτερα.</strong></p>
 
   <p>
     Ένα εγγενές πρόγραμμα email για macOS, Windows και Linux, γραμμένο σε Rust και σχεδιασμένο στη GPU με το <a href="https://www.gpui.rs">GPUI</a>.<br />

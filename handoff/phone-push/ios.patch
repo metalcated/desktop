@@ -1,0 +1,168 @@
+From 588c31bf9f5e51438ae08cf8c26275e7a5785b7f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 03:23:08 +0000
+Subject: [PATCH] fix(push): name no push server, and say what is true in the
+ README
+
+Mirador has no push server, but the committed settings still named
+Nimbra's: a build made without Config/Local.xcconfig would have
+registered its Microsoft accounts there. Both settings are empty now, a
+test keeps them so, and the README no longer promises push or counts.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LNm4biqb87r8hmxcExSLoS
+---
+ Config/Local.example.xcconfig |  5 -----
+ Config/Push.xcconfig          | 22 +++++++++++++---------
+ MiradorTests/PushTests.swift  |  7 +++++++
+ README.md                     | 33 ++++++---------------------------
+ docs/development.md           |  8 +++++---
+ 5 files changed, 31 insertions(+), 44 deletions(-)
+
+diff --git a/Config/Local.example.xcconfig b/Config/Local.example.xcconfig
+index 4f8fa0c..960953d 100644
+--- a/Config/Local.example.xcconfig
++++ b/Config/Local.example.xcconfig
+@@ -6,8 +6,3 @@ DEVELOPMENT_TEAM = ABCDE12345
+ 
+ // A bundle id of your own: dev.metalcated.mirador belongs to Mirador's team.
+ MIRADOR_BUNDLE_ID = com.example.mirador
+-
+-// Mirador's push server only pushes to Mirador's own bundle id. Empty: new mail comes with
+-// the background refresh, and nothing is sent to that server.
+-MIRADOR_PUSH_SERVER =
+-MIRADOR_GMAIL_TOPIC =
+diff --git a/Config/Push.xcconfig b/Config/Push.xcconfig
+index 17f86d1..a768bc2 100644
+--- a/Config/Push.xcconfig
++++ b/Config/Push.xcconfig
+@@ -1,13 +1,17 @@
+ // Push (committed: nothing here is a secret). See docs/development.md, "Push".
+ //
++// Mirador has no push server, so both are empty: the app registers nothing anywhere,
++// sign-ins ask for nothing push needs, and every account stays on the background refresh.
++// Name a server here only once Mirador has its own, and change docs/privacy.md in
++// mirador-desktop first: it says that there is none.
++
+ // Gmail's Pub/Sub topic, projects/<project id>/topics/gmail-push, that Gmail's watch
+-// publishes to and Mirador's push server listens on. Empty: Gmail accounts are not pushed
+-// and stay on the background refresh (Microsoft accounts are pushed either way). Mirador/Info.plist puts it
+-// in MiradorGmailTopic, read by Mirador/Background/PushStore.swift (PushConfig).
+-MIRADOR_GMAIL_TOPIC = projects/mirador-515321/topics/gmail-push
++// publishes to and the push server listens on. Empty: Gmail accounts are not pushed.
++// Mirador/Info.plist puts it in MiradorGmailTopic, read by
++// Mirador/Background/PushStore.swift (PushConfig).
++MIRADOR_GMAIL_TOPIC =
+ 
+-// The push server. It can only push to the app it holds Apple's key for, so a build under
+-// another bundle id leaves this empty (Config/Local.xcconfig): nothing is registered there and
+-// every account stays on the background refresh. The empty $() keeps the two slashes
+-// from starting a comment. In Mirador/Info.plist as MiradorPushServer.
+-MIRADOR_PUSH_SERVER = https:/$()/push.nimbra.me
++// The push server, such as https:/$()/push.example.com (the empty $() keeps the two slashes
++// from starting a comment). It can only push to the app it holds Apple's key for. In
++// Mirador/Info.plist and NotificationService/Info.plist as MiradorPushServer.
++MIRADOR_PUSH_SERVER =
+diff --git a/MiradorTests/PushTests.swift b/MiradorTests/PushTests.swift
+index d60cc66..6ae4be3 100644
+--- a/MiradorTests/PushTests.swift
++++ b/MiradorTests/PushTests.swift
+@@ -273,6 +273,13 @@ struct PushTests {
+         #expect(app.pushStore.secrets.data("device-id") == nil)
+     }
+ 
++    /// Mirador has no push server (its privacy policy says so): a build names none unless its
++    /// own Config/Local.xcconfig does.
++    @Test func theBuildHasNoPushServer() {
++        #expect(PushAddress.bundled == nil)
++        #expect(PushConfig.bundledGmailTopic == nil)
++    }
++
+     @Test func onlyAWebAddressIsAPushServer() {
+         #expect(PushAddress.checked("https://push.nimbra.me") == "https://push.nimbra.me")
+         for value in [nil, "", "  ", "$(MIRADOR_PUSH_SERVER)", "https:", "https://", "http://push.nimbra.me", "push.nimbra.me"] {
+diff --git a/README.md b/README.md
+index 26f210d..cca6a5f 100644
+--- a/README.md
++++ b/README.md
+@@ -70,7 +70,8 @@ Run the `Mirador` scheme on an iOS 26 simulator. Any address with an IMAP passwo
+ 
+ ## Privacy
+ 
+-- **Your mail stays on your iPhone.** Mirador talks straight to your mail provider, with no server of its own in between. For new mail the moment it arrives, Mirador's push server is told this iPhone's push token and, per account, an opaque random id and a hash of the address (Gmail) or Microsoft's subscription id; it never sees your mail or keeps a token. The notification's words are read on the iPhone.
++- **Your mail stays on your iPhone.** Mirador talks straight to your mail provider, with no server of its own in between.
++- **No push server.** Your iPhone checks your accounts itself in the background, so an alert can come a little later than the mail, and no one else is told that you have mail.
+ - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
+ - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
+ - **Senders' pictures, on your terms.** Brand logos show only on mail proven to come from its sender (DMARC), the other pictures on any mail that did not fail it, and all are kept encrypted on the iPhone. Each source says what it reveals, in Settings › Appearance › Profile Pictures:
+@@ -80,35 +81,13 @@ Run the `Mirador` scheme on an iOS 26 simulator. Any address with an IMAP passwo
+   - **Website Icons** (off until you turn it on): the sender's company website sees your IP address. Never asked of personal mail providers.
+ - **Account pictures stay here.** A picture you choose for an account is kept encrypted on the iPhone and never sent anywhere.
+ - **Apple Contacts, only if you want it.** Off until you turn it on in Settings › Privacy & Security, which is when iOS asks. Your contacts are read on the iPhone, kept encrypted there and never sent anywhere; turning it off forgets them. Contact photos show on mail unless it failed DMARC.
+-- **Telemetry: two anonymous counts, nothing else.** See [Telemetry](#telemetry) for exactly what is sent and how to turn it off.
++- **No telemetry.** Mirador sends nothing about you, your mail or how you use the app.
+ 
+-## Telemetry
+-
+-Mirador counts two things, anonymously: how many iPhones and iPads open it each day, and how many times it's opened. Each time Mirador comes to the front, it sends this one event to [PostHog](https://posthog.com), hosted in the EU:
+-
+-```json
+-{
+-  "api_key": "<Mirador's PostHog project key: public, and can only send events>",
+-  "event": "app_opened",
+-  "distinct_id": "<random, new for every event>",
+-  "properties": {
+-    "first_today": true,
+-    "app_version": "1.0",
+-    "os": "ios",
+-    "os_version": "26",
+-    "$process_person_profile": false,
+-    "$geoip_disable": true
+-  }
+-}
+-```
++The [privacy policy](https://metalcated.dev/mirador/privacy) has every detail, and the [terms](https://metalcated.dev/mirador/terms) cover using the app.
+ 
+-- `os` is `ios` (an iPad's too), as the desktop app's are `macos`, `windows` and `linux`, and `os_version` is the iOS major version.
+-- `first_today` is true on the first open of the day on that device. Counting those gives daily users; counting every event gives opens. The day of the last open is kept on the device and never sent.
+-- `distinct_id` is random and new every time, so two opens can't be linked to each other or to you. `$process_person_profile: false` tells PostHog to keep no profile, and `$geoip_disable: true` to skip working out where you are.
+-- **Never sent:** your name, your addresses, your accounts or which providers you use, anything about your mail (senders, subjects, counts, labels), what you do in the app, crash data, or any ID that lasts beyond one event.
+-- **Turn it off** in **Settings › Privacy & Security › Anonymous usage counts**. Nothing is sent from debug builds, test runs, builds made without `MIRADOR_POSTHOG_KEY` (any build you make yourself), or while you're offline.
++## Telemetry
+ 
+-[`Mirador/Background/UsageCounts.swift`](Mirador/Background/UsageCounts.swift) is all of the code, and its tests fail if the event ever carries anything more.
++Mirador sends none. The code it is based on can count how often the app is opened, but only in a build made with a PostHog key (`MIRADOR_POSTHOG_KEY`), and metalcated builds Mirador without one. **Settings › Privacy & Security › Anonymous usage counts** is still there, and has nothing to send. [`Mirador/Background/UsageCounts.swift`](Mirador/Background/UsageCounts.swift) is all of that code.
+ 
+ ## Documentation
+ 
+diff --git a/docs/development.md b/docs/development.md
+index 34383a5..609da95 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -39,10 +39,12 @@ Run `xcodegen` and build again after changing it. A value left empty (or a build
+ 
+ ## Push
+ 
+-New mail arrives at once through Mirador's push server (`https://push.nimbra.me`, the [push](https://github.com/nimbra-mail/push) repo; the engine's side is `docs/push.md` in mirador-core). The app and its Notification Service Extension (`NotificationService/`, `dev.metalcated.mirador.NotificationService`) are signed for team `62TSR9B3L6` with automatic signing; both need the App Group `group.dev.metalcated.mirador` and the Keychain group `$(AppIdentifierPrefix)dev.metalcated.mirador`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production).
++Mirador has no push server: `MIRADOR_PUSH_SERVER` and `MIRADOR_GMAIL_TOPIC` in `Config/Push.xcconfig` are empty, the app registers nothing anywhere, and new mail comes with the background refresh.
++
++The code for push is Nimbra's and stays in the app, for a server of Mirador's own one day ([push](https://github.com/nimbra-mail/push) is Nimbra's; the engine's side is `docs/push.md` in mirador-core, which also names the only server it accepts). What follows describes a build that has one. The app and its Notification Service Extension (`NotificationService/`, `dev.metalcated.mirador.NotificationService`) are signed for team `62TSR9B3L6` with automatic signing; both need the App Group `group.dev.metalcated.mirador` and the Keychain group `$(AppIdentifierPrefix)dev.metalcated.mirador`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production).
+ 
+ - **Microsoft** accounts are pushed as an alert the extension fills in with the message (`PushPeek.peekGraph`), with nothing to set up.
+-- **Gmail** accounts use Mirador's Pub/Sub topic from `Config/Push.xcconfig` (`MIRADOR_GMAIL_TOPIC`, `projects/mirador-515321/topics/gmail-push`, committed: it is not a secret). Empty, Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
++- **Gmail** accounts use the server's Pub/Sub topic from `Config/Push.xcconfig` (`MIRADOR_GMAIL_TOPIC`, `projects/<project id>/topics/gmail-push`: it is not a secret). Empty, Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
+ - A sign-in made before Mirador asked for push answers `needsConsent` and stays on the background refresh until it is signed in again.
+ 
+ The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
+@@ -58,7 +60,7 @@ cp Config/Local.example.xcconfig Config/Local.xcconfig   # DEVELOPMENT_TEAM and
+ Everything named after the bundle id follows it: the App Group (`group.<bundle id>`), the Keychain group, the Notification Service Extension and Microsoft's redirect. `scripts/serve-ipa.sh` is not for such a build: it exports for Mirador's team.
+ 
+ - **Sign-in** needs your own registrations: in Azure the redirect `msauth.<bundle id>://auth` (Authentication › Add a platform › iOS / macOS asks for the bundle id), in Google Cloud an iOS client for that bundle id. Both ids go in `Config/OAuth.xcconfig` as above.
+-- **Push** does not work: Mirador's push server can only push to Mirador's own bundle id. With `MIRADOR_PUSH_SERVER` empty, as in the example, the app registers nothing there, sign-ins ask for nothing push needs, and new mail comes with the background refresh.
++- **Push** is off, as in every build of Mirador ([Push](#push)): new mail comes with the background refresh.
+ - Another bundle id is another app to iOS: it has its own accounts and mail, beside Mirador from the App Store.
+ 
+ ## Working on the engine
+-- 
+2.43.0
+

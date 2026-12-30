@@ -1,0 +1,292 @@
+From 34059dbfe017348fa141bf5d7475e7f8c6bcfe3c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 03:23:09 +0000
+Subject: [PATCH] fix(push): name no push server, and say what is true in the
+ README
+
+Mirador has no push server, but the code still named Nimbra's: a build
+with Firebase set up would have registered its accounts there. The
+address now comes from local.properties and is empty, push is off
+without one, and the README no longer promises push or counts.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LNm4biqb87r8hmxcExSLoS
+---
+ README.md                                     | 30 ++---------------
+ app/build.gradle.kts                          | 10 ++++--
+ .../mirador/background/PushStore.kt           | 32 ++++++++++++-------
+ .../dev/metalcated/mirador/model/PushTest.kt  | 19 ++++++++---
+ docs/development.md                           |  7 ++--
+ 5 files changed, 51 insertions(+), 47 deletions(-)
+
+diff --git a/README.md b/README.md
+index e724f62..b1c2ebe 100644
+--- a/README.md
++++ b/README.md
+@@ -55,8 +55,6 @@ Mirador for Android is early, and matches [Mirador for iOS](https://github.com/m
+ - **Settings and themes.** Six color themes in light and dark, profile picture sources, signatures and addresses per account, and senders' pictures and your contacts, only if you want them.
+ - **Tablets and foldables.** The sidebar, list and thread side by side on a tablet, two columns across a foldable's hinge, and keyboard shortcuts.
+ 
+-- **Push.** Gmail and Microsoft accounts get new mail the moment it arrives, even while Mirador is closed, through Mirador's push relay and Firebase Cloud Messaging, in a build made with Firebase set up ([Developing](docs/development.md#push)). The relay never sees your mail: it only wakes the phone, which fetches and notifies itself. Accounts with their own servers, and builds without Firebase, keep the background check.
+-
+ ## Get it
+ 
+ Mirador for Android isn't on Google Play yet. To try it, build it with Android Studio or Gradle:
+@@ -83,36 +81,14 @@ adb shell am start -n dev.metalcated.mirador/.MainActivity --ez signedIn true
+ - **Secrets sealed by the Keystore.** Sign-ins and passwords are encrypted with AES-256-GCM under a key that lives in the Android Keystore and never leaves it, and kept in the app's own storage. Mail lives in the engine's encrypted store. Neither is ever in a backup or a device transfer, in logs or in the repo.
+ - **Your own resolver.** Finding an address's servers asks the system's DNS (Private DNS included), never a DNS-over-HTTPS service of ours.
+ - **Sign-in pages in your browser.** Google's and Microsoft's pages open in a Custom Tab, never in a web view the app could read. The answer comes back only to a sign-in the app started, and only once.
+-- **Push without your mail.** A push from Mirador's relay carries an account's random hint and an id, never an address, a subject or a sender, and is data only, so neither Google nor the system shows anything of it: Mirador fetches and notifies itself. Firebase is only Cloud Messaging, started by the app when push is on, with no analytics.
++- **No push server.** Your phone checks your accounts itself in the background, so an alert can come a little later than the mail, and no one else is told that you have mail.
+ - **Checked connections.** Every connection is TLS, with certificates checked against Mozilla's roots; cleartext traffic is off for the whole app.
+ 
+ ## Telemetry
+ 
+-Mirador counts two things, anonymously, as the Mac and iOS apps do: how many Android phones open it each day, and how many times it's opened. Each time Mirador comes to the front, it sends this one event to [PostHog](https://posthog.com), hosted in the EU:
+-
+-```json
+-{
+-  "api_key": "<Mirador's PostHog project key: public, and can only send events>",
+-  "event": "app_opened",
+-  "distinct_id": "<random, new for every event>",
+-  "properties": {
+-    "$process_person_profile": false,
+-    "$geoip_disable": true,
+-    "first_today": true,
+-    "app_version": "0.1.0",
+-    "os": "android",
+-    "os_version": "16"
+-  }
+-}
+-```
+-
+-- `os` is `android`, as the other apps' are `macos`, `windows`, `linux` and `ios`, and `os_version` is the Android major version.
+-- `first_today` is true on the first open of the day on that device. Counting those gives daily users; counting every event gives opens. The day of the last open is kept on the device and never sent.
+-- `distinct_id` is random and new every time, so two opens can't be linked to each other or to you. `$process_person_profile: false` tells PostHog to keep no profile, and `$geoip_disable: true` to skip working out where you are.
+-- **Never sent:** your name, your addresses, your accounts or which providers you use, anything about your mail (senders, subjects, counts, labels), what you do in the app, crash data, or any ID that lasts beyond one event.
+-- Nothing is sent from debug builds, test runs, builds made without `MIRADOR_POSTHOG_KEY` (any build you make yourself), or while you're offline. Settings › Privacy & Security › Anonymous usage counts turns it off, as on iOS, once the Settings screen arrives.
++Mirador sends none. The code it is based on can count how often the app is opened, but only in a build made with a PostHog key (`MIRADOR_POSTHOG_KEY`), and metalcated builds Mirador without one. [`UsageCounts.kt`](app/src/main/java/dev/metalcated/mirador/background/UsageCounts.kt) is all of that code.
+ 
+-[`background/UsageCounts.kt`](app/src/main/java/dev/metalcated/mirador/background/UsageCounts.kt) is all of the code, and its tests fail if the event ever carries anything more.
++The [privacy policy](https://metalcated.dev/mirador/privacy) has every detail, and the [terms](https://metalcated.dev/mirador/terms) cover using the app.
+ 
+ ## Documentation
+ 
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 09e78ca..bd7f6c9 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -14,6 +14,7 @@ plugins {
+ //   mirador.applicationId=…             an id of your own, to run beside Mirador (docs/development.md)
+ //   mirador.googleClientId=…            Google sign-in (docs/development.md)
+ //   mirador.microsoftClientId=…         Microsoft sign-in
++//   mirador.pushServer=https://…        a push relay; Mirador has none, so push is off without it
+ //   mirador.gmailTopic=projects/<id>/topics/gmail-push   Gmail's push topic (not a secret)
+ //   mirador.firebase.projectId=… .appId=… .apiKey=… .senderId=…   push through FCM
+ //   (or app/google-services.json, gitignored too; without either, push is off)
+@@ -83,6 +84,10 @@ fun firebaseSetup(): FirebaseSetup? {
+ }
+ 
+ val firebase = firebaseSetup()
++// The push relay's address. Mirador has none of its own (its privacy policy says so): empty,
++// the phone registers nowhere and every account stays on the background check.
++val pushServer = local.getProperty("mirador.pushServer")?.trim()
++    ?.takeIf { Regex("^https://[a-z0-9-]+(\\.[a-z0-9-]+)+/?$").matches(it) } ?: ""
+ // Gmail's Pub/Sub topic (the relay's README): without it Gmail accounts stay on the background check.
+ val gmailTopic = local.getProperty("mirador.gmailTopic")?.trim()
+     ?.takeIf { Regex("^projects/[a-z][a-z0-9-]{4,29}/topics/gmail-push$").matches(it) } ?: ""
+@@ -123,8 +128,9 @@ android {
+         buildConfigField("String", "FIREBASE_API_KEY", "\"${firebase?.apiKey.orEmpty()}\"")
+         buildConfigField("String", "FIREBASE_SENDER_ID", "\"${firebase?.senderId.orEmpty()}\"")
+         buildConfigField("String", "GMAIL_TOPIC", "\"$gmailTopic\"")
+-        // The push service exists only in a build with Firebase set up.
+-        manifestPlaceholders["pushEnabled"] = (firebase != null).toString()
++        buildConfigField("String", "PUSH_SERVER", "\"$pushServer\"")
++        // The push service exists only in a build with a relay and Firebase set up.
++        manifestPlaceholders["pushEnabled"] = (firebase != null && pushServer.isNotEmpty()).toString()
+     }
+ 
+     buildTypes {
+diff --git a/app/src/main/java/dev/metalcated/mirador/background/PushStore.kt b/app/src/main/java/dev/metalcated/mirador/background/PushStore.kt
+index 0af7558..749998c 100644
+--- a/app/src/main/java/dev/metalcated/mirador/background/PushStore.kt
++++ b/app/src/main/java/dev/metalcated/mirador/background/PushStore.kt
+@@ -19,12 +19,14 @@ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.json.Json
+ 
+ /**
+- * Push's settings for this build (iOS: `PushConfig`): Mirador's push server, and Gmail's
+- * Pub/Sub topic from local.properties (`mirador.gmailTopic`, not a secret). Without a topic
+- * Gmail accounts are not pushed and stay on the background check.
++ * Push's settings for this build (iOS: `PushConfig`), from local.properties: the push server
++ * (`mirador.pushServer`) and Gmail's Pub/Sub topic (`mirador.gmailTopic`, not a secret).
++ * Mirador has no push server, so without one every account stays on the background check;
++ * without a topic Gmail accounts do.
+  */
+ object PushConfig {
+-    const val SERVER_URL = "https://push.nimbra.me"
++    /** The push server, or null: then the phone registers nowhere. */
++    val serverUrl: String? = BuildConfig.PUSH_SERVER.takeIf { it.isNotEmpty() }
+ 
+     /** The device is registered again at least this often (the server allows 30 registrations a day, accounts included). */
+     const val DEVICE_INTERVAL_MS = 24 * 3_600_000L
+@@ -44,11 +46,12 @@ object PushConfig {
+     val gmailTopic: String? = BuildConfig.GMAIL_TOPIC.takeIf { it.isNotEmpty() }
+ 
+     /**
+-     * Whether this build can push: Firebase is set up (local.properties or google-services.json).
++     * Whether this build can push: it has a push server, and Firebase is set up (local.properties
++     * or google-services.json).
+      * Otherwise every account stays on the background check, as IMAP accounts always do, and
+      * sign-in asks for nothing push needs.
+      */
+-    val available: Boolean get() = PushTokens.isSetUp
++    val available: Boolean get() = serverUrl != null && PushTokens.isSetUp
+ }
+ 
+ /**
+@@ -94,20 +97,27 @@ fun interface PushDeviceRegistrar {
+  * the Keystore-sealed secrets), the FCM token and when it was last registered, and each
+  * account's opaque hint and registration. No mail, and the hint is random, never the address.
+  * [preferences] null keeps the rest in memory (tests); [secrets] is opened at first use (disk).
++ * [serverUrl] null: this build has no push server, and then nothing is made or pushed.
+  */
+-class PushStore(private val preferences: SharedPreferences?, secrets: () -> SecretStore) {
++class PushStore(
++    private val preferences: SharedPreferences?,
++    private val serverUrl: String? = PushConfig.serverUrl,
++    secrets: () -> SecretStore,
++) {
+     private val secrets by lazy(secrets)
+     private val memory = mutableMapOf<String, String?>()
+     private val json = Json { ignoreUnknownKeys = true }
+ 
+     /**
+      * This device at the push server: its id (a UUID v4) and secret (32 random bytes,
+-     * base64url), made the first time. Null when the secrets cannot be kept.
++     * base64url), made the first time. Null when the build has no push server, or the secrets
++     * cannot be kept.
+      */
+     fun server(): PushServer? = synchronized(memory) {
++        val url = serverUrl ?: return null
+         val id = secret(DEVICE_ID)
+         val secret = secret(DEVICE_SECRET)
+-        if (id != null && secret != null) return PushServer(PushConfig.SERVER_URL, id, secret)
++        if (id != null && secret != null) return PushServer(url, id, secret)
+         val made = random(32)
+         val madeId = UUID.randomUUID().toString().lowercase()
+         try {
+@@ -117,7 +127,7 @@ class PushStore(private val preferences: SharedPreferences?, secrets: () -> Secr
+             return null
+         }
+         device = null
+-        PushServer(PushConfig.SERVER_URL, madeId, made)
++        PushServer(url, madeId, made)
+     }
+ 
+     /** The server refused the device's key: a new id and secret at the next [server], registered again. */
+@@ -279,7 +289,7 @@ class PushStore(private val preferences: SharedPreferences?, secrets: () -> Secr
+ 
+         fun live(context: Context) = PushStore(
+             context.getSharedPreferences("push", Context.MODE_PRIVATE),
+-            { AppSecrets.of(context) },
++            secrets = { AppSecrets.of(context) },
+         )
+     }
+ }
+diff --git a/app/src/test/java/dev/metalcated/mirador/model/PushTest.kt b/app/src/test/java/dev/metalcated/mirador/model/PushTest.kt
+index 23e9e26..f2fc661 100644
+--- a/app/src/test/java/dev/metalcated/mirador/model/PushTest.kt
++++ b/app/src/test/java/dev/metalcated/mirador/model/PushTest.kt
+@@ -34,6 +34,7 @@ import org.junit.Test
+ @OptIn(ExperimentalCoroutinesApi::class)
+ class PushTest {
+     private val now = 1_800_000_000_000
++    private val relay = "https://push.example.com"
+     private val microsoft = Account(id = "m1", email = "ana@outlook.com", kind = AccountKind.MICROSOFT, isDefault = false, aliases = emptyList())
+ 
+     // The relay's data
+@@ -60,9 +61,9 @@ class PushTest {
+     // What is kept
+ 
+     @Test fun theDeviceIsMadeOnceAndAgainAfterAReset() {
+-        val store = PushStore(null) { MemorySecrets() }
++        val store = PushStore(null, relay) { MemorySecrets() }
+         val server = store.server()!!
+-        assertEquals(PushConfig.SERVER_URL, server.url)
++        assertEquals(relay, server.url)
+         assertTrue(Regex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$").matches(server.deviceId))
+         assertTrue(Regex("^[A-Za-z0-9_-]{43}$").matches(server.deviceSecret))
+         assertEquals(server, store.server())
+@@ -72,6 +73,14 @@ class PushTest {
+         assertNotEquals(server.deviceId, store.server()!!.deviceId)
+     }
+ 
++    /** Mirador has no push server, and its privacy policy says so. */
++    @Test fun withoutAPushServerNothingIsMade() {
++        val secrets = MemorySecrets()
++        assertNull(PushStore(null, null) { secrets }.server())
++        assertNull(PushConfig.serverUrl)
++        assertFalse(PushConfig.available)
++    }
++
+     @Test fun theDeviceIsRegisteredAgainWhenItsTokenChangesOrADayPasses() {
+         val record = PushStore.DeviceRecord("t1", now)
+         assertTrue(record.isCurrent("t1", now + 3_600_000))
+@@ -82,7 +91,7 @@ class PushTest {
+     }
+ 
+     @Test fun anAccountsHintIsRandomKeptAndNeverAnAddress() {
+-        val store = PushStore(null) { MemorySecrets() }
++        val store = PushStore(null, relay) { MemorySecrets() }
+         val hint = store.hint("g1")
+         assertEquals(hint, store.hint("g1"))
+         assertNotEquals(hint, store.hint("g2"))
+@@ -174,7 +183,7 @@ class PushTest {
+     }
+ 
+     @Test fun aDaysRegistrationsStayUnderTheServersLimit() {
+-        val store = PushStore(null) { MemorySecrets() }
++        val store = PushStore(null, relay) { MemorySecrets() }
+         repeat(PushConfig.DAILY_REGISTRATIONS - 1) { assertTrue(store.spendRegistration(now + it)) }
+         assertTrue(store.spendRegistration(now + 1_000))
+         assertFalse(store.spendRegistration(now + 1_500))
+@@ -251,7 +260,7 @@ class PushTest {
+     ): Pushing {
+         val engine = PushEngine(NotifyEngine(FakeEngine(accounts)))
+         val push = PushUpkeep(
+-            store = PushStore(null) { MemorySecrets() },
++            store = PushStore(null, relay) { MemorySecrets() },
+             tokens = { "token-1" },
+             registrar = { _, server, token -> engine.register(server, token) },
+             gmailTopic = gmailTopic,
+diff --git a/docs/development.md b/docs/development.md
+index 40a4825..fdccb5f 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -46,9 +46,12 @@ Build again after changing them. A value left empty, or of the wrong shape, keep
+ 
+ ### Push
+ 
+-New mail is pushed through [Mirador's push relay](https://github.com/nimbra-mail/push) and Firebase Cloud Messaging. The build needs the Firebase app's four public values; they are not in the repo. Put them in the gitignored `local.properties`:
++Mirador has no push relay: the phone registers nowhere, and every account keeps the background check.
++
++The code for push is Nimbra's and stays in the app, for a relay of Mirador's own one day ([push](https://github.com/nimbra-mail/push) is Nimbra's; the engine's side is `docs/push.md` in mirador-core, which also names the only server it accepts). Change `docs/privacy.md` in mirador-desktop before a build has one: it says that there is none. Such a build pushes through the relay and Firebase Cloud Messaging. It needs the relay's address and the Firebase app's four public values; they are not in the repo. Put them in the gitignored `local.properties`:
+ 
+ ```properties
++mirador.pushServer=https://push.example.com
+ mirador.firebase.projectId=mirador-mail
+ mirador.firebase.appId=1:123456789012:android:0123456789abcdef
+ mirador.firebase.apiKey=AIza...
+@@ -56,7 +59,7 @@ mirador.firebase.senderId=123456789012
+ mirador.gmailTopic=projects/<pub/sub project>/topics/gmail-push
+ ```
+ 
+-or drop the Firebase console's `google-services.json` (gitignored too) into `app/`: the build reads the client for `dev.metalcated.mirador` from it. There is no Google Services plugin: the app starts Firebase itself (`PushTokens`), only in a build that pushes, with token auto-init off, Firebase's own start provider removed, and nothing of Firebase but Messaging (no analytics). Without the values, or with any of the wrong shape, the push service is left out of the manifest, sign-in asks for nothing push needs, and every account keeps the background check. `mirador.gmailTopic` is the relay's Pub/Sub topic (its README); without it Gmail accounts stay on the background check while Microsoft's are pushed.
++or drop the Firebase console's `google-services.json` (gitignored too) into `app/`: the build reads the client for `dev.metalcated.mirador` from it. There is no Google Services plugin: the app starts Firebase itself (`PushTokens`), only in a build that pushes, with token auto-init off, Firebase's own start provider removed, and nothing of Firebase but Messaging (no analytics). Without the relay or the values, or with any of the wrong shape, the push service is left out of the manifest, sign-in asks for nothing push needs, and every account keeps the background check. `mirador.gmailTopic` is the relay's Pub/Sub topic (its README); without it Gmail accounts stay on the background check while Microsoft's are pushed.
+ 
+ The relay must have FCM turned on (`FCM_*` in its README) and the Android Google client id in `GOOGLE_CLIENT_IDS`. The server takes 30 registrations a day from a phone, accounts included, so the app registers only when the FCM token changed or a day passed, and counts what it spends (`PushStore.spendRegistration`).
+ 
+-- 
+2.43.0
+

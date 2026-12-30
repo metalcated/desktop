@@ -1,0 +1,75 @@
+From 904248b90e937dcd0a7bb8e2dc693097b9508991 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 00:11:08 +0000
+Subject: [PATCH] feat(signin): the browser page in Mirador's own heading font
+
+"You're connected." was in Instrument Serif, as in Nimbra. It is now in
+Mirador's own font, a cut of Geologica (SIL Open Font License) made by the
+desktop repo's scripts/heading-font.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LNm4bgCQfmSPY8amJGNhrE
+---
+ crates/mirador-core/src/signin_page.rs | 20 ++++++++++----------
+ 1 file changed, 10 insertions(+), 10 deletions(-)
+
+diff --git a/crates/mirador-core/src/signin_page.rs b/crates/mirador-core/src/signin_page.rs
+index aeec5a8..3dd70fd 100644
+--- a/crates/mirador-core/src/signin_page.rs
++++ b/crates/mirador-core/src/signin_page.rs
+@@ -20,8 +20,8 @@ pub const POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src
+ 
+ const ICON_LIGHT: &[u8] = include_bytes!("../assets/app-icon.png");
+ const ICON_DARK: &[u8] = include_bytes!("../assets/app-icon-dark.png");
+-const SERIF: &[u8] = include_bytes!("../assets/fonts/InstrumentSerif-Regular.ttf");
+-const SERIF_ITALIC: &[u8] = include_bytes!("../assets/fonts/InstrumentSerif-Italic.ttf");
++const HEADING: &[u8] = include_bytes!("../assets/fonts/Heading-Regular.ttf");
++const HEADING_ITALIC: &[u8] = include_bytes!("../assets/fonts/Heading-Italic.ttf");
+ const SANS: &[u8] = include_bytes!("../assets/fonts/Geist-Regular.ttf");
+ 
+ fn data(mime: &str, bytes: &[u8]) -> String {
+@@ -46,9 +46,9 @@ pub fn html(outcome: Outcome) -> String {
+         ),
+     };
+     let (light, dark) = (data("image/png", ICON_LIGHT), data("image/png", ICON_DARK));
+-    let (serif, italic, sans) = (
+-        data("font/ttf", SERIF),
+-        data("font/ttf", SERIF_ITALIC),
++    let (heading, italic, sans) = (
++        data("font/ttf", HEADING),
++        data("font/ttf", HEADING_ITALIC),
+         data("font/ttf", SANS),
+     );
+     format!(
+@@ -60,8 +60,8 @@ pub fn html(outcome: Outcome) -> String {
+ <meta name="color-scheme" content="light dark">
+ <title>{title}</title>
+ <style>
+-@font-face {{ font-family: "Instrument Serif"; src: url({serif}) format("truetype"); }}
+-@font-face {{ font-family: "Instrument Serif"; font-style: italic; src: url({italic}) format("truetype"); }}
++@font-face {{ font-family: "Lookout Heading"; src: url({heading}) format("truetype"); }}
++@font-face {{ font-family: "Lookout Heading"; font-style: italic; src: url({italic}) format("truetype"); }}
+ @font-face {{ font-family: "Geist"; src: url({sans}) format("truetype"); }}
+ :root {{
+   --bg: #f4f2ee; --text: #17151f; --text2: #5d5a68;
+@@ -83,14 +83,14 @@ body {{
+ main {{ max-width: 560px; text-align: center; animation: rise .7s cubic-bezier(.22, 1, .36, 1) both; }}
+ img {{ width: 132px; height: 132px; }}
+ h1 {{
+-  margin: 28px 0 12px; font: 400 64px/1.05 "Instrument Serif", Georgia, serif;
+-  letter-spacing: -.01em;
++  margin: 28px 0 12px; font: 400 52px/1.15 "Lookout Heading", -apple-system, system-ui, sans-serif;
++  letter-spacing: -.03em;
+ }}
+ h1 em {{ font-style: italic; }}
+ p {{ margin: 0 auto; max-width: 420px; color: var(--text2); }}
+ @keyframes rise {{ from {{ opacity: 0; transform: translateY(10px); }} }}
+ @media (prefers-reduced-motion: reduce) {{ main {{ animation: none; }} }}
+-@media (max-width: 520px) {{ h1 {{ font-size: 46px; }} img {{ width: 104px; height: 104px; }} }}
++@media (max-width: 520px) {{ h1 {{ font-size: 38px; }} img {{ width: 104px; height: 104px; }} }}
+ </style>
+ </head>
+ <body>
+-- 
+2.43.0
+

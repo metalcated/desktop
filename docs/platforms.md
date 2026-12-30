@@ -546,11 +546,10 @@ On a release, `publish` also attaches Arch's `PKGBUILD` (`mirador-bin`), written
 version on Arch, Manjaro and EndeavourOS, with the tarball's WPE WebKit in `/usr/lib/mirador`.
 Its dependencies are Arch's package names;
 `openssl-3`, as Arch's `openssl` is OpenSSL 4. The same file goes to the AUR as
-`mirador-bin` (with `makepkg --printsrcinfo > .SRCINFO`) once it takes new accounts. The
-same package, built by `scripts/arch-repo.sh`, is in Mirador's pacman repository
-(`https://nimbra.me/arch/$arch`, x86_64 and aarch64 for Arch Linux ARM: the package only
-copies files, so the official x86_64 container makes both), which people add once (the downloads page
-shows how); someone who installed with the PKGBUILD moves to it with `pacman -Syu`.
+`mirador-bin` (with `makepkg --printsrcinfo > .SRCINFO`) once it takes new accounts.
+`scripts/arch-repo.sh` builds the same package for a signed pacman repository, x86_64 and
+aarch64 for Arch Linux ARM (it only copies files, so the official x86_64 container makes
+both). This fork has none.
 
 `MIRADOR_BINARY=<path>` packs a binary already built and skips the build. Like the Mac and
 Windows releases, a release build carries the Google and Microsoft sign-in clients and the
@@ -585,7 +584,7 @@ for both architectures to the GitHub Release and adds them to its `SHA256SUMS.tx
 `scripts/release` has made the release. It and the Windows `publish` job edit that file one
 at a time (a shared concurrency group).
 
-The metainfo's screenshots, which software centers show, are served by the website
-(`public/flathub/` in nimbra-mail/website, at `https://nimbra.me/flathub/`). They are
-window captures on Fedora (GNOME) of the sample data: `MIRADOR_DEMO=1` with `MIRADOR_OPEN=0`
-(dark and light) and `MIRADOR_SCREEN=zero`. Retake them when the window changes much.
+The metainfo's screenshots, which software centers show, are `.github/assets/linux-*.png`,
+served by GitHub from `main`. They are window captures on Ubuntu (GNOME) of the sample data:
+`MIRADOR_DEMO=1` with `MIRADOR_OPEN=0` and `MIRADOR_THEME=light` or `dark`, and the calendar
+(`G` then `C`). Retake them when the window changes much.

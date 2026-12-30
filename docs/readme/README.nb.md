@@ -240,9 +240,9 @@ Alle taster kan endres i **Innstillinger › Snarveier**. Hele listen står i [d
 - **Kryptert lagret,** med pålogginger og nøkkelen i nøkkelringen (Legitimasjonsbehandling i Windows, påloggingsnøkkelringen på Linux).
 - **Låst e-post:** ingen skript, ingenting eksternt utenom bilder, og i lesevisningen bare bilder når du ber om det.
 - **Assistenter bare når du sier det.** Av som standard og bare lokalt; e-post som en assistent leser, går til leverandøren dens.
-- **Bare anonyme brukstall:** hvor mange datamaskiner som åpner Mirador hver dag, med app- og systemversjon. Ingenting om deg eller e-posten din. Slå det av i **Innstillinger › Personvern og sikkerhet**; [`src/usage.rs`](../../src/usage.rs) er all koden.
+- **Ingen telemetri:** Mirador sender ingenting om deg, e-posten din eller hvordan du bruker appen.
 
-Alle detaljer, også telemetrihendelsen, står i [Personvern og sikkerhet](../../docs/privacy.md).
+Alle detaljer står i [Personvern og sikkerhet](../../docs/privacy.md).
 
 ## Dokumentasjon
 

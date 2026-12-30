@@ -240,9 +240,9 @@ Każdy klawisz możesz zmienić w **Ustawienia › Skróty**. Pełna lista jest 
 - **Dane zaszyfrowane na dysku,** a dane logowania i klucz w pęku kluczy (w Menedżerze poświadczeń w Windows, w bazie kluczy logowania w Linuksie).
 - **E-maile pod kluczem:** bez skryptów, nic zdalnego poza obrazami, a w czytniku obrazy tylko wtedy, gdy o nie poprosisz.
 - **Asystenci tylko wtedy, gdy chcesz.** Domyślnie wyłączeni i tylko lokalnie; poczta, którą czyta asystent, trafia do jego dostawcy.
-- **Tylko anonimowe liczniki użycia:** ile komputerów otwiera Mirador każdego dnia, z wersją aplikacji i systemu. Nic o tobie ani o twojej poczcie. Wyłączysz to w **Ustawienia › Prywatność i ochrona**; [`src/usage.rs`](../../src/usage.rs) to cały kod.
+- **Bez telemetrii:** Mirador nie wysyła niczego o tobie, twojej poczcie ani o tym, jak używasz aplikacji.
 
-[Prywatność i bezpieczeństwo](../../docs/privacy.md) zawiera wszystkie szczegóły, łącznie ze zdarzeniem telemetrii.
+[Prywatność i bezpieczeństwo](../../docs/privacy.md) zawiera wszystkie szczegóły.
 
 ## Dokumentacja
 

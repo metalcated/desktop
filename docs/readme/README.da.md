@@ -240,9 +240,9 @@ Alle taster kan ændres under **Indstillinger › Genveje**. Hele listen står i
 - **Krypteret på disken,** med logins og nøglen i nøgleringen (Windows Legitimationsstyring på Windows, login-nøgleringen på Linux).
 - **Låst mail:** ingen scripts, intet eksternt ud over billeder, og i læsevisningen kun billeder, når du beder om det.
 - **Assistenter kun, når du siger til.** Slået fra som standard og kun lokalt; mail, som en assistent læser, går til dens udbyder.
-- **Kun anonyme brugstal:** hvor mange computere der åbner Mirador hver dag, med app- og systemversion. Intet om dig eller din mail. Slå det fra under **Indstillinger › Anonymitet og sikkerhed**; [`src/usage.rs`](../../src/usage.rs) er al koden.
+- **Ingen telemetri:** Mirador sender intet om dig, din mail eller hvordan du bruger appen.
 
-Alle detaljer, også telemetrihændelsen, står i [Privatliv og sikkerhed](../../docs/privacy.md).
+Alle detaljer står i [Privatliv og sikkerhed](../../docs/privacy.md).
 
 ## Dokumentation
 

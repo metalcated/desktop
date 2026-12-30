@@ -240,9 +240,9 @@ Ogni tasto si può cambiare in **Impostazioni › Scorciatoie**. L’elenco comp
 - **Cifrata a riposo,** con gli accessi e la chiave nel Portachiavi (in Gestione credenziali su Windows, nel portachiavi di accesso su Linux).
 - **Email blindate:** niente script, nulla di remoto tranne le immagini e, nel lettore, immagini solo quando lo chiedi.
 - **Assistenti solo quando lo dici tu.** Disattivati di default e solo in locale; la posta che un assistente legge va al suo fornitore.
-- **Solo conteggi d’uso anonimi:** quanti computer aprono Mirador ogni giorno, con la versione dell’app e del sistema. Niente su di te o sulla tua posta. Disattivali in **Impostazioni › Privacy e sicurezza**; [`src/usage.rs`](../../src/usage.rs) è tutto il codice.
+- **Nessuna telemetria:** Mirador non invia nulla su di te, sulla tua posta o su come usi l’app.
 
-[Privacy e sicurezza](../../docs/privacy.md) ha ogni dettaglio, compreso l’evento di telemetria.
+[Privacy e sicurezza](../../docs/privacy.md) ha ogni dettaglio.
 
 ## Documentazione
 

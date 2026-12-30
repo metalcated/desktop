@@ -240,9 +240,9 @@ Her tuş **Ayarlar › Kısayollar** bölümünden değiştirilebilir. Tam liste
 - **Diskte şifreli,** oturum bilgileri ve anahtar Anahtar Zinciri’nde (Windows’ta Kimlik Bilgileri Yöneticisi’nde, Linux’ta oturum açma anahtarlığında).
 - **Kilitli e-postalar:** betik yok, görseller dışında uzaktan hiçbir şey yok ve okuyucuda görseller yalnızca siz istediğinizde.
 - **Asistanlar yalnızca siz istediğinizde.** Varsayılan olarak kapalı ve yalnızca yerel; bir asistanın okuduğu postalar onun sağlayıcısına gider.
-- **Yalnızca anonim kullanım sayıları:** her gün kaç bilgisayarın Mirador’u açtığı, uygulama ve sistem sürümüyle birlikte. Sizinle veya postalarınızla ilgili hiçbir şey yok. **Ayarlar › Gizlilik ve Güvenlik** bölümünden kapatabilirsiniz; kodun tamamı [`src/usage.rs`](../../src/usage.rs).
+- **Telemetri yok:** Mirador sizinle, postalarınızla veya uygulamayı nasıl kullandığınızla ilgili hiçbir şey göndermez.
 
-Telemetri olayı dahil her ayrıntı [Gizlilik ve güvenlik](../../docs/privacy.md) sayfasında.
+Her ayrıntı [Gizlilik ve güvenlik](../../docs/privacy.md) sayfasında.
 
 ## Belgeler
 

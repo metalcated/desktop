@@ -240,9 +240,9 @@ Mirador-i nuk mund të shkarkohet ende: e ndërtoni vetë. Është në fazën al
 - **E enkriptuar në disk,** me hyrjet dhe çelësin në Keychain (Menaxheri i kredencialeve në Windows, unaza e çelësave të hyrjes në Linux).
 - **Email i mbyllur:** pa skripte, asgjë nga jashtë përveç imazheve, dhe në lexues imazhet vetëm kur i kërkoni.
 - **Asistentë vetëm kur e thoni ju.** Joaktivë si parazgjedhje dhe vetëm lokalë; posta që lexon një asistent shkon te ofruesi i tij.
-- **Vetëm numërime anonime përdorimi:** sa kompjuterë e hapin Mirador-in çdo ditë, me versionin e aplikacionit dhe të sistemit. Asgjë për ju apo postën tuaj. Çaktivizojeni te **Preferencat › Privatësia dhe siguria**; [`src/usage.rs`](../../src/usage.rs) është i gjithë kodi.
+- **Pa telemetri:** Mirador nuk dërgon asgjë për ju, për postën tuaj ose për mënyrën si e përdorni aplikacionin.
 
-Çdo hollësi, përfshirë ngjarjen e telemetrisë, gjendet te [Privatësia dhe siguria](../../docs/privacy.md).
+Çdo hollësi gjendet te [Privatësia dhe siguria](../../docs/privacy.md).
 
 ## Dokumentacioni
 

@@ -100,7 +100,7 @@ system-taskbar-unread = { $n } okunmamış
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Nimbra (© 2026 Luan Gjokaj) temel alınarak hazırlanmıştır.
-system-about-credits = Mirador, GNU General Public License v3.0 veya sonrası altında sunulan özgür bir yazılımdır ve HİÇBİR GARANTİ içermez. Kaynak kodu aşağıdaki bağlantıdadır. GPUI ve her biri kendi lisansına tabi diğer açık kaynak kitaplıklar üzerine kurulmuştur.
+system-about-credits = Mirador, GNU General Public License v3.0 veya sonrası altında sunulan özgür bir yazılımdır ve HİÇBİR GARANTİ içermez. GPUI ve her biri kendi lisansına tabi diğer açık kaynak kitaplıklar üzerine kurulmuştur.
 system-about-source-code = Kaynak kodu
 system-about-license = Lisans
 system-about-changelog = Değişiklik günlüğü

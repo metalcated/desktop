@@ -100,7 +100,7 @@ system-taskbar-unread = Nepřečtené: { $n }
 
 # Mirador › About Mirador: the paragraph under the version, and the links after it.
 system-about-based-on = Založeno na aplikaci Nimbra, © 2026 Luan Gjokaj.
-system-about-credits = Mirador je svobodný software pod licencí GNU General Public License v3.0 nebo novější, BEZ JAKÉKOLI ZÁRUKY. Zdrojový kód najdeš na odkazu níže. Je postavený na GPUI a dalších open-source knihovnách, každé pod vlastní licencí.
+system-about-credits = Mirador je svobodný software pod licencí GNU General Public License v3.0 nebo novější, BEZ JAKÉKOLI ZÁRUKY. Je postavený na GPUI a dalších open-source knihovnách, každé pod vlastní licencí.
 system-about-source-code = Zdrojový kód
 system-about-license = Licence
 system-about-changelog = Seznam změn

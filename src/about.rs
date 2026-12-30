@@ -20,46 +20,33 @@ pub const MADE_FROM: &str = "https://github.com/nimbra-mail/desktop";
 const MADE_FROM_NAME: &str = "Nimbra";
 // nimbra:end
 
-/// What is under the version (whose work Mirador is, the app it is made from, then its
-/// license), and the links after it (label, address).
-fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
-    let text = format!(
-        "{MAKER}\n{}\n\n{}",
-        t!("system-about-based-on"),
-        t!("system-about-credits")
-    );
-    (
-        text,
-        vec![
-            (t!("settings-about-website"), HOMEPAGE),
-            (t!("system-about-source-code"), SOURCE),
-            (t!("system-about-license"), LICENSE),
-            (t!("system-about-changelog"), CHANGELOG),
-        ],
-    )
-}
-
-/// The credits as one string, and where each link sits in it, in UTF-16 units (as AppKit
-/// counts them): the two names in the lines on whose work it is, then the links after.
+/// What is under the version as one string, and where each link sits in it, in UTF-16 units
+/// (as AppKit counts them): whose work Mirador is and the app it is made from, the names
+/// linked, then the links, then the license. The panel shows about nine lines and scrolls
+/// for the rest, so the links come before the long text.
 fn credits_text() -> (String, Vec<(usize, usize, &'static str)>) {
-    let (text, links) = credits();
     let units = |s: &str| s.encode_utf16().count();
+    let mut text = format!("{MAKER}\n{}", t!("system-about-based-on"));
     let mut ranges = Vec::new();
     for (name, url) in [(MAKER_NAME, MAKER_SITE), (MADE_FROM_NAME, MADE_FROM)] {
         if let Some(at) = text.find(name) {
             ranges.push((units(&text[..at]), units(name), url));
         }
     }
-    let mut full = format!("{text}\n\n");
+    let links = [
+        (t!("settings-about-website"), HOMEPAGE),
+        (t!("system-about-source-code"), SOURCE),
+        (t!("system-about-license"), LICENSE),
+        (t!("system-about-changelog"), CHANGELOG),
+    ];
     for (i, (label, url)) in links.iter().enumerate() {
-        if i > 0 {
-            full.push_str("  ·  ");
-        }
-        let start = units(&full);
-        full.push_str(label);
-        ranges.push((start, units(label), *url));
+        text.push_str(if i == 0 { "\n\n" } else { "  ·  " });
+        ranges.push((units(&text), units(label), *url));
+        text.push_str(label);
     }
-    (full, ranges)
+    text.push_str("\n\n");
+    text.push_str(&t!("system-about-credits"));
+    (text, ranges)
 }
 
 #[cfg(target_os = "macos")]
@@ -179,7 +166,8 @@ mod tests {
         // Named once, as the app this one is made from.
         assert_eq!(text.matches(MADE_FROM_NAME).count(), 1);
         assert!(text.starts_with(
-            "© 2026 metalcated.dev\nBased on Nimbra, © 2026 Luan Gjokaj.\n\nMirador is free software"
+            "© 2026 metalcated.dev\nBased on Nimbra, © 2026 Luan Gjokaj.\n\nVisit website  ·  "
         ));
+        assert!(text.contains("Changelog\n\nMirador is free software"));
     }
 }

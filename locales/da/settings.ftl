@@ -195,17 +195,24 @@ settings-tray-detail =
 settings-tray-none = Lad Mirador køre i baggrunden
 settings-tray-none-detail = Når du lukker vinduet, kører Mirador videre, tjekker for ny mail og giver dig besked. Åbn Mirador igen for at få vinduet tilbage, eller tryk på { -mod }Q i det for at slutte.
 settings-auto-update = Opdater automatisk
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] Tjekker GitHub for en ny version med få timers mellemrum, henter den i baggrunden og beder dig genstarte. Tjekket sender ikke andet end selve forespørgslen.
         [windows] Tjekker Miradors udgivelser på GitHub for en ny version med få timers mellemrum, henter den i baggrunden og beder dig genstarte. Tjekket sender ikke andet end selve forespørgslen.
-       *[linux] Tjekker Miradors udgivelser på GitHub for en ny version med få timers mellemrum, henter den i baggrunden og beder dig genstarte. Tjekket sender ikke andet end selve forespørgslen.
+       *[linux] Tjekker downloads.metalcated.dev for en ny version med få timers mellemrum, henter den i baggrunden og beder dig genstarte. Tjekket sender ikke andet end selve forespørgslen.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Spørger Microsoft Store efter en ny version med få timers mellemrum og siger til, når der er en. Store installerer den.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Tjekker GitHub for en ny version med få timers mellemrum og siger til, når der er en, du kan hente. Tjekket sender ikke andet end selve forespørgslen.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Tjekker downloads.metalcated.dev for en ny version med få timers mellemrum og siger til, når der er en, du kan hente. Tjekket sender ikke andet end selve forespørgslen.
+       *[other] Tjekker GitHub for en ny version med få timers mellemrum og siger til, når der er en, du kan hente. Tjekket sender ikke andet end selve forespørgslen.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Tjekker downloads.metalcated.dev for en ny version med få timers mellemrum og tilbyder den. Dit system installerer den fra Miradors pakkekilde, og derefter genstarter du. Tjekket sender ikke andet end selve forespørgslen.
 settings-mail-app = Standardmailprogram
 settings-mail-app-make-default = Gør til standard
 settings-mail-app-windows = Åbner Indstillinger i Windows, hvor du vælger Mirador til e-mail.

@@ -7,8 +7,8 @@
 //! password itself, and a restart opens the new Mirador.
 //!
 //! The tarball's Mirador (installed by its install.sh into ~/.local, or run where it was
-//! unpacked) updates itself, as Mirador does on Windows. It reads its own feed, the Linux
-//! release's `latest-tarball-<machine>.json`: the newest version, its tarball for this machine,
+//! unpacked) updates itself, as Mirador does on Windows. It reads its own feed on Mirador's
+//! download server (`MIRROR`), `latest-tarball-<machine>.json`: the newest version, its tarball for this machine,
 //! the tarball's SHA-256, and Mirador's Ed25519 signature of that machine, version and
 //! checksum (made in `.github/workflows/fork-release.yml`, checked with the key in `update.rs`). A
 //! tarball that fails either check is never kept. A checked one's binary and its WPE WebKit
@@ -44,6 +44,11 @@ use super::{
 /// install it.
 pub(super) const PACKAGE_SOURCES: bool = false;
 
+/// Mirador's own download server, which `scripts/linux-mirror.sh` makes the folder for: the
+/// feeds, each version's files in a folder of its name, and the package sources (the address
+/// in `linux/package-source`, once they are in use).
+pub(super) const MIRROR: &str = "https://downloads.metalcated.dev/releases/mirador/";
+
 /// Where the .deb and the .rpm install Mirador.
 const INSTALLED: &str = "/usr/bin/mirador";
 
@@ -57,9 +62,6 @@ const ONLY_TRUSTED: u64 = 1 << 1;
 /// PK_EXIT_ENUM_SUCCESS.
 const EXIT_SUCCESS: u32 = 1;
 
-/// Where the tarball's feeds are: each release's own, for each machine, from the newest.
-const TARBALL_FEEDS: &str =
-    "https://github.com/metalcated/mirador-desktop/releases/latest/download/";
 /// In the update folder: the checked binary and its WPE WebKit (as in the tarball, under
 /// `bin` and `lib`), or the AppImage, and the file with its version.
 const BINARY: &str = "bin/mirador";
@@ -146,16 +148,19 @@ pub(super) fn by_the_system(install: &Path) -> bool {
 /// .rpm, read for the newest version only; otherwise the build's.
 pub(super) fn feed(build: &str, install: &Path) -> String {
     match install_of(install) {
-        Some(Install::Tarball | Install::Package) => format!(
-            "{TARBALL_FEEDS}latest-tarball-{}.json",
-            std::env::consts::ARCH
-        ),
-        Some(Install::AppImage) => format!(
-            "{TARBALL_FEEDS}latest-appimage-{}.json",
-            std::env::consts::ARCH
-        ),
+        Some(Install::Tarball | Install::Package) => {
+            format!("{MIRROR}latest-tarball-{}.json", std::env::consts::ARCH)
+        }
+        Some(Install::AppImage) => {
+            format!("{MIRROR}latest-appimage-{}.json", std::env::consts::ARCH)
+        }
         _ => build.to_string(),
     }
+}
+
+/// Where the download server has `version`'s `file`: the only address an update is taken from.
+fn address(version: &str, file: &str) -> String {
+    format!("{MIRROR}{version}/{file}")
 }
 
 /// What the release signs for the tarball: the machine, the version and the tarball's
@@ -189,7 +194,7 @@ pub(super) fn fetch_and_unpack(
     let machine = std::env::consts::ARCH;
     let version = &manifest.version;
     let top = format!("mirador-{version}-linux-{machine}");
-    if !manifest.url.ends_with(&format!("/v{version}/{top}.tar.gz")) {
+    if manifest.url != address(version, &format!("{top}.tar.gz")) {
         bail!("{}", t!("system-update-error-not-ours"));
     }
     let text = signed_text(machine, version, &manifest.sha256);
@@ -270,9 +275,8 @@ fn fetch_appimage(
 ) -> Result<()> {
     let machine = std::env::consts::ARCH;
     let version = &manifest.version;
-    if !manifest.url.ends_with(&format!(
-        "/v{version}/mirador-{version}-linux-{machine}.AppImage"
-    )) {
+    let name = format!("mirador-{version}-linux-{machine}.AppImage");
+    if manifest.url != address(version, &name) {
         bail!("{}", t!("system-update-error-not-ours"));
     }
     let text = appimage_signed_text(machine, version, &manifest.sha256);
@@ -929,11 +933,33 @@ mod tests {
             &folder.join("mirador"),
         );
         let name = format!("latest-tarball-{}.json", std::env::consts::ARCH);
-        assert_eq!(feed, format!("{TARBALL_FEEDS}{name}"));
+        assert_eq!(feed, format!("{MIRROR}{name}"));
+        // A build of one's own reads the same one.
+        assert_eq!(feed, super::super::PUBLIC_FEED);
         let workflow = include_str!("../.github/workflows/fork-release.yml");
         assert!(workflow.contains("feed latest-tarball .tar.gz"));
         assert!(!workflow.contains("latest-linux-x86_64.json"));
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    /// The folder `scripts/linux-mirror.sh` makes for the download server is laid out as this
+    /// Mirador reads it, and the packages' source, once there is one, is on the same server.
+    #[test]
+    fn the_download_server_has_what_this_mirador_reads() {
+        let script = include_str!("../scripts/linux-mirror.sh");
+        assert!(script.contains(r#"add "$file" "$mirror/$version""#));
+        assert!(script.contains(r#""$address/$version/$(basename "$file")""#));
+        assert!(script.contains(r#">"$mirror/$(basename "$feed")""#));
+        assert_eq!(
+            address("0.1.8801", "mirador-0.1.8801-linux-x86_64.tar.gz"),
+            "https://downloads.metalcated.dev/releases/mirador/0.1.8801/mirador-0.1.8801-linux-x86_64.tar.gz"
+        );
+        let source = concat!(env!("CARGO_MANIFEST_DIR"), "/linux/package-source");
+        let address = std::fs::read_to_string(source).ok();
+        assert_eq!(address.is_some(), PACKAGE_SOURCES);
+        if let Some(address) = address {
+            assert_eq!(format!("{}/", address.trim_end()), MIRROR);
+        }
     }
 
     #[test]

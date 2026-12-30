@@ -183,17 +183,24 @@ settings-tray-detail =
 settings-tray-none = A Mirador futtatása a háttérben
 settings-tray-none-detail = Az ablak bezárása után a Mirador tovább fut, ellenőrzi a leveleket és értesíti Önt. Az ablak visszahozásához nyissa meg újra a Miradort, a kilépéshez pedig nyomja meg benne a { -mod }Q billentyűket.
 settings-auto-update = Automatikus frissítés
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] Néhány óránként új verziót keres a GitHubon, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
         [windows] Néhány óránként új verziót keres a Mirador GitHub-kiadásai között, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
-       *[linux] Néhány óránként új verziót keres a Mirador GitHub-kiadásai között, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
+       *[linux] Néhány óránként új verziót keres a downloads.metalcated.dev címen, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Néhány óránként új verziót keres a Microsoft Store-ban, és szól, ha van. A Store telepíti.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Néhány óránként új verziót keres a GitHubon, és szól, ha van letölthető. Az ellenőrzés a kérésen kívül semmit sem küld.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Néhány óránként új verziót keres a downloads.metalcated.dev címen, és szól, ha van letölthető. Az ellenőrzés a kérésen kívül semmit sem küld.
+       *[other] Néhány óránként új verziót keres a GitHubon, és szól, ha van letölthető. Az ellenőrzés a kérésen kívül semmit sem küld.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Néhány óránként új verziót keres a downloads.metalcated.dev címen, és felajánlja. A rendszer a Mirador csomagforrásából telepíti, majd Ön újraindítja. Az ellenőrzés a kérésen kívül semmit sem küld.
 settings-mail-app = Alapértelmezett levelezőalkalmazás
 settings-mail-app-make-default = Legyen alapértelmezett
 settings-mail-app-windows = Megnyitja a Windows Gépházat, ahol a Miradort választhatja az e-mailekhez.

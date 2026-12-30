@@ -211,17 +211,24 @@ settings-tray-detail =
 settings-tray-none = Залишати Mirador працювати у фоні
 settings-tray-none-detail = Після закриття вікна Mirador працює далі, перевіряє пошту й надсилає сповіщення. Щоб повернути вікно, відкрийте Mirador знову, а щоб вийти з нього, натисніть у ньому { -mod }Q.
 settings-auto-update = Оновлювати автоматично
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] Кожні кілька годин перевіряє нову версію на GitHub, завантажує її у фоні й пропонує перезапустити. Перевірка не надсилає нічого, крім самого запиту.
         [windows] Кожні кілька годин перевіряє нову версію серед випусків Mirador на GitHub, завантажує її у фоні й пропонує перезапустити. Перевірка не надсилає нічого, крім самого запиту.
-       *[linux] Кожні кілька годин перевіряє нову версію серед випусків Mirador на GitHub, завантажує її у фоні й пропонує перезапустити. Перевірка не надсилає нічого, крім самого запиту.
+       *[linux] Кожні кілька годин перевіряє нову версію на downloads.metalcated.dev, завантажує її у фоні й пропонує перезапустити. Перевірка не надсилає нічого, крім самого запиту.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Кожні кілька годин питає Microsoft Store про нову версію й повідомляє, коли вона є. Встановлює її Store.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Кожні кілька годин перевіряє нову версію на GitHub і повідомляє, коли її можна завантажити. Перевірка не надсилає нічого, крім самого запиту.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Кожні кілька годин перевіряє нову версію на downloads.metalcated.dev і повідомляє, коли її можна завантажити. Перевірка не надсилає нічого, крім самого запиту.
+       *[other] Кожні кілька годин перевіряє нову версію на GitHub і повідомляє, коли її можна завантажити. Перевірка не надсилає нічого, крім самого запиту.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Кожні кілька годин перевіряє нову версію на downloads.metalcated.dev і пропонує її. Ваша система встановлює її з джерела пакетів Mirador, після чого ви перезапускаєте. Перевірка не надсилає нічого, крім самого запиту.
 settings-mail-app = Поштова програма за замовчуванням
 settings-mail-app-make-default = Зробити основною
 settings-mail-app-windows = Відкриває «Настройки» Windows, де можна вибрати Mirador для ел. пошти.

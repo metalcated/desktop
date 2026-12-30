@@ -178,17 +178,24 @@ settings-tray-detail =
 settings-tray-none = 백그라운드에서 Mirador 계속 실행
 settings-tray-none-detail = 윈도우를 닫아도 Mirador는 계속 실행되며 새로운 메일을 확인하고 알려 줍니다. 윈도우를 다시 표시하려면 Mirador를 다시 여십시오. 종료하려면 윈도우에서 { -mod }Q를 누르십시오.
 settings-auto-update = 자동으로 업데이트
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] 몇 시간마다 GitHub에서 새 버전을 확인하고, 백그라운드에서 다운로드한 다음 재시작을 요청합니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
         [windows] 몇 시간마다 GitHub의 Mirador 릴리스에서 새 버전을 확인하고, 백그라운드에서 다운로드한 다음 재시작을 요청합니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
-       *[linux] 몇 시간마다 GitHub의 Mirador 릴리스에서 새 버전을 확인하고, 백그라운드에서 다운로드한 다음 재시작을 요청합니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
+       *[linux] 몇 시간마다 downloads.metalcated.dev에서 새 버전을 확인하고, 백그라운드에서 다운로드한 다음 재시작을 요청합니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = 몇 시간마다 Microsoft Store에서 새 버전을 확인하고, 있으면 알려 드립니다. 설치는 Store가 합니다.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = 몇 시간마다 GitHub에서 새 버전을 확인하고, 다운로드할 버전이 있으면 알려 드립니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] 몇 시간마다 downloads.metalcated.dev에서 새 버전을 확인하고, 다운로드할 버전이 있으면 알려 드립니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
+       *[other] 몇 시간마다 GitHub에서 새 버전을 확인하고, 다운로드할 버전이 있으면 알려 드립니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = 몇 시간마다 downloads.metalcated.dev에서 새 버전을 확인하고 알려 드립니다. 시스템이 Mirador 패키지 소스에서 설치하면 재시작하십시오. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
 settings-mail-app = 기본 메일 앱
 settings-mail-app-make-default = 기본으로 설정
 settings-mail-app-windows = Windows 설정이 열립니다. 여기에서 이메일 앱으로 Mirador를 선택하십시오.

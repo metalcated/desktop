@@ -18,9 +18,19 @@ Actions is off, `--mac-only` publishes with the Mac's files alone.
 An installed copy finds the next release by itself and takes it only when it is Mirador's: signed by its Apple team
 on a Mac, by its update key on Windows and Linux. A copy from the Microsoft Store asks the Store instead, and a build of
 one's own, or from a .deb or .rpm, says that a release is there and opens its page (`source()` in `src/update.rs`).
-Once Mirador has a package source of its own, the system updates the .deb and the .rpm (`linux/package-source`, in
-[platforms.md](platforms.md)).
 Until the first release is published, every check finds nothing newer.
+
+## Linux, after each release
+
+On Linux every copy looks at Mirador's own download server, https://downloads.metalcated.dev/releases/mirador/, and
+nowhere else: **until the release's files are there, no Linux copy hears of it.** Once the release is published on
+GitHub, download its Linux files and the `latest-tarball-*` and `latest-appimage-*` feeds, run
+`scripts/linux-mirror.sh` on them, and copy the folder it makes to the server, the feeds and indexes last
+([platforms.md](platforms.md) has the commands). The server keeps no access log for that address: the
+[privacy policy](privacy.md#updates) says so, so keep it that way.
+
+Once Mirador has a package source of its own there (`linux/package-source` and its key), the system updates the .deb
+and the .rpm.
 
 ## Versions and notes
 
@@ -50,8 +60,11 @@ Notes go under Unreleased in [CHANGELOG-FORK.md](../CHANGELOG-FORK.md) as change
 
 3. **The update key**, `~/.config/mirador/update-key.pem`. Its public half is `UPDATE_KEY` in `src/update.rs`. Without it
    no installed copy on Windows or Linux can be updated, so a copy belongs in a password manager.
-4. **The Microsoft sign-in**, `MIRADOR_MICROSOFT_CLIENT_ID` in `~/.config/mirador/oauth.env`.
-5. The GitHub CLI signed in (`gh auth login`), and about 60 GB free for the two builds.
+4. **The package key**, `~/.config/mirador/apt-signing-key.asc`, which signs the Linux package source
+   ([platforms.md](platforms.md#linux)). `scripts/package-key.sh` makes it, once. Without it no copy installed from a .deb
+   or .rpm can be updated from that source, so a copy belongs in a password manager.
+5. **The Microsoft sign-in**, `MIRADOR_MICROSOFT_CLIENT_ID` in `~/.config/mirador/oauth.env`.
+6. The GitHub CLI signed in (`gh auth login`), and about 60 GB free for the two builds.
 
 ### On GitHub
 

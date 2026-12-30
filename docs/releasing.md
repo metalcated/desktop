@@ -66,8 +66,7 @@ The maintainer keeps a copy of the last two off the repo, in `~/.config/mirador/
 `apt-signing-key.asc`, mode 600). GitHub never shows a secret again, so that copy is the only way to put one back.
 
 The builds use repository secrets, which aren't signing keys: `MIRADOR_GOOGLE_CLIENT_ID`,
-`MIRADOR_GOOGLE_CLIENT_SECRET`, `MIRADOR_MICROSOFT_CLIENT_ID` (the [sign-in clients](#sign-in-clients)) and
-`MIRADOR_POSTHOG_KEY` (see Telemetry in [privacy.md](privacy.md)).
+`MIRADOR_GOOGLE_CLIENT_SECRET` and `MIRADOR_MICROSOFT_CLIENT_ID` (the [sign-in clients](#sign-in-clients)).
 
 #### Adding or replacing the certificate
 
@@ -270,7 +269,6 @@ prefer the workflow.
 
    ```sh
    # build.env
-   MIRADOR_POSTHOG_KEY=phc_…        # the PostHog project key; release builds carry it (see Telemetry in docs/privacy.md)
    MIRADOR_NOTARY_PROFILE=mirador    # the notarytool profile above (default: mirador)
    ```
 

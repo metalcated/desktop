@@ -90,7 +90,7 @@ There is no Mirador download yet, and a build you make yourself never looks for 
 
 Mirador sends no telemetry: no usage counts, no crash reports, no advertising and no ID for you or your device. Mirador has no newsletter either, so it never asks for your address.
 
-The code Mirador is based on can count how often the app is opened. That needs a key when the app is built, and metalcated builds Mirador without one. **Settings › Privacy & Security › Anonymous usage counts** is still there, and has nothing to send. [`src/usage.rs`](../src/usage.rs) is all of that code. If this ever changes, this page will say what is sent before it is.
+**We removed Nimbra's.** Nimbra, the app Mirador is based on, counts how often it is opened: each time, it sends its version and your system's version to an analytics service (PostHog), unless you turn that off. Mirador took the code for that out of its computer and phone apps, along with the **Anonymous usage counts** switch in Settings. If Mirador ever sends anything like it, this page will say what before it does.
 
 ## Deleting what Mirador keeps
 

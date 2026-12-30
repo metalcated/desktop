@@ -184,11 +184,9 @@ uploads it as `mirador-windows-setup`. It installs for the signed-in user only, 
 the Start menu (a desktop shortcut if chosen) and to Settings > Apps for uninstalling.
 Mail and settings stay in `%APPDATA%\Mirador` and are kept when Mirador is uninstalled.
 
-- Like the Mac release, the build carries the Google and Microsoft sign-in clients and the
-  usage counts' write-only key, from the repository secrets `MIRADOR_GOOGLE_CLIENT_ID`,
-  `MIRADOR_GOOGLE_CLIENT_SECRET`, `MIRADOR_MICROSOFT_CLIENT_ID` and `MIRADOR_POSTHOG_KEY` (the
-  same values as `~/.config/mirador/oauth.env` and `build.env`). Launches are counted with
-  `os` = `windows`, Mac ones with `macos` (`src/usage.rs`).
+- Like the Mac release, the build carries the Google and Microsoft sign-in clients, from the
+  repository secrets `MIRADOR_GOOGLE_CLIENT_ID`, `MIRADOR_GOOGLE_CLIENT_SECRET` and
+  `MIRADOR_MICROSOFT_CLIENT_ID` (the same values as `~/.config/mirador/oauth.env`).
 - `mirador.exe` is built with the C runtime inside (`+crt-static`), so no Visual C++
   Redistributable is needed.
 - WebView2 is part of Windows 11. On a PC without it, the installer runs Microsoft's
@@ -558,8 +556,8 @@ copies files, so the official x86_64 container makes both), which people add onc
 shows how); someone who installed with the PKGBUILD moves to it with `pacman -Syu`.
 
 `MIRADOR_BINARY=<path>` packs a binary already built and skips the build. Like the Mac and
-Windows releases, a release build carries the Google and Microsoft sign-in clients and the
-usage counts' key: CI passes the repository secrets to its build step, and on a computer
+Windows releases, a release build carries the Google and Microsoft sign-in clients: CI
+passes the repository secrets to its build step, and on a computer
 `MIRADOR_RELEASE=1` reads them from `~/.config/mirador/oauth.env`. Mail and settings live in
 `~/.local/share/mirador` (the XDG folders) and stay when Mirador is uninstalled.
 

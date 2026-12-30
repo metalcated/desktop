@@ -7,8 +7,8 @@
 #   mirador_<version>_<debarch>.deb         the same, installed into /usr (Ubuntu 24.04)
 #   mirador-<version>-1.<arch>.rpm          the same, installed into /usr (Fedora, openSUSE)
 #
-# A release build carries the Google and Microsoft sign-in clients and the usage counts'
-# key, as the Mac one does (scripts/bundle-macos.sh): from the environment (CI passes the
+# A release build carries the Google and Microsoft sign-in clients, as the Mac one does
+# (scripts/bundle-macos.sh): from the environment (CI passes the
 # repository secrets), or with MIRADOR_RELEASE=1 from ~/.config/mirador/oauth.env. The .deb and
 # the .rpm add Mirador's package source, and the system updates them; the tarball's Mirador
 # updates itself.
@@ -23,8 +23,7 @@ VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 ARCH="$(uname -m)"
 DIST=dist
 
-# Build-time settings for official builds (the usage-count key), kept outside the repo.
-# Without the file the build sends no usage counts.
+# Build settings of this computer's own, kept outside the repo. The file isn't needed.
 BUILD_ENV="${HOME}/.config/mirador/build.env"
 if [ -f "$BUILD_ENV" ]; then
   set -a

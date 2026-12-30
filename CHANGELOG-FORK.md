@@ -27,9 +27,9 @@ Everything in Nimbra 0.1.88, and:
 - **A slim sidebar.** Your accounts, mail, the calendar and Settings as a strip of icons at the left.
 - **Folders inside Inbox.** Right-click Inbox for New folder inside.
 - **Pick who answers encrypted DNS.** Seven servers, or one of your own over HTTPS or TLS.
-- **Always looks for updates.** Every copy checks the place it came from: Mirador's page on GitHub, or the Microsoft
-  Store. A download installs the next version by itself; any other copy says that one is there and opens its page. The
-  check says nothing about you, your mail or your computer.
+- **Always looks for updates.** Every copy checks the place it came from: Mirador's page on GitHub, its own download
+  server on Linux, or the Microsoft Store. A download installs the next version by itself; any other copy says that one
+  is there and opens its page. The check says nothing about you, your mail or your computer.
 
 ### Changed
 

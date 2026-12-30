@@ -195,17 +195,24 @@ settings-tray-detail =
 settings-tray-none = Pidä Mirador käynnissä taustalla
 settings-tray-none-detail = Kun suljet ikkunan, Mirador jää käyntiin, tarkistaa uudet viestit ja ilmoittaa sinulle. Tuo ikkuna takaisin avaamalla Mirador uudelleen tai lopeta painamalla ikkunassa { -mod }Q.
 settings-auto-update = Päivitä automaattisesti
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] Tarkistaa muutaman tunnin välein, onko GitHubissa uusi versio, lataa sen taustalla ja pyytää sinua käynnistämään uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
         [windows] Tarkistaa muutaman tunnin välein, onko Miradorin GitHub-julkaisuissa uusi versio, lataa sen taustalla ja pyytää sinua käynnistämään uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
-       *[linux] Tarkistaa muutaman tunnin välein, onko Miradorin GitHub-julkaisuissa uusi versio, lataa sen taustalla ja pyytää sinua käynnistämään uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
+       *[linux] Tarkistaa muutaman tunnin välein, onko osoitteessa downloads.metalcated.dev uusi versio, lataa sen taustalla ja pyytää sinua käynnistämään uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Kysyy Microsoft Storesta uutta versiota muutaman tunnin välein ja kertoo, kun sellainen on. Store asentaa sen.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Tarkistaa muutaman tunnin välein, onko GitHubissa uusi versio, ja kertoo, kun sellainen on ladattavissa. Tarkistus ei lähetä muuta kuin pyynnön.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Tarkistaa muutaman tunnin välein, onko osoitteessa downloads.metalcated.dev uusi versio, ja kertoo, kun sellainen on ladattavissa. Tarkistus ei lähetä muuta kuin pyynnön.
+       *[other] Tarkistaa muutaman tunnin välein, onko GitHubissa uusi versio, ja kertoo, kun sellainen on ladattavissa. Tarkistus ei lähetä muuta kuin pyynnön.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Tarkistaa muutaman tunnin välein, onko osoitteessa downloads.metalcated.dev uusi versio, ja tarjoaa sitä. Järjestelmäsi asentaa sen Miradorin pakettilähteestä, minkä jälkeen käynnistät uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
 settings-mail-app = Oletussähköpostisovellus
 settings-mail-app-make-default = Aseta oletukseksi
 settings-mail-app-windows = Avaa Windowsin asetukset, joissa valitset Miradorin sähköpostille.

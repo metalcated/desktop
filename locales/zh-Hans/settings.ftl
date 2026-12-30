@@ -178,17 +178,24 @@ settings-tray-detail =
 settings-tray-none = 让 Mirador 在后台继续运行
 settings-tray-none-detail = 关闭窗口后，Mirador 会继续运行，收取邮件并通知你。再次打开 Mirador 可恢复窗口，在窗口中按 { -mod }Q 可退出。
 settings-auto-update = 自动更新
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] 每隔几小时在 GitHub 检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
         [windows] 每隔几小时在 GitHub 上的 Mirador 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
-       *[linux] 每隔几小时在 GitHub 上的 Mirador 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
+       *[linux] 每隔几小时在 downloads.metalcated.dev 检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = 每隔几小时向 Microsoft Store 查询新版本，有新版本时提示你，由 Store 安装。
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = 每隔几小时在 GitHub 检查新版本，有可下载的新版本时提示你。检查时只发送请求本身。
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] 每隔几小时在 downloads.metalcated.dev 检查新版本，有可下载的新版本时提示你。检查时只发送请求本身。
+       *[other] 每隔几小时在 GitHub 检查新版本，有可下载的新版本时提示你。检查时只发送请求本身。
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = 每隔几小时在 downloads.metalcated.dev 检查新版本并提示你。你的系统会从 Mirador 的软件包源安装，然后你重新启动即可。检查时只发送请求本身。
 settings-mail-app = 默认邮件应用
 settings-mail-app-make-default = 设为默认
 settings-mail-app-windows = 将打开 Windows 设置，在其中为电子邮件选择 Mirador。

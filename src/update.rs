@@ -1,7 +1,8 @@
 //! Mirador's own updates. Every installed copy looks for a newer version a minute after it
 //! opens and then every few hours, at the place it came from (`Source`): a release and a
-//! build of one's own at Mirador's GitHub releases, the Microsoft Store's package at the
-//! Store (`update_store.rs`). The request names no person, computer or version.
+//! build of one's own at Mirador's GitHub releases, on Linux at Mirador's own download server
+//! (`linux::MIRROR`), and the Microsoft Store's package at the Store (`update_store.rs`). The
+//! request names no person, computer or version.
 //!
 //! A release reads the newest release's `latest.json`. When there is a newer version it
 //! downloads the disk image, checks it, and keeps the new Mirador.app ready in its caches;
@@ -23,8 +24,9 @@
 //! On Linux (`update_linux.rs`) a .deb's and an .rpm's Mirador says that the new version is
 //! there, to download: Mirador has no package sources that the system could install it from
 //! (`linux::PACKAGE_SOURCES`). The tarball's and the AppImage's Mirador updates itself, as on
-//! Windows: its feed and download are the Linux release's own for this machine, which must
-//! match its SHA-256 and carry Mirador's Ed25519 signature for that version and machine.
+//! Windows: its feed and download are the Linux release's own for this machine, on Mirador's
+//! download server, which must match its SHA-256 and carry Mirador's Ed25519 signature for
+//! that version and machine.
 //!
 //! The Intel Macs' build reads its own feed, `latest-intel.json` on the newest release,
 //! whose disk image is the Intel one; under Rosetta it reads the main feed instead.
@@ -50,14 +52,18 @@ const FEED: Option<&str> = option_env!("MIRADOR_UPDATE_FEED");
 const PUBLIC_FEED: &str = if cfg!(target_os = "windows") {
     "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-windows.json"
 } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
-    "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-tarball-aarch64.json"
+    "https://downloads.metalcated.dev/releases/mirador/latest-tarball-aarch64.json"
 } else if cfg!(target_os = "linux") {
-    "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest-tarball-x86_64.json"
+    "https://downloads.metalcated.dev/releases/mirador/latest-tarball-x86_64.json"
 } else {
     "https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json"
 };
-/// Only downloads from this fork's own GitHub releases are fetched.
+/// Only downloads from this fork's own GitHub releases are fetched, and on Linux only those
+/// from its download server.
+#[cfg(not(target_os = "linux"))]
 const DOWNLOADS: &str = "https://github.com/metalcated/mirador-desktop/releases/download/";
+#[cfg(target_os = "linux")]
+const DOWNLOADS: &str = linux::MIRROR;
 /// The signature an update must carry: Apple's Developer ID chain, this team's leaf.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 const REQUIREMENT: &str = "anchor apple generic and certificate leaf[subject.OU] = \"77Y6MT9465\"";
@@ -232,7 +238,7 @@ pub enum Source {
     /// The Microsoft Store's package: the Store says what is newest, and installs it.
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     Store,
-    /// Any other copy, such as a build of one's own: it says what is newest on GitHub, and
+    /// Any other copy, such as a build of one's own: it says what the newest release is, and
     /// opens the page. It never replaces itself, as it may have changes no release has.
     ByHand,
     /// A debug build, or a copy that belongs to a system's packages (Arch's, Nix's): it
@@ -286,6 +292,18 @@ pub fn by_hand(source: Source) -> bool {
         return !linux::PACKAGE_SOURCES && linux::from_a_package();
     }
     source == Source::ByHand
+}
+
+/// Whether the system installs a new version for a copy from `source`, once asked to: Linux's
+/// .deb and .rpm, when Mirador has a package source.
+pub fn by_the_system(source: Source) -> bool {
+    #[cfg(target_os = "linux")]
+    return linux::PACKAGE_SOURCES && source == Source::Release && linux::from_a_package();
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = source;
+        false
+    }
 }
 
 /// The version this copy has. A build of one's own has everything of the last release in its
@@ -865,20 +883,23 @@ mod tests {
         }
     }
 
-    /// A feed as the Windows release writes it, with or without the portable zip.
+    /// A feed as the Windows release writes it, with or without the portable zip. Its files
+    /// are where this system's downloads are.
     fn windows_feed(with_zip: bool) -> String {
-        let zip = r#", "portable": {
-            "url": "https://github.com/metalcated/mirador-desktop/releases/download/v0.2.0/Mirador-Portable-0.2.0.zip",
+        let zip = format!(
+            r#", "portable": {{
+            "url": "{DOWNLOADS}v0.2.0/Mirador-Portable-0.2.0.zip",
             "sha256": "ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
             "signature": "c2lnbmVk"
-        }"#;
+        }}"#
+        );
         format!(
             r#"{{"version": "0.2.0",
-            "url": "https://github.com/metalcated/mirador-desktop/releases/download/v0.2.0/Mirador-Setup-0.2.0.exe",
+            "url": "{DOWNLOADS}v0.2.0/Mirador-Setup-0.2.0.exe",
             "sha256": "{SHA}",
             "notes": "https://github.com/metalcated/mirador-desktop/releases/tag/v0.2.0",
             "signature": "aW5zdGFsbGVy"{}}}"#,
-            if with_zip { zip } else { "" }
+            if with_zip { zip.as_str() } else { "" }
         )
     }
 
@@ -911,6 +932,14 @@ mod tests {
         assert!(!by_hand(Source::Store));
         assert!(!by_hand(Source::Release));
         assert!(!by_hand(Source::Nowhere));
+        for source in [
+            Source::ByHand,
+            Source::Store,
+            Source::Release,
+            Source::Nowhere,
+        ] {
+            assert!(!by_the_system(source));
+        }
     }
 
     #[test]
@@ -1150,6 +1179,8 @@ mod tests {
             "http://github.com/metalcated/mirador-desktop/releases/download/v0.1.1/Mirador.dmg",
             "https://github.com/metalcated/mirador-desktop-x/releases/download/v0.1.1/Mirador.dmg",
             "https://github.com/someone/mirador-desktop/releases/download/v0.1.1/Mirador.dmg",
+            "http://downloads.metalcated.dev/releases/mirador/0.1.1/mirador-0.1.1-linux-x86_64.tar.gz",
+            "https://downloads.metalcated.dev/releases/latch/0.1.1/mirador-0.1.1-linux-x86_64.tar.gz",
             "https://github.com/metalcated/mirador-desktop/releases/download/../../x/Mirador.dmg",
             // nimbra:keep, the original project's: its app would replace Mirador.
             "https://github.com/nimbra-mail/desktop/releases/download/v0.1.1/Nimbra.dmg",

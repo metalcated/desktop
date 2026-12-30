@@ -3705,6 +3705,8 @@ impl SettingsWindow {
                 t!("settings-auto-update-detail-store")
             } else if crate::update::by_hand(source) {
                 t!("settings-auto-update-detail-page")
+            } else if crate::update::by_the_system(source) {
+                t!("settings-auto-update-detail-system")
             } else {
                 updates.detail()
             };

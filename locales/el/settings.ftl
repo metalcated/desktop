@@ -195,17 +195,24 @@ settings-tray-detail =
 settings-tray-none = Το Mirador να συνεχίζει να εκτελείται στο παρασκήνιο
 settings-tray-none-detail = Όταν κλείνετε το παράθυρο, το Mirador συνεχίζει να εκτελείται, ελέγχει για νέα μηνύματα και σας ειδοποιεί. Ανοίξτε ξανά το Mirador για να επανέλθει το παράθυρο ή πατήστε { -mod }Q σε αυτό για έξοδο.
 settings-auto-update = Αυτόματη ενημέρωση
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] Ελέγχει το GitHub για νέα έκδοση κάθε λίγες ώρες, τη λαμβάνει στο παρασκήνιο και σας ζητά επανεκκίνηση. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
         [windows] Ελέγχει τις εκδόσεις του Mirador στο GitHub για νέα έκδοση κάθε λίγες ώρες, τη λαμβάνει στο παρασκήνιο και σας ζητά επανεκκίνηση. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
-       *[linux] Ελέγχει τις εκδόσεις του Mirador στο GitHub για νέα έκδοση κάθε λίγες ώρες, τη λαμβάνει στο παρασκήνιο και σας ζητά επανεκκίνηση. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
+       *[linux] Ελέγχει το downloads.metalcated.dev για νέα έκδοση κάθε λίγες ώρες, τη λαμβάνει στο παρασκήνιο και σας ζητά επανεκκίνηση. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Ρωτά το Microsoft Store για νέα έκδοση κάθε λίγες ώρες και σας ενημερώνει όταν υπάρχει. Την εγκαθιστά το Store.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Ελέγχει το GitHub για νέα έκδοση κάθε λίγες ώρες και σας ενημερώνει όταν υπάρχει, για να τη λάβετε. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Ελέγχει το downloads.metalcated.dev για νέα έκδοση κάθε λίγες ώρες και σας ενημερώνει όταν υπάρχει, για να τη λάβετε. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
+       *[other] Ελέγχει το GitHub για νέα έκδοση κάθε λίγες ώρες και σας ενημερώνει όταν υπάρχει, για να τη λάβετε. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Ελέγχει το downloads.metalcated.dev για νέα έκδοση κάθε λίγες ώρες και την προσφέρει. Το σύστημά σας την εγκαθιστά από την πηγή πακέτων του Mirador και μετά κάνετε επανεκκίνηση. Ο έλεγχος δεν στέλνει τίποτα πέρα από το αίτημα.
 settings-mail-app = Προεπιλεγμένη εφαρμογή αλληλογραφίας
 settings-mail-app-make-default = Ορισμός ως προεπιλογής
 settings-mail-app-windows = Ανοίγει τις Ρυθμίσεις των Windows, όπου επιλέγετε το Mirador για το email.

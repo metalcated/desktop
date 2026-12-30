@@ -43,4 +43,6 @@ Everything in Nimbra 0.1.88, and:
 ### Fixed
 
 - A folder inside another shows the color you gave it.
+- On Linux, the window no longer redraws without end while a mail provider has Mirador wait.
+- On Linux, the .deb installs on Ubuntu 22.04 too.
 - Conversations over 256 MB no longer stop the mail download at 99%.

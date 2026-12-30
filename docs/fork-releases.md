@@ -18,6 +18,8 @@ Actions is off, `--mac-only` publishes with the Mac's files alone.
 An installed copy finds the next release by itself and takes it only when it is Mirador's: signed by its Apple team
 on a Mac, by its update key on Windows and Linux. A copy from the Microsoft Store asks the Store instead, and a build of
 one's own, or from a .deb or .rpm, says that a release is there and opens its page (`source()` in `src/update.rs`).
+Once Mirador has a package source of its own, the system updates the .deb and the .rpm (`linux/package-source`, in
+[platforms.md](platforms.md)).
 Until the first release is published, every check finds nothing newer.
 
 ## Versions and notes
@@ -64,5 +66,5 @@ Notes go under Unreleased in [CHANGELOG-FORK.md](../CHANGELOG-FORK.md) as change
 
 ## What is not released
 
-- **.deb and .rpm packages.** They add the original project's package sources, and would be replaced by its app.
+- **An Arch package.** The tarball and the AppImage run there.
 - **Homebrew, WinGet and the like**, which name the original project's app.

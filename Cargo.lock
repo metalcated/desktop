@@ -3958,7 +3958,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/metalcated/mirador-core?rev=9e6dbb0de378d7eea1632c072274468970b6f0c0#9e6dbb0de378d7eea1632c072274468970b6f0c0"
+source = "git+https://github.com/metalcated/mirador-core?rev=1d0ceb625471e93b36e633e5ab05c5061a21b7f1#1d0ceb625471e93b36e633e5ab05c5061a21b7f1"
 dependencies = [
  "nom 7.1.3",
 ]
@@ -4722,8 +4722,8 @@ dependencies = [
 
 [[package]]
 name = "mirador-core"
-version = "0.1.132009"
-source = "git+https://github.com/metalcated/mirador-core?rev=9e6dbb0de378d7eea1632c072274468970b6f0c0#9e6dbb0de378d7eea1632c072274468970b6f0c0"
+version = "0.1.132010"
+source = "git+https://github.com/metalcated/mirador-core?rev=1d0ceb625471e93b36e633e5ab05c5061a21b7f1#1d0ceb625471e93b36e633e5ab05c5061a21b7f1"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",

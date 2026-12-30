@@ -13165,7 +13165,7 @@ fn zero_picture(zero: ZeroLook) -> Div {
             .bg(c(0xffffff, 0.6 * night))
     });
     let middle = match (zero, body) {
-        (ZeroLook::Classic, _) => classic_text(18.).px(dp(8.)).text_center(),
+        (ZeroLook::Classic, _) => classic_text(15.).px(dp(8.)).text_center(),
         // Lower in the sky the lower it is, as on the screen.
         (ZeroLook::Daylight, Body::Sun) => div()
             .pt(dp(10. * (1. - height)))

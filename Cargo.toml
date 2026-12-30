@@ -22,7 +22,7 @@ license = "GPL-3.0-or-later"
 # commit (move both `rev` lines, and imap-proto's at the end, to take up a change to it).
 # To build against a local checkout in ../core instead, run
 # `scripts/local-core.sh on` (a gitignored Cargo patch; see docs/development.md).
-mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0" }
+mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "1d0ceb625471e93b36e633e5ab05c5061a21b7f1" }
 # The calendar engine, without any UI or network of its own (`src/calendar/` runs it), so the
 # iOS and Android apps can build it too.
 mirador-calendar = { path = "crates/mirador-calendar" }
@@ -89,7 +89,7 @@ rmcp = { version = "~3.15", default-features = false, features = ["client", "ser
 # Reads the translations' syntax, to check every language's messages against English's.
 fluent-syntax = "0.12"
 # The same engine with its test helpers (temporary stores), for the app's own tests.
-mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0", features = ["test-support"] }
+mirador-core = { git = "https://github.com/metalcated/mirador-core", rev = "1d0ceb625471e93b36e633e5ab05c5061a21b7f1", features = ["test-support"] }
 # GPUI's test app and windows (`TestAppContext`), to drive the app's views in tests.
 gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
 
@@ -238,4 +238,4 @@ cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # than 32 levels deep refused, from mirador-core (its vendor/imap-proto/MIRADOR.md). Keep its
 # rev on the engine's own (mirador-core, above). Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/metalcated/mirador-core", rev = "9e6dbb0de378d7eea1632c072274468970b6f0c0" }
+imap-proto = { git = "https://github.com/metalcated/mirador-core", rev = "1d0ceb625471e93b36e633e5ab05c5061a21b7f1" }

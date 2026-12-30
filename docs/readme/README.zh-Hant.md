@@ -19,7 +19,7 @@
     <a href="README.md">更多</a>
   </p>
 
-  <p><strong>極速郵件，毫不臃腫。</strong></p>
+  <p><strong>郵件可以更好。</strong></p>
 
   <p>
     適用於 macOS、Windows 和 Linux 的原生郵件用戶端，以 Rust 撰寫，透過 <a href="https://www.gpui.rs">GPUI</a> 在 GPU 上繪製。<br />

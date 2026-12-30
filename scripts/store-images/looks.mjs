@@ -1,9 +1,9 @@
 // The looks. "Envelope" is `flapped` for screens and `letter` for artwork, with `ink` for dark mode.
-import { NAME, TAGLINE, TONES, INK, PAPER, envelope, icon, open, layer, phone, windowed, headline, page, at, rounded } from './art.mjs';
+import { NAME, TAGLINE, TONES, INK, PAPER, envelope, icon, open, layer, phone, windowed, heading, headline, page, at, rounded } from './art.mjs';
 
 /** The icon and the name; in the middle of `w` when one is given. */
 export const wordmark = (x, y, size, color, w = 0, z = 3) => `
-<div style="position:absolute;left:${x}px;top:${y}px;z-index:${z};${w ? `width:${w}px;justify-content:center;` : ''}display:flex;align-items:center;gap:${size * 0.34}px;font:600 ${size}px/1 Geist;letter-spacing:${-size * 0.035}px;color:${color}">${icon(size * 1.35)}<span>${NAME}</span></div>`;
+<div style="position:absolute;left:${x}px;top:${y}px;z-index:${z};${w ? `width:${w}px;justify-content:center;` : ''}display:flex;align-items:center;gap:${size * 0.34}px;${heading(size)}color:${color}">${icon(size * 1.35)}<span>${NAME}</span></div>`;
 
 /** A letter for pictures that may not show a device: a sheet with a heading and lines. */
 export const sheet = (x, y, w, h, tone, z = 1) => {
@@ -30,7 +30,7 @@ export const letter = {
     const ew = Math.min(w * 0.4, h * 0.82), ex = w * 0.945 - ew, ey = h * 0.47, eh = h * 0.4;
     const e = open(ex, ey, ew, eh, tone, { flap: 0.55, dip: 0.36, corner: 0.09 });
     return page(w, h, tone.tint, `${wordmark(w * 0.065, h * 0.285, h * 0.115, INK)}
-    ${headline(line, w * 0.065, h * 0.485, w * 0.44, h * 0.1, INK, { align: 'left', weight: 500 })}
+    ${headline(line, w * 0.065, h * 0.485, w * 0.44, h * 0.1, INK, { align: 'left', small: true })}
     ${layer(w, h, e.back, 0)}${sheet(ex + ew * 0.11, h * 0.15, ew * 0.78, h * 0.66, tone)}${layer(w, h, e.pocket, 2)}`);
   },
   hero(w, h, { shot, tone = TONES.violet }) {
@@ -55,8 +55,8 @@ export const flapped = {
   },
   feature(w, h, tone = TONES.violet) {
     return page(w, h, tone.tint, `${flap(w, h, h * 0.52, h * 0.93, tone, h * 0.045)}
-    <div style="position:absolute;left:0;top:${h * 0.13}px;width:${w}px;z-index:3;text-align:center;color:${tone.on};font:600 ${h * 0.23}px/1 Geist;letter-spacing:${-h * 0.009}px">${NAME}</div>
-    ${headline(TAGLINE, w * 0.1, h * 0.415, w * 0.8, h * 0.088, tone.on, { weight: 500 })}`);
+    <div style="position:absolute;left:0;top:${h * 0.13}px;width:${w}px;z-index:3;text-align:center;color:${tone.on};${heading(h * 0.23)}">${NAME}</div>
+    ${headline(TAGLINE, w * 0.1, h * 0.415, w * 0.8, h * 0.088, tone.on, { small: true })}`);
   },
   hero(w, h, { shot, tone = TONES.violet }) {
     const ww = w * 0.6, x = (w - ww) / 2;
@@ -78,7 +78,7 @@ export const ink = {
   },
   feature(w, h, tone = TONES.violet) {
     return page(w, h, INK, `${wordmark(w * 0.065, h * 0.285, h * 0.115, PAPER)}
-    ${headline(TAGLINE, w * 0.065, h * 0.485, w * 0.42, h * 0.105, PAPER, { align: 'left', weight: 500 })}
+    ${headline(TAGLINE, w * 0.065, h * 0.485, w * 0.42, h * 0.105, PAPER, { align: 'left', small: true })}
     <div style="position:absolute;left:${w * 0.54}px;top:${h * 0.2}px">${envelope(w * 0.4, { body: tone.base, seam: INK, fold: tone.lite })}</div>`);
   },
   hero(w, h, { shot, tone = TONES.violet }) {

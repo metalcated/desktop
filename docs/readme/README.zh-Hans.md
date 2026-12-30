@@ -18,7 +18,7 @@
     <a href="README.md">更多</a>
   </p>
 
-  <p><strong>极速邮件，毫无臃肿。</strong></p>
+  <p><strong>邮件可以更好。</strong></p>
 
   <p>
     适用于 macOS、Windows 和 Linux 的原生邮件客户端，用 Rust 编写，借助 <a href="https://www.gpui.rs">GPUI</a> 在 GPU 上绘制。<br />

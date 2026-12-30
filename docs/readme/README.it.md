@@ -19,7 +19,7 @@
     <a href="README.md">Altre</a>
   </p>
 
-  <p><strong>Posta velocissima. Niente zavorra.</strong></p>
+  <p><strong>L’e-mail può fare di meglio.</strong></p>
 
   <p>
     Un client di posta nativo per macOS, Windows e Linux, scritto in Rust e disegnato sulla GPU con <a href="https://www.gpui.rs">GPUI</a>.<br />

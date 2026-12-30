@@ -6,7 +6,7 @@ Draws every picture the App Store, Google Play, the Microsoft Store and GitHub t
 STORE_SHOTS=<folder of screens> node scripts/store-images/render.mjs <output folder> [part of a file name]
 ```
 
-It needs Node and Playwright, nothing else. `STORE_NAME` and `STORE_TAGLINE` change the name and the main line everywhere. It stops at a gradient, a shadow or a blur (only the app's own icon is shaded, and goes in as it is), and checks each picture's exact size, weight and that it has no alpha channel.
+It needs Node and Playwright, nothing else. `STORE_NAME` and `STORE_TAGLINE` change the name and the main line everywhere. The name and the big lines are in the app's own heading font, `*word*` is the slanted word in them, and everything else is in Geist. It stops at a gradient, a shadow or a blur (only the app's own icon is shaded, and goes in as it is), and checks each picture's exact size, weight and that it has no alpha channel.
 
 A screenshot shows light and dark mode at once: the same screen in both, cut on a slant. So every screen is needed twice, `<name>.png` and `<name>-dark.png`, taken at the same size and moment so that the two halves line up. `mode: 'light'` or `'dark'` on a picture in `set.mjs` shows one alone. Where a store wants the bare screen, both versions are in the set.
 

@@ -19,7 +19,7 @@
     <a href="README.md">Więcej</a>
   </p>
 
-  <p><strong>Błyskawiczna poczta. Bez zbędnego balastu.</strong></p>
+  <p><strong>Poczta może być lepsza.</strong></p>
 
   <p>
     Natywny klient poczty dla macOS, Windows i Linuksa, napisany w Rust i rysowany na GPU za pomocą <a href="https://www.gpui.rs">GPUI</a>.<br />

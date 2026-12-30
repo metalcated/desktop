@@ -19,7 +19,7 @@
     <a href="README.md">Lisää</a>
   </p>
 
-  <p><strong>Salamannopeaa sähköpostia. Ei turhaa painolastia.</strong></p>
+  <p><strong>Sähköposti pystyy parempaan.</strong></p>
 
   <p>
     Natiivi sähköpostiohjelma macOS:lle, Windowsille ja Linuxille, kirjoitettu Rustilla ja piirretty GPU:lla <a href="https://www.gpui.rs">GPUI</a>-kirjaston avulla.<br />

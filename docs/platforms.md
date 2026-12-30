@@ -614,11 +614,13 @@ The .deb and the .rpm add Mirador's own package source once `linux/package-sourc
 `scripts/linux-mirror.sh <release folder> <mirror folder>` fills the folder that address serves: `apt/`, `rpm/<arch>/`, the tarballs and AppImages under `<version>/` with the feeds they update from (`latest-tarball-<arch>.json`, `latest-appimage-<arch>.json`), and `mirador.asc`, the public key. It is plain files, so any web server will do. It signs the indexes and the .rpm packages with the package key, keeps the versions that are there, and stops when a file that is out would change under its name or when the key isn't the one the packages trust. It needs Ubuntu 22.04 or newer; on a Mac, in Docker:
 
 ```sh
-MIRADOR_APT_SIGNING_KEY="$(cat <the secret key's file>)" docker run --rm -e MIRADOR_APT_SIGNING_KEY \
+MIRADOR_APT_SIGNING_KEY="$(cat ~/.config/mirador/apt-signing-key.asc)" docker run --rm -e MIRADOR_APT_SIGNING_KEY \
   -v "$PWD:/src:ro" -v <release folder>:/release:ro -v <mirror folder>:/mirror ubuntu:24.04 bash -c '
     apt-get update && apt-get install -y apt-utils createrepo-c gnupg jq rpm &&
     /src/scripts/linux-mirror.sh /release /mirror'
 ```
+
+`scripts/package-key.sh` makes the package key, once: the secret half in `~/.config/mirador/apt-signing-key.asc`, the public half in `linux/mirador-archive-key.asc`. It uses gpg, or Docker where there is none, and never replaces a key that is there.
 
 Copy the packages and the version's folder to the server first, and `apt/dists`, `rpm/*/repodata` and `latest-*.json` after them. A web server can log the address of every computer that looks for an update: switch the access log off for these paths.
 

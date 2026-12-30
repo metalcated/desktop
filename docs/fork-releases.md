@@ -60,8 +60,11 @@ Notes go under Unreleased in [CHANGELOG-FORK.md](../CHANGELOG-FORK.md) as change
 
 3. **The update key**, `~/.config/mirador/update-key.pem`. Its public half is `UPDATE_KEY` in `src/update.rs`. Without it
    no installed copy on Windows or Linux can be updated, so a copy belongs in a password manager.
-4. **The Microsoft sign-in**, `MIRADOR_MICROSOFT_CLIENT_ID` in `~/.config/mirador/oauth.env`.
-5. The GitHub CLI signed in (`gh auth login`), and about 60 GB free for the two builds.
+4. **The package key**, `~/.config/mirador/apt-signing-key.asc`, which signs the Linux package source
+   ([platforms.md](platforms.md#linux)). `scripts/package-key.sh` makes it, once. Without it no copy installed from a .deb
+   or .rpm can be updated from that source, so a copy belongs in a password manager.
+5. **The Microsoft sign-in**, `MIRADOR_MICROSOFT_CLIENT_ID` in `~/.config/mirador/oauth.env`.
+6. The GitHub CLI signed in (`gh auth login`), and about 60 GB free for the two builds.
 
 ### On GitHub
 

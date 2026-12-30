@@ -9,7 +9,7 @@ const root = path.resolve(here, '../..');
 
 /** The words, in one place: change the name here and every picture follows. */
 export const NAME = process.env.STORE_NAME || 'Mirador';
-export const TAGLINE = process.env.STORE_TAGLINE || 'Your whole day, in clear view.';
+export const TAGLINE = process.env.STORE_TAGLINE || 'Email can do *better.*';
 
 /** One colour family for each picture, taken from the app icons. */
 export const TONES = {
@@ -28,7 +28,11 @@ const font = (name) => data(path.join(root, 'assets/fonts', name), 'font/ttf');
 export const FONTS = `
 @font-face{font-family:Geist;font-weight:400;src:url(${font('Geist-Regular.ttf')})}
 @font-face{font-family:Geist;font-weight:500;src:url(${font('Geist-Medium.ttf')})}
-@font-face{font-family:Geist;font-weight:600;src:url(${font('Geist-SemiBold.ttf')})}`;
+@font-face{font-family:Geist;font-weight:600;src:url(${font('Geist-SemiBold.ttf')})}
+@font-face{font-family:Heading;src:url(${font('Heading-Regular.ttf')})}
+@font-face{font-family:Heading;font-style:italic;src:url(${font('Heading-Italic.ttf')})}`;
+/** The app's own heading font, for the name and the big lines. It has one weight; the rest is Geist. */
+export const heading = (size, line = 1) => `font:400 ${size}px/${line} Heading;letter-spacing:-0.03em;`;
 
 const shots = process.env.STORE_SHOTS || path.join(here, 'shots');
 /** A screen of the app, or a plain stand-in that says which one is missing. */
@@ -145,9 +149,9 @@ export function windowed(shot, x, y, w, { ratio = 0.625, edge = INK, line = 3, r
   <div style="${absolute(line, line, w, w * ratio, `border-radius:${r}px;overflow:hidden`)}">${modes(shot, mode, draw, CUT)}</div></div>`;
 }
 
-/** The big line at the top. */
-export const headline = (text, x, y, w, size, color, { align = 'center', weight = 600, z = 3 } = {}) =>
-  `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};font:${weight} ${size}px/1.04 Geist;letter-spacing:${-size * 0.035}px;color:${color};text-align:${align};text-wrap:balance">${text}</div>`;
+/** The big line at the top; `*word*` is the stressed one, slanted as on the app's first page. `small`: a line under the name. */
+export const headline = (text, x, y, w, size, color, { align = 'center', small = false, z = 3 } = {}) =>
+  `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};${small ? `font:500 ${size}px/1.12 Geist;letter-spacing:-0.03em;` : heading(size, 1.1)}color:${color};text-align:${align};text-wrap:balance">${small ? text.replaceAll('*', '') : text.replace(/\*(.+?)\*/g, '<em>$1</em>')}</div>`;
 
 export const page = (w, h, bg, inside) => `<!doctype html><meta charset="utf-8"><style>${FONTS}
 *{margin:0}html,body{width:${w}px;height:${h}px;overflow:hidden;background:${bg};-webkit-font-smoothing:antialiased}</style><body style="position:relative">${inside}`;

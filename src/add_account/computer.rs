@@ -164,7 +164,8 @@ impl Mirador {
 
     /// Connect: the other computer is looked for, and its user is asked.
     fn ask_other_computer(&mut self, cx: &mut Context<Self>) {
-        let demo = self.is_demo();
+        // It has no place for accounts and asks nothing of the network.
+        let sample = self.is_demo() && sample_asked_for();
         let hello = self.hello(cx);
         let Some(sheet) = &mut self.account_sheet else {
             return;
@@ -179,8 +180,7 @@ impl Mirador {
         let wrong = match phone_setup::typed_code(&code) {
             TypedCode::Unfinished => Some(t!("computer-whole-code")),
             TypedCode::Wrong => Some(t!("computer-check-code")),
-            // The sample data has no place for accounts.
-            TypedCode::Whole => demo.then(|| why_not(SetupError::NotFound)).flatten(),
+            TypedCode::Whole => sample.then(|| why_not(SetupError::NotFound)).flatten(),
         };
         if let Some(wrong) = wrong {
             sheet.error = Some(wrong.into());

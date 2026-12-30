@@ -2429,12 +2429,19 @@ impl Mirador {
     }
 }
 
+/// Whether the sample data was asked for (`MIRADOR_DEMO`, `MIRADOR_SCREEN`). A copy without
+/// sign-ins of its own shows it too until it has an account.
+fn sample_asked_for() -> bool {
+    let screen = std::env::var_os("MIRADOR_SCREEN").is_some_and(|screen| !screen.is_empty());
+    screen || std::env::var_os("MIRADOR_DEMO").is_some()
+}
+
 impl Mirador {
     pub fn new(cx: &mut Context<Self>) -> Self {
         // MIRADOR_SCREEN=palette|zero and MIRADOR_THEME=light open the sample data in a given
         // state, which is handy for screenshots. MIRADOR_DEMO=1 forces the sample data.
         let screen = std::env::var("MIRADOR_SCREEN").unwrap_or_default();
-        let sample = !screen.is_empty() || std::env::var_os("MIRADOR_DEMO").is_some();
+        let sample = sample_asked_for();
         // Tests never sign in: `oauth.env` in the home folder must not take them out of the
         // sample.
         let config = if sample || cfg!(test) {

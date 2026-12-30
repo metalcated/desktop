@@ -30,7 +30,11 @@ impl Desk {
         looks: Vec<CalendarLook>,
         cx: &mut Context<Self>,
     ) -> Vec<String> {
-        if !self.ready() || calendars.is_empty() && looks.is_empty() {
+        if !self.ready() {
+            // None can be added now: they are said to be missing, not lost without a word.
+            return calendars.iter().map(|c| c.name().to_string()).collect();
+        }
+        if calendars.is_empty() && looks.is_empty() {
             return Vec::new();
         }
         let here = |look: &CalendarLook| self.book().calendars().iter().any(|c| c.url == look.url);

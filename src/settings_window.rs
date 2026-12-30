@@ -3700,10 +3700,13 @@ impl SettingsWindow {
         if updates.is_available(self.owner.read(cx)) {
             use crate::update::Source;
             // What the check does depends on where this copy came from.
-            let detail = match crate::update::source() {
-                Source::Store => t!("settings-auto-update-detail-store"),
-                Source::ByHand => t!("settings-auto-update-detail-page"),
-                Source::Release | Source::Nowhere => updates.detail(),
+            let source = crate::update::source();
+            let detail = if source == Source::Store {
+                t!("settings-auto-update-detail-store")
+            } else if crate::update::by_hand(source) {
+                t!("settings-auto-update-detail-page")
+            } else {
+                updates.detail()
             };
             let flip = |n: &mut Mirador| n.settings.auto_update = !n.settings.auto_update;
             rows.push(row(

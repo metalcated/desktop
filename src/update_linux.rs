@@ -127,6 +127,14 @@ pub fn bundle() -> Option<PathBuf> {
     install_of(&exe).map(|_| exe)
 }
 
+/// Whether this process runs from where the .deb and the .rpm install Mirador. Asks no package
+/// manager, as `install_of` does: Settings asks this each time it draws.
+pub(super) fn from_a_package() -> bool {
+    crate::program::path()
+        .and_then(|exe| exe.canonicalize())
+        .is_ok_and(|exe| exe == Path::new(INSTALLED))
+}
+
 /// Whether the system installs updates for the Mirador at `install` (the .deb's, the
 /// .rpm's), rather than Mirador itself (the tarball's).
 pub(super) fn by_the_system(install: &Path) -> bool {

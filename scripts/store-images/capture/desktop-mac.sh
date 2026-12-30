@@ -4,6 +4,8 @@
 # The mouse pointer rests beside the window meanwhile (over it, a row would look pointed at) and goes
 # back after; so it stops when the Mac is in use. The pictures have the screen's own pixels: for sharp
 # ones the Mac needs a Retina screen (on a 1x screen the window is 1480 x 921 pixels).
+# The first window is sometimes one point taller than the rest: compare the sizes, and take that screen again
+# (ONLY=inbox) until light and dark are the same.
 # It opens and closes windows on the screen for about a minute. The terminal needs macOS's leave to
 # record the screen (System Settings, Privacy & Security). It never opens a real mailbox: MIRADOR_DEMO=1,
 # and its home is an empty folder of its own, so the settings and the window's size are the first start's.
@@ -35,6 +37,18 @@ for w in all where w[kCGWindowOwnerPID as String] as? Int == pid && w[kCGWindowL
 }
 S
 }
+front() { # brings the process <pid> to the front (behind another app its window's buttons are gray); fails when macOS doesn't let it
+  /usr/bin/swift - "$1" <<'S'
+import AppKit
+guard let app = NSRunningApplication(processIdentifier: pid_t(CommandLine.arguments[1])!) else { exit(1) }
+for _ in 0..<20 {
+    if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier { exit(0) }
+    app.activate(options: [.activateAllWindows])
+    RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+}
+exit(1)
+S
+}
 picture() { # the window <number> into <file>; where a text cursor blinks (CURSOR=1), the smallest of eight
   local n
   screencapture -x -o -l "$1" "$2"
@@ -49,7 +63,8 @@ for screen in ${ONLY:-inbox calendar palette}; do for theme in light dark; do
   extra=(); [ $screen = calendar ] && extra=(MIRADOR_SCREEN=calendar-week); [ $screen = palette ] && extra=(MIRADOR_SCREEN=palette)
   env HOME="$home" MIRADOR_DEMO=1 MIRADOR_THEME=$theme MIRADOR_OPEN=0 MIRADOR_READER=1 ${extra[@]+"${extra[@]}"} "$app" >"$home/log" 2>&1 & pid=$!
   sleep "${WAIT:-5}"
-  number=$(window $pid)
+  number=
+  if front $pid; then sleep 0.5; number=$(window $pid); else echo "$screen $theme stayed behind another app" >&2; fi
   name="$out/mac-$screen$([ $theme = dark ] && echo -dark || true).png"
   CURSOR=; [ $screen = palette ] && CURSOR=1
   [ -n "$number" ] && picture "$number" "$name" && echo "$name" || echo "no window for $screen $theme: $(tail -1 "$home/log")" >&2

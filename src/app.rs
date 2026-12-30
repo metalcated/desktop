@@ -2459,7 +2459,6 @@ impl Mirador {
             settings.forget_unused_pictures();
         }
         crate::ui::apply_interface_size(settings.interface_zoom);
-        crate::usage::opened(settings.usage_counts);
         crate::data::note_picked_tones(&settings);
         // Screenshots show the sample account with signatures of its own.
         if !screen.is_empty() && settings.accounts.is_empty() && settings.signatures.is_empty() {

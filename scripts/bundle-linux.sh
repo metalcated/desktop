@@ -7,11 +7,12 @@
 #   mirador_<version>_<debarch>.deb         the same, installed into /usr (Ubuntu 24.04)
 #   mirador-<version>-1.<arch>.rpm          the same, installed into /usr (Fedora, openSUSE)
 #
-# A release build carries the Google and Microsoft sign-in clients and the usage counts'
-# key, as the Mac one does (scripts/bundle-macos.sh): from the environment (CI passes the
-# repository secrets), or with MIRADOR_RELEASE=1 from ~/.config/mirador/oauth.env. The .deb and
-# the .rpm add Mirador's package source, and the system updates them; the tarball's Mirador
-# updates itself.
+# A release build carries the Google and Microsoft sign-in clients, as the Mac one does
+# (scripts/bundle-macos.sh): from the environment (CI passes the
+# repository secrets), or with MIRADOR_RELEASE=1 from ~/.config/mirador/oauth.env. The tarball's
+# Mirador updates itself. The .deb and the .rpm add no package source and no key: this fork has
+# no repository of its own, and Nimbra's (nimbra.me/apt, /rpm) must never be trusted to install
+# or update Mirador.
 #
 # MIRADOR_BINARY=<path> packs that binary and skips the build. CARGO_TARGET_DIR is honoured.
 # Needs dpkg-deb for the .deb and rpmbuild for the .rpm (each is skipped without its tool).
@@ -23,8 +24,7 @@ VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 ARCH="$(uname -m)"
 DIST=dist
 
-# Build-time settings for official builds (the usage-count key), kept outside the repo.
-# Without the file the build sends no usage counts.
+# Build settings of this computer's own, kept outside the repo. The file isn't needed.
 BUILD_ENV="${HOME}/.config/mirador/build.env"
 if [ -f "$BUILD_ENV" ]; then
   set -a
@@ -203,22 +203,7 @@ root="$scratch/deb"
 lay_out "$root/usr"
 install -Dm644 LICENSE "$root/usr/share/doc/mirador/copyright"
 install -Dm644 APP_STORE_EXCEPTION.md "$root/usr/share/doc/mirador/APP_STORE_EXCEPTION.md"
-# Mirador's package source (nimbra.me/apt, served from the GitHub releases by the website) and
-# the key its index is signed with, so the system's updates bring new versions. The source
-# is a conffile: one the person edits or removes stays as they left it.
-install -Dm644 linux/mirador-archive-keyring.gpg "$root/usr/share/keyrings/mirador-archive-keyring.gpg"
-mkdir -p "$root/etc/apt/sources.list.d"
-cat >"$root/etc/apt/sources.list.d/mirador.sources" <<EOF
-Types: deb
-URIs: https://nimbra.me/apt
-Suites: stable
-Components: main
-Architectures: $debarch
-Signed-By: /usr/share/keyrings/mirador-archive-keyring.gpg
-EOF
-chmod 644 "$root/etc/apt/sources.list.d/mirador.sources"
 mkdir -p "$root/DEBIAN"
-echo /etc/apt/sources.list.d/mirador.sources >"$root/DEBIAN/conffiles"
 # dpkg's triggers refresh the desktop database and the icon cache. The t64 names are Ubuntu
 # 24.04's; each also provides the older name.
 local depends="libc6 (>= 2.39), libxkbcommon0, libxkbcommon-x11-0, libxcb1, libvulkan1, libssl3t64 | libssl3, libfontconfig1, libfreetype6"
@@ -288,7 +273,7 @@ Package: mirador
 Version: $VERSION
 Architecture: $debarch
 Maintainer: Mirador <1382410+metalcated@users.noreply.github.com>
-Installed-Size: $(du -sk "$root/usr" "$root/etc" | awk '{s+=$1} END {print s}')
+Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
 Depends: $depends
 Recommends: $recommends
 Section: mail
@@ -305,35 +290,16 @@ dpkg-deb --build --root-owner-group -Zxz "$root" "$deb" >/dev/null
 echo "$deb"
 }
 
-# The .rpm: the same files in /usr, and Mirador's package source (nimbra.me/rpm, served from
-# the GitHub releases by the website, its packages signed with the APT repository's key), so
-# dnf, zypper and GNOME Software bring new versions. dnf takes the key from the source's
-# gpgkey= the first time it updates from it: rpm cannot import a key while installing a
-# package (its database is locked). openSUSE reads its sources from /etc/zypp/repos.d, so
-# the package writes that one when zypper is there and leaves Fedora's alone. rpmbuild reads
-# the libraries the binary links from the binary itself (libxkbcommon.so.0()(64bit) and
+# The .rpm: the same files in /usr, with no package source, as the .deb. rpmbuild reads the
+# libraries the binary links from the binary itself (libxkbcommon.so.0()(64bit) and
 # so on), so the one package installs on Fedora and openSUSE alike, whatever each names its
 # packages. Vulkan and fontconfig are opened at run time, so they are named here.
-# metadata_expire=1h: dnf reads the source's lists again after an hour, not its default 48
-# hours, so a new version is seen soon after its release (the lists are a few kilobytes).
 pack_rpm() {
 local top="$scratch/rpmbuild" tree="$scratch/rpm"
 lay_out "$tree/usr"
 install -Dm644 LICENSE "$tree/usr/share/licenses/mirador/LICENSE"
 install -Dm644 APP_STORE_EXCEPTION.md "$tree/usr/share/licenses/mirador/APP_STORE_EXCEPTION.md"
-install -Dm644 linux/mirador-archive-key.asc "$tree/usr/share/mirador/mirador.asc"
-mkdir -p "$tree/etc/yum.repos.d" "$top"
-cat >"$tree/etc/yum.repos.d/mirador.repo" <<'EOF'
-[mirador]
-name=Mirador
-baseurl=https://nimbra.me/rpm/$basearch
-enabled=1
-gpgcheck=1
-repo_gpgcheck=1
-gpgkey=file:///usr/share/mirador/mirador.asc
-metadata_expire=1h
-EOF
-chmod 644 "$tree/etc/yum.repos.d/mirador.repo"
+mkdir -p "$top"
 # WPE WebKit in /usr/lib/mirador: its files' system libraries become requirements as the
 # binary's do, but the libraries it carries are neither offered to other packages nor asked
 # of the system. Its sandbox runs bubblewrap and xdg-dbus-proxy, and its network process
@@ -380,24 +346,9 @@ Microsoft and any IMAP account, split inbox, snooze and reminders.
 %install
 cp -a "$tree/." "%{buildroot}/"
 
-# openSUSE: the same source for zypper, unless one is there already (left as the person
-# left it). Taken away with the package.
-%post
-if [ -d /etc/zypp/repos.d ] && [ ! -e /etc/zypp/repos.d/mirador.repo ]; then
-  sed 's/^enabled=1\$/enabled=1\ntype=rpm-md\nautorefresh=1/' /etc/yum.repos.d/mirador.repo \
-    >/etc/zypp/repos.d/mirador.repo || :
-fi
-
-%postun
-if [ "\$1" = 0 ]; then
-  rm -f /etc/zypp/repos.d/mirador.repo
-fi
-
 %files
 %license /usr/share/licenses/mirador/LICENSE
 %license /usr/share/licenses/mirador/APP_STORE_EXCEPTION.md
-%config(noreplace) /etc/yum.repos.d/mirador.repo
-/usr/share/mirador/mirador.asc
 /usr/bin/mirador
 /usr/bin/mirador-mcp
 $rpm_wpe_files

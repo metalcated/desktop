@@ -69,7 +69,6 @@ jobs:
           MIRADOR_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.MIRADOR_GOOGLE_CLIENT_ID }}
           MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.MIRADOR_GOOGLE_CLIENT_SECRET }}
           MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MIRADOR_MICROSOFT_CLIENT_ID }}
-          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
         run: |
           ./scripts/bundle-macos.sh
           MIRADOR_MAC_TARGET=x86_64-apple-darwin ./scripts/bundle-macos.sh
@@ -139,7 +138,6 @@ jobs:
         env:
           MIRADOR_NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           MIRADOR_NOTARY_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
-          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
         run: ./scripts/build-macos-release.sh --prebuilt
       - name: Remove the keys
         if: always()

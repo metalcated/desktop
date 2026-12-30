@@ -94,8 +94,8 @@ pub fn keep_in_file() {
         eprintln!(
             "mirador {} started ({} {})",
             env!("CARGO_PKG_VERSION"),
-            crate::usage::system_name(),
-            crate::usage::system_version()
+            crate::os::system_name(),
+            crate::os::system_version()
         );
     }
 }

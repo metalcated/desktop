@@ -661,8 +661,6 @@ settings-storage-this-account = Esta conta · { $size }
 settings-storage-other-accounts = Outras contas · { $size }
 settings-storage-other-apps = Outras apps · { $size }
 settings-storage-free = Livre · { $free } de { $total }
-settings-usage-counts = Contagens de utilização anónimas
-settings-usage-counts-detail = Cada abertura envia uma contagem com as versões da app e do { -os }: sem ID, sem endereço, nada sobre o e-mail. Diz-nos quantas pessoas usam o Mirador.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Encriptado no disco
 settings-fact-encrypted-detail =

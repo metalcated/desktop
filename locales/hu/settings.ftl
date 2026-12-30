@@ -649,8 +649,6 @@ settings-storage-this-account = Ez a fiók · { $size }
 settings-storage-other-accounts = Többi fiók · { $size }
 settings-storage-other-apps = Más alkalmazások · { $size }
 settings-storage-free = Szabad · { $free } / { $total }
-settings-usage-counts = Névtelen használati számlálás
-settings-usage-counts-detail = Minden indításkor egyetlen számlálás megy el az alkalmazás és a { -os } verziószámával: nincs azonosító, nincs cím, semmi a leveleiről. Ebből tudjuk, hányan használják a Miradort.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Titkosítva a lemezen
 settings-fact-encrypted-detail =

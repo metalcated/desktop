@@ -4,7 +4,7 @@ What Mirador keeps, where it keeps it, what it sends, and to whom. It covers Mir
 
 Mirador is made by [metalcated](https://metalcated.dev). There is no Mirador account and no Mirador server that your mail passes through, so metalcated never receives your mail, your contacts, your calendars or your passwords.
 
-Last updated December 29, 2026.
+Last updated December 30, 2026.
 
 - [Your mail](#your-mail)
 - [Accounts and sign-ins](#accounts-and-sign-ins)
@@ -90,7 +90,7 @@ There is no Mirador download yet, and a build you make yourself never looks for 
 
 Mirador sends no telemetry: no usage counts, no crash reports, no advertising and no ID for you or your device. Mirador has no newsletter either, so it never asks for your address.
 
-The code Mirador is based on can count how often the app is opened. That needs a key when the app is built, and metalcated builds Mirador without one. **Settings › Privacy & Security › Anonymous usage counts** is still there, and has nothing to send. [`src/usage.rs`](../src/usage.rs) is all of that code. If this ever changes, this page will say what is sent before it is.
+**We removed Nimbra's.** Nimbra, the app Mirador is based on, counts how often it is opened: each time, it sends its version and your system's version to an analytics service (PostHog), unless you turn that off. Mirador took the code for that out of its computer and phone apps, along with the **Anonymous usage counts** switch in Settings. If Mirador ever sends anything like it, this page will say what before it does.
 
 ## Deleting what Mirador keeps
 

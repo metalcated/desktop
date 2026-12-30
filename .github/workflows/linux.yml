@@ -171,15 +171,13 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ env.MIRADOR_WPE_DIR }}/lib
           # As in the Mac and Windows releases: the Google and Microsoft sign-in clients, so
-          # accounts can be added, and the anonymous usage counts' write-only key
-          # (src/usage.rs). Repository secrets; only this step sees them, never the lint and
-          # test steps. The update feed is the Mac's, read for the newest version only: the
+          # accounts can be added. Repository secrets; only this step sees them, never the lint
+          # and test steps. The update feed is the Mac's, read for the newest version only: the
           # system installs it from the APT repository (src/update_linux.rs).
           MIRADOR_UPDATE_FEED: https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json
           MIRADOR_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.MIRADOR_GOOGLE_CLIENT_ID }}
           MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.MIRADOR_GOOGLE_CLIENT_SECRET }}
           MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MIRADOR_MICROSOFT_CLIENT_ID }}
-          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
       # The binary from the step above, packed as is (no second build, no secrets here).
       - name: Pack the .deb, the .rpm and the tarball
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
@@ -291,7 +289,6 @@ jobs:
           MIRADOR_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.MIRADOR_GOOGLE_CLIENT_ID }}
           MIRADOR_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.MIRADOR_GOOGLE_CLIENT_SECRET }}
           MIRADOR_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.MIRADOR_MICROSOFT_CLIENT_ID }}
-          MIRADOR_POSTHOG_KEY: ${{ secrets.MIRADOR_POSTHOG_KEY }}
       # The binary from the step above, with WPE WebKit as fetched above inside.
       - name: Pack the AppImage
         run: scripts/appimage.sh

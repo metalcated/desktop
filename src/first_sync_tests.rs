@@ -44,6 +44,19 @@ fn a_limit_holds_the_account_back_longer_each_time_until_it_answers() {
     });
 }
 
+/// The card is the same all through a second. It is drawn again whenever it changes, and on
+/// Linux drawing it draws the window, which asks what the card shows: one that changed each
+/// time never let the window rest.
+#[test]
+fn the_countdown_changes_once_a_second() {
+    let whole = first_sync::cool_wait(1);
+    let at = |millis| first_sync::countdown(Some(std::time::Duration::from_millis(millis)), whole);
+    assert_eq!(at(7_900), at(7_100));
+    assert_eq!(at(7_100).0.as_deref(), Some("0:07"));
+    assert!(at(6_900).1 > at(7_100).1);
+    assert_eq!(first_sync::countdown(None, whole), (None, 1.));
+}
+
 #[test]
 fn offline_ends_a_cooldown_and_another_error_starts_none() {
     let fake = Fake::new("me@example.com");

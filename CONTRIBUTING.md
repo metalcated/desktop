@@ -269,6 +269,37 @@ Every commit follows [Conventional Commits 1.0.0](https://www.conventionalcommit
 Pull requests are squashed when merged, so the pull request title becomes the commit subject on `main`. Write it as a
 Conventional Commit too. CI checks it.
 
+## Sharing a theme
+
+The colors you made in **Settings › Appearance › Colors › Custom** can go on the
+[themes page](https://metalcated.dev/mirador/themes), for others to copy. No Rust needed, and no issue first:
+
+1. In Mirador, choose **Copy** next to **Theme as JSON**.
+2. Add your theme to the end of [docs/themes.json](docs/themes.json), before the sets with `in_app`, and open a pull
+   request. GitHub's own editor will do.
+
+```json
+{
+  "id": "night-shift",
+  "name": "Night shift",
+  "about": "One sentence about it, up to 120 characters.",
+  "by": "your-github-username",
+  "light": { "background": "#ffffff", "text": "#17161c", "sidebar": "#f4f2ee", "sidebar_text": "#17161c", "accent": "#6e5cf6", "alert": "#e4528f", "star": "#e58a2e", "done": "#1faf7c" },
+  "dark": { "background": "#0e0e14", "text": "#f5f3ef", "sidebar": "#101017", "sidebar_text": "#f5f3ef", "accent": "#8b7cff", "alert": "#ff7ab6", "star": "#ffb86b", "done": "#5ee6b0" }
+}
+```
+
+- **Both sides, all eight colors,** written like `#6e5cf6` in small letters. Leave out `gradient_end` and
+  `sidebar_icons_plain`, which Copy adds.
+- **It can be read.** The accent reaches 3:1 on the background. Text reaches 4.5:1 on the background and on the
+  sidebar as an email draws it, a fifth of the way toward them, so pick one that reaches about 7.5:1.
+- **Only colors you may share.** For someone else's palette, add
+  `"palette": { "by": "…", "url": "https://…", "license": "MIT" }` and its license to
+  [docs/theme-licenses.md](docs/theme-licenses.md). A palette without an open license can't go in.
+
+`cargo test gallery` checks all of it. The page reads the file from `main` and shows a new theme within about
+fifteen minutes of the merge.
+
 ## Reporting a bug
 
 Use the bug report form; blank issues are off, and feature ideas go to

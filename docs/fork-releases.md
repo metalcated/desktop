@@ -25,10 +25,12 @@ Until the first release is published, every check finds nothing newer.
 
 On Linux every copy looks at Mirador's own download server, https://downloads.metalcated.dev/releases/mirador/, and
 nowhere else: **until the release's files are there, no Linux copy hears of it.** Once the release is published on
-GitHub, download its Linux files and the `latest-tarball-*` and `latest-appimage-*` feeds, run
-`scripts/linux-mirror.sh` on them, and copy the folder it makes to the server, the feeds and indexes last
-([platforms.md](platforms.md) has the commands). The server keeps no access log for that address: the
-[privacy policy](privacy.md#updates) says so, so keep it that way.
+GitHub, download its Linux files and the `latest-tarball-*` and `latest-appimage-*` feeds, run `scripts/linux-mirror.sh`
+on them, and copy the folder it makes to the server, the feeds and indexes last ([platforms.md](platforms.md) has the
+commands). For that address the server logs only the requests it refuses, not checks and downloads: the [privacy
+policy](privacy.md#updates) says so, so keep it that way. A missing file leaves no trace there either, so request each
+file once after copying it: one with the wrong permissions is refused, and would put the people who ask for it in that
+log.
 
 The same folder is the package source of the .deb and the .rpm (`linux/package-source`), signed with the package key:
 the system updates them from it, by its own updates or when asked to in Mirador.

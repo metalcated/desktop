@@ -1,0 +1,161 @@
+{
+  "themes": [
+    {
+      "id": "harbor",
+      "name": "Harbor",
+      "about": "Grey water, wet slate and one orange buoy.",
+      "light": { "background": "#f7f9fa", "text": "#1c2a33", "sidebar": "#e6ecef", "sidebar_text": "#22333d", "accent": "#b8481f", "alert": "#b3261e", "star": "#a86a00", "done": "#2c7a5c" },
+      "dark": { "background": "#13202a", "text": "#e6eef2", "sidebar": "#0e1820", "sidebar_text": "#cfdce3", "accent": "#f28c5a", "alert": "#ff7a70", "star": "#e8b04a", "done": "#6cc9a1" }
+    },
+    {
+      "id": "orchard",
+      "name": "Orchard",
+      "about": "Leaf green, bark and ripe apricot.",
+      "light": { "background": "#fbfaf4", "text": "#26301f", "sidebar": "#eef0e0", "sidebar_text": "#2f3b26", "accent": "#4a7327", "alert": "#b5341f", "star": "#b0720a", "done": "#3a7d44" },
+      "dark": { "background": "#1a2016", "text": "#e9eedf", "sidebar": "#141911", "sidebar_text": "#d5dec8", "accent": "#a6cf73", "alert": "#f0836c", "star": "#efb85c", "done": "#7fcf8a" }
+    },
+    {
+      "id": "last-light",
+      "name": "Last light",
+      "about": "The hour after sunset, with one window lit.",
+      "light": { "background": "#f6f5fb", "text": "#252440", "sidebar": "#e8e6f3", "sidebar_text": "#2c2a4a", "accent": "#4d4bb0", "alert": "#b5274e", "star": "#a0690b", "done": "#2e7a66" },
+      "dark": { "background": "#17172b", "text": "#e8e7f5", "sidebar": "#111122", "sidebar_text": "#d3d1ea", "accent": "#f2c14e", "alert": "#ff7f96", "star": "#f2c14e", "done": "#74cdb0" }
+    },
+    {
+      "id": "ayu",
+      "name": "Ayu",
+      "about": "Bright and simple, with a lamp of amber.",
+      "palette": { "by": "ayu-theme", "url": "https://github.com/ayu-theme/ayu-colors", "license": "MIT" },
+      "light": { "background": "#fcfcfc", "text": "#4e5256", "sidebar": "#ebeef0", "sidebar_text": "#474b4e", "accent": "#c1750b", "alert": "#e65050", "star": "#eba400", "done": "#6cbf43" },
+      "dark": { "background": "#10141c", "text": "#bfbdb6", "sidebar": "#0d1017", "sidebar_text": "#bfbdb6", "accent": "#e6b450", "alert": "#d95757", "star": "#ffb454", "done": "#70bf56" }
+    },
+    {
+      "id": "dracula",
+      "name": "Dracula",
+      "about": "Dracula by night, Alucard by day.",
+      "palette": { "by": "Dracula Theme", "url": "https://github.com/dracula/dracula-theme", "license": "MIT" },
+      "light": { "background": "#fffbeb", "text": "#1f1f1f", "sidebar": "#efeddc", "sidebar_text": "#1f1f1f", "accent": "#644ac9", "alert": "#cb3a2a", "star": "#846e15", "done": "#14710a" },
+      "dark": { "background": "#282a36", "text": "#f8f8f2", "sidebar": "#21222c", "sidebar_text": "#f8f8f2", "accent": "#bd93f9", "alert": "#ff5555", "star": "#ffb86c", "done": "#50fa7b" }
+    },
+    {
+      "id": "everforest",
+      "name": "Everforest",
+      "about": "Soft greens that go easy on the eyes.",
+      "palette": { "by": "sainnhe", "url": "https://github.com/sainnhe/everforest", "license": "MIT" },
+      "light": { "background": "#fdf6e3", "text": "#465056", "sidebar": "#efebd4", "sidebar_text": "#404a50", "accent": "#798b01", "alert": "#f85552", "star": "#dfa000", "done": "#35a77c" },
+      "dark": { "background": "#2d353b", "text": "#d3c6aa", "sidebar": "#232a2e", "sidebar_text": "#d3c6aa", "accent": "#a7c080", "alert": "#e67e80", "star": "#dbbc7f", "done": "#83c092" }
+    },
+    {
+      "id": "flexoki",
+      "name": "Flexoki",
+      "about": "An inky set, made for reading on paper-like pages.",
+      "palette": { "by": "Steph Ango", "url": "https://stephango.com/flexoki", "license": "MIT" },
+      "light": { "background": "#fffcf0", "text": "#100f0f", "sidebar": "#f2f0e5", "sidebar_text": "#100f0f", "accent": "#205ea6", "alert": "#af3029", "star": "#ad8301", "done": "#66800b" },
+      "dark": { "background": "#100f0f", "text": "#cecdc3", "sidebar": "#1c1b1a", "sidebar_text": "#cecdc3", "accent": "#4385be", "alert": "#d14d41", "star": "#d0a215", "done": "#879a39" }
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "about": "The page you already have open in another tab.",
+      "palette": { "by": "GitHub Primer", "url": "https://github.com/primer/primitives", "license": "MIT" },
+      "light": { "background": "#ffffff", "text": "#1f2328", "sidebar": "#f6f8fa", "sidebar_text": "#1f2328", "accent": "#0969da", "alert": "#d1242f", "star": "#9a6700", "done": "#1a7f37" },
+      "dark": { "background": "#0d1117", "text": "#f0f6fc", "sidebar": "#010409", "sidebar_text": "#f0f6fc", "accent": "#4493f8", "alert": "#f85149", "star": "#d29922", "done": "#3fb950" }
+    },
+    {
+      "id": "kanagawa",
+      "name": "Kanagawa",
+      "about": "Ink and indigo, after Hokusai’s wave.",
+      "palette": { "by": "rebelot", "url": "https://github.com/rebelot/kanagawa.nvim", "license": "MIT" },
+      "light": { "background": "#f2ecbc", "text": "#43436c", "sidebar": "#e7dba0", "sidebar_text": "#3e3e64", "accent": "#4d699b", "alert": "#c84053", "star": "#77713f", "done": "#6f894e" },
+      "dark": { "background": "#1f1f28", "text": "#dcd7ba", "sidebar": "#16161d", "sidebar_text": "#dcd7ba", "accent": "#7e9cd8", "alert": "#ff5d62", "star": "#e6c384", "done": "#98bb6c" }
+    },
+    {
+      "id": "solarized",
+      "name": "Solarized",
+      "about": "Sixteen measured colors, kept in balance.",
+      "palette": { "by": "Ethan Schoonover", "url": "https://ethanschoonover.com/solarized/", "license": "MIT" },
+      "light": { "background": "#fdf6e3", "text": "#425257", "sidebar": "#eee8d5", "sidebar_text": "#3b4a4f", "accent": "#268bd2", "alert": "#dc322f", "star": "#b58900", "done": "#859900" },
+      "dark": { "background": "#002b36", "text": "#9eabab", "sidebar": "#073642", "sidebar_text": "#acb6b6", "accent": "#268bd2", "alert": "#dc322f", "star": "#b58900", "done": "#859900" }
+    },
+    {
+      "id": "mirador",
+      "name": "Mirador",
+      "about": "Violet on white, the one Mirador opens with.",
+      "in_app": true,
+      "light": { "background": "#ffffff", "text": "#17161c", "sidebar": "#f4f2ee", "sidebar_text": "#17161c", "accent": "#6e5cf6", "alert": "#e4528f", "star": "#e58a2e", "done": "#1faf7c" },
+      "dark": { "background": "#0e0e14", "text": "#f5f3ef", "sidebar": "#101017", "sidebar_text": "#f5f3ef", "accent": "#8b7cff", "alert": "#ff7ab6", "star": "#ffb86b", "done": "#5ee6b0" }
+    },
+    {
+      "id": "mono",
+      "name": "Mono",
+      "about": "Black, white and grey. Red only for what deletes.",
+      "in_app": true,
+      "light": { "background": "#ffffff", "text": "#0a0a0a", "sidebar": "#fafafa", "sidebar_text": "#0a0a0a", "accent": "#171717", "alert": "#dc2626", "star": "#737373", "done": "#525252" },
+      "dark": { "background": "#000000", "text": "#ededed", "sidebar": "#0a0a0a", "sidebar_text": "#ededed", "accent": "#808080", "alert": "#e5484d", "star": "#a1a1a1", "done": "#8f8f8f" }
+    },
+    {
+      "id": "one",
+      "name": "One",
+      "about": "Atom’s One Light and One Dark.",
+      "in_app": true,
+      "light": { "background": "#fafafa", "text": "#232324", "sidebar": "#eaeaeb", "sidebar_text": "#232324", "accent": "#4078f2", "alert": "#e45649", "star": "#c18401", "done": "#50a14f" },
+      "dark": { "background": "#282c34", "text": "#d7dae0", "sidebar": "#21252b", "sidebar_text": "#d7dae0", "accent": "#61afef", "alert": "#e06c75", "star": "#d19a66", "done": "#98c379" }
+    },
+    {
+      "id": "nord",
+      "name": "Nord",
+      "about": "Polar Night with Frost, and Snow Storm by day.",
+      "in_app": true,
+      "light": { "background": "#eceff4", "text": "#2e3440", "sidebar": "#e5e9f0", "sidebar_text": "#2e3440", "accent": "#5e81ac", "alert": "#bf616a", "star": "#d08770", "done": "#7b9a62" },
+      "dark": { "background": "#2e3440", "text": "#eceff4", "sidebar": "#292e39", "sidebar_text": "#eceff4", "accent": "#88c0d0", "alert": "#bf616a", "star": "#d08770", "done": "#a3be8c" }
+    },
+    {
+      "id": "jetbrains",
+      "name": "JetBrains",
+      "about": "The colors of the JetBrains IDEs.",
+      "in_app": true,
+      "light": { "background": "#ffffff", "text": "#000000", "sidebar": "#f7f8fa", "sidebar_text": "#000000", "accent": "#3574f0", "alert": "#e55233", "star": "#c27d04", "done": "#208a3c" },
+      "dark": { "background": "#1e1f22", "text": "#dfe1e5", "sidebar": "#2b2d30", "sidebar_text": "#dfe1e5", "accent": "#548af7", "alert": "#db5c5c", "star": "#d6ae58", "done": "#5fad65" }
+    },
+    {
+      "id": "meridian",
+      "name": "Meridian",
+      "about": "Cool grey with steel blue and clay.",
+      "in_app": true,
+      "light": { "background": "#f8f9fb", "text": "#1b2330", "sidebar": "#eef0f3", "sidebar_text": "#1b2330", "accent": "#3b608f", "alert": "#b8694a", "star": "#b7862f", "done": "#3f8a64" },
+      "dark": { "background": "#111418", "text": "#e8ebef", "sidebar": "#15181d", "sidebar_text": "#e8ebef", "accent": "#6b8db8", "alert": "#d18866", "star": "#d9a55b", "done": "#6fae8e" }
+    },
+    {
+      "id": "catppuccin",
+      "name": "Catppuccin",
+      "about": "Latte by day, Mocha by night.",
+      "in_app": true,
+      "light": { "background": "#eff1f5", "text": "#4c4f69", "sidebar": "#e6e9ef", "sidebar_text": "#4c4f69", "accent": "#8839ef", "alert": "#d20f39", "star": "#df8e1d", "done": "#40a02b" },
+      "dark": { "background": "#1e1e2e", "text": "#cdd6f4", "sidebar": "#181825", "sidebar_text": "#cdd6f4", "accent": "#cba6f7", "alert": "#f38ba8", "star": "#f9e2af", "done": "#a6e3a1" }
+    },
+    {
+      "id": "tokyo-night",
+      "name": "Tokyo Night",
+      "about": "The lights of downtown Tokyo at night.",
+      "in_app": true,
+      "light": { "background": "#e1e2e7", "text": "#27438a", "sidebar": "#d0d5e3", "sidebar_text": "#27438a", "accent": "#186de3", "alert": "#f52a65", "star": "#8c6c3e", "done": "#587539" },
+      "dark": { "background": "#1a1b26", "text": "#c0caf5", "sidebar": "#16161e", "sidebar_text": "#c0caf5", "accent": "#7aa2f7", "alert": "#f7768e", "star": "#e0af68", "done": "#9ece6a" }
+    },
+    {
+      "id": "gruvbox",
+      "name": "Gruvbox",
+      "about": "Retro and warm, led by its orange.",
+      "in_app": true,
+      "light": { "background": "#fbf1c7", "text": "#3c3836", "sidebar": "#f2e5bc", "sidebar_text": "#3c3836", "accent": "#af3a03", "alert": "#cc241d", "star": "#b57614", "done": "#79740e" },
+      "dark": { "background": "#282828", "text": "#ebdbb2", "sidebar": "#1d2021", "sidebar_text": "#ebdbb2", "accent": "#fe8019", "alert": "#fb4934", "star": "#fabd2f", "done": "#b8bb26" }
+    },
+    {
+      "id": "rose-pine",
+      "name": "Rosé Pine",
+      "about": "Plum and blush.",
+      "in_app": true,
+      "light": { "background": "#fcf3f2", "text": "#464261", "sidebar": "#f5e6e8", "sidebar_text": "#464261", "accent": "#b4637a", "alert": "#d7827e", "star": "#ea9d34", "done": "#6d8f89" },
+      "dark": { "background": "#1e1621", "text": "#e0def4", "sidebar": "#271c2b", "sidebar_text": "#e0def4", "accent": "#eb6f92", "alert": "#ea9a97", "star": "#f6c177", "done": "#95b1ac" }
+    }
+  ]
+}

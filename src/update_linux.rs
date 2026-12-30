@@ -1,10 +1,9 @@
 //! Updates on Linux. The .deb's and the .rpm's Mirador says that a newer version is there, and
-//! Update opens its page on GitHub: Mirador has no package sources of its own, and a program
-//! run by one person can't replace what the system installed. Had it such sources
-//! (`PACKAGE_SOURCES`), the system would install the version once asked to: PackageKit (what
-//! GNOME Software and KDE Discover use) refreshes the package lists and installs it from the
-//! repository, only if its signature is trusted; the desktop asks for the administrator's
-//! password itself, and a restart opens the new Mirador.
+//! the system installs it once asked to, as a program run by one person can't replace what the
+//! system installed: PackageKit (what GNOME Software and KDE Discover use) refreshes the
+//! package lists and installs it from Mirador's package source (`PACKAGE_SOURCES`), only if
+//! its signature is trusted; the desktop asks for the administrator's password itself, and a
+//! restart opens the new Mirador.
 //!
 //! The tarball's Mirador (installed by its install.sh into ~/.local, or run where it was
 //! unpacked) updates itself, as Mirador does on Windows. It reads its own feed on Mirador's
@@ -39,10 +38,10 @@ use super::{
     Manifest, Progress, Reporter, Stage, UPDATE_KEY, download, newer, report, signed_with, work_dir,
 };
 
-/// Whether the .deb and the .rpm add a package source that has Mirador's next version. They
-/// don't: the original project's has its own app. With one, `install` has the system
-/// install it.
-pub(super) const PACKAGE_SOURCES: bool = false;
+/// Whether the .deb and the .rpm add a package source that has Mirador's next version, so that
+/// `install` has the system install it. They do while `linux/package-source` has its address;
+/// without one, such a copy sends the person to the download page.
+pub(super) const PACKAGE_SOURCES: bool = true;
 
 /// Mirador's own download server, which `scripts/linux-mirror.sh` makes the folder for: the
 /// feeds, each version's files in a folder of its name, and the package sources (the address

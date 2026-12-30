@@ -284,7 +284,7 @@ pub fn installs() -> bool {
 }
 
 /// Whether a copy from `source` only says that a new version is there, for the person to
-/// download: a build of one's own, and Linux's .deb and .rpm while Mirador has no package
+/// download: a build of one's own, and Linux's .deb and .rpm if Mirador had no package
 /// source.
 pub fn by_hand(source: Source) -> bool {
     #[cfg(target_os = "linux")]
@@ -329,8 +329,8 @@ fn last_release(changelog: &str) -> Option<&str> {
 pub const DOWNLOAD_PAGE: &str = "https://github.com/metalcated/mirador-desktop/releases/latest";
 
 /// The page a newer version is taken from by hand: the Store's, or GitHub's. `None` where
-/// the system installs it once asked to (`install`: Linux's .deb and .rpm, if Mirador had
-/// package sources).
+/// the system installs it once asked to (`install`: Linux's .deb and .rpm, from Mirador's
+/// package source).
 pub fn page() -> Option<&'static str> {
     #[cfg(target_os = "windows")]
     if source() == Source::Store {

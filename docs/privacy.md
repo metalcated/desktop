@@ -4,7 +4,7 @@ What Mirador keeps, where it keeps it, what it sends, and to whom. It covers Mir
 
 Mirador is made by [metalcated](https://metalcated.dev). There is no Mirador account and no Mirador server that your mail passes through, so metalcated never receives your mail, your contacts, your calendars or your passwords.
 
-Last updated December 29, 2026.
+Last updated December 30, 2026.
 
 - [Your mail](#your-mail)
 - [Accounts and sign-ins](#accounts-and-sign-ins)

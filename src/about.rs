@@ -7,17 +7,22 @@
 const SOURCE: &str = "https://github.com/metalcated/mirador-desktop";
 const LICENSE: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
 const CHANGELOG: &str = "https://github.com/metalcated/mirador-desktop/blob/main/CHANGELOG.md";
+/// Whose work Mirador is, and their site: here and in Settings › About. The same in every
+/// language.
+pub const MAKER: &str = "© 2026 metalcated.dev";
+pub const MAKER_SITE: &str = "https://metalcated.dev";
+const MAKER_NAME: &str = "metalcated.dev";
 /// The app Mirador is made from, credited here and in Settings › About.
 // nimbra:keep
 pub const MADE_FROM: &str = "https://github.com/nimbra-mail/desktop";
 const MADE_FROM_NAME: &str = "Nimbra";
 // nimbra:end
 
-/// What is under the version (the app Mirador is made from, then its license), and the
-/// links after it (label, address).
+/// What is under the version (whose work Mirador is, the app it is made from, then its
+/// license), and the links after it (label, address).
 fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
     let text = format!(
-        "{}\n\n{}",
+        "{MAKER}\n{}\n\n{}",
         t!("system-about-based-on"),
         t!("system-about-credits")
     );
@@ -27,6 +32,7 @@ fn credits() -> (String, Vec<(gpui::SharedString, &'static str)>) {
             (t!("system-about-source-code"), SOURCE),
             (t!("system-about-license"), LICENSE),
             (t!("system-about-changelog"), CHANGELOG),
+            (MAKER_NAME.into(), MAKER_SITE),
             (MADE_FROM_NAME.into(), MADE_FROM),
         ],
     )
@@ -154,10 +160,16 @@ mod tests {
             .collect();
         assert_eq!(
             labels,
-            ["Source code", "License", "Changelog", MADE_FROM_NAME]
+            [
+                "Source code",
+                "License",
+                "Changelog",
+                "metalcated.dev",
+                MADE_FROM_NAME
+            ]
         );
-        assert!(
-            text.starts_with("Based on Nimbra, © 2026 Luan Gjokaj.\n\nMirador is free software")
-        );
+        assert!(text.starts_with(
+            "© 2026 metalcated.dev\nBased on Nimbra, © 2026 Luan Gjokaj.\n\nMirador is free software"
+        ));
     }
 }

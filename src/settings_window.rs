@@ -12880,11 +12880,22 @@ impl SettingsWindow {
                                 }))
                         }),
                 )
-                // The app Mirador is made from, and whose work that is.
+                // Whose work Mirador is, then the app it is made from and whose work that is.
                 .child(
                     div()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap(dp(4.))
                         .text_size(dp(12.))
                         .text_color(t.text3)
+                        .child(about_link(
+                            t,
+                            "about-maker",
+                            crate::about::MAKER.into(),
+                            crate::about::MAKER_SITE,
+                            self.stops.get("about-maker", cx),
+                        ))
                         .child(about_link(
                             t,
                             "about-based-on",

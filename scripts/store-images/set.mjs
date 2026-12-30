@@ -61,7 +61,7 @@ function cover(w, h, { size, nameTop, sheetTop, seam, line = '', tone = T.violet
   const e = open(ex, ey, ew, eh, tone, { flap: (ew * flap) / eh, dip: (ew * 0.24) / eh, corner: 0.05 });
   const sw = ew * 0.72;
   return page(w, h, tone.tint, `<div style="position:absolute;left:0;top:${nameTop}px;width:${w}px;z-index:3;text-align:center;${heading(size)}color:${INK}">${NAME}</div>
-  ${line ? headline(line, w * 0.08, nameTop + size * 1.2, w * 0.84, size * 0.36, INK, { small: true }) : ''}
+  ${line ? headline(line, w * 0.08, nameTop + size * 1.2, w * 0.84, size * 0.36, INK) : ''}
   ${layer(w, h, e.back, 0)}${sheet((w - sw) / 2, sheetTop, sw, h * 0.7, tone)}${layer(w, h, e.pocket, 2)}`);
 }
 /** Name, line and envelope side by side: wide cards. */

@@ -149,9 +149,9 @@ export function windowed(shot, x, y, w, { ratio = 0.625, edge = INK, line = 3, r
   <div style="${absolute(line, line, w, w * ratio, `border-radius:${r}px;overflow:hidden`)}">${modes(shot, mode, draw, CUT)}</div></div>`;
 }
 
-/** The big line at the top; `*word*` is the stressed one, slanted as on the app's first page. `small`: a line under the name. */
-export const headline = (text, x, y, w, size, color, { align = 'center', small = false, z = 3 } = {}) =>
-  `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};${small ? `font:500 ${size}px/1.12 Geist;letter-spacing:-0.03em;` : heading(size, 1.1)}color:${color};text-align:${align};text-wrap:balance">${small ? text.replaceAll('*', '') : text.replace(/\*(.+?)\*/g, '<em>$1</em>')}</div>`;
+/** A big line; `*word*` is the stressed one, slanted as on the app's first page. */
+export const headline = (text, x, y, w, size, color, { align = 'center', z = 3 } = {}) =>
+  `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};${heading(size, 1.1)}color:${color};text-align:${align};text-wrap:balance">${text.replace(/\*(.+?)\*/g, '<em>$1</em>')}</div>`;
 
 export const page = (w, h, bg, inside) => `<!doctype html><meta charset="utf-8"><style>${FONTS}
 *{margin:0}html,body{width:${w}px;height:${h}px;overflow:hidden;background:${bg};-webkit-font-smoothing:antialiased}</style><body style="position:relative">${inside}`;

@@ -9,7 +9,7 @@
 #   mirador_<version>_<debarch>.deb             apt/     an APT repository (suite stable, main)
 #   mirador-<version>-1.<arch>.rpm              rpm/<arch>/  a DNF and zypper repository
 #   latest-{tarball,appimage}-<arch>.json,      the feeds the tarball and the AppImage update
-#   and the tarball or AppImage each names      from, and releases/<version>/ with the files
+#   and the tarball or AppImage each names      from, and <version>/ with the files
 #
 # A mirror folder that has earlier versions keeps them: the new files are added and the
 # indexes made again. The feeds arrive signed with the update key (fork-release.yml); their
@@ -138,8 +138,8 @@ for feed in "${feeds[@]}"; do
   url="$(jq -er .url "$feed")"
   file="$files/$(basename "$url")"
   echo "$(jq -er .sha256 "$feed")  $file" | sha256sum --quiet --check -
-  add "$file" "$mirror/releases/$version"
-  jq --arg url "$address/releases/$version/$(basename "$file")" '.url = $url' "$feed" \
+  add "$file" "$mirror/$version"
+  jq --arg url "$address/$version/$(basename "$file")" '.url = $url' "$feed" \
     >"$mirror/$(basename "$feed")"
 done
 

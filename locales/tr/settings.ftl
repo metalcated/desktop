@@ -183,17 +183,24 @@ settings-tray-detail =
 settings-tray-none = Mirador’u arka planda çalışır durumda tut
 settings-tray-none-detail = Pencereyi kapattığınızda Mirador çalışmaya devam eder, yeni postaları denetler ve sizi bilgilendirir. Pencereyi geri getirmek için Mirador’u yeniden açın, çıkmak için pencerede { -mod }Q tuşlarına basın.
 settings-auto-update = Otomatik olarak güncelle
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] Birkaç saatte bir GitHub’da yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
         [windows] Birkaç saatte bir GitHub’daki Mirador sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
-       *[linux] Birkaç saatte bir GitHub’daki Mirador sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
+       *[linux] Birkaç saatte bir downloads.metalcated.dev adresinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Birkaç saatte bir Microsoft Store’a yeni sürüm olup olmadığını sorar ve varsa size bildirir. Sürümü Store yükler.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Birkaç saatte bir GitHub’da yeni sürüm olup olmadığını denetler ve indirebileceğiniz bir sürüm varsa size bildirir. Denetim, istek dışında hiçbir şey göndermez.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Birkaç saatte bir downloads.metalcated.dev adresinde yeni sürüm olup olmadığını denetler ve indirebileceğiniz bir sürüm varsa size bildirir. Denetim, istek dışında hiçbir şey göndermez.
+       *[other] Birkaç saatte bir GitHub’da yeni sürüm olup olmadığını denetler ve indirebileceğiniz bir sürüm varsa size bildirir. Denetim, istek dışında hiçbir şey göndermez.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Birkaç saatte bir downloads.metalcated.dev adresinde yeni sürüm olup olmadığını denetler ve sunar. Sisteminiz onu Mirador’un paket kaynağından yükler, ardından siz yeniden başlatırsınız. Denetim, istek dışında hiçbir şey göndermez.
 settings-mail-app = Varsayılan posta uygulaması
 settings-mail-app-make-default = Varsayılan yap
 settings-mail-app-windows = Windows Ayarlar’ı açar; orada e-posta için Mirador’u seçin.

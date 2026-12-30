@@ -195,17 +195,24 @@ settings-tray-detail =
 settings-tray-none = Mantener Mirador en segundo plano
 settings-tray-none-detail = Al cerrar la ventana, Mirador sigue funcionando, comprobando el correo y avisándote. Abre Mirador de nuevo para recuperar la ventana, o pulsa { -mod }Q en ella para salir.
 settings-auto-update = Actualizar automáticamente
-# What a release's update check does: all of them look at Mirador's releases on GitHub.
+# What a release's update check does: it looks at Mirador's releases on GitHub, and on Linux at
+# Mirador's own download server.
 settings-auto-update-detail =
     { $os ->
         [macos] Busca una versión nueva en GitHub cada pocas horas, la descarga en segundo plano y te pide reiniciar. La comprobación no envía nada más que la solicitud.
         [windows] Busca una versión nueva en las versiones de Mirador en GitHub cada pocas horas, la descarga en segundo plano y te pide reiniciar. La comprobación no envía nada más que la solicitud.
-       *[linux] Busca una versión nueva en las versiones de Mirador en GitHub cada pocas horas, la descarga en segundo plano y te pide reiniciar. La comprobación no envía nada más que la solicitud.
+       *[linux] Busca una versión nueva en downloads.metalcated.dev cada pocas horas, la descarga en segundo plano y te pide reiniciar. La comprobación no envía nada más que la solicitud.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Pregunta a Microsoft Store por una versión nueva cada pocas horas y te avisa cuando la hay. La instala la Store.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Busca una versión nueva en GitHub cada pocas horas y te avisa cuando la hay, para que la descargues. La comprobación no envía nada más que la solicitud.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Busca una versión nueva en downloads.metalcated.dev cada pocas horas y te avisa cuando la hay, para que la descargues. La comprobación no envía nada más que la solicitud.
+       *[other] Busca una versión nueva en GitHub cada pocas horas y te avisa cuando la hay, para que la descargues. La comprobación no envía nada más que la solicitud.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Busca una versión nueva en downloads.metalcated.dev cada pocas horas y te la ofrece. Tu sistema la instala desde el origen de paquetes de Mirador y luego reinicias. La comprobación no envía nada más que la solicitud.
 settings-mail-app = App de correo predeterminada
 settings-mail-app-make-default = Usar por defecto
 settings-mail-app-windows = Abre Configuración de Windows, donde eliges Mirador para el correo.

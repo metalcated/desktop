@@ -18,9 +18,19 @@ Actions is off, `--mac-only` publishes with the Mac's files alone.
 An installed copy finds the next release by itself and takes it only when it is Mirador's: signed by its Apple team
 on a Mac, by its update key on Windows and Linux. A copy from the Microsoft Store asks the Store instead, and a build of
 one's own, or from a .deb or .rpm, says that a release is there and opens its page (`source()` in `src/update.rs`).
-Once Mirador has a package source of its own, the system updates the .deb and the .rpm (`linux/package-source`, in
-[platforms.md](platforms.md)).
 Until the first release is published, every check finds nothing newer.
+
+## Linux, after each release
+
+On Linux every copy looks at Mirador's own download server, https://downloads.metalcated.dev/releases/mirador/, and
+nowhere else: **until the release's files are there, no Linux copy hears of it.** Once the release is published on
+GitHub, download its Linux files and the `latest-tarball-*` and `latest-appimage-*` feeds, run
+`scripts/linux-mirror.sh` on them, and copy the folder it makes to the server, the feeds and indexes last
+([platforms.md](platforms.md) has the commands). The server keeps no access log for that address: the
+[privacy policy](privacy.md#updates) says so, so keep it that way.
+
+Once Mirador has a package source of its own there (`linux/package-source` and its key), the system updates the .deb
+and the .rpm.
 
 ## Versions and notes
 

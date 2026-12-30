@@ -225,12 +225,18 @@ settings-auto-update-detail =
     { $os ->
         [macos] Každých pár hodin hledá novou verzi na GitHubu, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
         [windows] Každých pár hodin hledá novou verzi ve vydáních Miradoru na GitHubu, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
-       *[linux] Každých pár hodin hledá novou verzi ve vydáních Miradoru na GitHubu, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
+       *[linux] Každých pár hodin hledá novou verzi na downloads.metalcated.dev, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
     }
 # A copy from the Microsoft Store, which only the Store updates.
 settings-auto-update-detail-store = Každých pár hodin se zeptá Microsoft Storu na novou verzi a řekne ti, když tam je. Nainstaluje ji Store.
 # A copy that can't replace itself, such as one built from the source.
-settings-auto-update-detail-page = Každých pár hodin hledá novou verzi na GitHubu a řekne ti, když tam je, aby sis ji stáhl(a). Kontrola neposílá nic kromě samotného dotazu.
+settings-auto-update-detail-page =
+    { $os ->
+        [linux] Každých pár hodin hledá novou verzi na downloads.metalcated.dev a řekne ti, když tam je, aby sis ji stáhl(a). Kontrola neposílá nic kromě samotného dotazu.
+       *[other] Každých pár hodin hledá novou verzi na GitHubu a řekne ti, když tam je, aby sis ji stáhl(a). Kontrola neposílá nic kromě samotného dotazu.
+    }
+# Linux's .deb and .rpm, which the system updates.
+settings-auto-update-detail-system = Každých pár hodin hledá novou verzi na downloads.metalcated.dev a nabídne ji. Tvůj systém ji nainstaluje ze zdroje balíčků Miradoru a pak restartuješ. Kontrola neposílá nic kromě samotného dotazu.
 settings-mail-app = Výchozí poštovní aplikace
 settings-mail-app-make-default = Nastavit jako výchozí
 settings-mail-app-windows = Otevře Nastavení Windows, kde vybereš Mirador pro e-mail.

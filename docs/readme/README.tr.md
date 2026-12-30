@@ -69,7 +69,7 @@
 - **Gizli.** Postalarınız bilgisayarınızda kalır, şifreli, çevrimdışı da.
 - **[Yapay zekâyla yazma yardımı](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Seçtiğiniz modelle, siz isteyene kadar kapalı.
 - **[Asistanlar](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor ya da MCP uygulaması, izinli hesaplarda.
-- **Açık ve koyu [temalar](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** ayrıca [topluluk temaları](https://themes.nimbra.me/).
+- **Açık ve koyu [temalar](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** ayrıca [topluluk temaları](https://metalcated.dev/mirador/themes).
 - **Sizin dilinizi konuşur,** sistemin dilini izler.
 - **[Herkes için erişilebilir](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Ekran okuyucular ve klavye, her yerde.
 
@@ -197,7 +197,7 @@ Her biri açık ve koyu on renk takımı ve istediğiniz gibi yerleşen bir list
   </tr>
 </table>
 
-Daha fazlasını mı istiyorsunuz? [Topluluk temalarına göz atın](https://themes.nimbra.me/) ya da kendi temanızı paylaşın.
+Daha fazlasını mı istiyorsunuz? [Topluluk temalarına göz atın](https://metalcated.dev/mirador/themes) ya da kendi temanızı paylaşın.
 
 ## Hesaplar
 

@@ -69,7 +69,7 @@
 - **Privát.** A levelei a gépén maradnak, titkosítva, offline is.
 - **[Írássegéd MI-vel](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Az Ön választotta modellel, kikapcsolva, amíg nem kéri.
 - **[Asszisztensek](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor vagy MCP-app, az engedélyezett fiókokban.
-- **Világos és sötét [témák](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** valamint [közösségi témák](https://themes.nimbra.me/).
+- **Világos és sötét [témák](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** valamint [közösségi témák](https://metalcated.dev/mirador/themes).
 - **Az Ön nyelvén beszél,** a rendszeréhez igazodva.
 - **[Mindenki számára elérhető](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Képernyőolvasók és billentyűzet, mindenütt.
 
@@ -197,7 +197,7 @@ Tíz színkészlet, mindegyik világos és sötét változatban, és a lista úg
   </tr>
 </table>
 
-Többet szeretne? [Böngésszen a közösségi témák között](https://themes.nimbra.me/), vagy ossza meg a sajátját.
+Többet szeretne? [Böngésszen a közösségi témák között](https://metalcated.dev/mirador/themes), vagy ossza meg a sajátját.
 
 ## Fiókok
 

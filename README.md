@@ -66,7 +66,7 @@
 - **Private.** Your mail stays on your computer, encrypted, offline too.
 - **[AI writing help](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** With the model you choose, off until you want it.
 - **[Assistants](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor or any MCP app, in the accounts you allow.
-- **Light and dark [themes](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** plus [community ones](https://themes.nimbra.me/).
+- **Light and dark [themes](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** plus [community ones](https://metalcated.dev/mirador/themes).
 - **Speaks your language,** following your system's.
 - **[Accessible to everyone](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Screen readers and the keyboard, everywhere.
 
@@ -194,7 +194,7 @@ Ten color sets, each in light and dark, and the list laid out your way: beside t
   </tr>
 </table>
 
-Looking for more? [Browse the community themes](https://themes.nimbra.me/), or share your own.
+Looking for more? [Browse the community themes](https://metalcated.dev/mirador/themes), or share your own.
 
 ## Accounts
 

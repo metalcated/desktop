@@ -3530,7 +3530,7 @@ fn community_themes_open_in_the_browser() {
     keys(settings, cx, "secondary-3");
     press(settings, cx, "community-themes", "space");
     let opened = cx.opened_url();
-    assert_eq!(opened.as_deref(), Some("https://themes.nimbra.me/"));
+    assert_eq!(opened.as_deref(), Some("https://metalcated.dev/mirador/themes"));
 }
 
 #[test]

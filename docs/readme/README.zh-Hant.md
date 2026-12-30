@@ -69,7 +69,7 @@
 - **私密。** 郵件留在你的電腦上，加密儲存，離線可用。
 - **[AI 寫作助手](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md)。** 用你選的模型，不開啟就不用。
 - **[助理](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md)。** Claude、Cursor 或任何 MCP App，限你允許的帳號。
-- **淺色和深色[主題](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md)，** 還有[社群主題](https://themes.nimbra.me/)。
+- **淺色和深色[主題](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md)，** 還有[社群主題](https://metalcated.dev/mirador/themes)。
 - **說你的語言，** 跟隨系統設定。
 - **[人人可用](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md)。** 螢幕閱讀器和鍵盤，處處支援。
 
@@ -197,7 +197,7 @@
   </tr>
 </table>
 
-還想要更多？[瀏覽社群主題](https://themes.nimbra.me/)，或分享你自己的主題。
+還想要更多？[瀏覽社群主題](https://metalcated.dev/mirador/themes)，或分享你自己的主題。
 
 ## 帳號
 

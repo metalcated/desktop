@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mirador as a Windows package (MSIX), the form the Microsoft Store takes.
+  scripts/windows-msix.sh fills in the version and the kind of processor; src/package_windows.rs is what
+  Mirador does differently inside one. The identity is the Store entry's (Partner Center,
+  Product identity): change it and Windows takes the package for another app.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap5 uap10 desktop desktop4 com rescap">
+  <Identity
+    Name="metalcated.dev.MiradorMail"
+    Publisher="CN=83885811-30F7-4129-A097-412480DD229E"
+    Version="@VERSION@"
+    ProcessorArchitecture="@ARCHITECTURE@" />
+  <Properties>
+    <DisplayName>Mirador Mail</DisplayName>
+    <PublisherDisplayName>metalcated.dev</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Dependencies>
+    <!-- Windows 10 2004: the first that starts a login task with an argument. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <!-- Several at once, as a console program with an alias (the last extension) must say. A
+         second mirador.exe hands over to the first by itself (src/one_instance.rs). -->
+    <Application
+      Id="Mirador"
+      Executable="mirador.exe"
+      EntryPoint="Windows.FullTrustApplication"
+      desktop4:SupportsMultipleInstances="true">
+      <uap:VisualElements
+        DisplayName="Mirador Mail"
+        Description="A calm, fast email client."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Email links. Windows offers Mirador for them; only the user makes it the default. -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="mailto" Parameters="&quot;%1&quot;" />
+        </uap3:Extension>
+        <!-- Links to an email in Mirador, and a toast's when its class can't be called. -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="mirador" Parameters="&quot;%1&quot;" />
+        </uap3:Extension>
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="eml" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>Email message</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.eml</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
+        <!-- The class Windows calls with a toast's click (ACTIVATOR in src/notify_windows.rs). -->
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="4f72e309-55fe-42f5-8c60-0ca184233428" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="mirador.exe" Arguments="-Embedding" DisplayName="Mirador notifications">
+              <com:Class Id="4f72e309-55fe-42f5-8c60-0ca184233428" DisplayName="Mirador notifications" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <!-- Settings › General › Open at login. Off until the user turns it on. -->
+        <desktop:Extension Category="windows.startupTask" Executable="mirador.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--background">
+          <desktop:StartupTask TaskId="MiradorAtLogin" Enabled="false" DisplayName="Mirador Mail" />
+        </desktop:Extension>
+        <!-- The assistants' helper, which other programs can only start by this name. -->
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="mirador-mcp.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias desktop4:Subsystem="console">
+            <uap5:ExecutionAlias Alias="mirador-mcp.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

@@ -68,6 +68,8 @@ mod notify;
 mod omarchy;
 mod one_instance;
 mod os;
+#[cfg(target_os = "windows")]
+mod package_windows;
 mod paste_media;
 mod pending;
 mod picker;

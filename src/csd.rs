@@ -15,7 +15,10 @@
 //!   inset), where it also resizes from. GPUI clips only to rectangles, so its corners are
 //!   square.
 //!
-//! On X11 and macOS, and on Wayland with the desktop's title bar, none of this is drawn.
+//! On X11 and macOS, and on Wayland with the desktop's title bar, none of this is drawn. On
+//! Windows the app has no title bar over it either: its top bar moves the window in the same
+//! way and holds the window's buttons, the rest is Windows' (`csd_windows`).
+//!
 //! `frame` also counts the presses in the app's windows (`presses`): on Wayland a pop-up can
 //! see no pointer but its own, so it learns of a click in the window under it this way.
 
@@ -37,6 +40,10 @@ use crate::a11y::Accessible as _;
 use crate::theme::Theme;
 use crate::ui::{OwnPress, dp, icon, to_screen};
 
+#[cfg(target_os = "windows")]
+#[path = "csd_windows.rs"]
+mod on_windows;
+
 /// How far in from the window's edge a press resizes it (points); twice that at a corner.
 const EDGE: f32 = 6.;
 
@@ -53,6 +60,7 @@ const SHADOW: f32 = 12.;
 const BUTTON: f32 = 28.;
 const BUTTON_GAP: f32 = 4.;
 const BUTTON_RIGHT: f32 = 10.;
+#[cfg_attr(target_os = "windows", allow(dead_code))]
 const BUTTON_CLEAR: f32 = 14.;
 
 /// A button the frame can draw, as GNOME names it in `button-layout`.
@@ -71,8 +79,10 @@ thread_local! {
     static PRESSES: Cell<u64> = const { Cell::new(0) };
     /// The top bar held down: in which window and where, until it moves far enough.
     static HELD: Cell<Option<(AnyWindowHandle, Point<Pixels>)>> = const { Cell::new(None) };
+    /// A bar has taken the press being handled (`title_press`): `under_bars` leaves it.
+    static TAKEN: Cell<bool> = const { Cell::new(false) };
     /// The app draws its windows' frames (the desktop gives none): the same for all of them.
-    static DRAWN: Cell<bool> = const { Cell::new(false) };
+    static DRAWN: Cell<bool> = const { Cell::new(cfg!(target_os = "windows")) };
     /// Each window's margin (`window`) at its left, top, right and bottom: where its
     /// surface reaches past the window.
     static MARGINS: RefCell<HashMap<AnyWindowHandle, [Pixels; 4]>> = RefCell::new(HashMap::new());
@@ -87,21 +97,45 @@ pub fn requested() -> Option<gpui::WindowDecorations> {
 
 /// Whether `window`'s frame is the app's to draw.
 fn drawn_here(window: &Window) -> bool {
+    if cfg!(target_os = "windows") {
+        return !window.is_fullscreen();
+    }
     crate::session::wayland() && matches!(window.window_decorations(), Decorations::Client { .. })
 }
 
 /// The width the top bar keeps clear at its right end for the window's buttons (design
 /// points): none where the desktop draws the frame.
 pub fn reserve() -> f32 {
-    if DRAWN.get() {
-        width(buttons().len())
-    } else {
-        0.
+    if !DRAWN.get() {
+        return 0.;
     }
+    #[cfg(target_os = "windows")]
+    return on_windows::reserve();
+    #[cfg(not(target_os = "windows"))]
+    width(buttons().len())
+}
+
+/// The height a window with no top bar of its own keeps free at its top for the window's
+/// buttons, over what scrolls (design points): on Windows only.
+pub fn strip() -> f32 {
+    #[cfg(target_os = "windows")]
+    if DRAWN.get() {
+        return on_windows::strip();
+    }
+    0.
+}
+
+/// Moves `window` with the pointer, its button down.
+fn start_move(window: &Window) {
+    #[cfg(target_os = "windows")]
+    on_windows::start_move(window);
+    #[cfg(not(target_os = "windows"))]
+    window.start_window_move();
 }
 
 /// The room `count` buttons take at the top bar's right end, with the clear space before
 /// them.
+#[cfg_attr(target_os = "windows", allow(dead_code))]
 fn width(count: usize) -> f32 {
     if count == 0 {
         return 0.;
@@ -172,8 +206,12 @@ pub fn title_press(event: &MouseDownEvent, window: &mut Window) -> bool {
     if !drawn_here(window) {
         return false;
     }
+    TAKEN.set(true);
     if event.click_count == 2 {
         HELD.set(None);
+        #[cfg(target_os = "windows")]
+        on_windows::toggle_maximized(window);
+        #[cfg(not(target_os = "windows"))]
         window.zoom_window();
     } else {
         HELD.set(Some((window.window_handle(), event.position)));
@@ -181,10 +219,41 @@ pub fn title_press(event: &MouseDownEvent, window: &mut Window) -> bool {
     true
 }
 
+/// The top `height` (design points) of a window whose panes each have a bar of their own, for
+/// where a pane has none at the moment (no conversation open, Inbox zero, signed out): a
+/// press there that nothing took is one on a title bar too. The window's first child, under
+/// all the rest: a menu or dialog over it keeps its presses to itself. Nothing where the
+/// desktop draws the frame.
+pub fn under_bars(height: f32) -> impl IntoElement {
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        |_, hitbox: Hitbox, window, _| {
+            window.on_mouse_event(move |event: &MouseDownEvent, phase, window, _| {
+                if phase.capture() {
+                    TAKEN.set(false);
+                } else if event.button == MouseButton::Left
+                    && !TAKEN.get()
+                    && hitbox.is_hovered(window)
+                {
+                    title_press(event, window);
+                }
+            });
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .w_full()
+    .h(dp(height))
+}
+
 /// A right click on a window's top bar: the desktop's window menu, where the app draws the
 /// frame.
 pub fn title_menu(event: &MouseDownEvent, window: &mut Window) {
     if drawn_here(window) {
+        #[cfg(target_os = "windows")]
+        on_windows::show_menu(window, event.position);
+        #[cfg(not(target_os = "windows"))]
         window.show_window_menu(event.position);
     }
 }
@@ -281,12 +350,95 @@ pub fn window(window: &mut Window, t: &Theme, content: impl IntoElement) -> AnyE
 }
 
 /// What a window draws over everything else on Wayland: the edges to resize it by and its
-/// close button where the frame is the app's, and the count of its presses in any case.
-/// Nothing elsewhere. Its last child, so the edges are above the rest. `close` is what its
-/// close button does; with `band`, a press along the window's top (as tall as the main
+/// close button where the frame is the app's, and the count of its presses in any case. On
+/// Windows, its buttons. Nothing elsewhere. Its last child, so the edges are above the rest.
+/// `close` is what its close button does (Windows asks the window itself); with `band`, a press along the window's top (as tall as the main
 /// window's top bar) is taken as one on a title bar, for a window with no bar of its own
 /// that calls `title_press` (Settings, the shortcuts).
 pub fn frame(
+    window: &Window,
+    t: &Theme,
+    band: bool,
+    close: impl Fn(&mut Window, &mut gpui::App) + 'static,
+) -> Option<AnyElement> {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = close;
+        return on_windows_frame(window, t, band);
+    }
+    #[cfg(not(target_os = "windows"))]
+    wayland_frame(window, t, band, close)
+}
+
+/// `frame` on Windows: what moves the window, and its buttons.
+#[cfg(target_os = "windows")]
+fn on_windows_frame(window: &Window, t: &Theme, band: bool) -> Option<AnyElement> {
+    let drawn = drawn_here(window);
+    DRAWN.set(drawn);
+    if !drawn {
+        return None;
+    }
+    let moves = canvas(
+        |_, _, _| (),
+        move |_, (), window, _| {
+            if band {
+                press_band(window, strip());
+            }
+            follow_held(window);
+        },
+    )
+    .absolute()
+    .size_0();
+    Some(
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .child(moves)
+            .child(on_windows::buttons(window, t, band))
+            .into_any_element(),
+    )
+}
+
+/// Takes a press in the window's top `height` (design points) as one on a title bar.
+fn press_band(window: &mut Window, height: f32) {
+    window.on_mouse_event(move |event: &MouseDownEvent, phase, window, _| {
+        if phase.bubble()
+            && event.button == MouseButton::Left
+            && event.position.y < to_screen(height)
+        {
+            title_press(event, window);
+        }
+    });
+}
+
+/// Moves the window once the pointer, held down on its top bar (`title_press`), has gone
+/// `DRAG`.
+fn follow_held(window: &mut Window) {
+    window.on_mouse_event(|event: &MouseMoveEvent, phase, window, _| {
+        if !phase.bubble() {
+            return;
+        }
+        let Some((held_in, from)) = HELD.get() else {
+            return;
+        };
+        if held_in != window.window_handle() || event.pressed_button != Some(MouseButton::Left) {
+            HELD.set(None);
+            return;
+        }
+        let moved = event.position - from;
+        if f32::from(moved.x).hypot(f32::from(moved.y)) >= DRAG {
+            HELD.set(None);
+            start_move(window);
+        }
+    });
+    window.on_mouse_event(|_: &MouseUpEvent, _, _, _| HELD.set(None));
+}
+
+/// `frame` on Linux.
+#[cfg_attr(target_os = "windows", allow(dead_code))]
+fn wayland_frame(
     window: &Window,
     t: &Theme,
     band: bool,
@@ -391,34 +543,9 @@ pub fn frame(
                 }
             });
             if drawn && band {
-                window.on_mouse_event(|event: &MouseDownEvent, phase, window, _| {
-                    let bar = crate::ui::to_screen(crate::ui::top_bar());
-                    if phase.bubble() && event.button == MouseButton::Left && event.position.y < bar
-                    {
-                        title_press(event, window);
-                    }
-                });
+                press_band(window, crate::ui::top_bar());
             }
-            window.on_mouse_event(|event: &MouseMoveEvent, phase, window, _| {
-                if !phase.bubble() {
-                    return;
-                }
-                let Some((held_in, from)) = HELD.get() else {
-                    return;
-                };
-                if held_in != window.window_handle()
-                    || event.pressed_button != Some(MouseButton::Left)
-                {
-                    HELD.set(None);
-                    return;
-                }
-                let moved = event.position - from;
-                if f32::from(moved.x).hypot(f32::from(moved.y)) >= DRAG {
-                    HELD.set(None);
-                    window.start_window_move();
-                }
-            });
-            window.on_mouse_event(|_: &MouseUpEvent, _, _, _| HELD.set(None));
+            follow_held(window);
         },
     )
     .absolute()

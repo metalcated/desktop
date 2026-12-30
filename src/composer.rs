@@ -6958,9 +6958,10 @@ impl Mirador {
                 .child(kbd(t, "esc"))
             });
         // In its own window on the Mac they sit in the top corner, level with the traffic
-        // lights. Windows and Linux draw the window's buttons in their own title bar: there
-        // the composer starts with From, its buttons on that line, as in the floating card.
-        let lights = full && cfg!(target_os = "macos");
+        // lights, and on Windows beside the window's buttons (`csd`). Linux has those in the
+        // desktop's title bar: there the composer starts with From, its buttons on that line,
+        // as in the floating card.
+        let lights = full && cfg!(any(target_os = "macos", target_os = "windows"));
         let (inline_controls, corner_controls) = if lights {
             (None, Some(controls))
         } else {
@@ -7062,8 +7063,9 @@ impl Mirador {
                         div()
                             .flex()
                             .justify_center()
-                            // In its own window on the Mac the header also clears the traffic lights
-                            // and is the strip you drag or double-click (elsewhere the title bar is).
+                            // In its own window on the Mac and on Windows the header also clears the
+                            // window's buttons and is the strip you drag or double-click (on Linux
+                            // the title bar is).
                             .when(lights, |d| {
                                 d.pt(dp(36.)).on_mouse_down(MouseButton::Left, drag_or_zoom)
                             })
@@ -8409,7 +8411,14 @@ impl Mirador {
             // lights' middle is 25 pt down (18 to their top, 14 tall); the 30 pt buttons are
             // centred on it.
             .children(
-                corner_controls.map(|controls| controls.absolute().top(dp(10.)).right(dp(16.))),
+                corner_controls.map(|controls| {
+                    let clear = if cfg!(target_os = "windows") {
+                        crate::csd::reserve()
+                    } else {
+                        16.
+                    };
+                    controls.absolute().top(dp(10.)).right(dp(clear))
+                }),
             )
             // Docked, its top edge sets how tall it is; in the conversation, its bottom one.
             .when(docked, |d| {

@@ -206,7 +206,8 @@ point to, so the README links to the Releases page.
 Each release also gets a `latest.json` (its version, the DMG's address and SHA-256, and the release page). The website
 serves the newest release's copy, alphas included, at `https://github.com/metalcated/mirador-desktop/releases/latest/download/latest.json`, and release builds of
 the app check it (`src/update.rs`). A release reaches installed apps within a few minutes of being published and an app
-check after that. Only builds made with `MIRADOR_RELEASE=1` know the address; any other build never updates.
+check after that. Only builds made with `MIRADOR_RELEASE=1` install it: a build of your own says that a release is there and
+opens its page, and a copy from the Microsoft Store asks the Store (`source()` there).
 
 The app installs an update only when the download's SHA-256 matches `latest.json`, it is signed by a Developer ID of
 team `62TSR9B3L6`, and Apple notarized it. Where it was built doesn't matter to it: a disk image the workflow made and

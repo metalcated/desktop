@@ -129,6 +129,7 @@ windows = { version = "0.62", features = [
   "Data_Xml_Dom",
   "Foundation",
   "Networking_Connectivity",
+  "Services_Store",
   "Storage",
   "Storage_Search",
   "UI_Notifications",

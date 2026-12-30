@@ -195,14 +195,17 @@ settings-tray-detail =
 settings-tray-none = Houd Mirador actief op de achtergrond
 settings-tray-none-detail = Als je het venster sluit, blijft Mirador actief, haalt e-mail op en stuurt je meldingen. Open Mirador opnieuw om het venster terug te halen, of druk daarin op { -mod }Q om te stoppen.
 settings-auto-update = Werk automatisch bij
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Zoekt om de paar uur op GitHub naar een nieuwe versie, downloadt die op de achtergrond en vraagt je om te herstarten. De controle verstuurt niets behalve het verzoek.
         [windows] Zoekt om de paar uur in de releases van Mirador op GitHub naar een nieuwe versie, downloadt die op de achtergrond en vraagt je om te herstarten. De controle verstuurt niets behalve het verzoek.
-       *[linux] Zoekt om de paar uur op GitHub naar een nieuwe versie en biedt die aan. Je systeem installeert die uit de pakketbron van Mirador, daarna herstart je. De controle verstuurt niets behalve het verzoek.
+       *[linux] Zoekt om de paar uur in de releases van Mirador op GitHub naar een nieuwe versie, downloadt die op de achtergrond en vraagt je om te herstarten. De controle verstuurt niets behalve het verzoek.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Vraagt de Microsoft Store om de paar uur naar een nieuwe versie en zegt het je als die er is. De Store installeert die.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Zoekt om de paar uur op GitHub naar een nieuwe versie en zegt het je als er een is om te downloaden. De controle verstuurt niets behalve het verzoek.
 settings-mail-app = Standaard-mailapp
 settings-mail-app-make-default = Maak standaard
 settings-mail-app-windows = Opent Instellingen van Windows, waar je Mirador kiest voor e-mail.

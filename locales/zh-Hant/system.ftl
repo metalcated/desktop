@@ -7,6 +7,8 @@ system-update-installing = 正在更新…
 # $version is the new version's number, as "1.4.0".
 system-update-ready = Mirador { $version } 已準備就緒。
 system-update-available = 有可用的 Mirador { $version }。
+# The Microsoft Store has a newer version and doesn't say which.
+system-update-available-unnamed = Mirador 有新版本。
 system-update-current = Mirador 已是最新版本。
 system-update-check-failed = 無法檢查更新項目。
 # $error is one of the system-update-error messages below, or the system's own words.

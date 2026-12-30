@@ -1623,7 +1623,9 @@ pub struct Mirador {
     notice_window: Option<menus::Floating<NoticeToast>>,
     /// A newer Mirador, downloaded and checked, waiting to replace this one (`update.rs`).
     update_ready: Option<String>,
-    /// Linux: a newer Mirador the system can install, once asked to (`update_linux.rs`).
+    /// A newer Mirador that this copy doesn't install itself: the system does once asked to
+    /// (`update_linux.rs`), the Microsoft Store does, or it is downloaded by hand. Empty when
+    /// the Store has one and doesn't say which.
     update_available: Option<String>,
     /// Quitting to restart into it: the new version opens once it is in place.
     restart_for_update: bool,
@@ -2747,7 +2749,10 @@ impl Mirador {
             notice_window: None,
             suggest_window: None,
             contacts_scans: HashSet::new(),
-            update_ready: crate::update::staged(),
+            // Only a copy that replaces itself has one waiting.
+            update_ready: crate::update::installs()
+                .then(crate::update::staged)
+                .flatten(),
             update_available: None,
             restart_for_update: false,
             just_updated: None,
@@ -3673,7 +3678,7 @@ impl Mirador {
         cx.on_app_quit(|this, cx| {
             this.finish_before_quit(cx);
             // A new version waiting takes this one's place once it has quit.
-            if this.update_ready.is_some() && crate::update::enabled() {
+            if this.update_ready.is_some() && crate::update::installs() {
                 crate::update::install_on_quit(this.restart_for_update);
             }
             async {}

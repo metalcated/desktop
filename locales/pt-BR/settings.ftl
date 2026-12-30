@@ -195,14 +195,17 @@ settings-tray-detail =
 settings-tray-none = Manter o Mirador rodando em segundo plano
 settings-tray-none-detail = Ao fechar a janela, o Mirador continua rodando, verificando e-mails e avisando você. Abra o Mirador de novo para trazer a janela de volta ou pressione { -mod }Q nela para encerrar.
 settings-auto-update = Atualizar automaticamente
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Verifica no GitHub se há uma nova versão a cada poucas horas, baixa em segundo plano e pede para você reiniciar. A verificação não envia nada além da solicitação.
         [windows] Verifica nas versões do Mirador no GitHub se há uma nova versão a cada poucas horas, baixa em segundo plano e pede para você reiniciar. A verificação não envia nada além da solicitação.
-       *[linux] Verifica no GitHub se há uma nova versão a cada poucas horas e a oferece. Seu sistema a instala pela fonte de pacotes do Mirador, depois você reinicia. A verificação não envia nada além da solicitação.
+       *[linux] Verifica nas versões do Mirador no GitHub se há uma nova versão a cada poucas horas, baixa em segundo plano e pede para você reiniciar. A verificação não envia nada além da solicitação.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Pergunta à Microsoft Store se há uma nova versão a cada poucas horas e avisa quando houver. A Store a instala.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Verifica no GitHub se há uma nova versão a cada poucas horas e avisa quando houver uma para você baixar. A verificação não envia nada além da solicitação.
 settings-mail-app = App de e-mail padrão
 settings-mail-app-make-default = Tornar padrão
 settings-mail-app-windows = Abre as Configurações do Windows, onde você escolhe o Mirador para e-mail.

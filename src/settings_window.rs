@@ -3685,7 +3685,7 @@ impl SettingsWindow {
         );
         // Opening at login needs macOS 13 on a Mac. Updating is on every Mac; on Windows only
         // for the installer's copy and a portable one, and on Linux for the copies that
-        // update (`update::enabled`).
+        // look for updates (`update::enabled`).
         let mut rows = vec![tray_row, every_row, save_row];
         if crate::system::can_open_at_login() {
             rows.insert(0, login_row);
@@ -3698,9 +3698,20 @@ impl SettingsWindow {
             available = |_| cfg!(target_os = "macos") || crate::update::enabled(),
         );
         if updates.is_available(self.owner.read(cx)) {
-            rows.push(self.toggle(t, updates, updating, cx, |n| {
-                n.settings.auto_update = !n.settings.auto_update
-            }));
+            use crate::update::Source;
+            // What the check does depends on where this copy came from.
+            let detail = match crate::update::source() {
+                Source::Store => t!("settings-auto-update-detail-store"),
+                Source::ByHand => t!("settings-auto-update-detail-page"),
+                Source::Release | Source::Nowhere => updates.detail(),
+            };
+            let flip = |n: &mut Mirador| n.settings.auto_update = !n.settings.auto_update;
+            rows.push(row(
+                t,
+                &updates.label(),
+                &detail,
+                self.toggle_control(t, updates.id, updating, cx, flip),
+            ));
         }
         if bundled() {
             rows.insert(0, self.mail_app_row(t, cx));

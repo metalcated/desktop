@@ -195,14 +195,17 @@ settings-tray-detail =
 settings-tray-none = Låt Mirador köras i bakgrunden
 settings-tray-none-detail = När du stänger fönstret fortsätter Mirador att köras, hämtar ny post och meddelar dig. Öppna Mirador igen för att få tillbaka fönstret, eller tryck på { -mod }Q i det för att avsluta.
 settings-auto-update = Uppdatera automatiskt
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Söker efter en ny version på GitHub med några timmars mellanrum, hämtar den i bakgrunden och ber dig starta om. Sökningen skickar inget annat än själva förfrågan.
         [windows] Söker efter en ny version bland Miradors utgåvor på GitHub med några timmars mellanrum, hämtar den i bakgrunden och ber dig starta om. Sökningen skickar inget annat än själva förfrågan.
-       *[linux] Söker efter en ny version på GitHub med några timmars mellanrum och erbjuder den. Systemet installerar den från Miradors paketkälla, sedan startar du om. Sökningen skickar inget annat än själva förfrågan.
+       *[linux] Söker efter en ny version bland Miradors utgåvor på GitHub med några timmars mellanrum, hämtar den i bakgrunden och ber dig starta om. Sökningen skickar inget annat än själva förfrågan.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Frågar Microsoft Store efter en ny version med några timmars mellanrum och säger till när det finns en. Store installerar den.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Söker efter en ny version på GitHub med några timmars mellanrum och säger till när det finns en att hämta. Sökningen skickar inget annat än själva förfrågan.
 settings-mail-app = Standardapp för e-post
 settings-mail-app-make-default = Gör till standard
 settings-mail-app-windows = Öppnar Inställningar i Windows, där du väljer Mirador för e-post.

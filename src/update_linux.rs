@@ -1,17 +1,16 @@
-//! Updates on Linux. The .deb adds Mirador's signed APT repository (nimbra.me/apt), and the
-//! .rpm its DNF repository (nimbra.me/rpm), so the system installs new versions; Mirador only
-//! asks it to. The check reads the same feed as the
-//! Mac's for the newest version, and when there is one the window offers it. Asked to,
-//! PackageKit (what GNOME Software and KDE Discover use) refreshes the package lists and
-//! installs that version from the repository, only if its signature is trusted; the desktop
-//! asks for the administrator's password itself. The new Mirador is then in /usr/bin, and a
-//! restart opens it. A version Software Updater installed meanwhile is offered the same way.
+//! Updates on Linux. The .deb's and the .rpm's Mirador says that a newer version is there, and
+//! Update opens its page on GitHub: Mirador has no package sources of its own, and a program
+//! run by one person can't replace what the system installed. Had it such sources
+//! (`PACKAGE_SOURCES`), the system would install the version once asked to: PackageKit (what
+//! GNOME Software and KDE Discover use) refreshes the package lists and installs it from the
+//! repository, only if its signature is trusted; the desktop asks for the administrator's
+//! password itself, and a restart opens the new Mirador.
 //!
 //! The tarball's Mirador (installed by its install.sh into ~/.local, or run where it was
 //! unpacked) updates itself, as Mirador does on Windows. It reads its own feed, the Linux
 //! release's `latest-tarball-<machine>.json`: the newest version, its tarball for this machine,
 //! the tarball's SHA-256, and Mirador's Ed25519 signature of that machine, version and
-//! checksum (made in `.github/workflows/linux.yml`, checked with the key in `update.rs`). A
+//! checksum (made in `.github/workflows/fork-release.yml`, checked with the key in `update.rs`). A
 //! tarball that fails either check is never kept. A checked one's binary and its WPE WebKit
 //! (`lib/mirador`, where the binary looks for it) are unpacked into ~/.cache/mirador/update,
 //! and once Mirador quits both take the old ones' place together (`SWAP_TARBALL`): a step
@@ -39,6 +38,11 @@ use zbus::{Connection, OwnedObjectPath, Proxy};
 use super::{
     Manifest, Progress, Reporter, Stage, UPDATE_KEY, download, newer, report, signed_with, work_dir,
 };
+
+/// Whether the .deb and the .rpm add a package source that has Mirador's next version. They
+/// don't: the original project's has its own app. With one, `install` has the system
+/// install it.
+pub(super) const PACKAGE_SOURCES: bool = false;
 
 /// Where the .deb and the .rpm install Mirador.
 const INSTALLED: &str = "/usr/bin/mirador";
@@ -129,12 +133,12 @@ pub(super) fn by_the_system(install: &Path) -> bool {
     install_of(install) == Some(Install::Package)
 }
 
-/// The feed for the Mirador at `install`: the build's (the Mac's, read for the newest version
-/// only) for the .deb and the .rpm; the Linux release's own for this machine for the
-/// tarball, which has its download.
+/// The feed for the Mirador at `install`: the Linux release's own for this machine for the
+/// tarball and the AppImage, which has their download; the tarball's too for the .deb and the
+/// .rpm, read for the newest version only; otherwise the build's.
 pub(super) fn feed(build: &str, install: &Path) -> String {
     match install_of(install) {
-        Some(Install::Tarball) => format!(
+        Some(Install::Tarball | Install::Package) => format!(
             "{TARBALL_FEEDS}latest-tarball-{}.json",
             std::env::consts::ARCH
         ),
@@ -918,7 +922,7 @@ mod tests {
         );
         let name = format!("latest-tarball-{}.json", std::env::consts::ARCH);
         assert_eq!(feed, format!("{TARBALL_FEEDS}{name}"));
-        let workflow = include_str!("../.github/workflows/linux.yml");
+        let workflow = include_str!("../.github/workflows/fork-release.yml");
         assert!(workflow.contains("feed latest-tarball .tar.gz"));
         assert!(!workflow.contains("latest-linux-x86_64.json"));
         let _ = std::fs::remove_dir_all(&folder);

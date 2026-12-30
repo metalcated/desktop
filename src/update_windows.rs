@@ -560,7 +560,7 @@ mod tests {
     fn a_release_signature_checks_with_the_built_in_key() {
         // Made as the release workflow makes them (`openssl pkeyutl -sign -rawin`), with
         // the real key, for version 0.0.0 of a file with checksum SHA.
-        let release = "NKHfY8PSAb+PaNjlTMFzkL6foO6e5QmFXdDqN91ZfZ6uRCt53yTs6SAMASQqepzFQhtTpnGqTid0ZwM3nC4fCQ==";
+        let release = "g4NniTNszqLXqjBAiz5gRhlvenCBuZ1WEaw2uwK2eLu3MktEexe74exds7JHvp83eWLZHyNaf+l7J+/4rAwuDg==";
         assert!(signed_by_mirador(&KEY, "0.0.0", SHA, release));
         assert!(!signed_by_mirador(&KEY, "0.0.1", SHA, release));
     }

@@ -80,11 +80,13 @@ Assistants are off until you turn them on, and are covered in full in [Assistant
 
 ## Updates
 
-There is no Mirador download yet, and a build you make yourself never looks for updates.
+Every copy of Mirador looks for a newer version by itself, at the place it came from. The question says nothing about you, your mail or your device, and metalcated never learns who has Mirador or which version they run: GitHub shows only how often a file was downloaded. There is no Mirador download yet, so for now the answer is always that nothing is newer.
 
-- **What a download will do.** On a computer, it looks for a new version on Mirador's [GitHub releases](https://github.com/metalcated/mirador-desktop/releases) a minute after opening and every six hours after that. The request carries nothing about you or your mail. GitHub sees your IP address, as any website does.
-- **Checked before it is used.** A new version is only kept if its checksum and its signature match. Turn updates off in **Settings › General › Update automatically**.
-- **From an app store,** the store updates Mirador, under its own privacy policy.
+- **On a computer,** Mirador asks its [GitHub releases](https://github.com/metalcated/mirador-desktop/releases) a minute after opening and every six hours after that. A copy from the Microsoft Store asks the Store instead.
+- **On a phone or tablet,** it asks when you open it, at most every six hours: the App Store on an iPhone or iPad, and on Android Google Play if it came from there, or else its [GitHub releases](https://github.com/metalcated/mirador-android/releases).
+- **Who sees the question.** The one that is asked (GitHub, Apple, Google or Microsoft) sees your IP address, as any website does. A store also knows its own customers, under its own privacy policy.
+- **Who installs it.** A download from GitHub installs the next version on a computer by itself, and only if its checksum and its signature match. A store installs its own. Any other copy only tells you, and opens the page to get it from.
+- **Turning it off.** On a computer, turn off **Settings › General › Update automatically**. The phones have no switch.
 
 ## Telemetry
 

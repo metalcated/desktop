@@ -21,12 +21,14 @@ import re
 import subprocess
 import sys
 
-# Files left as they are: the license and its history are not ours to change, and the
-# changelog tells what Nimbra released under its own name.
+# Files left as they are: the license and its history are not ours to change, the changelog
+# tells what Nimbra released under its own name, and Mirador's own releases are counted from
+# Nimbra's.
 SKIP = re.compile(
     r"(^|/)(LICENSE[^/]*|APP_STORE_EXCEPTION\.md|CHANGELOG\.md|CREDITS\.md"
-    r"|rename-from-nimbra\.py|pull-upstream\.sh)$"
-    r"|^docs/(license-history/|upstream\.md)"
+    r"|rename-from-nimbra\.py|pull-upstream\.sh"
+    r"|CHANGELOG-FORK\.md|fork-(release|version\.py|notes\.py))$"
+    r"|^docs/(license-history/|upstream\.md|fork-releases\.md)"
 )
 
 # Where the name has to stay inside a file that is renamed.

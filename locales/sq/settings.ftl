@@ -198,14 +198,17 @@ settings-tray-detail =
 settings-tray-none = Mbaje Mirador-in në punë në sfond
 settings-tray-none-detail = Kur mbyllni dritaren, Mirador vazhdon të punojë, kontrollon postën dhe ju njofton. Hapeni sërish Mirador-in për ta rikthyer dritaren, ose shtypni { -mod }Q në të për të dalë.
 settings-auto-update = Përditëso automatikisht
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Kontrollon GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
         [windows] Kontrollon botimet e Mirador-it në GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
-       *[linux] Kontrollon GitHub për version të ri çdo disa orë dhe jua ofron. Sistemi juaj e instalon nga burimi i paketave të Mirador-it, pastaj ju e rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
+       *[linux] Kontrollon botimet e Mirador-it në GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Pyet Microsoft Store për version të ri çdo disa orë dhe ju njofton kur ka. E instalon Store.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Kontrollon GitHub për version të ri çdo disa orë dhe ju njofton kur ka një për ta shkarkuar. Kontrolli nuk dërgon asgjë përveç kërkesës.
 settings-mail-app = Aplikacioni i parazgjedhur i postës
 settings-mail-app-make-default = Bëje të parazgjedhur
 settings-mail-app-windows = Hap Cilësimet e Windows, ku zgjidhni Mirador-in për email.

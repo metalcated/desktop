@@ -17,8 +17,7 @@ else
 fi
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 
-# Build-time settings for official builds (the usage-count key), kept outside the repo.
-# Without the file the build sends no usage counts.
+# Build settings of this computer's own, kept outside the repo. The file isn't needed.
 BUILD_ENV="${HOME}/.config/mirador/build.env"
 if [ -f "$BUILD_ENV" ]; then
   set -a

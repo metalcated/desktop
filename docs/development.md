@@ -75,7 +75,7 @@ modules, brought in by name in `src/main.rs`. Changes to how mail is fetched, ke
 
 - `src/theme.rs`: colours for dark and light (flat ones: no gradients, but for the fades where something scrolls out of sight), fonts
 - `src/theme_json.rs`: a theme as JSON, copied and pasted in Settings › Appearance
-- `src/usage.rs`: the anonymous usage count
+- `src/os.rs`: the system and its version, for Settings › Diagnostics, the log and Help's bug report
 - `src/update.rs`: the app's own updates (the feed, the download and its checks)
 - `src/checking.rs`, `src/arrival.rs`, `src/quitting.rs`: checks for mail, Inbox Zero at launch, and what quitting has to finish
 - `src/signature_images.rs`: signature images drawn natively, from the core's downloaded copies

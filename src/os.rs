@@ -1,116 +1,14 @@
-//! Anonymous usage counts: how many computers open Mirador each day, on which system, and how
-//! often it is opened.
-//!
-//! Each launch sends one event to PostHog (EU) with the app's version, the system and its
-//! major version (`os`: `macos`, `windows` or `linux`; `os_version`: `26`, `11`, or on Linux
-//! the distribution and its version, `ubuntu 26.04`), and whether this is
-//! the first launch on this computer today. Nothing else: no ID that lasts beyond
-//! the one event, no address, nothing about accounts or mail. The event's `distinct_id` is
-//! random every time and PostHog keeps no person profile for it, so two launches cannot be
-//! linked. Daily users are the launches marked `first_today`; opens are all of them.
-//!
-//! Only builds made with `MIRADOR_POSTHOG_KEY` set send anything (the release builds; see
-//! `scripts/bundle-macos.sh`), and never debug builds, test runs or when the switch in
-//! Settings › Privacy is off.
+//! The system Mirador runs on and its version, for Settings › Diagnostics, the log's first line
+//! and Help's bug report, which the person sends on or not. Mirador sends it nowhere by itself:
+//! the telemetry that did was removed (docs/upstream.md).
 
-use std::path::PathBuf;
-use std::time::Duration;
-
-/// PostHog's capture endpoint for the EU region.
-const ENDPOINT: &str = "https://eu.i.posthog.com/i/v0/e/";
-
-/// The project's write-only key, given at build time.
-const KEY: Option<&str> = option_env!("MIRADOR_POSTHOG_KEY");
-
-/// Counts this launch, off the main thread. Does nothing when counting is off or not built in.
-pub fn opened(enabled: bool) {
-    let Some(key) = KEY.map(str::trim).filter(|k| k.starts_with("phc_")) else {
-        return;
-    };
-    if !enabled || cfg!(debug_assertions) || test_run() {
-        return;
-    }
-    let key = key.to_string();
-    std::thread::spawn(move || {
-        let first_today = first_today();
-        let Ok(distinct_id) = crate::mail::random_hex(16) else {
-            return;
-        };
-        let event = event(&key, &distinct_id, first_today, OS, &system_version());
-        // Best effort: offline or refused, the launch is simply not counted.
-        let agent = crate::http::agent(
-            crate::http::settings()
-                .timeout_global(Some(Duration::from_secs(5)))
-                .build(),
-        );
-        let _ = agent.post(ENDPOINT).send_json(event);
-    });
-}
-
-/// The event sent, and all of it. `macos_version` stays on Mac events, as before `os` was
-/// added, so older charts keep working.
-fn event(
-    key: &str,
-    distinct_id: &str,
-    first_today: bool,
-    os: &str,
-    os_version: &str,
-) -> serde_json::Value {
-    let mut event = serde_json::json!({
-        "api_key": key,
-        "event": "app_opened",
-        "distinct_id": distinct_id,
-        "properties": {
-            "$process_person_profile": false,
-            "$geoip_disable": true,
-            "first_today": first_today,
-            "app_version": env!("CARGO_PKG_VERSION"),
-            "os": os,
-            "os_version": os_version,
-        },
-    });
-    if os == "macos" {
-        event["properties"]["macos_version"] = os_version.into();
-    }
-    event
-}
-
-/// A run made for testing or screenshots, which should not count.
-fn test_run() -> bool {
-    ["MIRADOR_DEMO", "MIRADOR_SCREEN"]
-        .iter()
-        .any(|name| std::env::var_os(name).is_some())
-}
-
-/// Where the day of the last launch is kept: a date, nothing else.
-fn last_opened_path() -> Option<PathBuf> {
-    crate::folders::data_file("last-opened")
-}
-
-/// Whether this is the first launch today on this computer, noting today as seen.
-fn first_today() -> bool {
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let Some(path) = last_opened_path() else {
-        return false;
-    };
-    let before = std::fs::read_to_string(&path).unwrap_or_default();
-    if before.trim() == today {
-        return false;
-    }
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let _ = std::fs::write(&path, &today);
-    true
-}
-
-/// The system, as the events name it.
+/// The system, by a short name.
 #[cfg(target_os = "macos")]
-pub const OS: &str = "macos";
+const OS: &str = "macos";
 #[cfg(target_os = "windows")]
-pub const OS: &str = "windows";
+const OS: &str = "windows";
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub const OS: &str = "linux";
+const OS: &str = "linux";
 
 /// The system as people name it, for reports: "macOS", "Windows".
 pub fn system_name() -> &'static str {
@@ -237,50 +135,6 @@ fn windows_major(build: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_event_carries_nothing_but_the_counts() {
-        let keys = |event: &serde_json::Value| {
-            let mut keys: Vec<String> = event["properties"]
-                .as_object()
-                .unwrap()
-                .keys()
-                .cloned()
-                .collect();
-            keys.sort_unstable();
-            keys
-        };
-        let mac = event("phc_test", "abc", true, "macos", "26");
-        assert_eq!(
-            keys(&mac),
-            [
-                "$geoip_disable",
-                "$process_person_profile",
-                "app_version",
-                "first_today",
-                "macos_version",
-                "os",
-                "os_version"
-            ]
-        );
-        assert_eq!(mac["properties"]["os"], "macos");
-        assert_eq!(mac["properties"]["macos_version"], "26");
-        assert_eq!(mac["properties"]["$process_person_profile"], false);
-        assert_eq!(mac["event"], "app_opened");
-        let pc = event("phc_test", "abc", true, "windows", "11");
-        assert_eq!(
-            keys(&pc),
-            [
-                "$geoip_disable",
-                "$process_person_profile",
-                "app_version",
-                "first_today",
-                "os",
-                "os_version"
-            ]
-        );
-        assert_eq!(pc["properties"]["os_version"], "11");
-    }
 
     /// The kernel's version of the system is the one the Mac gives people.
     #[cfg(target_os = "macos")]

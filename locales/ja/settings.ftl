@@ -634,8 +634,6 @@ settings-storage-this-account = このアカウント · { $size }
 settings-storage-other-accounts = ほかのアカウント · { $size }
 settings-storage-other-apps = ほかのアプリ · { $size }
 settings-storage-free = 空き · { $total }中{ $free }
-settings-usage-counts = 匿名の利用カウント
-settings-usage-counts-detail = 起動ごとに、アプリと{ -os }のバージョンを添えたカウントを1つ送信します。ID、アドレス、メールに関する情報は一切含まれません。Miradorの利用者数を知るためのものです。
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = ディスク上で暗号化
 settings-fact-encrypted-detail =

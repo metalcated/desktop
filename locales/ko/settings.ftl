@@ -634,8 +634,6 @@ settings-storage-this-account = 이 계정 · { $size }
 settings-storage-other-accounts = 다른 계정 · { $size }
 settings-storage-other-apps = 다른 앱 · { $size }
 settings-storage-free = 여유 공간 · { $total } 중 { $free }
-settings-usage-counts = 익명 사용 횟수
-settings-usage-counts-detail = 실행할 때마다 앱 및 { -os } 버전과 함께 횟수 하나만 보냅니다. ID, 주소, 메일에 관한 정보는 보내지 않습니다. Mirador 사용자 수를 파악하는 데 사용됩니다.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = 디스크에 암호화되어 저장
 settings-fact-encrypted-detail =

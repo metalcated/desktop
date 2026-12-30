@@ -510,13 +510,8 @@ folder `scripts/wpe-build.sh` makes, without its headers), with `libmirador_wpe.
   openSUSE Tumbleweed, made with `rpmbuild` (apt's `rpm` package on the Ubuntu runner).
   rpmbuild reads its dependencies from the binary, as library names
   (`libxkbcommon.so.0()(64bit)`), which both distributions resolve to their own
-  packages; Vulkan and fontconfig, opened at run time, are named in the spec. It installs
-  Mirador's DNF repository (`/etc/yum.repos.d/mirador.repo`, and on openSUSE the same in
-  `/etc/zypp/repos.d`, written by its `%post` and removed with it) and the key
-  (`/usr/share/mirador/mirador.asc`, a copy of `linux/mirador-archive-key.asc`), so dnf,
-  zypper and GNOME Software bring new versions. dnf imports the key from the repository's
-  `gpgkey=` the first time it updates from it; rpm can't import one while it installs a
-  package. With WPE WebKit, the libraries in `/usr/lib/mirador` are neither offered to other
+  packages; Vulkan and fontconfig, opened at run time, are named in the spec. With WPE
+  WebKit, the libraries in `/usr/lib/mirador` are neither offered to other
   packages nor asked of the system (`__provides_exclude_from`, `__requires_exclude`), and it
   requires `bubblewrap`, `xdg-dbus-proxy`, `glib-networking`, EGL, OpenGL ES and Mesa's
   drivers (`mesa-dri-drivers` or openSUSE's `Mesa-dri`), and recommends an English Hunspell
@@ -551,11 +546,10 @@ On a release, `publish` also attaches Arch's `PKGBUILD` (`mirador-bin`), written
 version on Arch, Manjaro and EndeavourOS, with the tarball's WPE WebKit in `/usr/lib/mirador`.
 Its dependencies are Arch's package names;
 `openssl-3`, as Arch's `openssl` is OpenSSL 4. The same file goes to the AUR as
-`mirador-bin` (with `makepkg --printsrcinfo > .SRCINFO`) once it takes new accounts. The
-same package, built by `scripts/arch-repo.sh`, is in Mirador's pacman repository
-(`https://nimbra.me/arch/$arch`, x86_64 and aarch64 for Arch Linux ARM: the package only
-copies files, so the official x86_64 container makes both), which people add once (the downloads page
-shows how); someone who installed with the PKGBUILD moves to it with `pacman -Syu`.
+`mirador-bin` (with `makepkg --printsrcinfo > .SRCINFO`) once it takes new accounts.
+`scripts/arch-repo.sh` builds the same package for a signed pacman repository, x86_64 and
+aarch64 for Arch Linux ARM (it only copies files, so the official x86_64 container makes
+both). This fork has none.
 
 `MIRADOR_BINARY=<path>` packs a binary already built and skips the build. Like the Mac and
 Windows releases, a release build carries the Google and Microsoft sign-in clients and the
@@ -577,7 +571,7 @@ What the packages install comes from `linux/`:
   `scripts/linux-icons.sh` from the app icon (`assets/AppIcon.icon`, through Icon Composer
   on a Mac). The PNGs are committed; run the script again when the icon changes.
 
-On Linux the system updates the packages: the .deb adds Mirador's APT repository (`https://nimbra.me/apt stable main`, signed with the key in `linux/mirador-archive-keyring.gpg`), the .rpm its DNF repository (`https://nimbra.me/rpm/$basearch`), and on Arch people add its pacman repository (`https://nimbra.me/arch/$arch`), so the system's updates bring new versions. All three are signed with the one key (`DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`, in the `MIRADOR_APT_SIGNING_KEY` secret of the `linux-release` environment, see [Releasing](releasing.md#on-github)). In the app, the check reads the Mac's feed for the newest version only (`src/update_linux.rs`); for the .deb and the .rpm, **Update** asks PackageKit to install it from that source (trusted packages only; the desktop asks for the password), and a restart opens it. It refreshes the package lists first, and once more forced when the version isn't in them yet (dnf keeps lists it thinks are fresh; the .rpm's source sets `metadata_expire=1h`). A version the system installed meanwhile is offered as a restart too. At each release the Linux workflow signs the .rpm packages and the three indexes (`scripts/apt-index.sh`, `scripts/rpm-repo.sh`, `scripts/arch-repo.sh`) and attaches them to the GitHub Release; the website serves the indexes from the newest release that has them and redirects everything else there. Each index goes up after its packages, so it never names one not yet there.
+The .deb and the .rpm add no package source and no key. This fork has no package repository, and Nimbra's (`nimbra.me/apt`, `/rpm`, `/arch`) must not be able to install or replace Mirador, so nothing in the packages names them. Upstream's scripts for signed repositories (`scripts/apt-index.sh`, `scripts/rpm-repo.sh`, `scripts/arch-repo.sh`) and its public key in `linux/` are kept, unused, for a repository of our own one day; that would need a key of our own first. How a packaged copy hears of a new version is in `src/update_linux.rs`.
 
 The tarball's Mirador updates itself, as on Windows: a copy outside `/usr`, `/nix` and `/snap`, in a folder the person can write to (`~/.local/bin` after `install.sh`). It reads `releases/latest/download/latest-tarball-<machine>.json` on GitHub, which the publish job writes last: the version, the tarball for that machine, its SHA-256, and an Ed25519 signature of `mirador-linux-update`, the machine, the version and the checksum, made with the Windows update key (`MIRADOR_WINDOWS_UPDATE_KEY`; the text is Linux's own, so a Windows signature never passes for it). The app checks the signature and the checksum, unpacks `bin/mirador` and, when the tarball carries it, its WPE WebKit (`lib/mirador`) into `~/.cache/mirador/update`, and once Mirador quits replaces them as a pair (`SWAP_TARBALL` in `src/update_linux.rs`): both are copied beside the old ones first, then the old `lib/mirador` is moved aside, the new one moved in and the new binary renamed over the old. A step that fails undoes the ones before it, so a binary never runs with another version's WPE WebKit; the update then waits for the next quit. The new Mirador is opened if the person asked for a restart.
 
@@ -590,7 +584,7 @@ for both architectures to the GitHub Release and adds them to its `SHA256SUMS.tx
 `scripts/release` has made the release. It and the Windows `publish` job edit that file one
 at a time (a shared concurrency group).
 
-The metainfo's screenshots, which software centers show, are served by the website
-(`public/flathub/` in nimbra-mail/website, at `https://nimbra.me/flathub/`). They are
-window captures on Fedora (GNOME) of the sample data: `MIRADOR_DEMO=1` with `MIRADOR_OPEN=0`
-(dark and light) and `MIRADOR_SCREEN=zero`. Retake them when the window changes much.
+The metainfo's screenshots, which software centers show, are `.github/assets/linux-*.png`,
+served by GitHub from `main`. They are window captures on Ubuntu (GNOME) of the sample data:
+`MIRADOR_DEMO=1` with `MIRADOR_OPEN=0` and `MIRADOR_THEME=light` or `dark`, and the calendar
+(`G` then `C`). Retake them when the window changes much.

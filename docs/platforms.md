@@ -50,11 +50,11 @@ by the app (`src/webview/wpe/`), on both. See "Building and testing on Linux" an
 | See-through sidebar | `src/ui.rs`, `src/wallpaper_windows.rs`, `src/erase.rs` | what is behind the window | blurred wallpaper without its colors, drawn by the app; flat without transparency effects | what is behind the window on Wayland, else flat |
 | Updates | `src/update.rs`, `src/update_windows.rs` | the DMG, checked by its Developer ID signature | the installer, checked by Mirador's own Ed25519 signature | the package manager, or itself for the tarball and the AppImage |
 | Apple Contacts | `src/system_contacts.rs` | Contacts framework | none | none |
-| Window frame and title bar | `src/main.rs`, `src/csd.rs`, GPUI | the app's own | the system's | the system's; on a Wayland desktop that draws none (GNOME), the app's own |
+| Window frame and title bar | `src/main.rs`, `src/csd.rs`, `src/csd_windows.rs`, GPUI | the app's own | no title bar: the app's top bar moves the window and holds minimize, maximize and close at its right end; the border, the shadow and resizing are the system's | the system's; on a Wayland desktop that draws none (GNOME), the app's own |
 | One copy running | `src/one_instance.rs` | macOS's own | a named mutex; a second launch hands its `mirador:` or `mailto:` link to the first's message-only window (`WM_COPYDATA`), else brings it forward | a Unix socket in `$XDG_RUNTIME_DIR`; a second launch hands over its `mailto:` or `mirador://message/` link |
 | Another app icon (Settings › Appearance) | `src/app_icon.rs` | the Dock's, kept while closed by the Dock tile plug-in (`macos/DockTile`) | not offered | not offered |
 | Icon and version of the program | `build.rs`, `assets/windows/mirador.ico` | the bundle (`scripts/bundle-macos.sh`) | resources in mirador.exe | the desktop file and icons (`linux/`) |
-| Installing | `scripts/bundle-macos.sh`, `windows/installer.iss` | a DMG | an installer for this user (Inno Setup) | a .deb, an .rpm, a tarball and an AppImage (`scripts/bundle-linux.sh`, `scripts/appimage.sh`, `linux/`) |
+| Installing | `scripts/bundle-macos.sh`, `windows/installer.iss`, `windows/msix/` | a DMG | an installer for this user (Inno Setup), or an MSIX for the Microsoft Store | a .deb, an .rpm, a tarball and an AppImage (`scripts/bundle-linux.sh`, `scripts/appimage.sh`, `linux/`) |
 
 ## Emails in their own formatting
 
@@ -222,6 +222,32 @@ To build it on a PC: install Inno Setup 6, put `mirador.exe` and `MicrosoftEdgeW
 in a folder, then `ISCC /DAppVersion=<version> /DSourceDir=<folder> windows\installer.iss`.
 Signing, when it is set up, signs `mirador.exe` before it goes into the installer, and then
 the installer.
+
+### Package for the Microsoft Store
+
+The same `mirador.exe` runs from an MSIX, which is what the Store takes. Its manifest and
+pictures are in `windows/msix/`; the identity in the manifest is the Store entry's.
+
+1. `scripts/windows-installer.sh` builds the programs.
+2. `scripts/windows-msix.sh` puts them in `target/installer/msix/` with the manifest and
+   Microsoft's packing tools. The Store refuses versions that start with 0, so 0.1.88 is
+   packed as 1.1.88.0.
+3. On Windows, `pack.ps1` in that folder makes `Mirador-Mail-<version>.msix`, unsigned: the
+   Store signs what is uploaded to it.
+
+To try it before that, double-click `install-test.cmd` there. Windows installs only what it
+trusts, so it signs a copy with a certificate made on that PC and asks once, with Windows'
+administrator prompt, to trust it (`install-test.ps1` says what it does; `-Remove` takes the
+certificate away again).
+
+What is different inside a package (`src/package_windows.rs` knows whether this copy is in one):
+
+- Mail and settings are in the package's own folders, and go when it is uninstalled.
+- Windows knows Mirador by the package: notifications, email links, `.eml` files and
+  Default apps come from the manifest, and nothing is written to the registry for them.
+- Open at login is the manifest's startup task, off until it is turned on in Settings.
+- Other programs can't start a file in a package, so assistants get `mirador-mcp.exe` by its
+  alias in `%LOCALAPPDATA%\Microsoft\WindowsApps`.
 
 ### Updates
 

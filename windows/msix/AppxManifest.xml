@@ -37,7 +37,13 @@
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
   <Applications>
-    <Application Id="Mirador" Executable="mirador.exe" EntryPoint="Windows.FullTrustApplication">
+    <!-- Several at once, as a console program with an alias (the last extension) must say. A
+         second mirador.exe hands over to the first by itself (src/one_instance.rs). -->
+    <Application
+      Id="Mirador"
+      Executable="mirador.exe"
+      EntryPoint="Windows.FullTrustApplication"
+      desktop4:SupportsMultipleInstances="true">
       <uap:VisualElements
         DisplayName="Mirador Mail"
         Description="A calm, fast email client."

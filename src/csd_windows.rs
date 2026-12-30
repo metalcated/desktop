@@ -80,13 +80,20 @@ fn can_maximize(window: &Window) -> bool {
 /// Has Windows move the window with the pointer, whose button is down, until it is let go:
 /// to an edge or the top of the screen to snap it, too.
 pub fn start_move(window: &Window) {
-    // SAFETY: gives up the pointer GPUI took on this thread at the press, for Windows' move.
-    let _ = unsafe { ReleaseCapture() };
+    let_go();
     command(window, SC_MOVE | HTCAPTION);
 }
 
-/// Maximizes the window, or puts it back.
+/// Gives up the pointer, which GPUI holds on to from a press until the button is let go:
+/// Windows takes no command for a window that has it.
+fn let_go() {
+    // SAFETY: only ends this thread's own hold, if it has one.
+    let _ = unsafe { ReleaseCapture() };
+}
+
+/// Maximizes the window, or puts it back. At the second press of a double click too.
 pub fn toggle_maximized(window: &Window) {
+    let_go();
     if window.is_maximized() {
         command(window, SC_RESTORE);
     } else if can_maximize(window) {

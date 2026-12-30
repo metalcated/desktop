@@ -209,3 +209,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "theme_gallery_tests.rs"]
+mod gallery_tests;

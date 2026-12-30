@@ -217,8 +217,12 @@ settings-auto-update-detail =
     { $os ->
         [macos] Co kilka godzin sprawdza nową wersję na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
         [windows] Co kilka godzin sprawdza nową wersję w wydaniach Miradora na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
-       *[linux] Co kilka godzin sprawdza nową wersję na GitHubie i ją proponuje. Twój system instaluje ją ze źródła pakietów Miradora, a potem uruchamiasz ją ponownie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
+       *[linux] Co kilka godzin sprawdza nową wersję w wydaniach Miradora na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Co kilka godzin pyta Microsoft Store o nową wersję i mówi ci, gdy się pojawi. Instaluje ją Store.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Co kilka godzin sprawdza nową wersję na GitHubie i mówi ci, gdy można ją pobrać. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
 settings-mail-app = Domyślna aplikacja pocztowa
 settings-mail-app-make-default = Ustaw jako domyślną
 settings-mail-app-windows = Otwiera Ustawienia systemu Windows, gdzie wybierzesz Mirador dla poczty.

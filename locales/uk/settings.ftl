@@ -211,14 +211,17 @@ settings-tray-detail =
 settings-tray-none = Залишати Mirador працювати у фоні
 settings-tray-none-detail = Після закриття вікна Mirador працює далі, перевіряє пошту й надсилає сповіщення. Щоб повернути вікно, відкрийте Mirador знову, а щоб вийти з нього, натисніть у ньому { -mod }Q.
 settings-auto-update = Оновлювати автоматично
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Кожні кілька годин перевіряє нову версію на GitHub, завантажує її у фоні й пропонує перезапустити. Перевірка не надсилає нічого, крім самого запиту.
         [windows] Кожні кілька годин перевіряє нову версію серед випусків Mirador на GitHub, завантажує її у фоні й пропонує перезапустити. Перевірка не надсилає нічого, крім самого запиту.
-       *[linux] Кожні кілька годин перевіряє нову версію на GitHub і пропонує її. Ваша система встановлює її з джерела пакетів Mirador, після чого ви перезапускаєте. Перевірка не надсилає нічого, крім самого запиту.
+       *[linux] Кожні кілька годин перевіряє нову версію серед випусків Mirador на GitHub, завантажує її у фоні й пропонує перезапустити. Перевірка не надсилає нічого, крім самого запиту.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Кожні кілька годин питає Microsoft Store про нову версію й повідомляє, коли вона є. Встановлює її Store.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Кожні кілька годин перевіряє нову версію на GitHub і повідомляє, коли її можна завантажити. Перевірка не надсилає нічого, крім самого запиту.
 settings-mail-app = Поштова програма за замовчуванням
 settings-mail-app-make-default = Зробити основною
 settings-mail-app-windows = Відкриває «Настройки» Windows, де можна вибрати Mirador для ел. пошти.

@@ -211,14 +211,17 @@ settings-tray-detail =
 settings-tray-none = Оставлять Mirador работать в фоне
 settings-tray-none-detail = После закрытия окна Mirador продолжает работать, проверяет почту и присылает уведомления. Чтобы вернуть окно, откройте Mirador снова, а чтобы завершить его, нажмите в нём { -mod }Q.
 settings-auto-update = Обновлять автоматически
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Каждые несколько часов проверяет GitHub на наличие новой версии, загружает её в фоне и предлагает перезапустить. Проверка не отправляет ничего, кроме самого запроса.
         [windows] Каждые несколько часов проверяет выпуски Mirador на GitHub на наличие новой версии, загружает её в фоне и предлагает перезапустить. Проверка не отправляет ничего, кроме самого запроса.
-       *[linux] Каждые несколько часов проверяет GitHub на наличие новой версии и предлагает её. Ваша система устанавливает её из источника пакетов Mirador, затем вы перезапускаете приложение. Проверка не отправляет ничего, кроме самого запроса.
+       *[linux] Каждые несколько часов проверяет выпуски Mirador на GitHub на наличие новой версии, загружает её в фоне и предлагает перезапустить. Проверка не отправляет ничего, кроме самого запроса.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Каждые несколько часов спрашивает Microsoft Store о новой версии и сообщает, когда она есть. Устанавливает её Store.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Каждые несколько часов проверяет GitHub на наличие новой версии и сообщает, когда её можно загрузить. Проверка не отправляет ничего, кроме самого запроса.
 settings-mail-app = Почтовое приложение по умолчанию
 settings-mail-app-make-default = Сделать основным
 settings-mail-app-windows = Открывает «Параметры» Windows, где можно выбрать Mirador для почты.

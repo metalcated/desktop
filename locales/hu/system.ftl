@@ -7,6 +7,8 @@ system-update-installing = Frissítés…
 # $version is the new version's number, as "1.4.0".
 system-update-ready = A Mirador { $version } készen áll.
 system-update-available = Elérhető: Mirador { $version }.
+# The Microsoft Store has a newer version and doesn't say which.
+system-update-available-unnamed = Elérhető a Mirador új verziója.
 system-update-current = A Mirador naprakész.
 system-update-check-failed = Nem sikerült frissítéseket keresni.
 # $error is one of the system-update-error messages below, or the system's own words.

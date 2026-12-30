@@ -240,7 +240,7 @@ impl Mirador {
     /// Looks for a new version a minute after launch and then every few hours, while
     /// Settings allows it; one that is ready is offered in the sidebar (`update.rs`).
     pub(super) fn watch_for_updates(&mut self, cx: &mut Context<Self>) {
-        if !crate::update::enabled() {
+        if self.is_demo() || !crate::update::enabled() {
             return;
         }
         cx.spawn(async move |this, cx| {
@@ -308,15 +308,15 @@ impl Mirador {
         self.start_update_check(true, cx);
     }
 
-    /// Linux: the card's, the sidebar's or Settings' Update. The system installs the newer
-    /// version (asking for the password itself), and then it opens with a restart. Windows:
-    /// a portable copy that can't replace itself opens the download page instead.
+    /// The card's, the sidebar's or Settings' Update. A copy that doesn't replace itself opens
+    /// the page of the newer version, the Store's or GitHub's. On Linux the system installs it
+    /// (asking for the password itself), and then it opens with a restart.
     pub(super) fn install_update(&mut self, cx: &mut Context<Self>) {
         let Some(version) = self.update_available.clone() else {
             return;
         };
-        if cfg!(target_os = "windows") {
-            cx.open_url(crate::update::DOWNLOAD_PAGE);
+        if let Some(page) = crate::update::page() {
+            cx.open_url(page);
             return;
         }
         self.run_update(true, Job::Install, cx, move |reporter| {
@@ -401,8 +401,7 @@ impl Mirador {
                     }
                     Ok(crate::update::Found::Available(version)) => {
                         eprintln!("mirador: update {version} available");
-                        this.update_status =
-                            Some(t!("system-update-available", version = &version));
+                        this.update_status = Some(available_notice(&version));
                         this.show_update_available(&version, cx);
                         this.update_available = Some(version);
                     }
@@ -447,10 +446,10 @@ impl Mirador {
     }
 
     /// A new version offers its release notes in the sidebar, at every launch until they
-    /// are opened or dismissed (only then is it marked as seen). Only builds that update
-    /// themselves keep track, so other builds never do.
+    /// are opened or dismissed (only then is it marked as seen). Only releases keep track: a
+    /// build of one's own has no notes to open.
     pub(super) fn greet_new_version(&mut self, cx: &mut Context<Self>) {
-        if !crate::update::enabled() {
+        if !crate::update::installs() {
             return;
         }
         let current = env!("CARGO_PKG_VERSION");
@@ -1558,7 +1557,7 @@ impl Mirador {
         self.show_update_card(ready, seconds, cx);
     }
 
-    /// Linux: "Mirador 0.1.28 is available", with its Update button, in the update's card.
+    /// "Mirador 0.1.28 is available", with its Update button, in the update's card.
     pub(super) fn show_update_available(&mut self, version: &str, cx: &mut Context<Self>) {
         let available = crate::update::Progress {
             version: version.to_string(),
@@ -1620,9 +1619,12 @@ pub(super) fn up_to_date_text() -> SharedString {
     t!("system-update-card-current")
 }
 
-/// Linux: what the update's card says when the system can install a newer version (beside
-/// its Update button).
+/// What the update's card says when there is a newer version that this copy doesn't install
+/// itself (beside its Update button).
 pub(super) fn available_notice(version: &str) -> SharedString {
+    if version.is_empty() {
+        return t!("system-update-available-unnamed");
+    }
     t!("system-update-available", version = version)
 }
 

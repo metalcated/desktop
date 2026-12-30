@@ -197,14 +197,17 @@ settings-tray-detail =
 settings-tray-none = Keep Mirador running in the background
 settings-tray-none-detail = Closing the window leaves Mirador running, checking for mail and notifying you. Open Mirador again to bring the window back, or press { -mod }Q in it to quit.
 settings-auto-update = Update automatically
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Checks GitHub for a new version every few hours, downloads it in the background, and asks you to restart. The check sends nothing but the request.
         [windows] Checks Mirador's releases on GitHub for a new version every few hours, downloads it in the background, and asks you to restart. The check sends nothing but the request.
-       *[linux] Checks GitHub for a new version every few hours and offers it. Your system installs it from Mirador's package source, then you restart. The check sends nothing but the request.
+       *[linux] Checks Mirador's releases on GitHub for a new version every few hours, downloads it in the background, and asks you to restart. The check sends nothing but the request.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Asks the Microsoft Store for a new version every few hours and tells you when there is one. The Store installs it.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Checks GitHub for a new version every few hours and tells you when there is one, for you to download. The check sends nothing but the request.
 settings-mail-app = Default mail app
 settings-mail-app-make-default = Make default
 # Under Default mail app on Windows, where Make default opens Windows' own Settings.

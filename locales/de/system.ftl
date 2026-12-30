@@ -7,6 +7,8 @@ system-update-installing = Wird aktualisiert …
 # $version is the new version's number, as "1.4.0".
 system-update-ready = Mirador { $version } ist bereit.
 system-update-available = Mirador { $version } ist verfügbar.
+# The Microsoft Store has a newer version and doesn't say which.
+system-update-available-unnamed = Eine neue Version von Mirador ist verfügbar.
 system-update-current = Mirador ist auf dem neuesten Stand.
 system-update-check-failed = Suche nach Updates fehlgeschlagen.
 # $error is one of the system-update-error messages below, or the system's own words.

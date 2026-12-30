@@ -431,6 +431,11 @@ mv "$top/RPMS/$ARCH/mirador-$VERSION-1.$ARCH.rpm" "$rpm"
 echo "$rpm"
 }
 
+# MIRADOR_TARBALL_ONLY=1 stops here. The .deb and the .rpm add the original project's package
+# sources (github.com/metalcated/mirador-desktop), so this fork doesn't release them (docs/fork-releases.md).
+if [ "${MIRADOR_TARBALL_ONLY:-}" = 1 ]; then
+  exit 0
+fi
 if command -v dpkg-deb >/dev/null; then
   pack_deb
 else

@@ -195,14 +195,17 @@ settings-tray-detail =
 settings-tray-none = Manter o Mirador a funcionar em segundo plano
 settings-tray-none-detail = Ao fechar a janela, o Mirador continua a funcionar, a verificar o correio e a avisá-lo. Abra novamente o Mirador para recuperar a janela ou prima { -mod }Q na mesma para sair.
 settings-auto-update = Atualizar automaticamente
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Procura uma nova versão no GitHub de poucas em poucas horas, descarrega-a em segundo plano e pede para reiniciar. A verificação não envia nada além do pedido.
         [windows] Procura uma nova versão nas versões do Mirador no GitHub de poucas em poucas horas, descarrega-a em segundo plano e pede para reiniciar. A verificação não envia nada além do pedido.
-       *[linux] Procura uma nova versão no GitHub de poucas em poucas horas e propõe-na. O sistema instala-a a partir da fonte de pacotes do Mirador e depois basta reiniciar. A verificação não envia nada além do pedido.
+       *[linux] Procura uma nova versão nas versões do Mirador no GitHub de poucas em poucas horas, descarrega-a em segundo plano e pede para reiniciar. A verificação não envia nada além do pedido.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Pergunta à Microsoft Store se há uma nova versão de poucas em poucas horas e avisa quando houver. A Store instala-a.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Procura uma nova versão no GitHub de poucas em poucas horas e avisa quando houver uma para descarregar. A verificação não envia nada além do pedido.
 settings-mail-app = App de e-mail predefinida
 settings-mail-app-make-default = Predefinir
 settings-mail-app-windows = Abre as Definições do Windows, onde escolhe o Mirador para e-mail.

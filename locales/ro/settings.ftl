@@ -203,14 +203,17 @@ settings-tray-detail =
 settings-tray-none = Păstrează Mirador pornit în fundal
 settings-tray-none-detail = La închiderea ferestrei, Mirador rămâne pornit, verifică mesajele noi și vă anunță. Deschideți din nou Mirador pentru a readuce fereastra sau apăsați { -mod }Q în ea pentru a ieși.
 settings-auto-update = Actualizează automat
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Caută o versiune nouă pe GitHub la câteva ore, o descarcă în fundal și vă cere să reporniți. Verificarea nu trimite nimic în afară de cerere.
         [windows] Caută o versiune nouă printre lansările Mirador de pe GitHub la câteva ore, o descarcă în fundal și vă cere să reporniți. Verificarea nu trimite nimic în afară de cerere.
-       *[linux] Caută o versiune nouă pe GitHub la câteva ore și v-o oferă. Sistemul o instalează din sursa de pachete Mirador, apoi reporniți. Verificarea nu trimite nimic în afară de cerere.
+       *[linux] Caută o versiune nouă printre lansările Mirador de pe GitHub la câteva ore, o descarcă în fundal și vă cere să reporniți. Verificarea nu trimite nimic în afară de cerere.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Întreabă Microsoft Store de o versiune nouă la câteva ore și vă spune când există una. O instalează Store.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Caută o versiune nouă pe GitHub la câteva ore și vă spune când există una de descărcat. Verificarea nu trimite nimic în afară de cerere.
 settings-mail-app = Aplicație de e-mail implicită
 settings-mail-app-make-default = Setează ca implicită
 settings-mail-app-windows = Deschide Setările Windows, unde alegeți Mirador pentru e-mail.

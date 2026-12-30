@@ -197,14 +197,17 @@ settings-tray-detail =
 settings-tray-none = Garder Mirador ouvert en arrière-plan
 settings-tray-none-detail = Fermer la fenêtre laisse Mirador ouvert : il relève le courrier et vous prévient. Ouvrez à nouveau Mirador pour retrouver la fenêtre, ou appuyez sur { -mod }Q dans celle-ci pour quitter.
 settings-auto-update = Mettre à jour automatiquement
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] Cherche une nouvelle version sur GitHub toutes les quelques heures, la télécharge en arrière-plan et vous propose de redémarrer. La vérification n’envoie rien d’autre que la requête.
         [windows] Cherche une nouvelle version parmi les publications de Mirador sur GitHub toutes les quelques heures, la télécharge en arrière-plan et vous propose de redémarrer. La vérification n’envoie rien d’autre que la requête.
-       *[linux] Cherche une nouvelle version sur GitHub toutes les quelques heures et vous la propose. Votre système l’installe depuis le dépôt de paquets de Mirador, puis vous redémarrez. La vérification n’envoie rien d’autre que la requête.
+       *[linux] Cherche une nouvelle version parmi les publications de Mirador sur GitHub toutes les quelques heures, la télécharge en arrière-plan et vous propose de redémarrer. La vérification n’envoie rien d’autre que la requête.
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = Demande au Microsoft Store s’il y a une nouvelle version toutes les quelques heures et vous prévient quand il y en a une. Le Store l’installe.
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = Cherche une nouvelle version sur GitHub toutes les quelques heures et vous prévient quand il y en a une à télécharger. La vérification n’envoie rien d’autre que la requête.
 settings-mail-app = App de messagerie par défaut
 settings-mail-app-make-default = Définir par défaut
 settings-mail-app-windows = Ouvre les Paramètres de Windows, où vous choisissez Mirador pour les e-mails.

@@ -2657,6 +2657,8 @@ impl Mirador {
                 };
                 let message = if ready {
                     t!("sidebar-update-ready", version = &version).to_string()
+                } else if version.is_empty() {
+                    system_events::available_notice(&version).to_string()
                 } else {
                     t!("sidebar-update-available", version = &version).to_string()
                 };
@@ -2670,6 +2672,16 @@ impl Mirador {
                     - 2. * 8.
                     - text_width_in(&action, 12.5, crate::theme::SANS, FontWeight::SEMIBOLD, cx)
                     - 1.;
+                // Mirador's versions are long: without room for the sentence, the name and
+                // the number say it beside the action, whole.
+                let shown = if version.is_empty()
+                    || text_width_in(&message, 12., crate::theme::SANS, FontWeight::NORMAL, cx)
+                        <= room
+                {
+                    message.clone()
+                } else {
+                    format!("Mirador {version}")
+                };
                 div()
                     .id("update-ready")
                     // Its button's word, and the version it is about.
@@ -2708,7 +2720,7 @@ impl Mirador {
                     .child(
                         div().flex_1().min_w(dp(0.)).child(
                             // Said when it comes, and when it turns from available to ready.
-                            one_line(meta(fit_at(&message, room, 12., cx), t.text2))
+                            one_line(meta(fit_at(&shown, room, 12., cx), t.text2))
                                 .id("update-status")
                                 .role(gpui::Role::Status)
                                 .aria_label(message.clone())

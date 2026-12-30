@@ -7,6 +7,8 @@ system-update-installing = Оновлення…
 # $version is the new version's number, as "1.4.0".
 system-update-ready = Mirador { $version } готовий.
 system-update-available = Доступна Mirador { $version }.
+# The Microsoft Store has a newer version and doesn't say which.
+system-update-available-unnamed = Доступна нова версія Mirador.
 system-update-current = Mirador оновлено.
 system-update-check-failed = Не вдалося перевірити оновлення.
 # $error is one of the system-update-error messages below, or the system's own words.

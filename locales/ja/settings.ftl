@@ -178,14 +178,17 @@ settings-tray-detail =
 settings-tray-none = Miradorをバックグラウンドで動作させ続ける
 settings-tray-none-detail = ウインドウを閉じてもMiradorは動作を続け、新着メールを確認して通知します。もう一度Miradorを開くとウインドウが戻ります。終了するには、ウインドウで{ -mod }Qを押します。
 settings-auto-update = 自動的にアップデート
-# What the update check does: where it looks differs (the Mac's feed is on GitHub,
-# Windows' on Mirador's GitHub releases, Linux's package source).
+# What a release's update check does: all of them look at Mirador's releases on GitHub.
 settings-auto-update-detail =
     { $os ->
         [macos] 数時間ごとにGitHubで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
         [windows] 数時間ごとにGitHub上のMiradorのリリースで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
-       *[linux] 数時間ごとにGitHubで新しいバージョンを確認してお知らせします。システムがMiradorのパッケージソースからインストールしたら、再起動してください。確認の際にはリクエスト以外何も送信されません。
+       *[linux] 数時間ごとにGitHub上のMiradorのリリースで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
     }
+# A copy from the Microsoft Store, which only the Store updates.
+settings-auto-update-detail-store = 数時間ごとにMicrosoft Storeで新しいバージョンを確認し、見つかったらお知らせします。インストールはStoreが行います。
+# A copy that can't replace itself, such as one built from the source.
+settings-auto-update-detail-page = 数時間ごとにGitHubで新しいバージョンを確認し、ダウンロードできるものがあればお知らせします。確認の際にはリクエスト以外何も送信されません。
 settings-mail-app = デフォルトのメールアプリ
 settings-mail-app-make-default = デフォルトにする
 settings-mail-app-windows = Windowsの設定が開きます。そこでメールにMiradorを選択してください。

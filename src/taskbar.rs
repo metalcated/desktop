@@ -91,7 +91,7 @@ fn taskbar() -> Option<ITaskbarList3> {
 }
 
 /// Mirador's main window (GPUI's class, titled Mirador), in this process.
-fn main_window() -> Option<HWND> {
+pub(crate) fn main_window() -> Option<HWND> {
     // SAFETY: plain Win32 lookups.
     unsafe {
         let window = FindWindowW(w!("Zed::Window"), w!("Mirador")).ok()?;

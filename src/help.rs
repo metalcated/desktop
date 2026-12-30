@@ -24,8 +24,8 @@ pub fn report_problem_url(mirador: &str, system: &str, version: &str) -> String 
 pub fn report_problem(cx: &mut gpui::App) {
     let url = report_problem_url(
         env!("CARGO_PKG_VERSION"),
-        crate::usage::system_name(),
-        &crate::usage::system_version(),
+        crate::os::system_name(),
+        &crate::os::system_version(),
     );
     cx.open_url(&url);
 }

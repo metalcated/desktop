@@ -652,8 +652,6 @@ settings-storage-this-account = Bu hesap · { $size }
 settings-storage-other-accounts = Diğer hesaplar · { $size }
 settings-storage-other-apps = Diğer uygulamalar · { $size }
 settings-storage-free = Boş · { $free } / { $total }
-settings-usage-counts = Anonim kullanım sayıları
-settings-usage-counts-detail = Her açılışta uygulama ve { -os } sürümleriyle birlikte tek bir sayım gönderilir: kimlik yok, adres yok, postalarınızla ilgili hiçbir şey yok. Bize Mirador’u kaç kişinin kullandığını söyler.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Diskte şifreli
 settings-fact-encrypted-detail =

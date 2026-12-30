@@ -704,8 +704,6 @@ settings-storage-this-account = Цей обліковий запис · { $size 
 settings-storage-other-accounts = Інші облікові записи · { $size }
 settings-storage-other-apps = Інші застосунки · { $size }
 settings-storage-free = Вільно · { $free } з { $total }
-settings-usage-counts = Анонімна статистика використання
-settings-usage-counts-detail = Кожен запуск надсилає один лічильник із версіями програми та { -os }: без ID, без адреси, нічого про вашу пошту. Так ми знаємо, скільки людей користуються Mirador.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Зашифровано на диску
 settings-fact-encrypted-detail =

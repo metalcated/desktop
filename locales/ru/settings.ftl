@@ -701,8 +701,6 @@ settings-storage-this-account = Этот аккаунт · { $size }
 settings-storage-other-accounts = Другие аккаунты · { $size }
 settings-storage-other-apps = Другие приложения · { $size }
 settings-storage-free = Свободно · { $free } из { $total }
-settings-usage-counts = Анонимная статистика использования
-settings-usage-counts-detail = При каждом запуске отправляется одна отметка с версиями приложения и { -os }: без ID, без адреса, ничего о вашей почте. Так мы знаем, сколько людей пользуются Mirador.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Зашифровано на диске
 settings-fact-encrypted-detail =

@@ -667,8 +667,6 @@ settings-storage-this-account = Kjo llogari · { $size }
 settings-storage-other-accounts = Llogaritë e tjera · { $size }
 settings-storage-other-apps = Aplikacionet e tjera · { $size }
 settings-storage-free = E lirë · { $free } nga { $total }
-settings-usage-counts = Numërime anonime përdorimi
-settings-usage-counts-detail = Çdo nisje dërgon një numërim me versionet e aplikacionit dhe të { -os }: asnjë ID, asnjë adresë, asgjë për postën tuaj. Na tregon sa njerëz e përdorin Mirador-in.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = E enkriptuar në disk
 settings-fact-encrypted-detail =

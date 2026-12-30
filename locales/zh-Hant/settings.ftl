@@ -643,8 +643,6 @@ settings-storage-this-account = 此帳號 · { $size }
 settings-storage-other-accounts = 其他帳號 · { $size }
 settings-storage-other-apps = 其他 App · { $size }
 settings-storage-free = 可用 · { $free }，共 { $total }
-settings-usage-counts = 匿名使用次數統計
-settings-usage-counts-detail = 每次啟動會送出一次計數，附帶 App 和 { -os } 的版本：沒有 ID、沒有地址，也不含任何郵件相關資訊。這能讓我們知道有多少人在使用 Mirador。
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = 磁碟上加密
 settings-fact-encrypted-detail =

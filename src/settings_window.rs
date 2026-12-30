@@ -11826,19 +11826,6 @@ impl SettingsWindow {
         } else {
             t!("settings-clear-detail")
         };
-        let counting = self.owner.read(cx).settings.usage_counts;
-        let usage_row = self.toggle(
-            t,
-            setting!(
-                Privacy,
-                "usage-counts",
-                "settings-usage-counts",
-                "settings-usage-counts-detail"
-            ),
-            counting,
-            cx,
-            |n| n.settings.usage_counts = !n.settings.usage_counts,
-        );
         // How far back every account's mail is kept here (and downloaded, in the
         // background); an account's page can keep its own.
         let keep_row = {
@@ -11986,35 +11973,32 @@ impl SettingsWindow {
         out.push(self.screener_group(t, cx));
         out.push(self.blocked_row(t, cx));
         out.push(self.picture_privacy(t, cx));
-        out.extend([
-            group(
-                t,
-                None,
-                vec![
-                    fact(
-                        "lock",
-                        &t!("settings-fact-encrypted"),
-                        &t!("settings-fact-encrypted-detail"),
-                    ),
-                    fact(
-                        "key",
-                        &t!("settings-fact-sign-ins"),
-                        &t!("settings-fact-sign-ins-detail"),
-                    ),
-                    fact(
-                        "mail",
-                        &t!("settings-fact-scopes"),
-                        &t!("settings-fact-scopes-detail"),
-                    ),
-                    fact(
-                        "eye",
-                        &t!("settings-fact-safe"),
-                        &t!("settings-fact-safe-detail"),
-                    ),
-                ],
-            ),
-            group(t, None, vec![usage_row]),
-        ]);
+        out.push(group(
+            t,
+            None,
+            vec![
+                fact(
+                    "lock",
+                    &t!("settings-fact-encrypted"),
+                    &t!("settings-fact-encrypted-detail"),
+                ),
+                fact(
+                    "key",
+                    &t!("settings-fact-sign-ins"),
+                    &t!("settings-fact-sign-ins-detail"),
+                ),
+                fact(
+                    "mail",
+                    &t!("settings-fact-scopes"),
+                    &t!("settings-fact-scopes-detail"),
+                ),
+                fact(
+                    "eye",
+                    &t!("settings-fact-safe"),
+                    &t!("settings-fact-safe-detail"),
+                ),
+            ],
+        ));
         out
     }
 

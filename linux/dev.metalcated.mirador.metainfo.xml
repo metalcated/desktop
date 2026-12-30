@@ -25,20 +25,20 @@
     </ul>
   </description>
   <launchable type="desktop-id">dev.metalcated.mirador.desktop</launchable>
-  <!-- Window screenshots on Fedora (GNOME), on the sample data (MIRADOR_DEMO=1), served by
-       the website from public/flathub. -->
+  <!-- Window screenshots on Ubuntu (GNOME), on the sample data (MIRADOR_DEMO=1), served by
+       GitHub from .github/assets. -->
   <screenshots>
     <screenshot type="default">
       <caption>A conversation, with the split inbox and the thread list</caption>
-      <image type="source" width="1480" height="957">https://nimbra.me/flathub/nimbra-dark.png</image>
+      <image type="source" width="1480" height="920">https://raw.githubusercontent.com/metalcated/mirador-desktop/main/.github/assets/linux-light.png</image>
     </screenshot>
     <screenshot>
-      <caption>The same in light mode</caption>
-      <image type="source" width="1480" height="957">https://nimbra.me/flathub/nimbra-light.png</image>
+      <caption>The same in dark mode</caption>
+      <image type="source" width="1480" height="920">https://raw.githubusercontent.com/metalcated/mirador-desktop/main/.github/assets/linux-dark.png</image>
     </screenshot>
     <screenshot>
-      <caption>Inbox zero</caption>
-      <image type="source" width="1480" height="957">https://nimbra.me/flathub/nimbra-zero.png</image>
+      <caption>The calendar</caption>
+      <image type="source" width="1480" height="920">https://raw.githubusercontent.com/metalcated/mirador-desktop/main/.github/assets/linux-calendar.png</image>
     </screenshot>
   </screenshots>
   <icon type="stock">dev.metalcated.mirador</icon>

@@ -664,8 +664,6 @@ settings-storage-this-account = Tämä tili · { $size }
 settings-storage-other-accounts = Muut tilit · { $size }
 settings-storage-other-apps = Muut sovellukset · { $size }
 settings-storage-free = Vapaana · { $free }/{ $total }
-settings-usage-counts = Nimettömät käyttömäärät
-settings-usage-counts-detail = Jokainen käynnistys lähettää yhden merkinnän, jossa on sovelluksen ja käyttöjärjestelmän ({ -os }) versiot: ei tunnistetta, ei osoitetta, ei mitään viesteistäsi. Siitä näemme, kuinka moni käyttää Miradoria.
 # What Mirador does to keep mail private, under the settings.
 settings-fact-encrypted = Salattu levyllä
 settings-fact-encrypted-detail =

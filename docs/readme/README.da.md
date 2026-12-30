@@ -26,7 +26,8 @@
     Hver handling er én tast, din mail bliver på din computer, og der er intet i den, du ikke har bedt om.
   </p>
 
-  <p>Baseret på <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    Baseret på <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 eller nyere" />

@@ -26,7 +26,8 @@
     모든 동작은 키 하나로, 메일은 내 컴퓨터에 머물고, 요청하지 않은 것은 하나도 들어 있지 않습니다.
   </p>
 
-  <p><a href="https://github.com/nimbra-mail/desktop">Nimbra</a>(© 2026 Luan Gjokaj)를 기반으로 만들었습니다.</p>
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>(© 2026 Luan Gjokaj)를 기반으로 만들었습니다.</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 이상" />

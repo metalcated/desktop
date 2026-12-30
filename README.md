@@ -25,7 +25,8 @@
     Every action is one key, your mail stays on your computer, and there is nothing in it you didn’t ask for.
   </p>
 
-  <p>Based on <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    Based on <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>, © 2026 Luan Gjokaj.</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 or newer" />
@@ -249,7 +250,7 @@ Bug fixes are welcome; for anything bigger, start a discussion first. [CONTRIBUT
 
 ## Credits
 
-Mirador is a spin-off of [Nimbra](https://github.com/nimbra-mail/desktop), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own, and the Nimbra project has no part in it.
+Mirador is a spin-off of [Nimbra](https://github.com/nimbra-mail/desktop), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own by [metalcated.dev](https://metalcated.dev), and the Nimbra project has no part in it.
 
 ## License
 

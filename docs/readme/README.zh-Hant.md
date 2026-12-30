@@ -26,7 +26,8 @@
     每個動作只要一個鍵，你的郵件留在你的電腦上，裡面沒有任何你沒要求的東西。
   </p>
 
-  <p>以 <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>（© 2026 Luan Gjokaj）為基礎。</p>
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    以 <a href="https://github.com/nimbra-mail/desktop">Nimbra</a>（© 2026 Luan Gjokaj）為基礎。</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat&logo=apple" alt="macOS 12 或以上版本" />

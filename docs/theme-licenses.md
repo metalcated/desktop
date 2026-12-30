@@ -1,6 +1,6 @@
 # Licenses of the themes' palettes
 
-Some of the themes in [themes.json](themes.json), shown on [metalcated.dev/mirador/themes](https://metalcated.dev/mirador/themes), use a palette someone else made and shares under the MIT license. They were fitted to Mirador's eight colors, and three light ones were made darker so they can be read: Ayu's and Everforest's accent, and the sidebar's text in Solarized. Thank you to the people who made them.
+Some of the themes in [themes.json](themes.json), shown on [metalcated.dev/mirador/themes](https://metalcated.dev/mirador/themes), use a palette someone else made and shares under the MIT license. They were fitted to Mirador's eight colors, and a few were made stronger so that mail can be read in them: the text of Ayu, Everforest and Kanagawa in light and of Solarized in both, and the light accent of Ayu and Everforest. Thank you to the people who made them.
 
 Mirador is not made or endorsed by any of them. The names belong to their owners.
 

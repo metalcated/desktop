@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use serde_json::{Map, Value};
 
 use super::*;
-use crate::theme::{TEXT_CONTRAST, contrast, custom_from, hex_color};
+use crate::theme::{TEXT_CONTRAST, contrast, custom_from, hex_color, mixed};
 
 /// The colours of a side, all of them asked for here (Paste itself fills in what is left out).
 const ROLES: [&str; 8] = [
@@ -116,10 +116,15 @@ fn every_theme_in_the_gallery_can_be_read() {
                 ("sidebar_text", "sidebar", TEXT_CONTRAST),
                 ("accent", "background", ACCENT_CONTRAST),
             ] {
-                let ratio = contrast(color(ink), color(ground));
+                // An email's own words are drawn a step toward the ground (`text_levels`).
+                let (ink_as_drawn, ground_color) = match ink {
+                    "accent" => (color(ink), color(ground)),
+                    _ => (mixed(color(ground), color(ink), 0.8), color(ground)),
+                };
+                let ratio = contrast(ink_as_drawn, ground_color);
                 if ratio < least {
                     hard.push(format!(
-                        "{} {side}: {ink} on {ground} is {ratio:.2}, not {least}",
+                        "{} {side}: {ink} on {ground} is {ratio:.2} as mail is drawn, not {least}",
                         word(theme, "id")
                     ));
                 }

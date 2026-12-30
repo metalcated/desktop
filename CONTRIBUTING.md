@@ -291,7 +291,8 @@ The colors you made in **Settings › Appearance › Colors › Custom** can go 
 
 - **Both sides, all eight colors,** written like `#6e5cf6` in small letters. Leave out `gradient_end` and
   `sidebar_icons_plain`, which Copy adds.
-- **It can be read.** Text reaches 4.5:1 on its background and on the sidebar, and the accent 3:1.
+- **It can be read.** The accent reaches 3:1 on the background. Text reaches 4.5:1 on the background and on the
+  sidebar as an email draws it, a fifth of the way toward them, so pick one that reaches about 7.5:1.
 - **Only colors you may share.** For someone else's palette, add
   `"palette": { "by": "…", "url": "https://…", "license": "MIT" }` and its license to
   [docs/theme-licenses.md](docs/theme-licenses.md). A palette without an open license can't go in.

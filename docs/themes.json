@@ -26,7 +26,7 @@
       "name": "Ayu",
       "about": "Bright and simple, with a lamp of amber.",
       "palette": { "by": "ayu-theme", "url": "https://github.com/ayu-theme/ayu-colors", "license": "MIT" },
-      "light": { "background": "#fcfcfc", "text": "#5c6166", "sidebar": "#ebeef0", "sidebar_text": "#5c6166", "accent": "#c1750b", "alert": "#e65050", "star": "#eba400", "done": "#6cbf43" },
+      "light": { "background": "#fcfcfc", "text": "#4e5256", "sidebar": "#ebeef0", "sidebar_text": "#474b4e", "accent": "#c1750b", "alert": "#e65050", "star": "#eba400", "done": "#6cbf43" },
       "dark": { "background": "#10141c", "text": "#bfbdb6", "sidebar": "#0d1017", "sidebar_text": "#bfbdb6", "accent": "#e6b450", "alert": "#d95757", "star": "#ffb454", "done": "#70bf56" }
     },
     {
@@ -42,7 +42,7 @@
       "name": "Everforest",
       "about": "Soft greens that go easy on the eyes.",
       "palette": { "by": "sainnhe", "url": "https://github.com/sainnhe/everforest", "license": "MIT" },
-      "light": { "background": "#fdf6e3", "text": "#5c6a72", "sidebar": "#efebd4", "sidebar_text": "#5c6a72", "accent": "#798b01", "alert": "#f85552", "star": "#dfa000", "done": "#35a77c" },
+      "light": { "background": "#fdf6e3", "text": "#465056", "sidebar": "#efebd4", "sidebar_text": "#404a50", "accent": "#798b01", "alert": "#f85552", "star": "#dfa000", "done": "#35a77c" },
       "dark": { "background": "#2d353b", "text": "#d3c6aa", "sidebar": "#232a2e", "sidebar_text": "#d3c6aa", "accent": "#a7c080", "alert": "#e67e80", "star": "#dbbc7f", "done": "#83c092" }
     },
     {
@@ -66,7 +66,7 @@
       "name": "Kanagawa",
       "about": "Ink and indigo, after Hokusai’s wave.",
       "palette": { "by": "rebelot", "url": "https://github.com/rebelot/kanagawa.nvim", "license": "MIT" },
-      "light": { "background": "#f2ecbc", "text": "#43436c", "sidebar": "#e7dba0", "sidebar_text": "#43436c", "accent": "#4d699b", "alert": "#c84053", "star": "#77713f", "done": "#6f894e" },
+      "light": { "background": "#f2ecbc", "text": "#43436c", "sidebar": "#e7dba0", "sidebar_text": "#3e3e64", "accent": "#4d699b", "alert": "#c84053", "star": "#77713f", "done": "#6f894e" },
       "dark": { "background": "#1f1f28", "text": "#dcd7ba", "sidebar": "#16161d", "sidebar_text": "#dcd7ba", "accent": "#7e9cd8", "alert": "#ff5d62", "star": "#e6c384", "done": "#98bb6c" }
     },
     {
@@ -74,8 +74,8 @@
       "name": "Solarized",
       "about": "Sixteen measured colors, kept in balance.",
       "palette": { "by": "Ethan Schoonover", "url": "https://ethanschoonover.com/solarized/", "license": "MIT" },
-      "light": { "background": "#fdf6e3", "text": "#586e75", "sidebar": "#eee8d5", "sidebar_text": "#556a71", "accent": "#268bd2", "alert": "#dc322f", "star": "#b58900", "done": "#859900" },
-      "dark": { "background": "#002b36", "text": "#93a1a1", "sidebar": "#073642", "sidebar_text": "#93a1a1", "accent": "#268bd2", "alert": "#dc322f", "star": "#b58900", "done": "#859900" }
+      "light": { "background": "#fdf6e3", "text": "#425257", "sidebar": "#eee8d5", "sidebar_text": "#3b4a4f", "accent": "#268bd2", "alert": "#dc322f", "star": "#b58900", "done": "#859900" },
+      "dark": { "background": "#002b36", "text": "#9eabab", "sidebar": "#073642", "sidebar_text": "#acb6b6", "accent": "#268bd2", "alert": "#dc322f", "star": "#b58900", "done": "#859900" }
     },
     {
       "id": "mirador",

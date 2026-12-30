@@ -13121,8 +13121,8 @@ fn alias_refused(refused: crate::settings::AliasRefused) -> SharedString {
 }
 
 /// Mirador's policies, linked from About.
-const PRIVACY: &str = "https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md";
-const TERMS: &str = "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE";
+const PRIVACY: &str = "https://metalcated.dev/mirador/privacy";
+const TERMS: &str = "https://metalcated.dev/mirador/terms";
 
 /// A small text link that opens `url` in the browser.
 fn about_link(

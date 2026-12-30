@@ -11,7 +11,7 @@
   "license": "GPL-3.0-or-later",
   "icon": "icon.png",
   "keywords": ["email", "mail", "gmail", "outlook", "imap"],
-  "privacy_policies": ["https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md"],
+  "privacy_policies": ["https://metalcated.dev/mirador/privacy"],
   "server": {
     "type": "binary",
     "entry_point": "server/mirador-mcp",

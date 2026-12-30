@@ -2848,15 +2848,20 @@ pub(super) fn stored_connection(
     Ok(connection)
 }
 
-/// In tests, the sign-in a test saved for the account (`app_tests::launched_with`): a mail
-/// server in memory. No test signs in to a real server.
+/// In tests, the sign-in a test saved for the account (`app_tests::launched_with`), or once it
+/// has a password the server at its address (`app_tests::serves`): a mail server in memory. No
+/// test signs in to a real server.
 #[cfg(test)]
 pub(super) fn stored_connection(
     account: &AccountRef,
     _: Option<&crate::microsoft::Config>,
     _: Sorting,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
-    Ok(super::app_tests::sign_in_of(&account.id))
+    let saved = super::app_tests::sign_in_of(&account.id);
+    if saved.is_some() || crate::servers::stored_password(&account.id)?.is_none() {
+        return Ok(saved);
+    }
+    Ok(super::app_tests::sign_in_of(&account.email))
 }
 
 /// The file the user picked as a picture, read no further than the largest one taken

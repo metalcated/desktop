@@ -1,12 +1,14 @@
-//! Settings › Accounts › Set up your phone: a QR code that Mirador on a phone scans to get
-//! the accounts that are here, signed in, over the local network
-//! (`mirador_core::phone_setup`). The code alone gives nothing: once a phone scanned it, the
-//! dialog asks whether to send, with a number that phone shows too, and only a yes reads the
-//! passwords and sends. An account that signs in on Google's page goes without its sign-in,
-//! which belongs to this app alone. What the phone has already is not sent again.
+//! Settings › Accounts › Set up a phone or computer: a QR code that Mirador on a phone scans
+//! to get the accounts that are here, signed in, over the local network
+//! (`mirador_core::phone_setup`), and under it a short code to type on another computer, which
+//! can't scan (`add_account/computer.rs` is that side). Neither code gives anything alone: once
+//! a phone scanned it, the dialog asks whether to send, with a number that phone shows too, and
+//! only a yes reads the passwords and sends. An account that signs in on Google's page goes
+//! without its sign-in, which belongs to this app alone. What the phone has already is not
+//! sent again. Here "phone" is said of a computer too.
 //!
 //! Under it are the phones that did (`phones`), with the accounts each has, waits for or is
-//! not to have.
+//! not to have, and the computers this one was itself set up from (`computers`).
 
 use std::rc::Rc;
 
@@ -21,6 +23,8 @@ use qrcodegen::{QrCode, QrCodeEcc};
 const LOOK: Duration = Duration::from_millis(200);
 /// The code's side, in points, with its white edge.
 const CODE_SIDE: f32 = 232.;
+/// The button that copies the code to type.
+const COPY: &str = "phone-copy";
 /// The white edge a scanner needs round a code, in modules.
 const QUIET: i32 = 4;
 
@@ -48,6 +52,8 @@ struct Code {
     /// `None` on the sample data, which goes nowhere.
     offer: Option<Arc<Offer>>,
     drawn: Rc<Drawn>,
+    /// The same offer to type on another computer, in groups of four.
+    typed: Option<SharedString>,
     /// The offer's state and its seconds left, as last looked at.
     state: OfferState,
     left: u64,
@@ -141,6 +147,15 @@ fn code_view(drawn: Rc<Drawn>) -> impl IntoElement {
     .size_full()
 }
 
+/// A code as a screen reader is to say it: each letter by itself.
+fn spelled(code: &str) -> SharedString {
+    let groups = code.split(' ').map(|group| {
+        let letters: Vec<String> = group.chars().map(String::from).collect();
+        letters.join(" ")
+    });
+    groups.collect::<Vec<_>>().join(", ").into()
+}
+
 /// Whole seconds as minutes and seconds: 1:43.
 fn clock(seconds: u64) -> String {
     format!("{}:{:02}", seconds / 60, seconds % 60)
@@ -215,6 +230,13 @@ impl PhoneSheet {
         self.code().is_some_and(|code| code.sending)
     }
 
+    /// The code to type, while it is shown.
+    fn shown_typed(&self) -> Option<&SharedString> {
+        let code = self.code()?;
+        let waits = code.state == OfferState::Waiting;
+        code.typed.as_ref().filter(|_| waits)
+    }
+
     /// What its button at the right does: `None` where it has only the one that closes it.
     fn action(&self) -> Option<Action> {
         match &self.stage {
@@ -251,6 +273,11 @@ impl PhoneSheet {
         Some(offer.code().to_string())
     }
 
+    /// The code another computer's user would type.
+    pub(super) fn typed(&self) -> Option<String> {
+        Some(self.code()?.typed.as_ref()?.to_string())
+    }
+
     pub(super) fn number(&self) -> Option<String> {
         self.asking().map(|(_, number)| number.to_string())
     }
@@ -274,6 +301,7 @@ fn sample(state: OfferState) -> Stage {
         Stage::Code(Box::new(Code {
             offer: None,
             drawn: Rc::new(drawn),
+            typed: Some("K7F4 9QXM 2RTB 6HWD".into()),
             state,
             left: phone_setup::LIFETIME.as_secs(),
             hello: Hello {
@@ -351,7 +379,8 @@ impl SettingsWindow {
             "settings-phone",
             "settings-phone-detail",
             keywords = [
-                "qr", "scan", "mobile", "iphone", "ipad", "ios", "android", "tablet", "transfer"
+                "qr", "scan", "mobile", "iphone", "ipad", "ios", "android", "tablet", "transfer",
+                "mac", "pc", "windows", "linux", "laptop", "desktop", "migrate", "code", "pair"
             ],
             available = |n| !n.settings.accounts.is_empty()
         );
@@ -411,6 +440,7 @@ impl SettingsWindow {
                         sheet.stage = Stage::Code(Box::new(Code {
                             state: offer.state(),
                             left: offer.time_left().as_secs(),
+                            typed: offer.typed().map(|code| code.to_string().into()),
                             offer: Some(Arc::new(offer)),
                             drawn: Rc::new(drawn),
                             hello: Hello::default(),
@@ -547,7 +577,7 @@ impl SettingsWindow {
             return;
         };
         let (offer, number) = (offer.clone(), number.clone());
-        let make = owner.for_phone(&going, cx);
+        let make = owner.for_phone(&going, code.hello.computer, cx);
         let known = owner.pairing_of(&code.hello).map(|phone| phone.id.clone());
         let port = owner.settings.phone_port;
         code.sending = true;
@@ -633,6 +663,9 @@ impl SettingsWindow {
         if sheet.asking().is_some() {
             stops.extend(self.switches(sheet.rows(&self.owner.read(cx).phone_items(cx)), cx));
         }
+        if sheet.shown_typed().is_some() {
+            stops.push(self.stops.handle(COPY, cx));
+        }
         stops.push(self.dialog_buttons[0].clone());
         if sheet.action().is_some() {
             stops.push(self.dialog_buttons[1].clone());
@@ -679,7 +712,7 @@ impl SettingsWindow {
             }
             None => None,
             Some(code) => match &code.state {
-                OfferState::Waiting => Some(waiting(t, code)),
+                OfferState::Waiting => Some(self.waiting(t, code, cx)),
                 OfferState::Expired => Some(blank_code(t, t!("settings-phone-expired"))),
                 OfferState::Asking { number, .. } => Some(self.asked(t, sheet, number, cx)),
                 OfferState::Sent { .. } | OfferState::Unconfirmed { .. } => None,
@@ -769,6 +802,151 @@ impl SettingsWindow {
                     .child(crate::ui::dialog_buttons(None, buttons).pt(dp(10.))),
             )
             .into_any_element()
+    }
+
+    /// The code, the same to type on another computer, and how long they still work.
+    fn waiting(&self, t: &Theme, code: &Code, cx: &mut Context<Self>) -> AnyElement {
+        let scanned = div()
+            .id("phone-code")
+            .debug_selector(|| "phone-code".into())
+            .role(Role::Image)
+            .aria_label(t!("settings-phone-code"))
+            .flex_none()
+            .size(dp(CODE_SIDE))
+            .rounded(dp(12.))
+            .bg(gpui::white())
+            .border_1()
+            .border_color(t.border)
+            .child(code_view(code.drawn.clone()));
+        let typed = code.typed.clone().map(|typed| self.to_type(t, typed, cx));
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(dp(12.))
+            .pt(dp(6.))
+            .child(scanned)
+            .children(typed)
+            .child(meta(
+                t!("settings-phone-time-left", time = clock(code.left)),
+                t.text3,
+            ))
+            .into_any_element()
+    }
+
+    /// The code to type on another computer, with a button that copies it: a virtual machine,
+    /// or a message to oneself, takes it from there.
+    fn to_type(&self, t: &Theme, typed: SharedString, cx: &mut Context<Self>) -> AnyElement {
+        let how = t!("settings-phone-type");
+        let copied = self.just_copied(COPY);
+        let label = match copied {
+            true => t!("reading-copied"),
+            false => t!("menu-edit-copy"),
+        };
+        let copy = button(t, ButtonKind::Secondary, &label, None)
+            .id(COPY)
+            .a11y_button(label)
+            .stop(self.stops.get(COPY, cx), t)
+            .press_soft()
+            .on_click({
+                let typed = typed.to_string();
+                cx.listener(move |this, _, _, cx| this.copy_text(COPY, typed.clone(), cx))
+            });
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(dp(8.))
+            .p(dp(12.))
+            .rounded(dp(12.))
+            .bg(t.hover)
+            .child(div().text_color(t.text2).child(how))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(dp(10.))
+                    .child(
+                        div()
+                            .id("phone-typed")
+                            .debug_selector(|| "phone-typed".into())
+                            .role(Role::Paragraph)
+                            // Letter by letter, as it is typed.
+                            .aria_label(spelled(&typed))
+                            .text_size(dp(17.))
+                            .line_height(dp(24.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .whitespace_nowrap()
+                            .child(typed),
+                    )
+                    .child(copy),
+            )
+            .into_any_element()
+    }
+
+    /// The computers this one was set up from: accounts added there can come here.
+    pub(super) fn paired_computers(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let computers = self.owner.read(cx).paired_computers();
+        if computers.is_empty() {
+            return None;
+        }
+        let rows = computers.into_iter().map(|computer| {
+            let name = computers::computer_name(&computer);
+            let detail = t!("computer-paired-detail");
+            let id = SharedString::from(format!("computer-remove-{}", computer.id));
+            let remove = t!("settings-phone-remove");
+            let remove = button(t, ButtonKind::Ghost, &remove, None)
+                .id(id.clone())
+                .a11y_button(remove)
+                .in_row(&name, &detail)
+                .stop(self.stops.get(id, cx), t)
+                .press_soft()
+                .on_click({
+                    let name = name.clone();
+                    cx.listener(move |this, _, _, cx| {
+                        this.ask_remove_computer(&computer.id, &name, cx)
+                    })
+                });
+            row(t, &name, &detail, remove)
+        });
+        let rows = rows.collect();
+        Some(group(t, Some(&t!("computer-paired")), rows))
+    }
+
+    fn ask_remove_computer(&mut self, id: &str, name: &str, cx: &mut Context<Self>) {
+        self.computer_removing = Some((id.to_string(), name.to_string()));
+        let stop = SharedString::from(format!("computer-remove-{id}"));
+        self.dialog_return = Some(self.stops.handle(stop, cx));
+        self.pending_focus = Some(self.dialog_focus.clone());
+        cx.notify();
+    }
+
+    pub(super) fn computer_remove_dialog(
+        &self,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let (_, name) = self.computer_removing.as_ref()?;
+        fn close(this: &mut SettingsWindow, cx: &mut Context<SettingsWindow>) {
+            this.computer_removing = None;
+            this.dialog_closed();
+            cx.notify();
+        }
+        let question = Question {
+            id: "computer-remove",
+            title: t!("settings-phone-remove-title", device = name),
+            detail: Some(t!("computer-remove-detail")),
+            confirm: t!("settings-phone-remove"),
+            on_cancel: close,
+            on_confirm: |this, cx| {
+                if let Some((id, _)) = this.computer_removing.take() {
+                    this.owner.update(cx, |n, cx| n.forget_computer(&id, cx));
+                }
+                close(this, cx);
+            },
+        };
+        Some(self.question_dialog(t, question, cx))
     }
 
     /// Send, or a new code.
@@ -1093,35 +1271,6 @@ fn phone_detail(items: &[Item], phone: &PairedPhone) -> SharedString {
     let since = crate::when::millis(phone.since * 1000, crate::when::DAY_MONTH_YEAR);
     says.push(t!("settings-phone-since", date = since));
     says.join(" ").into()
-}
-
-/// The code and how long it still works.
-fn waiting(t: &Theme, code: &Code) -> AnyElement {
-    div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .gap(dp(10.))
-        .pt(dp(6.))
-        .child(
-            div()
-                .id("phone-code")
-                .debug_selector(|| "phone-code".into())
-                .role(Role::Image)
-                .aria_label(t!("settings-phone-code"))
-                .flex_none()
-                .size(dp(CODE_SIDE))
-                .rounded(dp(12.))
-                .bg(gpui::white())
-                .border_1()
-                .border_color(t.border)
-                .child(code_view(code.drawn.clone())),
-        )
-        .child(meta(
-            t!("settings-phone-time-left", time = clock(code.left)),
-            t.text3,
-        ))
-        .into_any_element()
 }
 
 /// The code's place without a code: what is so instead.

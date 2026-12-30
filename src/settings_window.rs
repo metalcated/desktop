@@ -38,7 +38,7 @@ mod settings_openpgp;
 // Settings › Accounts › Set up your phone: a QR code that Mirador on a phone scans.
 #[path = "settings_phone.rs"]
 mod settings_phone;
-pub(super) use settings_backup::{ForPhone, listed};
+pub(super) use settings_backup::{ForPhone, listed, new_alone};
 #[path = "settings_smime.rs"]
 mod settings_smime;
 #[path = "settings_theme_json.rs"]
@@ -565,6 +565,8 @@ pub(super) struct SettingsWindow {
     phone_open: Option<String>,
     /// A paired phone (its pairing, its name) that Remove asks about.
     phone_removing: Option<(String, String)>,
+    /// The computer this one was set up from that is to be forgotten: its pairing and name.
+    computer_removing: Option<(String, String)>,
     /// S/MIME: a certificate file picked, waiting for its password (typed in
     /// `smime_password`, a secure field emptied as soon as it is used).
     smime_picked: Option<settings_smime::Picked>,
@@ -1100,6 +1102,7 @@ impl SettingsWindow {
             phone: settings_phone::on_screen(&screen),
             phone_open: settings_phone::open_on_screen(&screen),
             phone_removing: None,
+            computer_removing: None,
             smime_picked: None,
             smime_password,
             smime_note: None,
@@ -2021,7 +2024,8 @@ impl Render for SettingsWindow {
             .or_else(|| self.import_dialog(&t, cx))
             .or_else(|| self.phone_dialog(&t, cx))
             .or_else(|| self.phone_accounts_dialog(&t, cx))
-            .or_else(|| self.phone_remove_dialog(&t, cx));
+            .or_else(|| self.phone_remove_dialog(&t, cx))
+            .or_else(|| self.computer_remove_dialog(&t, cx));
         let sidebar_focus = self.sidebar_focus.clone();
         let back_stop = self.stops.get("settings-back", cx);
         // The page's head: the way back and its title.
@@ -4003,6 +4007,7 @@ impl SettingsWindow {
             || self.phone.is_some()
             || self.phone_open.is_some()
             || self.phone_removing.is_some()
+            || self.computer_removing.is_some()
             || self.confirm_clear_log
     }
 
@@ -4938,6 +4943,7 @@ impl SettingsWindow {
         ];
         out.extend(self.phone_row(t, cx));
         out.extend(self.paired_phones(t, cx));
+        out.extend(self.paired_computers(t, cx));
         out.extend(self.openpgp_people(t, cx));
         out
     }

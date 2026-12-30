@@ -6,7 +6,7 @@ Mirador works with Gmail and Google Workspace, Outlook.com and Microsoft 365, Fa
 - [Gmail with an app password](#gmail-with-an-app-password)
 - [Other providers](#other-providers)
 - [Several accounts](#several-accounts)
-- [Set up your phone](#set-up-your-phone)
+- [Set up a phone or computer](#set-up-a-phone-or-computer)
 
 ## Gmail
 
@@ -95,11 +95,11 @@ With two or more accounts the sidebar adds **All inboxes**: every account's inbo
 
 To keep work and personal mail apart, group your accounts into Spaces: the sidebar, All inboxes, search and the From list then show only the accounts of the Space that is open, while every account keeps getting its mail. An account's page in **Settings › Accounts** picks its Space. See [Spaces](guide.md#spaces).
 
-## Set up your phone
+## Set up a phone or computer
 
-Mirador on an iPhone, iPad or Android device can take the accounts from this computer instead of having each one typed in. Both have to be on the same network.
+Mirador on an iPhone, iPad or Android device can take the accounts from this computer instead of having each one typed in, and so can [another computer](#another-computer). Both have to be on the same network.
 
-1. Here, open **Settings › Accounts** and choose **Show QR code…** under **Set up your phone**. A code works for two minutes and for one phone; **New code** makes another.
+1. Here, open **Settings › Accounts** and choose **Show code…** under **Set up a phone or computer**. A code works for two minutes and for one device; **New code** makes another.
 2. On the phone, choose **Scan code from computer** on the welcome screen or in Add account, and point the camera at the code.
 3. Both screens then show the same six-digit number. Check that they match, switch off any account or calendar that should stay here, and choose **Send**. If the numbers differ, or nobody is scanning, choose **Don't send**.
 
@@ -112,11 +112,25 @@ Google is the exception, because a sign-in on Google's page belongs to the app i
 - **A Google mail account that signed in on Google's page** is added on the phone and marked **Sign in**. It asks for Google's page there, or for an app password where the phone's Mirador has no Google sign-in. A Gmail account that already uses an app password comes over signed in.
 - **Google calendars** that signed in on Google's page ask for it again too; those with an app password come signed in. Where the phone's Mirador has no Google sign-in, the first kind is not added, and the dialog and the phone say so: add them there by their secret address in iCal format.
 
+### Another computer
+
+A computer needs no camera: under the QR code is the same offer as a short code of 16 letters and digits, such as `K7F4 9QXM 2RTB 6HWD`. It works between Mac, Windows and Linux.
+
+1. On the new computer, choose **Code from another computer** on the welcome screen or in **Add account**.
+2. Type the code, or copy it here and paste it there. Capitals and spaces don't matter.
+3. Both screens then show the same six-digit number. Compare them, as with a phone, and choose **Send** here.
+
+A computer without accounts gets everything a [backup](guide.md) of the settings has: the accounts with their passwords and sign-ins, signatures and filters, the calendars, and Mirador's preferences, shortcuts and look. A computer in use only adds the accounts it does not have, and keeps its own preferences. What still needs a sign-in is listed at the end; for Google that is the same as on a phone.
+
+On a Mac, the new computer asks for **Local Network** the first time (**System Settings › Privacy & Security › Local Network**). On Windows, the firewall may ask on the computer that shows the code. A code to type is only there while this computer has an address on a local network.
+
 ### Accounts you add later
 
 A phone that scanned a code stays paired with this computer. When you add an account or a calendar here, Mirador asks which of your phones should have it too. It goes to those you leave switched on the next time you open Mirador there, on the same network as this computer, with Mirador open here. Nothing goes to a phone you did not switch on, and **Not now** leaves them all out.
 
-**Settings › Accounts › Paired phones and tablets** lists them, with how many of your accounts each has and what is still on its way. **Accounts…** has a switch for everything a phone does not have, so you can send it later, or change your mind before it went. An account that is on a phone is removed there, not here. **Remove** ends the pairing: the phone keeps what it has and gets nothing more. Remove a phone you lost or gave away, and change the passwords of the accounts that were on it.
+A computer set up from here is paired in the same way, and gets the account within a minute while Mirador is open on both. It lists this one under **Settings › Accounts › Set up from**, where **Remove** ends the pairing from its side.
+
+**Settings › Accounts › Paired devices** lists them, with how many of your accounts each has and what is still on its way. **Accounts…** has a switch for everything a phone does not have, so you can send it later, or change your mind before it went. An account that is on a phone is removed there, not here. **Remove** ends the pairing: the phone keeps what it has and gets nothing more. Remove a phone you lost or gave away, and change the passwords of the accounts that were on it.
 
 A phone set up before Mirador kept phones paired needs one more scan. If it has all your accounts already, the dialog offers **Pair**.
 

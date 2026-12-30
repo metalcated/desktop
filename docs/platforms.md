@@ -573,7 +573,20 @@ What the packages install comes from `linux/`:
   `scripts/linux-icons.sh` from the app icon (`assets/AppIcon.icon`, through Icon Composer
   on a Mac). The PNGs are committed; run the script again when the icon changes.
 
-The .deb and the .rpm add no package source and no key. This fork has no package repository, and Nimbra's (`nimbra.me/apt`, `/rpm`, `/arch`) must not be able to install or replace Mirador, so nothing in the packages names them. Upstream's scripts for signed repositories (`scripts/apt-index.sh`, `scripts/rpm-repo.sh`, `scripts/arch-repo.sh`) and its public key in `linux/` are kept, unused, for a repository of our own one day; that would need a key of our own first. How a packaged copy hears of a new version is in `src/update_linux.rs`.
+The .deb and the .rpm add Mirador's own package source once `linux/package-source` has its address (one line: `https://…`, without a slash at the end); then the system's updates bring new versions. Without that file, as now, they add no source and no key. Nimbra's (`nimbra.me/apt`, `/rpm`, `/arch`) must not be able to install or replace Mirador, so nothing in the packages names them. With it, the .deb puts `<address>/apt` in `/etc/apt/sources.list.d/mirador.sources` and the .rpm `<address>/rpm/$basearch` in `/etc/yum.repos.d/mirador.repo` (and, where zypper is, in `/etc/zypp/repos.d`), each trusting only the key in `linux/mirador-archive-key.asc`. Both are configuration files: one the person changes stays as they left it. The key there now is still Nimbra's, so the address and Mirador's own public key go in together. `PACKAGE_SOURCES` in `src/update_linux.rs` says whether a packaged copy can ask the system for the update.
+
+`scripts/linux-mirror.sh <release folder> <mirror folder>` fills the folder that address serves: `apt/`, `rpm/<arch>/`, the tarballs and AppImages under `releases/<version>/` with the feeds they update from (`latest-tarball-<arch>.json`, `latest-appimage-<arch>.json`), and `mirador.asc`, the public key. It is plain files, so any web server will do. It signs the indexes and the .rpm packages with the package key, keeps the versions that are there, and stops when a file that is out would change under its name or when the key isn't the one the packages trust. It needs Ubuntu 22.04 or newer; on a Mac, in Docker:
+
+```sh
+MIRADOR_APT_SIGNING_KEY="$(cat <the secret key's file>)" docker run --rm -e MIRADOR_APT_SIGNING_KEY \
+  -v "$PWD:/src:ro" -v <release folder>:/release:ro -v <mirror folder>:/mirror ubuntu:24.04 bash -c '
+    apt-get update && apt-get install -y apt-utils createrepo-c gnupg jq rpm &&
+    /src/scripts/linux-mirror.sh /release /mirror'
+```
+
+Copy the packages and `releases/` to the server first, and `apt/dists`, `rpm/*/repodata` and `latest-*.json` after them. A web server can log the address of every computer that looks for an update: switch the access log off for these paths.
+
+Upstream's scripts for repositories behind nimbra.me (`scripts/apt-index.sh`, `scripts/rpm-repo.sh`, `scripts/arch-repo.sh`) are kept, unused.
 
 The tarball's Mirador updates itself, as on Windows: a copy outside `/usr`, `/nix` and `/snap`, in a folder the person can write to (`~/.local/bin` after `install.sh`). It reads `releases/latest/download/latest-tarball-<machine>.json` on GitHub, which the publish job writes last: the version, the tarball for that machine, its SHA-256, and an Ed25519 signature of `mirador-linux-update`, the machine, the version and the checksum, made with the Windows update key (`MIRADOR_WINDOWS_UPDATE_KEY`; the text is Linux's own, so a Windows signature never passes for it). The app checks the signature and the checksum, unpacks `bin/mirador` and, when the tarball carries it, its WPE WebKit (`lib/mirador`) into `~/.cache/mirador/update`, and once Mirador quits replaces them as a pair (`SWAP_TARBALL` in `src/update_linux.rs`): both are copied beside the old ones first, then the old `lib/mirador` is moved aside, the new one moved in and the new binary renamed over the old. A step that fails undoes the ones before it, so a binary never runs with another version's WPE WebKit; the update then waits for the next quit. The new Mirador is opened if the person asked for a restart.
 

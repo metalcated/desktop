@@ -622,7 +622,7 @@ MIRADOR_APT_SIGNING_KEY="$(cat ~/.config/mirador/apt-signing-key.asc)" docker ru
 
 `scripts/package-key.sh` makes the package key, once: the secret half in `~/.config/mirador/apt-signing-key.asc`, the public half in `linux/mirador-archive-key.asc`. It uses gpg, or Docker where there is none, and never replaces a key that is there.
 
-Copy the packages and the version's folder to the server first, and `apt/dists`, `rpm/*/repodata` and `latest-*.json` after them. A web server can log the address of every computer that looks for an update: switch the access log off for these paths.
+Copy the packages and the version's folder to the server first, and `apt/dists`, `rpm/*/repodata` and `latest-*.json` after them. A web server can log the address of every computer that looks for an update: switch the access log off for these paths, or keep in it only the requests the server refuses (403, 405, 429), never a 404, which a normal copy gets while a file isn't there yet.
 
 Upstream's scripts for repositories behind nimbra.me (`scripts/apt-index.sh`, `scripts/rpm-repo.sh`, `scripts/arch-repo.sh`) are kept, unused.
 

@@ -19,7 +19,7 @@
     <a href="README.md">Flere</a>
   </p>
 
-  <p><strong>Lynhurtig mail. Uden fyld.</strong></p>
+  <p><strong>E-mail kan gøres bedre.</strong></p>
 
   <p>
     En native mailklient til macOS, Windows og Linux, skrevet i Rust og tegnet på GPU’en med <a href="https://www.gpui.rs">GPUI</a>.<br />

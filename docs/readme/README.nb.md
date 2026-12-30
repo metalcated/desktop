@@ -19,7 +19,7 @@
     <a href="README.md">Flere</a>
   </p>
 
-  <p><strong>Lynrask e-post. Uten dødvekt.</strong></p>
+  <p><strong>E-post kan gjøres bedre.</strong></p>
 
   <p>
     En innebygd e-postklient for macOS, Windows og Linux, skrevet i Rust og tegnet på GPU-en med <a href="https://www.gpui.rs">GPUI</a>.<br />

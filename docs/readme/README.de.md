@@ -18,7 +18,7 @@
     <a href="README.md">Mehr</a>
   </p>
 
-  <p><strong>Rasend schnelle E-Mail. Kein Ballast.</strong></p>
+  <p><strong>E-Mail geht auch besser.</strong></p>
 
   <p>
     Ein nativer E-Mail-Client für macOS, Windows und Linux, in Rust geschrieben und mit <a href="https://www.gpui.rs">GPUI</a> auf der GPU gezeichnet.<br />

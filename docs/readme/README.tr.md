@@ -19,7 +19,7 @@
     <a href="README.md">Diğerleri</a>
   </p>
 
-  <p><strong>Işık hızında e-posta. Fazlalık yok.</strong></p>
+  <p><strong>E-posta daha iyi olabilir.</strong></p>
 
   <p>
     macOS, Windows ve Linux için yerel bir e-posta istemcisi: Rust ile yazıldı, <a href="https://www.gpui.rs">GPUI</a> ile GPU üzerinde çiziliyor.<br />

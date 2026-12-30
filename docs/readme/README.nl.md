@@ -19,7 +19,7 @@
     <a href="README.md">Meer</a>
   </p>
 
-  <p><strong>Razendsnelle mail. Zonder ballast.</strong></p>
+  <p><strong>E-mail kan beter.</strong></p>
 
   <p>
     Een native e-mailprogramma voor macOS, Windows en Linux, geschreven in Rust en op de GPU getekend met <a href="https://www.gpui.rs">GPUI</a>.<br />

@@ -1,28 +1,28 @@
 // The full set in one look (looks.mjs): every picture the stores and GitHub take, at their sizes.
 // Sizes and rules as the stores' own pages gave them on 2026-12-29; README.md has the links.
-import { NAME, TAGLINE, TONES as T, INK, PAPER, icon, open, layer, phone, tablet, windowed, headline, page, at, screen, own } from './art.mjs';
+import { NAME, TAGLINE, TONES as T, INK, PAPER, icon, open, layer, phone, tablet, windowed, heading, headline, page, at, screen, own } from './art.mjs';
 import { flapped, ink, letter, sheet, wordmark } from './looks.mjs';
 
 /** The phone's pictures, in the order they go up. Each shows light and dark at once; `dark` ones are dark alone. */
 const PHONE = [
   { shot: 'phone-inbox', text: TAGLINE, tone: T.violet },
-  { shot: 'phone-month', text: 'Mail and calendar, side by side.', tone: T.coral },
-  { shot: 'phone-sidebar', text: 'Every account in one place.', tone: T.coast },
-  { shot: 'phone-thread', text: 'Every reply, in order.', tone: T.fern },
-  { shot: 'phone-filter', text: 'Turn any email into a rule.', tone: T.rose },
-  { shot: 'phone-appearance', text: 'Make it look like yours.', tone: T.amber },
-  { shot: 'phone-inbox', text: 'Easy on the eyes at night.', dark: true },
+  { shot: 'phone-month', text: 'Mail and *calendar* in one app.', tone: T.coral },
+  { shot: 'phone-sidebar', text: 'All your *accounts.*', tone: T.coast },
+  { shot: 'phone-thread', text: 'The whole *conversation.*', tone: T.fern },
+  { shot: 'phone-filter', text: 'Make a *rule* from any email.', tone: T.rose },
+  { shot: 'phone-appearance', text: 'Pick your *colors.*', tone: T.amber },
+  { shot: 'phone-inbox', text: '*Dark* mode, of course.', dark: true },
 ];
 const PAD = [
   { shot: 'pad-inbox', text: TAGLINE, tone: T.violet },
-  { shot: 'pad-month', text: 'Mail and calendar, side by side.', tone: T.coral },
-  { shot: 'pad-inbox', text: 'Easy on the eyes at night.', dark: true },
+  { shot: 'pad-month', text: 'Mail and *calendar* in one app.', tone: T.coral },
+  { shot: 'pad-inbox', text: '*Dark* mode, of course.', dark: true },
 ];
 const DESK = [
   { shot: 'desktop-inbox', text: TAGLINE, tone: T.violet },
-  { shot: 'desktop-calendar', text: 'Mail and calendar, side by side.', tone: T.coral },
-  { shot: 'desktop-palette', text: 'Everything is one key away.', tone: T.fern },
-  { shot: 'desktop-inbox', text: 'Easy on the eyes at night.', dark: true },
+  { shot: 'desktop-calendar', text: 'Mail and *calendar* in one app.', tone: T.coral },
+  { shot: 'desktop-palette', text: 'All from the *keyboard.*', tone: T.fern },
+  { shot: 'desktop-inbox', text: '*Dark* mode, of course.', dark: true },
 ];
 /** The same pictures with the screens of the system they are for, where those have been taken. */
 const on = (kind, list, least) => list.map((p) => ({ ...p, shot: own(kind, p.shot, least) }));
@@ -60,8 +60,8 @@ function cover(w, h, { size, nameTop, sheetTop, seam, line = '', tone = T.violet
   const ew = w * wide, ex = (w - ew) / 2, ey = seam - ew * 0.24, eh = h - ey + w * 0.05;
   const e = open(ex, ey, ew, eh, tone, { flap: (ew * flap) / eh, dip: (ew * 0.24) / eh, corner: 0.05 });
   const sw = ew * 0.72;
-  return page(w, h, tone.tint, `<div style="position:absolute;left:0;top:${nameTop}px;width:${w}px;z-index:3;text-align:center;font:600 ${size}px/1 Geist;letter-spacing:${-size * 0.04}px;color:${INK}">${NAME}</div>
-  ${line ? headline(line, w * 0.08, nameTop + size * 1.2, w * 0.84, size * 0.36, INK, { weight: 500 }) : ''}
+  return page(w, h, tone.tint, `<div style="position:absolute;left:0;top:${nameTop}px;width:${w}px;z-index:3;text-align:center;${heading(size)}color:${INK}">${NAME}</div>
+  ${line ? headline(line, w * 0.08, nameTop + size * 1.2, w * 0.84, size * 0.36, INK, { small: true }) : ''}
   ${layer(w, h, e.back, 0)}${sheet((w - sw) / 2, sheetTop, sw, h * 0.7, tone)}${layer(w, h, e.pocket, 2)}`);
 }
 /** Name, line and envelope side by side: wide cards. */

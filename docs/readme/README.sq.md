@@ -19,7 +19,7 @@
     <a href="README.md">Më shumë</a>
   </p>
 
-  <p><strong>Postë tejet e shpejtë. Asgjë e tepërt.</strong></p>
+  <p><strong>Posta mund të jetë më e mirë.</strong></p>
 
   <p>
     Një klient vendas email-i për macOS, Windows dhe Linux, i shkruar në Rust dhe i vizatuar në GPU me <a href="https://www.gpui.rs">GPUI</a>.<br />

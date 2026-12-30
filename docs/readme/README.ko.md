@@ -19,7 +19,7 @@
     <a href="README.md">더 보기</a>
   </p>
 
-  <p><strong>눈부시게 빠른 메일. 군더더기 없이.</strong></p>
+  <p><strong>메일은 더 좋아질 수 있습니다.</strong></p>
 
   <p>
     macOS, Windows, Linux용 네이티브 이메일 클라이언트로, Rust로 작성되었고 <a href="https://www.gpui.rs">GPUI</a>로 GPU에서 그려집니다.<br />

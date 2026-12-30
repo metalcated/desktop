@@ -18,7 +18,7 @@
     <a href="README.md">その他</a>
   </p>
 
-  <p><strong>圧倒的に速いメール。余計なものはなし。</strong></p>
+  <p><strong>メールは、もっとよくなる。</strong></p>
 
   <p>
     macOS、Windows、Linux向けのネイティブなメールクライアント。Rustで書かれ、<a href="https://www.gpui.rs">GPUI</a>でGPU描画されます。<br />

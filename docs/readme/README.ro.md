@@ -240,9 +240,9 @@ Orice tastă poate fi schimbată în **Setări › Scurtături**. Lista complet�
 - **Criptat pe disc,** cu datele de conectare și cheia în portchei (în Managerul de acreditări pe Windows, în inelul de chei de autentificare pe Linux).
 - **E-mailuri izolate:** fără scripturi, nimic de la distanță în afară de imagini, iar în cititor imaginile apar doar când le cereți.
 - **Asistenți doar când vreți dvs.** Dezactivați implicit și doar locali; e-mailurile citite de un asistent ajung la furnizorul acestuia.
-- **Doar numărători anonime de utilizare:** câte computere deschid Mirador în fiecare zi, cu versiunea aplicației și a sistemului. Nimic despre dvs. sau despre e-mailurile dvs. Le puteți dezactiva în **Setări › Confidențialitate și securitate**; [`src/usage.rs`](../../src/usage.rs) conține tot codul.
+- **Fără telemetrie:** Mirador nu trimite nimic despre dvs., despre e-mailurile dvs. sau despre cum folosiți aplicația.
 
-[Confidențialitate și securitate](../../docs/privacy.md) are toate detaliile, inclusiv evenimentul de telemetrie.
+[Confidențialitate și securitate](../../docs/privacy.md) are toate detaliile.
 
 ## Documentație
 

@@ -240,9 +240,9 @@ Minden billentyű módosítható a **Beállítások › Billentyűparancsok** al
 - **Titkosított tárolás,** a bejelentkezésekkel és a kulccsal a kulcskarikában (Windowson a Hitelesítőadat-kezelőben, Linuxon a bejelentkezési kulcstartóban).
 - **Lezárt e-mailek:** nincsenek szkriptek, a képeken kívül semmi sem töltődik be távolról, az olvasóban pedig a képek is csak kérésre.
 - **Asszisztensek csak az Ön szavára.** Alapból kikapcsolva, csak helyben; az asszisztens által olvasott levelek a szolgáltatójához kerülnek.
-- **Csak névtelen használati számok:** hány számítógép nyitja meg naponta a Miradort, az alkalmazás és a rendszer verziójával. Semmi Önről vagy a leveleiről. Kikapcsolhatja a **Beállítások › Adatvédelem és biztonság** alatt; a [`src/usage.rs`](../../src/usage.rs) a teljes kód.
+- **Nincs telemetria:** a Mirador semmit sem küld Önről, a leveleiről vagy arról, hogyan használja az alkalmazást.
 
-Minden részletet, a telemetriai eseményt is, az [Adatvédelem és biztonság](../../docs/privacy.md) tartalmaz.
+Minden részletet az [Adatvédelem és biztonság](../../docs/privacy.md) tartalmaz.
 
 ## Dokumentáció
 

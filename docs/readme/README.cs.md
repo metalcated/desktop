@@ -240,9 +240,9 @@ Každou klávesu můžeš změnit v **Nastavení › Zkratky**. Celý seznam je 
 - **Šifrovaná data na disku,** s přihlášeními a klíčem v Klíčence (ve Windows ve Správci pověření, v Linuxu v přihlašovací klíčence).
 - **Uzamčené e-maily:** žádné skripty, nic vzdáleného kromě obrázků a ve čtečce obrázky jen na požádání.
 - **Asistenti jen na tvůj pokyn.** Ve výchozím stavu vypnutí a jen místně; pošta, kterou asistent čte, jde k jeho poskytovateli.
-- **Jen anonymní počty použití:** kolik počítačů denně otevře Mirador, s verzí aplikace a systému. Nic o tobě ani o tvé poště. Vypneš to v **Nastavení › Soukromí a zabezpečení**; [`src/usage.rs`](../../src/usage.rs) je celý kód.
+- **Žádná telemetrie:** Mirador neposílá nic o tobě, o tvé poště ani o tom, jak aplikaci používáš.
 
-[Soukromí a zabezpečení](../../docs/privacy.md) obsahuje všechny podrobnosti, včetně telemetrické události.
+[Soukromí a zabezpečení](../../docs/privacy.md) obsahuje všechny podrobnosti.
 
 ## Dokumentace
 

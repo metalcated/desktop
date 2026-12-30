@@ -239,9 +239,9 @@ Jede Taste lässt sich unter **Einstellungen › Kurzbefehle** ändern. Die voll
 - **Verschlüsselt gespeichert,** mit Anmeldungen und Schlüssel im Schlüsselbund (unter Windows in der Anmeldeinformationsverwaltung, unter Linux im Anmelde-Schlüsselbund).
 - **Abgeschottete E-Mails:** keine Skripte, nichts Externes außer Bildern, und in der Leseansicht Bilder nur, wenn du sie anforderst.
 - **Assistenten nur, wenn du es willst.** Standardmäßig aus und nur lokal; E-Mails, die ein Assistent liest, gehen an seinen Anbieter.
-- **Nur anonyme Nutzungszahlen:** wie viele Computer Mirador pro Tag öffnen, mit App- und Systemversion. Nichts über dich oder deine E-Mails. Abschalten kannst du das unter **Einstellungen › Datenschutz & Sicherheit**; [`src/usage.rs`](../../src/usage.rs) ist der gesamte Code dafür.
+- **Keine Telemetrie:** Mirador sendet nichts über dich, deine E-Mails oder wie du die App nutzt.
 
-[Datenschutz und Sicherheit](../../docs/privacy.md) enthält alle Details, auch das Telemetrie-Ereignis.
+[Datenschutz und Sicherheit](../../docs/privacy.md) enthält alle Details.
 
 ## Dokumentation
 

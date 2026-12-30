@@ -240,9 +240,9 @@ Elke toets kun je aanpassen in **Instellingen › Sneltoetsen**. De volledige li
 - **Versleuteld opgeslagen,** met inloggegevens en de sleutel in de sleutelhanger (Windows Referentiebeheer op Windows, de aanmeldsleutelbos op Linux).
 - **Afgeschermde e-mail:** geen scripts, niets van buitenaf behalve afbeeldingen, en in de lezer alleen afbeeldingen als je erom vraagt.
 - **Assistenten alleen als jij dat wilt.** Standaard uit en alleen lokaal; mail die een assistent leest, gaat naar zijn aanbieder.
-- **Alleen anonieme gebruikstellingen:** hoeveel computers Mirador elke dag openen, met de versie van de app en het systeem. Niets over jou of je mail. Zet het uit in **Instellingen › Privacy en beveiliging**; [`src/usage.rs`](../../src/usage.rs) is alle code.
+- **Geen telemetrie:** Mirador verstuurt niets over jou, je mail of hoe je de app gebruikt.
 
-In [Privacy en beveiliging](../../docs/privacy.md) staat elk detail, ook de telemetriegebeurtenis.
+In [Privacy en beveiliging](../../docs/privacy.md) staat elk detail.
 
 ## Documentatie
 

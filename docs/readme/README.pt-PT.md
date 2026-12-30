@@ -240,9 +240,9 @@ Qualquer tecla pode ser alterada em **Definições › Atalhos**. A lista comple
 - **Encriptado em repouso,** com as sessões e a chave no Porta-chaves (o Gestor de Credenciais no Windows, o porta-chaves de sessão no Linux).
 - **E-mails blindados:** sem scripts, nada remoto além de imagens e, no leitor, imagens só quando pede.
 - **Assistentes só quando quiser.** Desligados por predefinição e apenas locais; o correio que um assistente lê vai para o fornecedor dele.
-- **Apenas contagens de utilização anónimas:** quantos computadores abrem o Mirador por dia, com a versão da app e do sistema. Nada sobre si ou o seu correio. Desative em **Definições › Privacidade e segurança**; [`src/usage.rs`](../../src/usage.rs) é todo o código.
+- **Sem telemetria:** o Mirador não envia nada sobre si, o seu correio ou a forma como utiliza a app.
 
-[Privacidade e segurança](../../docs/privacy.md) tem todos os pormenores, incluindo o evento de telemetria.
+[Privacidade e segurança](../../docs/privacy.md) tem todos os pormenores.
 
 ## Documentação
 

@@ -240,9 +240,9 @@ Jokaisen näppäimen voi vaihtaa kohdassa **Asetukset › Pikanäppäimet**. Kok
 - **Tallennettu salattuna,** ja kirjautumiset ja avain ovat Avainnipussa (Windowsissa Tunnistetietojen hallinnassa, Linuxissa kirjautumisavainnipussa).
 - **Lukittu sähköposti:** ei skriptejä, ei mitään etäsisältöä kuvia lukuun ottamatta, ja lukunäkymässä kuvat vain pyynnöstäsi.
 - **Avustajat vain kun itse haluat.** Oletuksena pois päältä ja vain paikallisesti; avustajan lukema posti menee sen palveluntarjoajalle.
-- **Vain nimettömät käyttömäärät:** kuinka moni tietokone avaa Miradorin päivittäin, sekä sovelluksen ja järjestelmän versio. Ei mitään sinusta tai sähköposteistasi. Poista se käytöstä kohdassa **Asetukset › Yksityisyys ja suojaus**; [`src/usage.rs`](../../src/usage.rs) on koko koodi.
+- **Ei telemetriaa:** Mirador ei lähetä mitään sinusta, sähköposteistasi tai siitä, miten käytät sovellusta.
 
-Kaikki yksityiskohdat telemetriatapahtumaa myöten löydät sivulta [Yksityisyys ja suojaus](../../docs/privacy.md).
+Kaikki yksityiskohdat löydät sivulta [Yksityisyys ja suojaus](../../docs/privacy.md).
 
 ## Dokumentaatio
 

@@ -17,16 +17,12 @@ use anyhow::Context as _;
 use gpui::Role;
 use mirador_core::phone_setup::{self, Hello, Offer, OfferState, OnPhone, PairedPhone, Pairing};
 use phones::{Item, items_for};
-use qrcodegen::{QrCode, QrCodeEcc};
+use setup_code::{Drawn, blank_code, clock, shown_code};
 
 /// How often the dialog looks at what the phone does.
 const LOOK: Duration = Duration::from_millis(200);
-/// The code's side, in points, with its white edge.
-const CODE_SIDE: f32 = 232.;
 /// The button that copies the code to type.
 const COPY: &str = "phone-copy";
-/// The white edge a scanner needs round a code, in modules.
-const QUIET: i32 = 4;
 
 /// The dialog, from its first code until it closes. Dropping it ends the offer.
 pub(super) struct PhoneSheet {
@@ -94,59 +90,6 @@ struct PhoneRow {
     on: Option<bool>,
 }
 
-/// A QR code to draw: for each row, where its dark runs start and how long they are, in
-/// modules.
-struct Drawn {
-    size: i32,
-    runs: Vec<(i32, i32, i32)>,
-}
-
-impl Drawn {
-    fn of(text: &str) -> Option<Self> {
-        let code = QrCode::encode_text(text, QrCodeEcc::Medium).ok()?;
-        let size = code.size();
-        let mut runs = Vec::new();
-        for y in 0..size {
-            let mut x = 0;
-            while x < size {
-                let from = x;
-                while code.get_module(x, y) {
-                    x += 1;
-                }
-                if x > from {
-                    runs.push((y, from, x - from));
-                }
-                x += 1;
-            }
-        }
-        Some(Self { size, runs })
-    }
-}
-
-/// The code, black on white in light and dark: what every camera reads. Its modules are
-/// whole pixels of the screen, so no hairline shows between them.
-fn code_view(drawn: Rc<Drawn>) -> impl IntoElement {
-    gpui::canvas(
-        |_, _, _| (),
-        move |bounds, _, window, _| {
-            let scale = window.scale_factor();
-            let across = f32::from(bounds.size.width) * scale;
-            let module = (across / (drawn.size + 2 * QUIET) as f32).floor().max(1.);
-            let edge = ((across - module * drawn.size as f32) / 2.).floor();
-            let left = (f32::from(bounds.origin.x) * scale).round() + edge;
-            let top = (f32::from(bounds.origin.y) * scale).round() + edge;
-            let at = |n: f32| gpui::px(n / scale);
-            for (y, x, long) in &drawn.runs {
-                let origin =
-                    gpui::point(at(left + *x as f32 * module), at(top + *y as f32 * module));
-                let size = gpui::size(at(*long as f32 * module), at(module));
-                window.paint_quad(gpui::fill(gpui::Bounds::new(origin, size), gpui::black()));
-            }
-        },
-    )
-    .size_full()
-}
-
 /// A code as a screen reader is to say it: each letter by itself.
 fn spelled(code: &str) -> SharedString {
     let groups = code.split(' ').map(|group| {
@@ -154,11 +97,6 @@ fn spelled(code: &str) -> SharedString {
         letters.join(" ")
     });
     groups.collect::<Vec<_>>().join(", ").into()
-}
-
-/// Whole seconds as minutes and seconds: 1:43.
-fn clock(seconds: u64) -> String {
-    format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
 impl PhoneSheet {
@@ -826,18 +764,7 @@ impl SettingsWindow {
 
     /// The code, the same to type on another computer, and how long they still work.
     fn waiting(&self, t: &Theme, code: &Code, cx: &mut Context<Self>) -> AnyElement {
-        let scanned = div()
-            .id("phone-code")
-            .debug_selector(|| "phone-code".into())
-            .role(Role::Image)
-            .aria_label(t!("settings-phone-code"))
-            .flex_none()
-            .size(dp(CODE_SIDE))
-            .rounded(dp(12.))
-            .bg(gpui::white())
-            .border_1()
-            .border_color(t.border)
-            .child(code_view(code.drawn.clone()));
+        let scanned = shown_code(t, t!("settings-phone-code"), code.drawn.clone());
         let typed = code.typed.clone().map(|typed| self.to_type(t, typed, cx));
         div()
             .flex()
@@ -1291,35 +1218,6 @@ fn phone_detail(items: &[Item], phone: &PairedPhone) -> SharedString {
     let since = crate::when::millis(phone.since * 1000, crate::when::DAY_MONTH_YEAR);
     says.push(t!("settings-phone-since", date = since));
     says.join(" ").into()
-}
-
-/// The code's place without a code: what is so instead.
-fn blank_code(t: &Theme, says: SharedString) -> AnyElement {
-    div()
-        .flex()
-        .justify_center()
-        .pt(dp(6.))
-        .child(
-            div()
-                .id("phone-no-code")
-                .role(Role::Status)
-                .aria_live(gpui::Live::Polite)
-                .aria_label(says.clone())
-                .flex()
-                .flex_none()
-                .items_center()
-                .justify_center()
-                .size(dp(CODE_SIDE))
-                .p(dp(20.))
-                .rounded(dp(12.))
-                .bg(t.hover)
-                .border_1()
-                .border_color(t.border)
-                .text_center()
-                .text_color(t.text2)
-                .child(says),
-        )
-        .into_any_element()
 }
 
 /// What is left to do once the phone has them.

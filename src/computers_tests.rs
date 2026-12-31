@@ -1,6 +1,6 @@
-//! Setting this computer up from another one (`computers`, `add_account/computer.rs`), in
-//! GPUI's test app. The other computer is the engine's own side of it (`Offer`, `Delivery`),
-//! over this machine's network, with a clock of its own.
+//! Setting this computer up from another one (`computers`, `add_account/computer.rs`) or from a
+//! phone (`add_account/phone.rs`), in GPUI's test app. The other device is the engine's own side
+//! of it (`Offer`, `Delivery`, `Handover`), over this machine's network, with a clock of its own.
 
 use std::sync::Mutex;
 
@@ -8,8 +8,8 @@ use super::app_tests::{account, frames, imap_servers, launched_with, server_with
 use super::*;
 use gpui::VisualTestContext;
 use mirador_core::phone_setup::{
-    CalendarLook, CalendarSignIn, Delivery, Hello, Offer, OfferState, Pairing, Parcel, Reply,
-    Secret, SignIn, SignIns,
+    CalendarLook, CalendarSignIn, Delivery, Handover, Hello, Offer, OfferState, Pairing, Parcel,
+    Reply, Secret, SignIn, SignIns,
 };
 use mirador_core::settings::Settings;
 
@@ -312,6 +312,144 @@ fn a_wrong_code_a_no_and_leaving_bring_nothing_and_the_next_code_works() {
     let taken = until(&mirador, cx, |n| n.computer_taken());
     assert_eq!(taken.signed_out, ["me@work.example"]);
     assert_eq!(mirador.read_with(cx, |n, _| emails(n)), ["me@work.example"]);
+}
+
+/// The page with a code for a phone, by its link, and the code once it is there.
+fn code_for_phone(mirador: &Entity<Mirador>, cx: &mut VisualTestContext) -> String {
+    let link = cx.debug_bounds("computer-other-way").expect("the link");
+    cx.simulate_click(link.center(), Default::default());
+    let code = until(mirador, cx, |n| n.code_for_phone());
+    frames(cx, 2);
+    assert!(cx.debug_bounds("phone-code").is_some());
+    code
+}
+
+/// A phone that scans `code`, and the number here is the one it shows.
+fn scans(mirador: &Entity<Mirador>, code: &str, cx: &mut VisualTestContext) -> Handover {
+    let phone = Handover::connect(code, "Mira's iPhone", &Default::default()).unwrap();
+    let number = until(mirador, cx, |n| n.computer_number());
+    assert_eq!(number, phone.number());
+    frames(cx, 2);
+    assert!(cx.debug_bounds("computer-number").is_some());
+    phone
+}
+
+#[test]
+fn a_new_computer_gets_everything_from_a_phone_that_scans_its_code() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, mirador, cx) = new_computer(&mut app);
+    let work = server_with("me@work.example", "w1");
+    serves(&work);
+    press_card(cx);
+    let code = code_for_phone(&mirador, cx);
+    assert!(mirador_core::phone_setup::is_request(&code));
+
+    // No, on the phone: it says so here, and the code still works.
+    let phone = scans(&mirador, &code, cx);
+    assert!(phone.computer().computer && phone.computer().has.is_empty());
+    drop(phone);
+    until(&mirador, cx, |n| n.computer_error().map(|_| ()));
+    let says = t!("computer-phone-left", device = "Mira's iPhone");
+    assert_eq!(mirador.read_with(cx, |n, _| n.computer_error()), Some(says));
+    assert_eq!(
+        mirador.read_with(cx, |n, _| n.code_for_phone()),
+        Some(code.clone())
+    );
+
+    // Yes: one of its accounts has no sign-in to give.
+    let phone = scans(&mirador, &code, cx);
+    assert_eq!(mirador.read_with(cx, |n, _| n.computer_error()), None);
+    let settings = other(&["me@work.example", "me@home.example"]);
+    let gave = phone.give(
+        &bytes(&settings),
+        &signed_in(&["me@work.example"]),
+        &Default::default(),
+    );
+    assert_eq!(gave, Ok(true));
+    let taken = until(&mirador, cx, |n| n.computer_taken());
+    assert_eq!(taken.signed_in, ["me@work.example"]);
+    assert_eq!(taken.signed_out, ["me@home.example"]);
+    until(&mirador, cx, |n| (n.status == Status::Ready).then_some(()));
+    mirador.read_with(cx, |n, _| {
+        assert_eq!(emails(n), ["me@work.example", "me@home.example"]);
+        assert_eq!(n.settings.interface_zoom, 125);
+        let kept = mirador_core::servers::stored_password(&n.account_id).unwrap();
+        assert_eq!(kept.as_deref(), Some("me@work.example's secret"));
+        assert!(n.mails.iter().any(|mail| mail.id.as_deref() == Some("w1")));
+        // Not paired: the phone is no computer that is asked for more.
+        assert!(n.settings.paired_computers.is_empty() && n.settings.paired_phones.is_empty());
+    });
+    frames(cx, 2);
+    cx.simulate_keystrokes("enter");
+    frames(cx, 2);
+    assert!(mirador.read_with(cx, |n, _| n.account_sheet.is_none()));
+}
+
+#[test]
+fn a_computer_in_use_tells_a_phone_what_it_has_and_only_adds_the_rest() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    calendars_in_memory(&mirador, cx);
+    let home = server_with("me@home.example", "h1");
+    serves(&home);
+    let zoom = mirador.read_with(cx, |n, _| n.settings.interface_zoom);
+    mirador.update(cx, |n, cx| n.open_account_sheet(None, cx));
+    frames(cx, 2);
+    press_card(cx);
+    let code = code_for_phone(&mirador, cx);
+    let phone = scans(&mirador, &code, cx);
+    let has = &phone.computer().has;
+    assert!(has.contains(&phone_setup_mark("me@work.example")));
+    let both = ["me@work.example", "me@home.example"];
+    let gave = phone.give(
+        &bytes(&other(&both)),
+        &signed_in(&both),
+        &Default::default(),
+    );
+    assert_eq!(gave, Ok(true));
+    until(&mirador, cx, |n| n.account_sheet.is_none().then_some(()));
+    mirador.read_with(cx, |n, _| {
+        assert_eq!(emails(n), both);
+        assert_eq!(n.settings.interface_zoom, zoom);
+        assert_eq!(n.account_id, ids[0], "the account shown stays");
+        let notice = n.notice.as_ref().expect("a notice");
+        assert!(notice.contains("me@home.example") && !notice.contains("me@work.example"));
+    });
+}
+
+#[test]
+fn leaving_the_code_for_a_phone_ends_it_and_the_typed_way_is_one_press_away() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, mirador, cx) = new_computer(&mut app);
+    press_card(cx);
+    let code = code_for_phone(&mirador, cx);
+    let phone = scans(&mirador, &code, cx);
+    mirador.update(cx, |n, cx| n.close_account_sheet(cx));
+    frames(cx, 3);
+    let end = std::time::Instant::now() + Duration::from_secs(10);
+    while phone.is_open() {
+        assert!(std::time::Instant::now() < end, "it was not told");
+        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let gift = bytes(&other(&["me@work.example"]));
+    let gave = phone.give(&gift, &SignIns::default(), &Default::default());
+    assert!(gave.is_err());
+    frames(cx, 3);
+    assert!(mirador.read_with(cx, |n, _| emails(n).is_empty()));
+
+    // To the code for a phone and back by the keyboard alone; the field takes a code at once.
+    press_card(cx);
+    cx.simulate_keystrokes("tab enter");
+    until(&mirador, cx, |n| n.code_for_phone());
+    frames(cx, 2);
+    cx.simulate_keystrokes("enter");
+    frames(cx, 2);
+    assert!(mirador.read_with(cx, |n, _| n.code_for_phone()).is_none());
+    let offer = Offer::open_asking().unwrap();
+    let typed = offer.typed().unwrap().to_string();
+    connects(&mirador, &offer, &typed, cx);
 }
 
 /// The other computer, once an account was added there for this one.

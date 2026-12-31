@@ -116,13 +116,25 @@ Google is the exception, because a sign-in on Google's page belongs to the app i
 
 A computer needs no camera: under the QR code is the same offer as a short code of 16 letters and digits, such as `K7F4 9QXM 2RTB 6HWD`. It works between Mac, Windows and Linux.
 
-1. On the new computer, choose **Code from another computer** on the welcome screen or in **Add account**.
+1. On the new computer, choose **From another computer or phone** on the welcome screen or in **Add account**.
 2. Type the code, or copy it here and paste it there. Capitals and spaces don't matter.
 3. Both screens then show the same six-digit number. Compare them, as with a phone, and choose **Send** here.
 
 A computer without accounts gets everything a [backup](guide.md) of the settings has: the accounts with their passwords and sign-ins, signatures and filters, the calendars, and Mirador's preferences, shortcuts and look. A computer in use only adds the accounts it does not have, and keeps its own preferences. What still needs a sign-in is listed at the end; for Google that is the same as on a phone.
 
 On a Mac, the new computer asks for **Local Network** the first time (**System Settings › Privacy & Security › Local Network**). On Windows, the firewall may ask on the computer that shows the code. A code to type is only there while this computer has an address on a local network.
+
+### From your phone
+
+If your accounts are on your phone, it can set up a computer. Both have to be on the same network.
+
+1. On the computer, choose **From another computer or phone**, then **Show a code to scan**. A code works for two minutes and for one phone.
+2. On the phone, open **Settings**, choose **Set up a computer** and point the camera at the code.
+3. Both screens then show the same six-digit number. Compare them, switch off what should not go along, and choose **Send** on the phone. If the numbers differ, don't send.
+
+The computer gets what a phone has: the accounts with their passwords and sign-ins, signatures and filters, and the calendars. A computer in use only adds the accounts it does not have. The two are not paired: an account you add on the phone later does not go to the computer by itself.
+
+Here the phone connects to the computer, so a firewall on the computer has to let Mirador take connections, and Windows may ask the first time. A virtual machine that shares its host's address can't be reached by a phone: use the code from another computer there.
 
 ### Accounts you add later
 

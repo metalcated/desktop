@@ -22,7 +22,7 @@ gh attestation verify Mirador-0.2.0.dmg --repo metalcated/mirador-desktop
 ```
 
 prints the workflow, commit and tag it was built from. The Mac app is also signed with Mirador's Developer ID (team
-`62TSR9B3L6`) and notarized by Apple, and the app installs an update only when all of that checks out.
+`77Y6MT9465`) and notarized by Apple, and the app installs an update only when all of that checks out.
 [Releasing](docs/releasing.md#verifying-a-download) has the details.
 
 ## Reporting a vulnerability

@@ -59,7 +59,7 @@ The secrets:
 | `APPLE_API_KEY_ID` | macos-release | Its key ID |
 | `APPLE_API_ISSUER_ID` | macos-release | The issuer ID shown above the keys |
 | `MIRADOR_WINDOWS_UPDATE_KEY` | windows-release, linux-release | The Ed25519 private key (PEM) that signs the Windows installer's and the Linux tarball's and AppImage's update feeds; its public half is `UPDATE_KEY` in `src/update.rs` |
-| `MIRADOR_APT_SIGNING_KEY` | linux-release | The OpenPGP private key (`DFD9 A1F5 CE28 3D88 4C38 6096 E9C5 9CB2 22B3 28D5`) that signs the .rpm packages and the APT, DNF and pacman repositories; its public half is `linux/mirador-archive-key.asc` |
+| `MIRADOR_APT_SIGNING_KEY` | linux-release | The OpenPGP private key (`85ED E4A7 9A48 F3B0 FB86 9ABD CDCE CC7B B987 7401`) that signs the .rpm packages and the APT, DNF and pacman repositories; its public half is `linux/mirador-archive-key.asc` |
 | `HOMEBREW_TAP_DEPLOY_KEY` | homebrew-tap | The private half of a deploy key (Ed25519) on [nimbra-mail/homebrew-tap](https://github.com/nimbra-mail/homebrew-tap) with write access, and on no other repository. To replace it, make a new key pair, add the public half to the tap (Settings › Deploy keys, Allow write access), set this secret from the private half and delete the old key |
 
 The maintainer keeps a copy of the last two off the repo, in `~/.config/mirador/` (`windows-update-key.pem`,

@@ -30,8 +30,9 @@ Everything in Nimbra 0.1.88, and:
 - **Folders inside Inbox.** Right-click Inbox for New folder inside.
 - **Pick who answers encrypted DNS.** Seven servers, or one of your own over HTTPS or TLS.
 - **Always looks for updates.** Every copy checks the place it came from: Mirador's page on GitHub, its own download
-  server on Linux, or the Microsoft Store. A download installs the next version by itself; any other copy says that one
-  is there and opens its page. The check says nothing about you, your mail or your computer.
+  server on Linux, or the Microsoft Store. A download installs the next version by itself, and on Linux
+  your system updates a .deb or .rpm. Any other copy says that one is there and opens its page. The check says nothing
+  about you, your mail or your computer.
 
 ### Changed
 

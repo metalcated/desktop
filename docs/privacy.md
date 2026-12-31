@@ -4,7 +4,7 @@ What Mirador keeps, where it keeps it, what it sends, and to whom. It covers Mir
 
 Mirador is made by [metalcated](https://metalcated.dev). There is no Mirador account and no Mirador server that your mail passes through, so metalcated never receives your mail, your contacts, your calendars or your passwords.
 
-Last updated December 30, 2026.
+Last updated December 31, 2026.
 
 - [Your mail](#your-mail)
 - [Accounts and sign-ins](#accounts-and-sign-ins)
@@ -15,6 +15,7 @@ Last updated December 30, 2026.
 - [Writing help](#writing-help)
 - [Assistants](#assistants)
 - [Updates](#updates)
+- [Test versions](#test-versions)
 - [Telemetry](#telemetry)
 - [Deleting what Mirador keeps](#deleting-what-mirador-keeps)
 - [Contact](#contact)
@@ -81,13 +82,22 @@ Assistants are off until you turn them on, and are covered in full in [Assistant
 
 ## Updates
 
-Every copy of Mirador looks for a newer version by itself, at the place it came from. The question says nothing about you, your mail or your device, and metalcated never learns who has Mirador or which version they run: GitHub shows only how often a file was downloaded, and metalcated's own server, which Linux copies ask, keeps no record of checks and downloads. There is no Mirador download yet, so for now the answer is always that nothing is newer.
+Every copy of Mirador looks for a newer version by itself, at the place it came from. The question says nothing about you, your mail or your device, and metalcated never learns who has Mirador or which version they run, except from people who [test it](#test-versions): GitHub shows only how often a file was downloaded, and metalcated's own server, which Linux copies ask, keeps no record of checks and downloads. There is no public Mirador download yet, so for now the answer is always that nothing is newer.
 
 - **On a computer,** Mirador asks a minute after opening and every six hours after that: its [GitHub releases](https://github.com/metalcated/mirador-desktop/releases) on a Mac and on Windows, and metalcated's download server, `downloads.metalcated.dev`, on Linux. A copy from the Microsoft Store asks the Store instead.
 - **On a phone or tablet,** it asks when you open it, at most every six hours: the App Store on an iPhone or iPad, and on Android Google Play if it came from there, or else its [GitHub releases](https://github.com/metalcated/mirador-android/releases).
 - **Who sees the question.** The one that is asked (GitHub, Apple, Google, Microsoft, or metalcated's download server) sees your IP address, as any website does. The download server uses it to answer and doesn't write it down, unless it refuses the request: one of far too many in a short time, or one for something it doesn't offer, such as a hidden file or an upload. Then it keeps the address, the time and what was asked for, to find out who misuses it, and deletes them after about 30 days. Mirador never asks for such things. A store also knows its own customers, under its own privacy policy.
 - **Who installs it.** A copy you downloaded installs the next version on a computer by itself, and only if its checksum and its signature match. A store installs its own. Any other copy only tells you, and opens the page to get it from.
 - **Turning it off.** On a computer, turn off **Settings › General › Update automatically**. The phones have no switch.
+
+## Test versions
+
+metalcated invites people to try Mirador for iPhone and iPad before it is out, through Apple's TestFlight. It is your choice to join, and the one case where metalcated learns who runs Mirador, because TestFlight tells every developer about their testers.
+
+- **What metalcated sees:** the name and email address you were invited with, your device's model, system version and language, which test version you have, how often you opened it and how often it crashed, with the crash report. What you send with TestFlight's feedback comes with more about the device, such as its time zone and free space. [Apple's page on TestFlight](https://www.apple.com/legal/privacy/data/en/test-flight/) has the whole list.
+- **What it doesn't see:** your mail, your accounts and your passwords. All of this comes from Apple's TestFlight: Mirador itself adds nothing to it and sends no more than any other copy.
+- **What it is for:** finding and fixing what goes wrong, and nothing else.
+- **Leaving:** open Mirador in the TestFlight app and choose **Stop Testing**.
 
 ## Telemetry
 

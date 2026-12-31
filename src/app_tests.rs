@@ -44,6 +44,12 @@ fn sign_ins() -> MutexGuard<'static, Vec<(String, Arc<mail::Client>)>> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+/// The server of an account that is added later: its address opens it, once the account has
+/// a password.
+pub(super) fn serves(fake: &Arc<Fake>) {
+    sign_ins().push((fake.email.clone(), fake.clone()));
+}
+
 /// Every saved sign-in but `account`'s gone, as when the keychain has not answered for
 /// them yet.
 pub(super) fn forget_sign_ins_but(account: &str) {

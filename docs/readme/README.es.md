@@ -68,7 +68,7 @@
 - **Privado.** Tu correo se queda en tu equipo, cifrado y también sin conexión.
 - **[Escritura con IA](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Con el modelo que elijas, apagada hasta que quieras.
 - **[Asistentes](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor o cualquier app MCP, en las cuentas permitidas.
-- **[Temas](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md) claros y oscuros,** y también [los de la comunidad](https://themes.nimbra.me/).
+- **[Temas](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md) claros y oscuros,** y también [los de la comunidad](https://metalcated.dev/mirador/themes).
 - **Habla tu idioma,** el de tu sistema.
 - **[Accesible para todos](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Lectores de pantalla y teclado, en todas partes.
 
@@ -196,7 +196,7 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
   </tr>
 </table>
 
-¿Quieres más? [Explora los temas de la comunidad](https://themes.nimbra.me/) o comparte el tuyo.
+¿Quieres más? [Explora los temas de la comunidad](https://metalcated.dev/mirador/themes) o comparte el tuyo.
 
 ## Cuentas
 

@@ -69,7 +69,7 @@
 - **Приватно.** Пошта лишається на вашому комп’ютері, зашифрована, і офлайн.
 - **[Допомога в письмі з ШІ](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** З обраною вами моделлю, вимкнена, доки не потрібна.
 - **[Асистенти](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor або MCP-застосунок, у дозволених записах.
-- **Світлі й темні [теми](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** а також [теми спільноти](https://themes.nimbra.me/).
+- **Світлі й темні [теми](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md),** а також [теми спільноти](https://metalcated.dev/mirador/themes).
 - **Говорить вашою мовою,** слідом за системою.
 - **[Доступно кожному](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Екранні читачі та клавіатура, всюди.
 
@@ -197,7 +197,7 @@
   </tr>
 </table>
 
-Хочете більше? [Перегляньте теми спільноти](https://themes.nimbra.me/) або поділіться своєю.
+Хочете більше? [Перегляньте теми спільноти](https://metalcated.dev/mirador/themes) або поділіться своєю.
 
 ## Облікові записи
 

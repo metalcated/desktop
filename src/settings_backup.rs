@@ -101,7 +101,15 @@ impl Mirador {
         &self,
         filters: &HashMap<String, Vec<Filter>>,
     ) -> anyhow::Result<Vec<u8>> {
-        let app = app_values(&AppPart {
+        let app = app_values(&self.own_part(&self.settings))?;
+        backup::export_with(&self.settings, app, |id| {
+            filters.get(id).cloned().unwrap_or_default()
+        })
+    }
+
+    /// What the app itself keeps, as a backup has it, for the accounts in `settings`.
+    fn own_part(&self, settings: &mirador_core::settings::Settings) -> AppPart {
+        AppPart {
             shortcuts: Some(crate::shortcuts::current()),
             quick_actions: Some(crate::quick_actions::current()),
             swipes: Some(self.swipes),
@@ -114,32 +122,27 @@ impl Mirador {
             tray: Some(crate::tray::for_backup()),
             saving: Some(self.save_to.clone()),
             ai: Some(crate::ai::settings::load().for_backup()),
-            notes: crate::notes::read(|notes| notes.for_backup(account_addresses(&self.settings))),
+            notes: crate::notes::read(|notes| notes.for_backup(account_addresses(settings))),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::current(),
                 interface_size: Some(crate::ui::interface_size(self.settings.interface_zoom)),
             }),
-            images: Some(
-                self.image_prefs
-                    .for_backup(account_addresses(&self.settings)),
-            ),
+            images: Some(self.image_prefs.for_backup(account_addresses(settings))),
             calendar: Some(crate::calendar::prefs().for_backup()),
             designs: crate::signature_designs::for_backup(
-                &super::settings_signature_design::signatures_of(&self.settings),
+                &super::settings_signature_design::signatures_of(settings),
             ),
-        })?;
-        backup::export_with(&self.settings, app, |id| {
-            filters.get(id).cloned().unwrap_or_default()
-        })
+        }
     }
 
     /// What a phone set up from here gets (`settings_phone`, `phones`): the accounts and the
     /// calendars `going`, by their ids. The way to make it, off the main thread, as it reads
     /// their filters and then their passwords and sign-ins. Nothing of the others is in it,
-    /// nor what only a computer has.
+    /// nor, unless it goes to a `computer`, what only a computer has.
     pub(in crate::app) fn for_phone(
         &self,
         going: &HashSet<String>,
+        computer: bool,
         cx: &App,
     ) -> impl FnOnce() -> anyhow::Result<ForPhone> + use<> {
         let ids: Vec<&str> = self
@@ -151,11 +154,15 @@ impl Mirador {
             .collect();
         let ids = ids.as_slice();
         let settings = backup::only_accounts(&self.settings, ids);
-        let app = app_values(&AppPart {
-            list: Some(self.look),
-            notes: crate::notes::read(|notes| notes.for_backup(account_addresses(&settings))),
-            images: Some(self.image_prefs.for_backup(account_addresses(&settings))),
-            ..AppPart::default()
+        let every_part = self.own_part(&settings);
+        let app = app_values(&match computer {
+            true => every_part,
+            false => AppPart {
+                list: every_part.list,
+                notes: every_part.notes,
+                images: every_part.images,
+                ..AppPart::default()
+            },
         });
         let stores = self.filter_stores();
         let calendars = self.calendar.desk.read(cx).for_phone();
@@ -202,6 +209,19 @@ impl Mirador {
                 without_filters,
             };
             Ok((bytes, sign_ins, went))
+        }
+    }
+
+    /// The way to add `backup`'s filters to the accounts here, once it is in place
+    /// (`import_backup`): off the main thread, as it may wait on the keychain.
+    pub(in crate::app) fn add_filters_of(
+        &self,
+        backup: Backup,
+    ) -> impl FnOnce() -> Vec<FilterPlan> + use<> {
+        let (settings, stores) = (self.settings.clone(), self.filter_stores());
+        move || match backup.accounts.iter().all(|a| a.filters.is_empty()) {
+            true => Vec::new(),
+            false => backup.add_filters(&settings, |id| stores.store(id)),
         }
     }
 
@@ -575,13 +595,9 @@ impl SettingsWindow {
             return;
         }
         // The accounts as they are now: those the file added have their ids.
-        let owner = self.owner.read(cx);
-        let (settings, stores) = (owner.settings.clone(), owner.filter_stores());
+        let add = self.owner.read(cx).add_filters_of(import.backup);
         cx.spawn(async move |this, cx| {
-            let done = cx
-                .background_executor()
-                .spawn(async move { import.backup.add_filters(&settings, |id| stores.store(id)) })
-                .await;
+            let done = cx.background_executor().spawn(async move { add() }).await;
             this.update(cx, |this, cx| {
                 this.read_filters(cx);
                 let left = filters_left_out(&done);
@@ -820,6 +836,33 @@ fn account_addresses(
     accounts.map(|a| (a.id.as_str(), a.email.as_str()))
 }
 
+/// Leaves in `backup` the accounts that are not here, with what is set up for them: a computer
+/// in use keeps its own preferences, and what is set up for the accounts it has.
+pub(in crate::app) fn new_alone(backup: &mut Backup, settings: &mirador_core::settings::Settings) {
+    let (mut notes, mut images) = (backup.app.remove(NOTES), backup.app.remove(IMAGES));
+    backup.keep_new(settings);
+    let new: Vec<String> = backup
+        .accounts
+        .iter()
+        .map(|a| a.email.trim().to_lowercase())
+        .collect();
+    // Both go by the accounts' addresses.
+    let by_address = [
+        notes.as_mut().and_then(|notes| notes.as_object_mut()),
+        images
+            .as_mut()
+            .and_then(|images| images.get_mut("accounts")?.as_object_mut()),
+    ];
+    for map in by_address.into_iter().flatten() {
+        map.retain(|address, _| new.contains(address));
+    }
+    let kept = [(NOTES, notes), (IMAGES, images)];
+    let kept = kept
+        .into_iter()
+        .filter_map(|(name, part)| part.map(|p| (name.to_string(), p)));
+    backup.app.extend(kept);
+}
+
 /// The account to open once a backup is in place: none while the one `shown` is still
 /// there, otherwise the default one (on a new computer, the first the file added).
 fn account_to_open<'a>(
@@ -1033,6 +1076,31 @@ mod tests {
                 .collect(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_computer_in_use_takes_new_accounts_with_what_is_set_up_for_them_alone() {
+        let theirs = with_accounts(&["here", "new"]);
+        let by_address = serde_json::json!({"here@x.example": "a", "new@x.example": "b"});
+        let app = [
+            (NOTES, by_address.clone()),
+            (
+                IMAGES,
+                serde_json::json!({"accounts": by_address, "ask": true}),
+            ),
+            ("shortcuts", serde_json::json!({})),
+        ];
+        let app = app.into_iter().map(|(name, part)| (name.to_string(), part));
+        let bytes = backup::export_with(&theirs, app.collect(), |_| Vec::new()).unwrap();
+        let mut backup = Backup::read(&bytes).unwrap();
+        new_alone(&mut backup, &with_accounts(&["here"]));
+        let emails: Vec<&str> = backup.accounts.iter().map(|a| a.email.as_str()).collect();
+        assert_eq!(emails, ["new@x.example"]);
+        let parts: Vec<&String> = backup.app.keys().collect();
+        assert_eq!(parts, [IMAGES, NOTES]);
+        let new = serde_json::json!({"new@x.example": "b"});
+        assert_eq!(backup.app[NOTES], new);
+        assert_eq!(backup.app[IMAGES]["accounts"], new);
     }
 
     #[test]

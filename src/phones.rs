@@ -479,7 +479,8 @@ impl Mirador {
         (!ids.is_empty()).then(|| Packed {
             ids,
             port,
-            make: Box::new(self.for_phone(&going, cx)),
+            // A computer in use takes no preferences with a new account (`computers`).
+            make: Box::new(self.for_phone(&going, false, cx)),
         })
     }
 

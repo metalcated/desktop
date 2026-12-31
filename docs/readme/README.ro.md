@@ -69,7 +69,7 @@
 - **Privat.** E-mailurile rămân pe computerul dvs., criptate, și offline.
 - **[Ajutor la scris cu AI](https://github.com/metalcated/mirador-desktop/blob/main/docs/ai.md).** Cu modelul ales de dvs., oprit până îl doriți.
 - **[Asistenți](https://github.com/metalcated/mirador-desktop/blob/main/docs/assistants.md).** Claude, Cursor sau orice aplicație MCP, în conturile permise.
-- **[Teme](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md) luminoase și întunecate,** plus [teme din comunitate](https://themes.nimbra.me/).
+- **[Teme](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md) luminoase și întunecate,** plus [teme din comunitate](https://metalcated.dev/mirador/themes).
 - **Vorbește limba dvs.,** după cea a sistemului.
 - **[Accesibil pentru toți](https://github.com/metalcated/mirador-desktop/blob/main/docs/guide.md).** Cititoare de ecran și tastatură, peste tot.
 
@@ -197,7 +197,7 @@ Zece seturi de culori, fiecare în variantă luminoasă și întunecată, și li
   </tr>
 </table>
 
-Doriți mai multe? [Răsfoiți temele din comunitate](https://themes.nimbra.me/) sau distribuiți-o pe a dumneavoastră.
+Doriți mai multe? [Răsfoiți temele din comunitate](https://metalcated.dev/mirador/themes) sau distribuiți-o pe a dumneavoastră.
 
 ## Conturi
 

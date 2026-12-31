@@ -16,6 +16,7 @@ use mirador_calendar::event::{Draft, Event};
 use mirador_calendar::graph::{self, Graph};
 use mirador_calendar::jiff::{SignedDuration, Timestamp, tz::TimeZone};
 use mirador_calendar::object::{Change, Object};
+use mirador_core::phone_setup::CalendarLook;
 use mirador_core::store::Store;
 
 use super::keys::{Keychain, Keys};
@@ -26,6 +27,7 @@ use super::signin::{self, Access, Client, Provider, SignIn, Tokens, Trouble};
 const STORE: &str = "calendar";
 const INDEX: &str = "calendars";
 const REMINDED: &str = "reminded";
+const LOOKS: &str = "looks";
 /// How often the servers are asked what is new.
 const EVERY: SignedDuration = SignedDuration::from_mins(10);
 /// A change waits this long to be sent: several made one after another go together.
@@ -81,6 +83,10 @@ pub struct Desk {
     pub(super) store: Option<Arc<Store>>,
     opening: bool,
     unsaved: Dirty,
+    /// How calendars looked on the computer this one was set up from, until each is here
+    /// (`computer`).
+    pub(super) looks: Vec<CalendarLook>,
+    pub(super) looks_unsaved: bool,
     /// Sample calendars: nothing is kept, and nothing is asked of a server.
     sample: bool,
     pub(super) transport: Arc<dyn Transport>,
@@ -252,6 +258,8 @@ impl Desk {
             store: None,
             opening: false,
             unsaved: Dirty::default(),
+            looks: Vec::new(),
+            looks_unsaved: false,
             sample: false,
             transport: Arc::new(Net::new()),
             sign_ins: SignIns {
@@ -292,14 +300,16 @@ impl Desk {
                     let store = Arc::new(Store::open_shared(STORE)?);
                     let book = kept_book(&store);
                     let reminded = store.load::<Timestamp>(REMINDED);
-                    anyhow::Ok((store, book, reminded))
+                    let looks = store.load::<Vec<CalendarLook>>(LOOKS);
+                    anyhow::Ok((store, book, reminded, looks.unwrap_or_default()))
                 })
                 .await;
             this.update(cx, |this, cx| {
                 match read {
-                    Ok((store, book, reminded)) => {
+                    Ok((store, book, reminded, looks)) => {
                         this.store = Some(store);
                         this.book = book;
+                        this.looks = looks;
                         this.state = State::Ready;
                         this.reminded = Some(reminded.unwrap_or_else(Timestamp::now));
                         this.sync_all(cx);
@@ -341,6 +351,10 @@ impl Desk {
 
     pub fn book(&self) -> &Book {
         &self.book
+    }
+
+    pub(super) fn book_mut(&mut self) -> &mut Book {
+        &mut self.book
     }
 
     /// The accounts and links a phone set up from here can have.
@@ -518,12 +532,23 @@ impl Desk {
             &found.name,
             found.mail.as_deref(),
         );
+        self.added(&id, dirty, password, cx);
+        id
+    }
+
+    /// `source` was just added (`dirty`), with a password or sign-in of its own if it has one.
+    pub(super) fn added(
+        &mut self,
+        source: &str,
+        dirty: Dirty,
+        password: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         self.changed(dirty, None, cx);
         match password {
-            Some(password) => self.keep_password(&id, password, cx),
-            None => self.sync(&id, cx),
+            Some(password) => self.keep_password(source, password, cx),
+            None => self.sync(source, cx),
         }
-        id
     }
 
     /// Signs in to a calendar account with this password from now on.
@@ -631,8 +656,11 @@ impl Desk {
         .detach();
     }
 
-    fn write(&mut self) {
+    pub(super) fn write(&mut self) {
         let Some(store) = &self.store else { return };
+        if std::mem::take(&mut self.looks_unsaved) {
+            store.save_soon(LOOKS, self.looks.clone());
+        }
         let dirty = std::mem::take(&mut self.unsaved);
         // The events first: an index that names a calendar finds its record.
         for id in &dirty.files {
@@ -728,6 +756,7 @@ impl Desk {
                 self.refused.extend(refused);
                 self.keep(dirty, cx);
                 self.due_until = None;
+                self.put_looks(cx);
                 failure
             }
             Err(failure) => Some(failure),

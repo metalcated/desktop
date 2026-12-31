@@ -133,6 +133,9 @@ mod calendar_tests;
 mod calendar_window;
 #[path = "phones.rs"]
 mod phones;
+// Setting this computer up from another one, and what comes from it later.
+#[path = "computers.rs"]
+mod computers;
 // `.eml` files opened from the file manager, and messages attached to others, each in a
 // window of its own (`eml_files`).
 #[path = "opened_emails.rs"]
@@ -235,6 +238,9 @@ mod bulk_tests;
 #[cfg(test)]
 #[path = "certificates_tests.rs"]
 mod certificates_tests;
+#[cfg(test)]
+#[path = "computers_tests.rs"]
+mod computers_tests;
 #[cfg(test)]
 #[path = "conversation_draft_tests.rs"]
 mod conversation_draft_tests;
@@ -2024,6 +2030,7 @@ pub struct Mirador {
     account_sheet: Option<AccountSheet>,
     /// What waits for the phones set up from here.
     phones: phones::Phones,
+    computers: computers::Computers,
     /// A filter to make, as Filter messages like this or Create filter asked: Settings ›
     /// Filters opens its page with it.
     pending_filter: Option<settings_window::NewFilter>,
@@ -2422,12 +2429,19 @@ impl Mirador {
     }
 }
 
+/// Whether the sample data was asked for (`MIRADOR_DEMO`, `MIRADOR_SCREEN`). A copy without
+/// sign-ins of its own shows it too until it has an account.
+fn sample_asked_for() -> bool {
+    let screen = std::env::var_os("MIRADOR_SCREEN").is_some_and(|screen| !screen.is_empty());
+    screen || std::env::var_os("MIRADOR_DEMO").is_some()
+}
+
 impl Mirador {
     pub fn new(cx: &mut Context<Self>) -> Self {
         // MIRADOR_SCREEN=palette|zero and MIRADOR_THEME=light open the sample data in a given
         // state, which is handy for screenshots. MIRADOR_DEMO=1 forces the sample data.
         let screen = std::env::var("MIRADOR_SCREEN").unwrap_or_default();
-        let sample = !screen.is_empty() || std::env::var_os("MIRADOR_DEMO").is_some();
+        let sample = sample_asked_for();
         // Tests never sign in: `oauth.env` in the home folder must not take them out of the
         // sample.
         let config = if sample || cfg!(test) {
@@ -3015,6 +3029,7 @@ impl Mirador {
             send_as_asked: HashMap::new(),
             account_sheet: None,
             phones: Default::default(),
+            computers: Default::default(),
             pending_filter: None,
             conversion_pending: false,
             reader_selection: None,
@@ -3617,6 +3632,16 @@ impl Mirador {
             })
             .detach();
         }
+        // MIRADOR_SCREEN=computer-code (computer-number, computer-done): the sheet's page for
+        // another computer's code (screenshots).
+        if screen.starts_with("computer-") {
+            let screen = screen.to_string();
+            cx.spawn(async move |this, cx| {
+                this.update(cx, |this, cx| this.show_from_computer_at(&screen, cx))
+                    .ok();
+            })
+            .detach();
+        }
         // MIRADOR_SCREEN=compose-account: a new message being written, then the Add account
         // sheet over it, once the message editor is up (screenshots).
         if screen == "compose-account" {
@@ -3674,6 +3699,7 @@ impl Mirador {
         this.watch_upkeep(cx);
         this.watch_system(cx);
         this.watch_phones(cx);
+        this.watch_computers(cx);
         // Every way out: ⌘Q, the Dock, logging out.
         cx.on_app_quit(|this, cx| {
             this.finish_before_quit(cx);
@@ -6209,6 +6235,7 @@ impl Mirador {
                     // Back from another device or Gmail on the web: a draft open here may
                     // have been sent or deleted there.
                     this.recheck_drafts(cx);
+                    this.ask_computers(cx);
                 }
             }));
             // After the first frame: nothing of it waits on the Keychain or Contacts.

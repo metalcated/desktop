@@ -138,6 +138,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSFileQuarantineEnabled</key><true/>
   <key>NSUserActivityTypes</key><array><string>INSendMessageIntent</string></array>
   <key>NSContactsUsageDescription</key><string>Mirador reads your contacts on this Mac to suggest addresses, find people in search and show their photos. Your contacts stay on this Mac and are never sent anywhere.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Mirador connects to your other computer on this network, to get the accounts and settings you send from it.</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>

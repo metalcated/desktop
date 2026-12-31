@@ -3530,7 +3530,10 @@ fn community_themes_open_in_the_browser() {
     keys(settings, cx, "secondary-3");
     press(settings, cx, "community-themes", "space");
     let opened = cx.opened_url();
-    assert_eq!(opened.as_deref(), Some("https://metalcated.dev/mirador/themes"));
+    assert_eq!(
+        opened.as_deref(),
+        Some("https://metalcated.dev/mirador/themes")
+    );
 }
 
 #[test]
@@ -3781,6 +3784,87 @@ fn a_phone_that_scans_the_code_gets_the_accounts_ticked_once_the_user_says_yes()
     assert_eq!(went.signed_out, ["me@home.example"]);
     keys(settings, cx, "escape");
     assert!(settings.read_with(cx, |s, _| s.phone.is_none()).unwrap());
+}
+
+#[test]
+fn a_computer_whose_user_types_the_code_gets_the_apps_own_settings_too_and_a_phone_does_not() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let (_one, ids, mirador, cx) = launched_with(&mut app, &servers);
+    mirador_core::servers::store_password(&ids[0], "work secret").unwrap();
+    let settings = open_settings(&mirador, cx);
+    let mut parts = Vec::new();
+    for computer in [true, false] {
+        let scanned = phone_code(settings, cx);
+        let typed = until(settings, cx, |sheet| sheet.typed());
+        // In the smallest window too, what is under the code stays in it.
+        let mut window = VisualTestContext::from_window(settings.into(), &cx.cx);
+        window.simulate_resize(gpui::size(px(720.), px(480.)));
+        window.run_until_parked();
+        let buttons = window.debug_bounds("phone-buttons").expect("the buttons");
+        assert!(buttons.bottom() < px(480.) * 0.97, "{buttons:?}");
+        assert!(window.debug_bounds("phone-typed").is_some());
+        // The button beside it copies what is shown.
+        press(settings, cx, "phone-copy", "space");
+        let copied = cx.update(|_, cx| cx.read_from_clipboard());
+        assert_eq!(copied.and_then(|c| c.text()).as_deref(), Some(&*typed));
+        let hello = Hello {
+            computer,
+            ..phone_that_has(&["me@home.example"])
+        };
+        let asks = phone_with(if computer { typed } else { scanned }, hello);
+        until(settings, cx, |sheet| sheet.number());
+        press_dialog(settings, cx, 1);
+        until(settings, cx, |sheet| sheet.went());
+        let received = asks.join().unwrap().expect("it has them");
+        // The one it does not have, signed in.
+        let backup = mirador_core::backup::Backup::read(&received.settings).unwrap();
+        let emails: Vec<&str> = backup.accounts.iter().map(|a| a.email.as_str()).collect();
+        assert_eq!(emails, ["me@work.example"]);
+        assert_eq!(received.sign_ins.accounts.len(), 1);
+        assert!(received.sign_ins.pairing.is_some());
+        parts.push(backup.app.keys().cloned().collect::<Vec<_>>());
+        keys(settings, cx, "escape");
+    }
+    let has = |parts: &[String], part: &str| parts.iter().any(|p| p == part);
+    for part in ["shortcuts", "display", "list"] {
+        assert!(has(&parts[0], part), "{part}: {:?}", parts[0]);
+    }
+    assert!(has(&parts[1], "list"));
+    assert!(!has(&parts[1], "shortcuts") && !has(&parts[1], "display"));
+}
+
+#[test]
+fn a_computer_this_one_was_set_up_from_is_forgotten_only_once_the_user_says_so() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, mirador, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let pairing = phone_setup::Pairing::new(phone_setup::free_port().unwrap()).unwrap();
+    phone_setup::keep_pairing(&pairing).unwrap();
+    mirador.update(cx, |n, _| {
+        n.settings.paired_computers = vec![phone_setup::PairedComputer::of(&pairing)];
+    });
+    let settings = open_settings(&mirador, cx);
+    settings
+        .update(cx, |s, _, cx| s.show(Tab::Accounts, None, cx))
+        .unwrap();
+    cx.run_until_parked();
+    let remove = SharedString::from(format!("computer-remove-{}", pairing.id));
+    let paired = |cx: &mut VisualTestContext| {
+        mirador.read_with(cx, |n, _| n.settings.paired_computers.len())
+    };
+    press(settings, cx, remove.clone(), "space");
+    keys(settings, cx, "escape");
+    assert_eq!(paired(cx), 1, "Esc keeps it");
+    press(settings, cx, remove, "space");
+    press_dialog(settings, cx, 1);
+    assert_eq!(paired(cx), 0);
+    until_phones(&mirador, cx, |_| {
+        let key = phone_setup::stored_pairing(&pairing.id).unwrap();
+        key.is_none().then_some(())
+    });
 }
 
 #[test]

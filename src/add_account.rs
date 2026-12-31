@@ -7,8 +7,8 @@
 //! no password typed. Fastmail, and any server with JMAP, signs in with an API token in
 //! the same form: once the address is typed (it leaves its field) and found to have JMAP,
 //! the password field takes a token instead, with "Use a password instead" to go on over
-//! IMAP. A new account starts at the cards (Google, Microsoft, another address); the
-//! forms are behind them.
+//! IMAP. A new account starts at the cards (Google, Microsoft, another address, another
+//! computer's code); the forms are behind them.
 
 use super::*;
 use crate::discover::Found;
@@ -21,6 +21,8 @@ use crate::ui::{error_callout, warning_callout};
 use gpui::{Role, Toggled};
 use mirador_core::accounts::Kind;
 
+#[path = "add_account/computer.rs"]
+mod computer;
 #[path = "add_account/convert.rs"]
 mod convert;
 #[path = "add_account/foreign.rs"]
@@ -72,11 +74,13 @@ pub(super) struct AccountSheet {
     pub(super) on_welcome: bool,
     /// The field to put the keyboard in, for the window it is shown in to take.
     pub(super) focus: Option<FocusHandle>,
-    /// The first step, for a new account: Google, Microsoft or another address, as cards.
-    /// Another address shows the form, with Back.
+    /// The first step, for a new account: Google, Microsoft, another address or another
+    /// computer's code, as cards. Those two show a page of their own, with Back.
     choosing: bool,
-    /// The cards' Tab stops (Google, Microsoft, another address).
-    choices: [FocusHandle; 3],
+    /// The cards' Tab stops, as `Choice::index` has them.
+    choices: [FocusHandle; 4],
+    /// The page for another computer's code, in place of the form.
+    computer: Option<computer::FromComputer>,
     /// The form is for Gmail with an app password (the Google card, while Google's own
     /// sign-in is closed to new accounts).
     gmail: bool,
@@ -386,11 +390,7 @@ impl Mirador {
         .into_iter()
         .map(|input| cx.subscribe(input, enter))
         .collect();
-        let choices = [
-            cx.focus_handle().tab_stop(true),
-            cx.focus_handle().tab_stop(true),
-            cx.focus_handle().tab_stop(true),
-        ];
+        let choices = std::array::from_fn(|_| cx.focus_handle().tab_stop(true));
         // A new account starts at the cards, the first of them taking the keyboard.
         let choosing = for_account.is_none();
         let focus = if for_account.is_some() {
@@ -408,6 +408,7 @@ impl Mirador {
             focus: in_settings.then_some(focus),
             choosing,
             choices,
+            computer: None,
             gmail: false,
             jmap,
             conversion: None,
@@ -490,6 +491,8 @@ impl Mirador {
         }
         let order = if sheet.choosing {
             sheet.card_order(&choices)
+        } else if let Some(order) = sheet.computer_order(cx) {
+            order
         } else {
             sheet.form_order(footer, cx)
         };
@@ -1362,7 +1365,8 @@ impl Mirador {
                 t!("accounts-add-another-inbox")
             }
         } else {
-            match () {
+            match sheet.computer_title() {
+                Some(title) => title,
                 _ if asking_again => t!("app-status-sign-in-again"),
                 _ if sheet.gmail => "Gmail".into(),
                 _ if sheet.jmap && sheet.fastmail => "Fastmail".into(),
@@ -1424,6 +1428,9 @@ impl Mirador {
                                 .aria_label(t!("accounts-private")),
                         ),
                 )
+        } else if let Some(page) = self.computer_page(t, cx) {
+            let title = div().flex().flex_col().gap(dp(10.)).child(heading(20.));
+            title.child(page)
         } else {
             div()
                 .flex()
@@ -1525,7 +1532,7 @@ impl Mirador {
                 private.into_any_element(),
             ];
         }
-        vec![
+        let card = || {
             div()
                 .flex()
                 .flex_col()
@@ -1535,6 +1542,12 @@ impl Mirador {
                 .bg(t.raised)
                 .border_1()
                 .border_color(t.border)
+        };
+        if let Some(page) = self.computer_page(t, cx) {
+            return vec![card().child(page).into_any_element()];
+        }
+        vec![
+            card()
                 .child(self.account_form_lede(t, cx))
                 .child(self.account_fields(t, cx))
                 .children(self.google_sign_in_link(t, cx))
@@ -1548,7 +1561,8 @@ impl Mirador {
     pub(super) fn account_settings_title(&self) -> Option<(SharedString, SharedString)> {
         let sheet = self.account_sheet.as_ref().filter(|s| s.in_settings)?;
         let (accounts, add) = (t!("accounts-accounts"), t!("accounts-add-account"));
-        Some(match () {
+        Some(match sheet.computer_title() {
+            Some(title) => (add, title),
             _ if sheet.conversion.is_some() => (accounts, t!("accounts-convert-jmap")),
             _ if sheet.for_account.is_some() => (accounts, t!("app-status-sign-in-again")),
             _ if sheet.choosing => (accounts, add),
@@ -3346,6 +3360,8 @@ enum Choice {
     Google,
     Microsoft,
     Other,
+    /// Everything at once, from Mirador on another computer (`computer`).
+    Computer,
 }
 
 impl Choice {
@@ -3355,6 +3371,7 @@ impl Choice {
             Choice::Google => 0,
             Choice::Microsoft => 1,
             Choice::Other => 2,
+            Choice::Computer => 3,
         }
     }
 }
@@ -3377,6 +3394,7 @@ impl Mirador {
             choices.push(Choice::Microsoft);
         }
         choices.push(Choice::Other);
+        choices.push(Choice::Computer);
         choices
     }
 
@@ -3392,7 +3410,8 @@ impl Mirador {
         }
     }
 
-    /// Google and Microsoft sign in in the browser; another address shows the form.
+    /// Google and Microsoft sign in in the browser; another address shows the form, and
+    /// another computer's code its page.
     fn choose_account(&mut self, choice: Choice, cx: &mut Context<Self>) {
         let Some(sheet) = &mut self.account_sheet else {
             return;
@@ -3435,6 +3454,7 @@ impl Mirador {
                 self.account_sheet_focus(email);
                 cx.notify();
             }
+            Choice::Computer => self.show_from_computer(cx),
         }
     }
 
@@ -3480,8 +3500,15 @@ impl Mirador {
         let Some(sheet) = &mut self.account_sheet else {
             return;
         };
+        let from = if sheet.computer.is_some() {
+            Choice::Computer
+        } else {
+            Choice::Google
+        };
         sheet.choosing = true;
         sheet.error = None;
+        // Whatever it was asking for is no longer waited for.
+        sheet.computer = None;
         for input in [
             &sheet.email,
             &sheet.password,
@@ -3515,8 +3542,8 @@ impl Mirador {
             sheet.microsoft = false;
             sheet.attempt = next_attempt();
         }
-        let first = sheet.choices[0].clone();
-        self.account_sheet_focus(first);
+        let card = sheet.choices[from.index()].clone();
+        self.account_sheet_focus(card);
         cx.notify();
     }
 
@@ -3568,6 +3595,11 @@ impl Mirador {
                         t!("accounts-another-address"),
                         t!("accounts-card-other"),
                         icon("mail", 19., t.violet).into_any_element(),
+                    ),
+                    Choice::Computer => (
+                        t!("computer-card"),
+                        t!("computer-card-detail"),
+                        icon("monitor", 19., t.violet).into_any_element(),
                     ),
                 };
                 let working = choice == Choice::Microsoft && sheet.microsoft;

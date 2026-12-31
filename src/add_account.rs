@@ -8,7 +8,7 @@
 //! the same form: once the address is typed (it leaves its field) and found to have JMAP,
 //! the password field takes a token instead, with "Use a password instead" to go on over
 //! IMAP. A new account starts at the cards (Google, Microsoft, another address, another
-//! computer's code); the forms are behind them.
+//! computer or phone); the forms are behind them.
 
 use super::*;
 use crate::discover::Found;
@@ -29,6 +29,8 @@ mod convert;
 mod foreign;
 #[path = "add_account/jmap_url.rs"]
 mod jmap_url;
+#[path = "add_account/phone.rs"]
+mod phone;
 pub(super) use convert::{finish_interrupted_switch, upgrade_domain};
 use jmap_url::{FASTMAIL_SESSION, JmapUrlError, normalize_jmap_url};
 
@@ -1482,6 +1484,10 @@ impl Mirador {
                         -10.,
                     )])
                     .own_press()
+                    // The code for a phone is as tall as the smallest window.
+                    .when(sheet.computer.is_some(), |d| {
+                        d.max_h_full().overflow_y_scroll()
+                    })
                     .child(body)
                     .when(sheet.choosing, |d| {
                         d.child(

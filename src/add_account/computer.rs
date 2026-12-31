@@ -1,9 +1,10 @@
-//! Add account › Code from another computer: the short code Mirador shows on a computer that
+//! Add account › From another computer or phone: the short code Mirador shows on a computer that
 //! has the accounts (Settings › Accounts › Set up a phone or computer), typed or pasted here.
 //! Both computers then show the same number, and once the user says yes on the other one, its
 //! accounts come over the local network with their sign-ins (`computers.rs` puts them in
 //! place). A page of the Add account sheet, as the forms are: on the first run, over the main
-//! window and in Settings.
+//! window and in Settings. Accounts that are on a phone come by a code here that it scans
+//! (`phone.rs`).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,20 +13,24 @@ use super::*;
 use crate::app::computers::TakenIn;
 use futures::StreamExt as _;
 use gpui::Task;
-use mirador_core::phone_setup::{self, Hello, Received, SetupError, TypedCode};
+use mirador_core::phone_setup::{self, Hello, Received, RequestState, SetupError, TypedCode};
 
 /// The page, from its card until it is left. Dropping it stops the asking.
 pub(super) struct FromComputer {
     code: Entity<TextInput>,
-    stage: Stage,
+    pub(super) stage: Stage,
     cancel: Arc<AtomicBool>,
-    /// Done's button: the only stop once the field is gone.
-    done: FocusHandle,
+    /// Done's button, or New code's.
+    pub(super) done: FocusHandle,
+    /// To the page's other way, a code to type or one for a phone to scan, and back.
+    pub(super) link: FocusHandle,
     _typing: gpui::Subscription,
 }
 
-enum Stage {
+pub(super) enum Stage {
     Typing,
+    /// The accounts are on a phone: a code for it, and then the number it shows.
+    Scan(phone::Scan),
     /// The other computer is looked for.
     Looking,
     /// Its user is asked. This number shows there too.
@@ -43,7 +48,7 @@ impl Drop for FromComputer {
 }
 
 /// What comes back from the other computer, in its own time.
-enum Heard {
+pub(super) enum Heard {
     Number(String),
     Answer(Result<Received, SetupError>),
 }
@@ -70,17 +75,22 @@ impl AccountSheet {
     pub(super) fn computer_title(&self) -> Option<SharedString> {
         Some(match self.computer.as_ref()?.stage {
             Stage::Done(_) => t!("computer-done"),
+            Stage::Scan(_) => t!("computer-phone"),
             _ => t!("computer-card"),
         })
     }
 
-    /// The page's stops over the main window: its field, or Done's button.
+    /// The page's stops over the main window: its field and the link under it, or its button.
     pub(super) fn computer_order(&self, cx: &App) -> Option<Vec<FocusHandle>> {
         let from = self.computer.as_ref()?;
-        Some(vec![match from.stage {
-            Stage::Done(_) => from.done.clone(),
-            _ => from.code.read(cx).focus_handle(cx),
-        }])
+        Some(match &from.stage {
+            Stage::Done(_) => vec![from.done.clone()],
+            Stage::Scan(scan) => {
+                let again = scan.again().map(|_| from.done.clone());
+                again.into_iter().chain([from.link.clone()]).collect()
+            }
+            _ => vec![from.code.read(cx).focus_handle(cx), from.link.clone()],
+        })
     }
 }
 
@@ -118,6 +128,7 @@ impl Mirador {
             stage: Stage::Typing,
             cancel: Arc::default(),
             done: cx.focus_handle().tab_stop(true),
+            link: cx.focus_handle().tab_stop(true),
             _typing: typing,
         });
         self.account_sheet_focus(focus);
@@ -125,7 +136,8 @@ impl Mirador {
     }
 
     /// Straight to the page (screenshots): `computer-code`, `computer-number` with the other
-    /// one waiting for a yes, `computer-done` with something left to do.
+    /// one waiting for a yes, `computer-done` with something left to do, `computer-phone` with
+    /// the code for a phone, `computer-phone-number` once one scanned it.
     pub(in crate::app) fn show_from_computer_at(&mut self, screen: &str, cx: &mut Context<Self>) {
         self.open_account_sheet(None, cx);
         self.show_from_computer(cx);
@@ -138,6 +150,15 @@ impl Mirador {
         };
         match screen {
             "computer-number" => from.stage = Stage::Asking("482 913".into()),
+            "computer-phone" => {
+                from.stage = Stage::Scan(phone::Scan::sample(RequestState::Waiting));
+            }
+            "computer-phone-number" => {
+                from.stage = Stage::Scan(phone::Scan::sample(RequestState::Asked {
+                    device: "Mira's iPhone".into(),
+                    number: "482 913".into(),
+                }));
+            }
             "computer-done" => {
                 from.stage = Stage::Done(TakenIn {
                     signed_in: vec!["mira@northwind.studio".into()],
@@ -146,6 +167,22 @@ impl Mirador {
                 })
             }
             _ => {}
+        }
+    }
+
+    /// From the code to type to one for a phone to scan, or back.
+    fn computer_other_way(&mut self, cx: &mut Context<Self>) {
+        let from = self.account_sheet.as_ref();
+        match from.and_then(|sheet| Some(&sheet.computer.as_ref()?.stage)) {
+            // The field empty again, and what was asked for no longer waited for.
+            Some(Stage::Scan(_)) => {
+                if let Some(sheet) = &mut self.account_sheet {
+                    sheet.attempt = next_attempt();
+                }
+                self.show_from_computer(cx)
+            }
+            Some(_) => self.show_code_for_phone(cx),
+            None => {}
         }
     }
 
@@ -222,13 +259,13 @@ impl Mirador {
     }
 
     /// The page of `attempt`, unless it was left or asks again since.
-    fn computer_sheet(&mut self, attempt: u64) -> Option<&mut AccountSheet> {
+    pub(super) fn computer_sheet(&mut self, attempt: u64) -> Option<&mut AccountSheet> {
         let sheet = self.account_sheet.as_mut()?;
         (sheet.attempt == attempt && sheet.computer.is_some()).then_some(sheet)
     }
 
     /// The number to compare, why nothing came, or what did: that is being put in place.
-    fn heard_from_computer(
+    pub(super) fn heard_from_computer(
         &mut self,
         attempt: u64,
         heard: Heard,
@@ -263,7 +300,7 @@ impl Mirador {
     }
 
     /// All of it is in place. With nothing left to do the sheet goes, and a notice says so.
-    fn computer_done(&mut self, attempt: u64, taken: TakenIn, cx: &mut Context<Self>) {
+    pub(super) fn computer_done(&mut self, attempt: u64, taken: TakenIn, cx: &mut Context<Self>) {
         // It is told what was kept, at once.
         self.ask_computers_now(cx);
         let left = taken.left_to_do().is_some();
@@ -300,29 +337,46 @@ impl Mirador {
                 .child(text)
         };
         let page = div().flex().flex_col().gap(dp(14.));
+        let compared = |number: SharedString| {
+            div()
+                .id("computer-number")
+                .debug_selector(|| "computer-number".into())
+                .role(Role::Status)
+                .aria_live(gpui::Live::Assertive)
+                .aria_label(t!("settings-phone-number", number = number.clone()))
+                .py(dp(6.))
+                .text_size(dp(30.))
+                .line_height(dp(38.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_center()
+                .child(number)
+        };
+        let asked = match &from.stage {
+            Stage::Scan(scan) => scan.number(),
+            _ => None,
+        };
         Some(match &from.stage {
             Stage::Typing | Stage::Looking => page
                 .child(words("computer-how", t!("computer-how")))
                 .child(self.computer_field(t, from, cx))
                 .child(computer_status(t, sheet, from))
-                .child(self.computer_buttons(t, sheet, from, cx)),
+                .child(self.computer_buttons(t, sheet, from, cx))
+                .child(other_way(t, from, cx)),
             Stage::Asking(number) => page
                 .child(words("computer-compare", t!("computer-compare")))
-                .child(
-                    div()
-                        .id("computer-number")
-                        .debug_selector(|| "computer-number".into())
-                        .role(Role::Status)
-                        .aria_live(gpui::Live::Assertive)
-                        .aria_label(t!("settings-phone-number", number = number.clone()))
-                        .py(dp(6.))
-                        .text_size(dp(30.))
-                        .line_height(dp(38.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_center()
-                        .child(number.clone()),
-                )
+                .child(compared(number.clone()))
                 .child(self.computer_buttons(t, sheet, from, cx)),
+            Stage::Scan(scan) => match asked {
+                Some(number) => page
+                    .child(words("computer-compare", t!("computer-phone-compare")))
+                    .child(compared(number))
+                    .child(self.computer_buttons(t, sheet, from, cx)),
+                None => page
+                    .child(words("computer-how", t!("computer-phone-how")))
+                    .children(self.scan_page(t, sheet, scan, cx))
+                    .child(self.computer_buttons(t, sheet, from, cx))
+                    .child(other_way(t, from, cx)),
+            },
             Stage::Adding => page.child(words("computer-adding", t!("computer-adding"))),
             Stage::Done(taken) => {
                 let done = button(
@@ -422,16 +476,61 @@ impl Mirador {
     }
 }
 
+/// What went wrong, where something did.
+pub(super) fn error_of(t: &Theme, sheet: &AccountSheet) -> Option<AnyElement> {
+    let error = sheet.error.as_ref()?;
+    let shown = div()
+        .id("account-error")
+        .role(Role::Alert)
+        .aria_live(gpui::Live::Assertive)
+        .aria_label(error.text.clone())
+        .child(error_callout(t, &error.text, None));
+    Some(shown.into_any_element())
+}
+
+/// Over a hairline, to a code for a phone to scan, or back to the field for a typed one.
+fn other_way(t: &Theme, from: &FromComputer, cx: &mut Context<Mirador>) -> Div {
+    let (before, link) = match from.stage {
+        Stage::Scan(_) => (t!("computer-on-computer"), t!("computer-type-code")),
+        _ => (t!("computer-on-phone"), t!("computer-scan-code")),
+    };
+    let bright = t.text;
+    let link = div()
+        .id("computer-other-way")
+        .debug_selector(|| "computer-other-way".into())
+        .a11y_button(link.clone())
+        .aria_description(before.clone())
+        .map(|d| {
+            footer_link(
+                d,
+                &from.link,
+                bright,
+                |this, cx| this.computer_other_way(cx),
+                cx,
+            )
+        })
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(t.violet)
+        .hover(move |s| s.text_color(bright).underline())
+        .child(link);
+    div()
+        .flex()
+        .flex_wrap()
+        .justify_center()
+        .gap(dp(4.))
+        .pt(dp(14.))
+        .border_t_1()
+        .border_color(t.border)
+        .text_size(dp(12.5))
+        .text_color(t.text3)
+        .child(before)
+        .child(link)
+}
+
 /// What went wrong, that the other computer is looked for, or that the sign-ins come too.
 fn computer_status(t: &Theme, sheet: &AccountSheet, from: &FromComputer) -> AnyElement {
-    if let Some(error) = &sheet.error {
-        return div()
-            .id("account-error")
-            .role(Role::Alert)
-            .aria_live(gpui::Live::Assertive)
-            .aria_label(error.text.clone())
-            .child(error_callout(t, &error.text, None))
-            .into_any_element();
+    if let Some(error) = error_of(t, sheet) {
+        return error;
     }
     let status = match from.stage {
         Stage::Looking => t!("computer-looking"),
@@ -468,6 +567,16 @@ impl Mirador {
         let from = self.account_sheet.as_ref()?.computer.as_ref()?;
         match &from.stage {
             Stage::Asking(number) => Some(number.to_string()),
+            Stage::Scan(scan) => scan.number().map(|number| number.to_string()),
+            _ => None,
+        }
+    }
+
+    /// The code a phone would scan.
+    pub(in crate::app) fn code_for_phone(&self) -> Option<String> {
+        let from = self.account_sheet.as_ref()?.computer.as_ref()?;
+        match &from.stage {
+            Stage::Scan(scan) => scan.text(),
             _ => None,
         }
     }

@@ -33,7 +33,8 @@ file once after copying it: one with the wrong permissions is refused, and would
 log.
 
 The same folder is the package source of the .deb and the .rpm (`linux/package-source`), signed with the package key:
-the system updates them from it, by its own updates or when asked to in Mirador.
+the system updates them from it, by its own updates or when asked to in Mirador. Fill the folder before the first
+.deb or .rpm with this source goes out: apt reports an error for a source that has no index yet.
 
 ## Versions and notes
 

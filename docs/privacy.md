@@ -92,12 +92,13 @@ Every copy of Mirador looks for a newer version by itself, at the place it came 
 
 ## Test versions
 
-metalcated invites people to try Mirador for iPhone and iPad before it is out, through Apple's TestFlight. It is your choice to join, and the one case where metalcated learns who runs Mirador, because TestFlight tells every developer about their testers.
+metalcated invites people to try Mirador before it is out: on iPhone and iPad through Apple's TestFlight, on Android through Google Play's internal testing. It is your choice to join, and the one case where metalcated learns who runs Mirador, because these services tell every developer about their testers.
 
-- **What metalcated sees:** the name and email address you were invited with, your device's model, system version and language, which test version you have, how often you opened it and how often it crashed, with the crash report. What you send with TestFlight's feedback comes with more about the device, such as its time zone and free space. [Apple's page on TestFlight](https://www.apple.com/legal/privacy/data/en/test-flight/) has the whole list.
-- **What it doesn't see:** your mail, your accounts and your passwords. All of this comes from Apple's TestFlight: Mirador itself adds nothing to it and sends no more than any other copy.
+- **What TestFlight shows metalcated:** the name and email address you were invited with, your device's model, system version and language, which test version you have, how often you opened it and how often it crashed, with the crash report. What you send with TestFlight's feedback comes with more about the device, such as its time zone and free space. [Apple's page on TestFlight](https://www.apple.com/legal/privacy/data/en/test-flight/) has the whole list.
+- **What Google Play shows metalcated:** the address of the Google account you were invited with, the feedback you write there, how many devices have a test version and which models they are, and crash reports from phones that share usage and diagnostics with Google, without saying whose they are.
+- **What neither shows:** your mail, your accounts and your passwords. All of this comes from Apple and Google: Mirador itself adds nothing to it and sends no more than any other copy.
 - **What it is for:** finding and fixing what goes wrong, and nothing else.
-- **Leaving:** open Mirador in the TestFlight app and choose **Stop Testing**.
+- **Leaving:** on iPhone and iPad, open Mirador in the TestFlight app and choose **Stop Testing**. On Android, open the link you joined with and leave the test there.
 
 ## Telemetry
 

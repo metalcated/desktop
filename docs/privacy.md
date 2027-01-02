@@ -4,7 +4,7 @@ What Mirador keeps, where it keeps it, what it sends, and to whom. It covers Mir
 
 Mirador is made by [metalcated](https://metalcated.dev). There is no Mirador account and no Mirador server that your mail passes through, so metalcated never receives your mail, your contacts, your calendars or your passwords.
 
-Last updated December 31, 2026.
+Last updated January 1, 2027.
 
 - [Your mail](#your-mail)
 - [Accounts and sign-ins](#accounts-and-sign-ins)
@@ -96,8 +96,9 @@ Every copy of Mirador looks for a newer version by itself, at the place it came 
 
 A store tells every developer how their app is doing. Mirador adds nothing to it.
 
+- **In the App Store:** how many people saw Mirador there, opened its page and downloaded it, by country, kind of device and system version, and which app or website led them to it. Only from people who share analytics with app developers in their device's settings: how many use it and how often, how many removed it, and crash reports, which say what went wrong and on what kind of device. These are totals, without names.
 - **In the Microsoft Store:** how many people looked at Mirador, installed it, use it and removed it, by country, kind of device, Windows version and Mirador version; how long it is used; how many of them are in each age group and of each gender, as far as they told Microsoft; and crash reports, which say what went wrong and on what kind of device. These are totals, without names.
-- **If you write a review:** your name as the Store shows it, your country, the version you had, the date and what you wrote.
+- **If you write a review:** your name as the store shows it, your country, the version you had, the date and what you wrote.
 
 ## Test versions
 
